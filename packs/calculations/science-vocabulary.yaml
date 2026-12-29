@@ -1,0 +1,153 @@
+format: rulekit/categories@1
+categories:
+  right_triangle_legs: {parent: noun}
+  linear_dimensions: {parent: noun}
+  motion_present: {parent: verb, surface_only: true}
+  rectilinear: {parent: adjective}
+  motion_velocity: {parent: noun}
+  quantity_transition: {parent: verb, surface_only: true}
+  datum_reference: {parent: noun}
+  elevation_level: {parent: noun}
+  gravity_modifier: {parent: adjective}
+  motion_acceleration: {parent: noun}
+  invariant_quantity: {parent: adjective}
+  force_predicate: {parent: verb, surface_only: true}
+  spatial_displacement: {parent: noun}
+  mechanical_driver: {parent: noun}
+  work_units: {parent: noun}
+  mechanical_work: {parent: noun}
+  resistive_component: {parent: noun}
+  electric_resistance: {parent: noun}
+  resistance_units: {parent: noun}
+  electric_current: {parent: noun}
+  electric_current_units: {parent: noun}
+  current_predicate: {parent: verb, surface_only: true}
+  composition_modifier: {parent: adjective}
+  composition_formula: {parent: noun}
+  mole_modifier: {parent: adjective}
+  dissolved_material: {parent: noun}
+  chemical_solution: {parent: noun}
+  solute_concentration: {parent: noun}
+  lightest_element: {parent: noun}
+  charged_particle: {parent: noun}
+  dilution_predicate: {parent: verb, surface_only: true}
+  model_hypothesis: {parent: verb, surface_only: true}
+  ideal_behavior: {parent: adjective}
+  material_behavior: {parent: noun}
+  subtraction_operator: {parent: operator}
+  model_estimate: {parent: noun}
+  upper_extremum: {parent: adjective}
+  cardiac_organ: {parent: noun}
+  target_measure: {parent: noun}
+  percent_marker: {parent: noun}
+  running_activity: {parent: verb, surface_only: true}
+  kilometer_symbol: {parent: noun}
+  acceleration_participle: {parent: verb, surface_only: true}
+  mass_density: {parent: noun}
+  work_completion: {parent: verb, surface_only: true}
+  spatial_distance: {parent: noun}
+  scalar_magnitude: {parent: noun}
+  chemical_constituents: {parent: noun}
+  amount_concentration: {parent: noun}
+  dissolution_predicate: {parent: verb, surface_only: true}
+  acidity_measure: {parent: noun}
+  mass_height_index: {parent: noun}
+  stature_descriptor: {parent: adjective}
+  exertion_level: {parent: noun}
+  estimation_predicate: {parent: verb, surface_only: true}
+  time_per_distance: {parent: noun}
+  pace_length_unit: {parent: noun}
+  spatial_figure: {parent: noun}
+  solid_measurement: {parent: noun}
+  force_unit_label: {parent: noun}
+  kilogram_label: {parent: noun}
+  gram_label: {parent: noun}
+  acceleration_unit_label: {parent: noun}
+  velocity_unit_label: {parent: noun}
+  second_label: {parent: noun}
+  meter_label: {parent: noun}
+  molar_mass_unit_label: {parent: noun}
+  concentration_unit_label: {parent: noun}
+  liquid_volume_label: {parent: noun}
+  chemical_name: {parent: noun}
+  force_measurement: {parent: noun}
+  mechanical_property: {parent: noun}
+  circuit_property: {parent: noun}
+  engine_property: {parent: noun}
+  age_duration: {parent: noun}
+members:
+  right_triangle_legs: [legs]
+  linear_dimensions: [lengths]
+  motion_present: [moves]
+  rectilinear: [straight]
+  motion_velocity: [velocity]
+  quantity_transition: [changes]
+  datum_reference: [reference]
+  elevation_level: [level]
+  gravity_modifier: [gravitational]
+  motion_acceleration: [acceleration]
+  invariant_quantity: [constant]
+  force_predicate: [acts]
+  spatial_displacement: [displacement]
+  mechanical_driver: [motor]
+  work_units: [joules]
+  mechanical_work: [work]
+  resistive_component: [resistor]
+  electric_resistance: [resistance]
+  resistance_units: [ohms]
+  electric_current: [current]
+  electric_current_units: [amps]
+  current_predicate: [flows]
+  composition_modifier: [chemical]
+  composition_formula: [formula]
+  mole_modifier: [molar]
+  dissolved_material: [solute]
+  chemical_solution: [solution]
+  solute_concentration: [concentration]
+  lightest_element: [hydrogen]
+  charged_particle: [ion]
+  dilution_predicate: [diluted]
+  model_hypothesis: [assume]
+  ideal_behavior: [ideal]
+  material_behavior: [behavior]
+  subtraction_operator: [minus]
+  model_estimate: [estimate]
+  upper_extremum: [maximum]
+  cardiac_organ: [heart]
+  target_measure: [target]
+  percent_marker: [percent]
+  running_activity: [run]
+  kilometer_symbol: [km]
+  acceleration_participle: [accelerating]
+  mass_density: [density]
+  work_completion: [done]
+  spatial_distance: [distance]
+  scalar_magnitude: [magnitude]
+  chemical_constituents: [elements]
+  amount_concentration: [molarity]
+  dissolution_predicate: [dissolved]
+  acidity_measure: [ph]
+  mass_height_index: [bmi]
+  stature_descriptor: [tall]
+  exertion_level: [intensity]
+  estimation_predicate: [estimated]
+  time_per_distance: [pace]
+  pace_length_unit: [kilometer]
+  spatial_figure: [sphere, cube, cylinder]
+  solid_measurement: [area, volume, "surface area"]
+  force_unit_label: [newtons, newton]
+  kilogram_label: [kilograms, kilogram]
+  gram_label: [grams, gram]
+  acceleration_unit_label: ["meters per second squared"]
+  velocity_unit_label: ["meters per second"]
+  second_label: [seconds, second]
+  meter_label: [meter, meters]
+  molar_mass_unit_label: ["grams per mole", "gram per mole"]
+  concentration_unit_label: [molar]
+  liquid_volume_label: [liters, liter, milliliters, milliliter]
+  chemical_name: [water, "sodium chloride", glucose]
+  force_measurement: [force, "net force", "average net force"]
+  mechanical_property: [force, "net force", "average net force", acceleration, "average acceleration", velocity, speed, mass, volume, density, "kinetic energy", momentum, "gravitational potential energy", weight]
+  circuit_property: [voltage, current, resistance]
+  engine_property: ["average power", power, work]
+  age_duration: [years, year]

@@ -4,10 +4,16 @@ terms:
   axis: {length: length, width: width, height: height, radius: radius, base: base, side: 'side|side length'}
   property: {area: area, perimeter: perimeter, diagonal: diagonal, circumference: circumference, hypotenuse: hypotenuse}
   condition: {conditional: if, relative: that}
+structural_terms: [condition]
+term_categories:
+  plane: plane_figure
+  axis: geometric_dimension
+  property: geometric_property
 fragments:
-  article: ['a|an|the', '']
-  axis1: ['dim:axis x:num', 'a dim:axis of x:num', 'a dim:axis of x:num unit:@length_unit']
-  axis2: ['other:axis y:num', 'a other:axis of y:num', 'a other:axis of y:num unit2:@length_unit']
-  axes: ['dim:axis x:num', 'a dim:axis of x:num', '$axis1 and $axis2']
-  shape: ['$article owner:plane']
-  geometryTarget: ['what is the target:property of $shape', 'what is the target:axis of $shape']
+  article: ['^description?']
+  axis1: ['dim:axis x:num', '^indefinite dim:axis of x:num', '^indefinite dim:axis of x:num unit:@length_unit']
+  axis2: ['other:axis y:num', '^indefinite other:axis of y:num', '^indefinite other:axis of y:num unit2:@length_unit']
+  axes: ['dim:axis x:num', '^indefinite dim:axis of x:num', '$axis1 and $axis2']
+  shape: ['$article owner:plane', '$article owner:plane figure:label']
+  propertyRequest: ['what is', '~statistic_inquiry_verb']
+  geometryTarget: ['$propertyRequest ^definite? target:property of $shape', '$propertyRequest ^definite? target:axis of $shape']

@@ -1,0 +1,28 @@
+format: rulekit/formulas@1
+dimensions: {}
+formulas: []
+# Exact scaling to SI. The prefix is raised to the power along with its unit.
+physical_units:
+  square_meter: {dimension: area, symbols: [m], power: 2, names: [square meters, square meter, square metres]}
+  square_centimeter: {dimension: area, symbols: [cm], power: 2, scale: '1/100', names: [square centimeters, square centimeter, square centimetres]}
+  mole: {dimension: amount, symbols: [mol], names: [mole, moles]}
+  millimole: {dimension: amount, symbols: [mmol], scale: '1/1000', names: [millimole, millimoles]}
+  cubic_meter: {dimension: volume, symbols: [m], power: 3, names: [cubic meter, cubic meters, cubic metres]}
+  cubic_decimeter: {dimension: volume, symbols: [dm], power: 3, scale: '1/10', names: [cubic decimeter, cubic decimeters, cubic decimetres]}
+  cubic_centimeter: {dimension: volume, symbols: [cm], power: 3, scale: '1/100', names: [cubic centimeter, cubic centimeters, cubic centimetres]}
+  liter: {dimension: volume, symbols: [L, l], names: [liter, liters, litre, litres], scale: '1/1000'}
+  milliliter: {dimension: volume, symbols: [mL, ml], names: [milliliter, milliliters, millilitres], scale: '1/1000000'}
+  kelvin: {dimension: temperature, symbols: [K], names: [kelvin, kelvins]}
+  celsius: {dimension: temperature, symbols: [°C, degrees C], names: [celsius, degrees celsius], affine_to: kelvin}
+  pascal: {dimension: pressure, symbols: [Pa], names: [pascal, pascals]}
+  kilopascal: {dimension: pressure, symbols: [kPa], names: [kilopascal, kilopascals], scale: '1000'}
+  megapascal: {dimension: pressure, symbols: [MPa], names: [megapascal, megapascals], scale: '1000000'}
+  atmosphere: {dimension: pressure, symbols: [atm], names: [atmosphere, atmospheres], scale: '101325'}
+relations:
+  ideal_gas:
+    phase: gas
+    equation: PV=nRT
+    variables: {P: pressure, V: volume, n: amount, T: temperature}
+    # Exact SI molar gas constant in J/(mol K).
+    constants: {R: '8.31446261815324'}
+    units: {pressure: pascal, volume: cubic_meter, temperature: kelvin, amount: mole}

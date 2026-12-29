@@ -147,7 +147,7 @@ def frequency(ctx, d):
         require(total > 0 and 0 <= count <= total)
         return total - count if action == "rest" else F(count, total)
     if action in ("equilibrium", "complement"):
-        if ctx.premises:
+        if "model" not in d:
             require("equilibrium" in d and "alleles" in d)
         p = F(d["p"])
         require(0 <= p <= 1)
@@ -157,7 +157,7 @@ def frequency(ctx, d):
         return Computed(
             f"AA = {p * p}, Aa = {2 * p * q}, aa = {q * q}",
             conventions=()
-            if ctx.premises
+            if "alleles" in d
             else (("biallelic", "Use two alleles under the stated equilibrium model."),),
         )
     a = d["parent"]

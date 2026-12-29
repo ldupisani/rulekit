@@ -1,0 +1,9 @@
+format: rulekit/categories@1
+categories:
+  plane_figure: {parent: noun}
+  geometric_dimension: {parent: noun}
+  geometric_property: {parent: noun}
+members:
+  plane_figure: [rectangle, square, circle, triangle, "right triangle"]
+  geometric_dimension: [length, width, height, radius, base, side, "side length"]
+  geometric_property: [area, perimeter, diagonal, circumference, hypotenuse]

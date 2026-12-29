@@ -8,21 +8,30 @@ terms:
   site: {floor: floor, wall: wall, patio: patio, yard: yard, garden: garden, field: field}
   costPart: {total: 'total|total cost|total price|final price|total before splitting', original: 'original price|price before the discount', subtotal: 'discounted price|subtotal', discount: discount, tax: tax, tip: tip}
   component: {flour: flour, sugar: sugar, rice: rice}
+number_terms: {partySize: cardinal}
+term_categories:
+  percentMark: percent_marker
+  asset: depreciable_asset
+  instrument: equity_instrument
+  transaction: transaction_basis
+  site: measurable_site
+  costPart: [invoice_component, prepositional_group_total_marker]
+  component: scalable_ingredient
 fragments:
-  durationYears: ['years:integer years|year']
+  durationYears: ['years:integer ~year_duration_unit']
   ratePercent: ['rate:num percentUnit:percentMark']
-  annual: ['$ratePercent annual interest','a $ratePercent annual interest rate']
+  annual: ['$ratePercent ~annual_period ~financing_interest','^indefinite $ratePercent ~annual_period ~financing_interest ~rate_frame_noun']
   price: ['$ price:num']
   discount: ['discount:num discUnit:percentMark off']
-  salesTax: ['tax:num taxUnit:percentMark tax']
-  party: ['people:integer people','people:partySize people']
-  share: ['how much does each person pay','how much each']
-  quote: ['count:integer item:@tangible_purchase_item cost $price']
-  recipe: ['a recipe for servings:integer servings needs amount:num cups of ingredient:component']
+  salesTax: ['tax:num taxUnit:percentMark ~tax_noun']
+  party: ['people:integer ~counted_people','people:partySize ~counted_people']
+  share: ['how much does each ~population_count_basis ~monetary_payment','how much each']
+  quote: ['count:integer item:@tangible_purchase_item ~price_predicate $price']
+  recipe: ['^indefinite ~ingredient_specification for servings:integer ~portion_count ~ingredient_requirement amount:num ~recipe_volume_units of ingredient:component']
   unitPrice: ['$ rate:num per rateUnit:@length_measure']
   distancePrice: ['$unitPrice']
   flatSite: ['x:num unit:@length_unit by y:num unit2:@length_unit owner:site']
-  perArea: ['$ rate:num per square rateUnit:@length_unit']
-  perCube: ['$ rate:num per cubic rateUnit:@length_unit']
-  savings: ['i save $ contribution:num per month at $annual for $durationYears']
+  perArea: ['$ rate:num per ~area_unit_modifier rateUnit:@length_unit']
+  perCube: ['$ rate:num per ~volume_unit_modifier rateUnit:@length_unit']
+  savings: ['^subject.speaker ^present.saving_base $ contribution:num per ~calendar_month_unit at $annual for $durationYears']
   invoice: ['$article $price item:@tangible_purchase_item is $discount with $salesTax']

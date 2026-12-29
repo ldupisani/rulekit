@@ -1840,6 +1840,56 @@
     }
   }
 
+  function notationCard(expansions) {
+    const groups = new Map();
+    for (const item of expansions) {
+      if (!groups.has(item.pattern)) groups.set(item.pattern, []);
+      groups.get(item.pattern).push(item);
+    }
+    const card = el("div", "eg-inspector-card");
+    card.append(el("div", "dim", `Notation · ${groups.size} patterns · ${expansions.length} expansions`));
+    for (const [pattern, options] of groups) {
+      const detail = el("details");
+      const planned = options.filter(o => o.planned).length;
+      const usage = planned ? `${planned}/${options.length} planned` : "reader only";
+      detail.append(el("summary", "mono", `${pattern} · ${usage}`));
+      // A single pattern can expand to dozens of unit and model alternatives.
+      detail.addEventListener("toggle", () => {
+        if (!detail.open || detail.childElementCount > 1) return;
+        if (options[0].operation_terms?.length) {
+          detail.append(el("div", "dim", `Operation terms · ${options[0].operation_terms.join(", ")}`));
+        }
+        for (const {components: parts, planned, omissions} of options) {
+          const choice = options.length === 1 ? detail : el("details");
+          if (choice !== detail) {
+            choice.append(el("summary", "mono", `${planned ? "Planned" : "Reader only"} · ${parts.map(p => p.token).join(" ")}`));
+            detail.append(choice);
+          }
+          for (const omission of omissions || []) {
+            choice.append(el("div", "dim", `Omitted ${omission.role} article before ${parts[omission.before].token}`));
+          }
+          for (const part of parts) {
+            const path = part.fragments.map(f => "$" + f).join(" → ");
+            const row = el("div", "eg-kv");
+            const label = part.term_source ? `${part.term_source} term` : part.kind;
+            row.append(el("span", "eg-badge", label), el("code", "mono", part.token));
+            if (part.grammar.length) row.append(el("span", "dim", part.grammar.join(", ")));
+            for (const category of part.categories) {
+              row.append(btn(category, () => focusNodeAsRoot({kind: "category", key: category}), "explore-node"));
+            }
+            if (path) row.append(el("span", "dim", path));
+            choice.append(row);
+            for (const form of part.forms) {
+              choice.append(el("div", "dim", `${form.surface} → ${form.value}${form.case_sensitive ? " (exact case)" : ""}`));
+            }
+          }
+        }
+      });
+      card.append(detail);
+    }
+    return card;
+  }
+
   async function loadNodeDetail(kind, key, container) {
     const cacheKey = `${state.fingerprint}:${kind}:${key}`;
     let data = detailCache.get(cacheKey);
@@ -1898,6 +1948,7 @@
         container.append(card);
       }
     } else if (kind === "rule") {
+      if (data.notation?.length) container.append(notationCard(data.notation));
       if (data.positions?.length) {
         const card = el("div", "eg-inspector-card");
         card.append(el("div", "dim", `Match tokens (${data.positions.length})`));

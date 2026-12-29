@@ -1,0 +1,41 @@
+format: rulekit/categories@1
+categories:
+  physical_state_quantity: {parent: noun}
+  gaseous_material: {parent: noun}
+  material_sample: {parent: noun}
+  material_identity: {parent: noun}
+  ideal_model: {parent: adjective}
+  physical_modifier: {parent: adjective}
+  physical_state: {parent: noun}
+  state_hypothesis: {parent: verb, surface_only: true}
+  state_prediction: {parent: verb, surface_only: true}
+  volume_constraint: {parent: verb, surface_only: true}
+  volume_occupation: {parent: verb, surface_only: true}
+  volume_infinitive: {parent: verb, surface_only: true}
+  contains_material: {parent: verb, surface_only: true}
+  applies_model: {parent: verb, surface_only: true}
+  model_instruction: {parent: verb, surface_only: true}
+  model_method: {parent: verb, surface_only: true}
+  scientific_law: {parent: noun}
+  present_predicate:
+    parent: adjective
+    notes: Presence of a substance in a sample. Attendance status is restricted to people.
+members:
+  physical_state_quantity: [amount, pressure, temperature, volume]
+  gaseous_material: [gas]
+  material_sample: [sample]
+  material_identity: [substance]
+  ideal_model: [ideal, perfect]
+  physical_modifier: [physical]
+  physical_state: [state]
+  state_hypothesis: [assume, suppose]
+  state_prediction: [calculate, compute, determine, find, predict]
+  volume_constraint: [confined, constrained]
+  volume_occupation: [occupies]
+  volume_infinitive: [occupy]
+  contains_material: [contains, holds]
+  applies_model: [follows, obeys]
+  model_instruction: [use]
+  model_method: [using]
+  scientific_law: [law]
+  present_predicate: [present]

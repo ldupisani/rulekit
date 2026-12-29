@@ -423,6 +423,28 @@ evidence licenses the intended reading.
 Test the original wording, a paraphrase that produces the same evidence,
 and a nearby wording where that inference would be wrong.
 
+Apply the same review to [expanded notation](calculations.md#keeping-language-visible).
+Inspect `lint --notation` for nested fragments, every alternative and term
+spelling. Gate new content by category and keep formal symbols in their
+typed dimension or model. The compiler rejects unclassified language in
+every expansion. Check the planned and reader-only alternatives separately.
+Extract reusable conditions as declarations and check them alone, on
+both sides of the host and with a competing supplier. Verify a lexical
+substitution and a near miss, then check the original source range, unit,
+owner and question scope across equivalent mathematical spellings.
+
+Run `rulekit --project projects/curated lint --grammar-roles` when reviewing
+person, agreement or article changes. Separate speaker and addressee
+anchors from references requiring an antecedent. Contrast a named target
+with a compatible pronoun, a second candidate, a changed owner and a
+missing antecedent. Check the proof's selected evidence as well as its
+value. Repeat with both orders of a local condition where supported.
+For articles, check introduction, unique reference and any generic or
+per-unit reading separately. License omission at the specific grammatical
+position only after testing nearby cases where it would lose information.
+Verify generation and reading independently. See the
+[calculation role contract](calculations.md#grammatical-roles-and-reference).
+
 ### Reviewing lint findings
 
 Run `python -m rulekit.validation.packs` to see each finding once with all

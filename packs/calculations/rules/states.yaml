@@ -1,0 +1,71 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/gas-state
+    match:
+      sentence:
+        - slot: gasState
+          span: true
+          syntax:
+            - '$hypothesis $gasAmount $gasMaterial $occupiesVolume at $gasTemperature'
+            - '$hypothesis $gasAmount $gasMaterial at $gasTemperature $occupiesVolume'
+            - '$hypothesis $gasAmount $gasMaterial $occupiesVolume'
+            - '$hypothesis $gasAmount $gasMaterial at $gasPressure $occupiesVolume'
+            - '$hypothesis $gasAmount $gasMaterial is at $gasPressure and $gasTemperature'
+            - '$hypothesis ^indefinite @gaseous_material at $gasPressure $occupiesVolume at $gasTemperature phase=gas'
+            - '$hypothesis ^indefinite @material_sample @contains_material $gasAmount $gasMaterial'
+            - '$hypothesis @material_sample owner:symbol @contains_material $gasAmount $gasMaterial'
+            - '$hypothesis @material_sample owner:symbol @contains_material $gasAmount $gasMaterial at $gasTemperature'
+    consumes: [gasState]
+    emits: [{fact: declaration, kind: gasState}]
+  - id: calculation/state-measurement
+    match:
+      sentence:
+        - slot: stateMeasurement
+          span: true
+          syntax:
+            - '$stateSubject $occupiesVolume'
+            - '$stateSubject is at $gasTemperature'
+            - '$stateSubject is at $gasPressure'
+            - '$stateSubject @singular_present_possession ^indefinite @pressure_property of $gasPressure'
+            - '$stateSubject @singular_present_possession ^indefinite @temperature_noun of $gasTemperature'
+            - 'its @pressure_property is $gasPressure'
+            - 'its @temperature_noun is $gasTemperature'
+            - 'its @volume_quantity_attribute is $gasVolume'
+    consumes: [stateMeasurement]
+    emits: [{fact: declaration, kind: stateMeasurement}]
+  - id: calculation/state-model
+    match:
+      sentence:
+        - slot: stateModel
+          span: true
+          syntax:
+            - '$stateSubject @applies_model $gasLaw'
+            - '$stateSubject is model:gasModel'
+            - '@state_hypothesis ^definite @gaseous_material is model:gasModel'
+            - '@model_instruction $gasLaw'
+            - 'model:relation'
+    consumes: [stateModel]
+    emits: [{fact: declaration, kind: stateModel}]
+asks:
+  - id: ask/calculation-physical-state
+    match:
+      question:
+        - slot: physicalState
+          span: true
+          syntax:
+            - '+ $stateRequest action:@physical_state_quantity of $gasTarget $outputScale'
+            - '+ $stateRequest action:@physical_state_quantity of ^indefinite model:gasModel @gaseous_material $outputScale'
+            - '+ $stateRequest action:@physical_state_quantity of $gasTarget $outputScale @model_method $gasLaw'
+            - '+ $stateRequest action:@physical_state_quantity of $gasTarget @model_method $gasLaw in output:physicalUnit'
+            - '+ $stateRequest action:@physical_state_quantity of $gasTarget $outputScale $gasModelAssumption'
+            - '+ $stateRequest action:@physical_state_quantity $outputScale $gasModelAssumption'
+            - '+ $stateRequest action:@physical_state_quantity requires=gasState'
+            - '+ $stateRequest @pressure_property @force_application by $gasTarget from ^definite model:gasModel @gaseous_material action=pressure'
+            - '+ $stateRequest @pressure_property @force_application by $gasTarget @model_method $gasLaw action=pressure'
+            - '+ $stateRequest @pressure_property @force_application by $gasTarget $gasModelAssumption action=pressure'
+            - '+ what is its action:@physical_state_quantity $outputScale'
+            - '+ what @volume_quantity_attribute does $gasTarget @volume_infinitive action=volume'
+            - '+ how many output:unit.amount of target:species are @present_predicate action=amount'
+            - '+ what @material_identity is @volume_constraint action=species'
+            - '+ what is ^definite @physical_modifier @physical_state of ^definite @material_sample action=phase'
+    resolves: {consumer: calculation, operation: physicalState}

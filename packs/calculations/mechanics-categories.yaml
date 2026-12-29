@@ -1,0 +1,26 @@
+format: rulekit/categories@1
+categories:
+  stated_mass_predicate:
+    parent: measurement_mass_verb
+    surface_only: true
+    notes: Present singular subject. The mass and stature describe the same physical profile.
+  pressure_property: {parent: noun}
+  inertial_body: {parent: noun}
+  accelerating_predicate: {parent: verb, surface_only: true}
+  resultant_modifier: {parent: adjective}
+  force_property: {parent: noun}
+  force_application: {parent: verb, surface_only: true}
+  uniform_distribution: {parent: adverb}
+  normal_direction: {parent: adverb}
+members:
+  stated_mass_predicate: [weighs]
+  pressure_property: [pressure]
+  inertial_body: [mass, object]
+  accelerating_predicate: [accelerates]
+  resultant_modifier: [net]
+  force_property: [force]
+  force_application: [applied, exerted]
+  uniform_distribution: [uniformly]
+  normal_direction: [normally]
+attribute_compatibility:
+  resultant_modifier: [force_property]

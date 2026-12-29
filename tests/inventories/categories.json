@@ -61,6 +61,21 @@
   "academic_period": [
     "semester"
   ],
+  "academic_subject": [
+    "english",
+    "history",
+    "math",
+    "science"
+  ],
+  "accelerating_predicate": [
+    "accelerates"
+  ],
+  "acceleration_participle": [
+    "accelerating"
+  ],
+  "acceleration_unit_label": [
+    "meters per second squared"
+  ],
   "access_transition_verb": [
     "get",
     "gets",
@@ -652,6 +667,9 @@
     "yoghurt",
     "yogurt"
   ],
+  "account_statement": [
+    "bill"
+  ],
   "accumulated_activity_verb": [
     "bake",
     "baked",
@@ -689,6 +707,9 @@
   ],
   "achievement_capacity_adjective": [
     "able"
+  ],
+  "acidity_measure": [
+    "ph"
   ],
   "acquire": [
     "accumulate",
@@ -1470,6 +1491,9 @@
   "additive_indefinite_determiner": [
     "another"
   ],
+  "additive_operation": [
+    "additive"
+  ],
   "additive_stock_item": [
     "acorn",
     "apple",
@@ -1752,6 +1776,9 @@
   "adjacent_interval_descriptor": [
     "next"
   ],
+  "admissible_outcome": [
+    "possible"
+  ],
   "admission_event": [
     "concert"
   ],
@@ -1782,6 +1809,10 @@
   "age_comparative": [
     "older",
     "younger"
+  ],
+  "age_duration": [
+    "year",
+    "years"
   ],
   "age_measure": [
     "day",
@@ -1820,6 +1851,24 @@
     "corn",
     "rice",
     "wheat"
+  ],
+  "algebraic_equality": [
+    "equation"
+  ],
+  "algebraic_group": [
+    "group"
+  ],
+  "allele_copies": [
+    "copies"
+  ],
+  "allele_transmission": [
+    "transmits"
+  ],
+  "allelic_variant": [
+    "allele"
+  ],
+  "allelic_variants": [
+    "alleles"
   ],
   "allocatable_resource": [
     "money",
@@ -2387,6 +2436,9 @@
     "writer",
     "zebra"
   ],
+  "allocation_predicate": [
+    "split"
+  ],
   "allocation_ratio_noun": [
     "ratio"
   ],
@@ -2946,6 +2998,9 @@
     "normally",
     "usually"
   ],
+  "amount_concentration": [
+    "molarity"
+  ],
   "amount_of_substance_unit": [
     "mole",
     "moles"
@@ -2962,6 +3017,22 @@
   ],
   "angle_degrees": [
     "degree"
+  ],
+  "angular_degree_unit": [
+    "degree",
+    "degrees"
+  ],
+  "angular_degrees": [
+    "degrees"
+  ],
+  "angular_quantity": [
+    "angle"
+  ],
+  "angular_unit_label": [
+    "degree",
+    "degrees",
+    "radian",
+    "radians"
   ],
   "animal": [
     "alligator",
@@ -3220,6 +3291,16 @@
   "annual_goal_descriptor": [
     "annual"
   ],
+  "annual_period": [
+    "annual"
+  ],
+  "antiderivative": [
+    "integral"
+  ],
+  "applies_model": [
+    "follows",
+    "obeys"
+  ],
   "appointive_verb": [
     "appointed"
   ],
@@ -3288,6 +3369,12 @@
   "area_unit_modifier": [
     "square"
   ],
+  "arithmetic_operator": [
+    "divided by",
+    "minus",
+    "plus",
+    "to the power of"
+  ],
   "arrangeable_quantity_object": [
     "basket",
     "bench",
@@ -3299,6 +3386,14 @@
     "flower",
     "plate",
     "table"
+  ],
+  "arrangement_count": [
+    "ways"
+  ],
+  "arrangement_population": [
+    "different objects",
+    "distinct items",
+    "people"
   ],
   "arrangement_quantity_verb": [
     "arrange",
@@ -3571,6 +3666,12 @@
   ],
   "assessment_descriptor": [
     "final"
+  ],
+  "asset_depreciation": [
+    "depreciation"
+  ],
+  "asset_lifetime": [
+    "life"
   ],
   "asset_seizure_transfer_in_verb": [
     "annex",
@@ -3896,6 +3997,9 @@
     "owns",
     "put",
     "puts"
+  ],
+  "balance_opening": [
+    "start"
   ],
   "balance_quantity_noun": [
     "balance"
@@ -4426,6 +4530,12 @@
   "billionfold_adverb": [
     "billionfold"
   ],
+  "binary_trial": [
+    "coin"
+  ],
+  "binding_introducer": [
+    "let"
+  ],
   "biological_removal_action": [
     "kill",
     "killed",
@@ -4483,6 +4593,9 @@
     "poetry",
     "romance",
     "western"
+  ],
+  "borrowed_principal": [
+    "loan"
   ],
   "bounded_region": [
     "circle",
@@ -4961,12 +5074,22 @@
     "stopped",
     "stops"
   ],
+  "business_expenses": [
+    "costs"
+  ],
   "cake_product": [
     "cake"
   ],
   "calculation_imperative": [
     "calculate",
     "compute"
+  ],
+  "calculus_operation": [
+    "degree",
+    "derivative",
+    "indefinite integral",
+    "integral",
+    "second derivative"
   ],
   "calendar_comparison_basis_noun": [
     "birthday",
@@ -4977,10 +5100,36 @@
   "calendar_day_unit": [
     "day"
   ],
+  "calendar_days": [
+    "days"
+  ],
   "calendar_drop_action": [
     "drop",
     "dropped",
     "drops"
+  ],
+  "calendar_duration_unit": [
+    "day",
+    "days",
+    "month",
+    "months",
+    "week",
+    "weeks",
+    "year",
+    "years"
+  ],
+  "calendar_month_abbreviation": [
+    "apr",
+    "aug",
+    "dec",
+    "feb",
+    "jan",
+    "jul",
+    "jun",
+    "mar",
+    "nov",
+    "oct",
+    "sep"
   ],
   "calendar_month_unit": [
     "month"
@@ -5007,6 +5156,12 @@
   ],
   "canonical_currency_unit": [
     "dollar"
+  ],
+  "capacity_action": [
+    "fill"
+  ],
+  "capacity_activity": [
+    "filling"
   ],
   "capacity_assessment_activity": [
     "examine",
@@ -6018,6 +6173,15 @@
     "guest",
     "worker"
   ],
+  "capital_growth": [
+    "grew"
+  ],
+  "capitalization_instruction": [
+    "capitalize"
+  ],
+  "cardiac_organ": [
+    "heart"
+  ],
   "care_activity": [
     "clean",
     "cleaning",
@@ -6038,11 +6202,21 @@
     "kit",
     "package"
   ],
+  "carrier_element": [
+    "element"
+  ],
   "carrier_event_object_preposition": [
     "on"
   ],
   "carrier_location_preposition": [
     "aboard"
+  ],
+  "carrier_members": [
+    "elements"
+  ],
+  "carrier_operation": [
+    "cardinality",
+    "power set"
   ],
   "carrier_prepositional_event_verb": [
     "feast",
@@ -6068,6 +6242,9 @@
   ],
   "carrying_goods": [
     "bring"
+  ],
+  "cartesian_modifier": [
+    "cartesian"
   ],
   "cash_carriage_verb": [
     "bring",
@@ -6377,6 +6554,9 @@
     "receive",
     "take"
   ],
+  "character_sequence": [
+    "string"
+  ],
   "characteristic_adverb": [
     "generally",
     "typically"
@@ -6392,6 +6572,12 @@
     "fee",
     "price"
   ],
+  "charge_application": [
+    "applies"
+  ],
+  "charge_instruction": [
+    "add"
+  ],
   "charge_record_noun": [
     "account",
     "bill",
@@ -6400,14 +6586,28 @@
     "statement",
     "tab"
   ],
+  "charged_particle": [
+    "ion"
+  ],
   "check_in_verb": [
     "check",
     "checked"
+  ],
+  "chemical_constituents": [
+    "elements"
   ],
   "chemical_measure": [
     "gram",
     "mole",
     "moles"
+  ],
+  "chemical_name": [
+    "glucose",
+    "sodium chloride",
+    "water"
+  ],
+  "chemical_solution": [
+    "solution"
   ],
   "child": [
     "daughter",
@@ -6422,11 +6622,19 @@
   "circle_shape_noun": [
     "circle"
   ],
+  "circuit_property": [
+    "current",
+    "resistance",
+    "voltage"
+  ],
   "circular_geometry": [
     "circle"
   ],
   "city_area_noun": [
     "city"
+  ],
+  "civil_date": [
+    "date"
   ],
   "class_restriction_place": [
     "university"
@@ -7108,6 +7316,15 @@
   "clearable_surface": [
     "driveway"
   ],
+  "clock_duration_unit": [
+    "hour",
+    "hours",
+    "minute",
+    "minutes"
+  ],
+  "clock_format": [
+    "format"
+  ],
   "clock_hour_unit": [
     "hour"
   ],
@@ -7115,11 +7332,19 @@
     "clocked",
     "struck"
   ],
+  "clock_meridian": [
+    "am",
+    "pm"
+  ],
   "clock_minute_unit": [
     "minute"
   ],
   "clock_point_marker": [
     "o'clock"
+  ],
+  "clock_representation": [
+    "format",
+    "time"
   ],
   "closure_cause": [
     "accident",
@@ -7391,8 +7616,24 @@
     "penny",
     "quarter"
   ],
+  "coin_face": [
+    "heads",
+    "tails"
+  ],
   "coin_face_value_unit": [
     "cent"
+  ],
+  "coin_obverse": [
+    "head"
+  ],
+  "coin_toss_activity": [
+    "flipping"
+  ],
+  "coin_toss_participle": [
+    "flipped"
+  ],
+  "coin_trials": [
+    "flips"
   ],
   "collected_inventory": [
     "collection"
@@ -7910,6 +8151,9 @@
   "collection_location_modifier": [
     "display",
     "storage"
+  ],
+  "collection_membership": [
+    "contains"
   ],
   "collection_object": [
     "accessory",
@@ -9703,6 +9947,9 @@
     "produced",
     "produces"
   ],
+  "commutative_property": [
+    "abelian"
+  ],
   "companion_activity": [
     "play",
     "playing",
@@ -10615,6 +10862,21 @@
   "component_stock": [
     "part"
   ],
+  "composition_formula": [
+    "formula"
+  ],
+  "composition_modifier": [
+    "chemical"
+  ],
+  "composition_predicate": [
+    "consists"
+  ],
+  "compound_growth": [
+    "compound"
+  ],
+  "compounding_participle": [
+    "compounded"
+  ],
   "compute_verb": [
     "calculate",
     "compute",
@@ -10632,6 +10894,9 @@
     "hidden",
     "invisible"
   ],
+  "concentration_unit_label": [
+    "molar"
+  ],
   "concessive_conjunction": [
     "although",
     "though"
@@ -10646,6 +10911,9 @@
   ],
   "conditional_adjective": [
     "absent"
+  ],
+  "conditional_antecedent": [
+    "if"
   ],
   "conditional_consequent_marker": [
     "then"
@@ -10681,6 +10949,9 @@
   ],
   "conjunctive_marker": [
     "and"
+  ],
+  "consecutive_run": [
+    "row"
   ],
   "consequence_verb": [
     "result",
@@ -11647,10 +11918,16 @@
     "yogurt",
     "zebra"
   ],
+  "contained_group": [
+    "subgroup"
+  ],
   "contained_population_preposition": [
     "in",
     "inside",
     "within"
+  ],
+  "contained_set": [
+    "subset"
   ],
   "contained_unit": [
     "bag",
@@ -11996,6 +12273,10 @@
     "put",
     "puts",
     "putting"
+  ],
+  "contains_material": [
+    "contains",
+    "holds"
   ],
   "content_addition_verb": [
     "pour",
@@ -13129,6 +13410,9 @@
     "tuesday",
     "wednesday"
   ],
+  "conversion_instruction": [
+    "convert"
+  ],
   "convertible_furniture_form": [
     "pull out",
     "pull-out"
@@ -13146,6 +13430,15 @@
   "cooperative_past_activity": [
     "carried",
     "lifted"
+  ],
+  "coordinate_point": [
+    "point"
+  ],
+  "coordinate_property": [
+    "distance",
+    "midpoint",
+    "slope",
+    "slope of the line"
   ],
   "coordinated_count_action": [
     "bought",
@@ -13189,6 +13482,9 @@
     "gloss",
     "lip gloss",
     "makeup"
+  ],
+  "cost_recovery_result": [
+    "even"
   ],
   "costing_surface_site": [
     "floor",
@@ -14042,6 +14338,12 @@
     "package",
     "ticket"
   ],
+  "counted_objects": [
+    "items"
+  ],
+  "counted_people": [
+    "people"
+  ],
   "counted_play_object": [
     "album",
     "card",
@@ -14083,6 +14385,12 @@
     "take",
     "takes",
     "took"
+  ],
+  "coverage_predicate": [
+    "covers"
+  ],
+  "covering_activity": [
+    "tiling"
   ],
   "craft_predicate": [
     "craft",
@@ -14412,6 +14720,9 @@
   "current_holding_anchor_adverb": [
     "currently"
   ],
+  "current_predicate": [
+    "flows"
+  ],
   "current_relative_period_attribute": [
     "current"
   ],
@@ -14426,6 +14737,9 @@
     "kiloamp",
     "microamp",
     "milliamp"
+  ],
+  "current_valuation": [
+    "present"
   ],
   "customer_attitude_attribute": [
     "appreciative"
@@ -14495,6 +14809,9 @@
     "terabit",
     "terabyte"
   ],
+  "datum_reference": [
+    "reference"
+  ],
   "day_deictic_marker": [
     "today",
     "tomorrow",
@@ -14505,6 +14822,9 @@
   ],
   "decennial_period_adverb": [
     "decennially"
+  ],
+  "decimal_representation": [
+    "decimal"
   ],
   "decision_action": [
     "decide",
@@ -14725,6 +15045,9 @@
     "this",
     "those"
   ],
+  "density_property": [
+    "dense"
+  ],
   "depictable_noun": [
     "animal",
     "bird",
@@ -14749,6 +15072,15 @@
     "photograph",
     "picture"
   ],
+  "depreciable_asset": [
+    "computer",
+    "equipment",
+    "machine",
+    "vehicle"
+  ],
+  "depreciation_path": [
+    "line"
+  ],
   "deprivation_verb": [
     "deprive",
     "deprived",
@@ -14758,6 +15090,9 @@
   "derived_plane_length": [
     "circumference",
     "diagonal"
+  ],
+  "descendant_population": [
+    "offspring"
   ],
   "descent_particle": [
     "down"
@@ -14802,6 +15137,12 @@
   "device_interruption": [
     "failure",
     "reboot"
+  ],
+  "die_throw_activity": [
+    "rolling"
+  ],
+  "die_throw_participle": [
+    "rolled"
   ],
   "dietary_intervention_descriptor": [
     "dietary"
@@ -15026,6 +15367,9 @@
     "between",
     "in"
   ],
+  "differentiation_reference": [
+    "respect"
+  ],
   "digital_document": [
     "article",
     "email",
@@ -15043,6 +15387,9 @@
     "download",
     "downloading",
     "downloads"
+  ],
+  "dilution_predicate": [
+    "diluted"
   ],
   "dimension_adjective": [
     "short"
@@ -15254,6 +15601,12 @@
     "rebate",
     "thank you card"
   ],
+  "dissolution_predicate": [
+    "dissolved"
+  ],
+  "dissolved_material": [
+    "solute"
+  ],
   "distance_extension_comparative": [
     "farther",
     "further"
@@ -15278,6 +15631,9 @@
   ],
   "distinct_option_descriptor": [
     "different"
+  ],
+  "distinguishable": [
+    "distinct"
   ],
   "distributed_content": [
     "acorn",
@@ -15579,6 +15935,9 @@
   "distribution_destination": [
     "to"
   ],
+  "distribution_rank": [
+    "percentile"
+  ],
   "distributive_quantifier": [
     "each",
     "every"
@@ -15637,11 +15996,17 @@
   "dodecagon_polygon_noun": [
     "dodecagon"
   ],
+  "domain_points": [
+    "points"
+  ],
   "domestic_animal": [
     "chicken",
     "duck",
     "goat",
     "rabbit"
+  ],
+  "dominance_property": [
+    "dominant"
   ],
   "donated_resource": [
     "acre",
@@ -16125,6 +16490,9 @@
     "workweek",
     "year"
   ],
+  "duration_predicate": [
+    "last"
+  ],
   "duration_total_subject": [
     "gap",
     "journey",
@@ -16142,6 +16510,9 @@
   "duration_verb": [
     "takes",
     "took"
+  ],
+  "duration_years": [
+    "years"
   ],
   "earlier_time_modifier": [
     "earlier"
@@ -16391,6 +16762,9 @@
     "scored",
     "scores"
   ],
+  "east_coordinate": [
+    "longitude"
+  ],
   "eating_quantity_verb": [
     "ate",
     "eat",
@@ -16405,6 +16779,9 @@
     "high school",
     "school",
     "university"
+  ],
+  "effective_rate": [
+    "effective"
   ],
   "effort_noun": [
     "effort",
@@ -16428,6 +16805,23 @@
   ],
   "elapsed_extent_adjective": [
     "long"
+  ],
+  "electric_current": [
+    "current"
+  ],
+  "electric_current_units": [
+    "amps"
+  ],
+  "electric_resistance": [
+    "resistance"
+  ],
+  "elementary_function": [
+    "cos",
+    "exp",
+    "sin"
+  ],
+  "elevation_level": [
+    "level"
   ],
   "elevation_position": [
     "above",
@@ -16615,6 +17009,12 @@
     "workshop",
     "zoo"
   ],
+  "enclosure_action": [
+    "fence"
+  ],
+  "enclosure_activity": [
+    "fencing"
+  ],
   "enclosure_position": [
     "inside",
     "outside"
@@ -16650,6 +17050,11 @@
     "kilojoule",
     "megajoule",
     "millijoule"
+  ],
+  "engine_property": [
+    "average power",
+    "power",
+    "work"
   ],
   "enrollment_quantity_object": [
     "course",
@@ -16780,6 +17185,16 @@
     "rhombus",
     "square"
   ],
+  "equity_instrument": [
+    "share",
+    "stock"
+  ],
+  "estimation_predicate": [
+    "estimated"
+  ],
+  "evaluation_instruction": [
+    "evaluate"
+  ],
   "evaporation_completion_adverb": [
     "completely",
     "fully"
@@ -16844,6 +17259,9 @@
     "collapse",
     "collapsed"
   ],
+  "event_likelihood": [
+    "chance"
+  ],
   "event_order_marker": [
     "after",
     "before"
@@ -16881,8 +17299,20 @@
   "evidence_attribution_preposition": [
     "according to"
   ],
+  "exact_count": [
+    "exactly"
+  ],
   "exact_quantity_attribute": [
     "exact"
+  ],
+  "exam_population": [
+    "students"
+  ],
+  "exam_subject": [
+    "subject"
+  ],
+  "exam_success": [
+    "passed"
   ],
   "exchange_verb": [
     "exchange",
@@ -16919,8 +17349,14 @@
     "pushup",
     "situp"
   ],
+  "exertion_level": [
+    "intensity"
+  ],
   "existential_incompatible_noun": [
     "time"
+  ],
+  "expectation_modifier": [
+    "expected"
   ],
   "expenditure_amount_measure": [
     "biennium",
@@ -17215,6 +17651,9 @@
     "piece",
     "stick"
   ],
+  "face_count": [
+    "sided"
+  ],
   "factive_observation_verb": [
     "confirm",
     "confirmed",
@@ -17334,6 +17773,9 @@
     "sponsoring",
     "sponsors"
   ],
+  "financing_interest": [
+    "interest"
+  ],
   "find_quantity_verb": [
     "find",
     "finds",
@@ -17347,6 +17789,12 @@
     "task",
     "test",
     "tutorial"
+  ],
+  "finite_carrier": [
+    "set"
+  ],
+  "finite_carriers": [
+    "sets"
   ],
   "finite_infinitival_goal_predicate": [
     "hope",
@@ -18565,6 +19013,25 @@
   "food_spoilage_attribute": [
     "stale"
   ],
+  "force_application": [
+    "applied",
+    "exerted"
+  ],
+  "force_measurement": [
+    "average net force",
+    "force",
+    "net force"
+  ],
+  "force_predicate": [
+    "acts"
+  ],
+  "force_property": [
+    "force"
+  ],
+  "force_unit_label": [
+    "newton",
+    "newtons"
+  ],
   "forecast_agent": [
     "expert"
   ],
@@ -18610,6 +19077,9 @@
   ],
   "fourfold_adverb": [
     "fourfold"
+  ],
+  "fraction_denominator": [
+    "denominator"
   ],
   "fraction_word": [
     "fraction"
@@ -19009,6 +19479,9 @@
     "strawberry",
     "watermelon"
   ],
+  "function_limit": [
+    "limit"
+  ],
   "functional_state_action": [
     "work",
     "worked",
@@ -19048,6 +19521,9 @@
   ],
   "gas_mixture_material": [
     "gas mixture"
+  ],
+  "gaseous_material": [
+    "gas"
   ],
   "general_acquisition_ask_verb": [
     "get",
@@ -19099,6 +19575,9 @@
     "vessel",
     "vial"
   ],
+  "generation_participle": [
+    "generated"
+  ],
   "generic_membership_role": [
     "member"
   ],
@@ -19115,6 +19594,41 @@
     "merchandise",
     "stuff",
     "thing"
+  ],
+  "genetic_composition": [
+    "genotype"
+  ],
+  "genetic_cross": [
+    "cross"
+  ],
+  "genetic_locus": [
+    "locus"
+  ],
+  "geographic_axis": [
+    "latitude",
+    "longitude"
+  ],
+  "geometric_dimension": [
+    "base",
+    "height",
+    "length",
+    "radius",
+    "side",
+    "side length",
+    "width"
+  ],
+  "geometric_line": [
+    "line"
+  ],
+  "geometric_property": [
+    "area",
+    "circumference",
+    "diagonal",
+    "hypotenuse",
+    "perimeter"
+  ],
+  "geometric_statistic": [
+    "geometric"
   ],
   "geometry_dimension": [
     "base",
@@ -19223,6 +19737,19 @@
     "tree",
     "truck"
   ],
+  "gradient_property": [
+    "slope"
+  ],
+  "gram_label": [
+    "gram",
+    "grams"
+  ],
+  "gratuity": [
+    "tip"
+  ],
+  "gravity_modifier": [
+    "gravitational"
+  ],
   "grocery": [
     "bread",
     "butter",
@@ -19264,8 +19791,15 @@
     "shared",
     "split"
   ],
+  "group_generators": [
+    "generators"
+  ],
   "group_headcount_unit": [
     "person"
+  ],
+  "group_member_operation": [
+    "inverse",
+    "order"
   ],
   "group_occasion": [
     "breakfast",
@@ -19280,6 +19814,9 @@
     "telethon",
     "tournament",
     "wedding"
+  ],
+  "group_order": [
+    "order"
   ],
   "group_participant": [
     "coworker",
@@ -20533,6 +21070,13 @@
   "icosagon_polygon_noun": [
     "icosagon"
   ],
+  "ideal_behavior": [
+    "ideal"
+  ],
+  "ideal_model": [
+    "ideal",
+    "perfect"
+  ],
   "identity_descriptor": [
     "same"
   ],
@@ -21398,6 +21942,9 @@
   "indefinite_subset_quantifier": [
     "some"
   ],
+  "independent_sampling": [
+    "independently"
+  ],
   "indexed_activity_context": [
     "competition",
     "contest",
@@ -21431,6 +21978,9 @@
     "rarely",
     "regularly",
     "sometimes"
+  ],
+  "individual_locus": [
+    "single"
   ],
   "individual_mass_property": [
     "mass"
@@ -21757,6 +22307,10 @@
   "individualizing_adverb": [
     "individually"
   ],
+  "inertial_body": [
+    "mass",
+    "object"
+  ],
   "infinitival_marker": [
     "to"
   ],
@@ -22058,9 +22612,18 @@
   "ingredient_mass_unit": [
     "gram"
   ],
+  "ingredient_requirement": [
+    "needs"
+  ],
+  "ingredient_specification": [
+    "recipe"
+  ],
   "initiable_quantity_object": [
     "business",
     "course"
+  ],
+  "initial_measurement": [
+    "initial"
   ],
   "initial_payment_descriptor": [
     "up-front",
@@ -22442,6 +23005,32 @@
     "with",
     "without"
   ],
+  "integer_classification": [
+    "even",
+    "odd",
+    "prime"
+  ],
+  "integer_divisors": [
+    "divisors"
+  ],
+  "integer_factorization": [
+    "factorization"
+  ],
+  "integer_kind": [
+    "perfect square",
+    "prime number"
+  ],
+  "integer_operation": [
+    "factorial",
+    "prime factorization",
+    "square root"
+  ],
+  "integer_pair_operation": [
+    "gcd",
+    "greatest common divisor",
+    "lcm",
+    "least common multiple"
+  ],
   "integrity_attribute": [
     "blemished",
     "broken",
@@ -22700,6 +23289,9 @@
     "received",
     "receives"
   ],
+  "intercalary_year": [
+    "leap"
+  ],
   "interpersonal_encounter": [
     "meet",
     "meeting",
@@ -22857,6 +23449,9 @@
     "tripled",
     "triples"
   ],
+  "invariant_amount": [
+    "fixed"
+  ],
   "invariant_past_verb": [
     "beat",
     "cut",
@@ -22866,6 +23461,9 @@
     "read",
     "split",
     "spread"
+  ],
+  "invariant_quantity": [
+    "constant"
   ],
   "inventory_account": [
     "collection",
@@ -23438,6 +24036,28 @@
     "remove",
     "removed",
     "removes"
+  ],
+  "invested_capital": [
+    "investment"
+  ],
+  "investment_growth": [
+    "growth"
+  ],
+  "investment_return": [
+    "return"
+  ],
+  "invoice_component": [
+    "discount",
+    "discounted price",
+    "final price",
+    "original price",
+    "price before the discount",
+    "subtotal",
+    "tax",
+    "tip",
+    "total before splitting",
+    "total cost",
+    "total price"
   ],
   "irregular_past_participle": [
     "made"
@@ -24219,6 +24839,13 @@
     "juggle",
     "juggling"
   ],
+  "kilogram_label": [
+    "kilogram",
+    "kilograms"
+  ],
+  "kilometer_symbol": [
+    "km"
+  ],
   "kinship_description": [
     "aunt",
     "brother",
@@ -24254,6 +24881,9 @@
     "know",
     "knows"
   ],
+  "labelled_outcomes": [
+    "numbered"
+  ],
   "last_sale_descriptor": [
     "final",
     "last"
@@ -24279,6 +24909,10 @@
   ],
   "length_dimension_adjective": [
     "long"
+  ],
+  "length_extremum": [
+    "longest",
+    "shortest"
   ],
   "length_interrogative_adjective": [
     "long"
@@ -24342,6 +24976,15 @@
     "less",
     "younger"
   ],
+  "letter_case": [
+    "lower case",
+    "lowercase",
+    "upper case",
+    "uppercase"
+  ],
+  "lexical_unit": [
+    "word"
+  ],
   "liability_account": [
     "credit",
     "debt"
@@ -24369,12 +25012,22 @@
     "used",
     "uses"
   ],
+  "lightest_element": [
+    "hydrogen"
+  ],
+  "limit_approach": [
+    "approaches"
+  ],
   "limiting_visual_property": [
     "deep",
     "dim",
     "distant",
     "faint",
     "small"
+  ],
+  "linear_arrangement": [
+    "arranged",
+    "seated"
   ],
   "linear_dimension_comparative": [
     "farther",
@@ -24414,6 +25067,9 @@
     "whisker",
     "yarn"
   ],
+  "linear_dimensions": [
+    "lengths"
+  ],
   "linear_extent_property": [
     "length"
   ],
@@ -24436,6 +25092,12 @@
     "tall",
     "thick",
     "wide"
+  ],
+  "liquid_volume_label": [
+    "liter",
+    "liters",
+    "milliliter",
+    "milliliters"
   ],
   "liquid_volume_liter": [
     "liter"
@@ -24844,6 +25506,27 @@
   ],
   "logic_singular_event_verb": [
     "struggles"
+  ],
+  "logical_classification": [
+    "contradiction",
+    "tautology"
+  ],
+  "logical_connective": [
+    "and",
+    "or",
+    "xor"
+  ],
+  "logical_expression": [
+    "formula"
+  ],
+  "logical_transformation": [
+    "contrapositive",
+    "converse",
+    "negation"
+  ],
+  "logical_value": [
+    "false",
+    "true"
   ],
   "loose_collection_measure": [
     "hand",
@@ -25396,6 +26079,9 @@
     "smaller",
     "younger"
   ],
+  "lower_bound": [
+    "least"
+  ],
   "machine_supply": [
     "fuel",
     "oil"
@@ -25465,6 +26151,9 @@
     "rest",
     "science"
   ],
+  "map_image": [
+    "image"
+  ],
   "marginal_unit_attribute": [
     "additional"
   ],
@@ -25502,6 +26191,9 @@
     "earnings",
     "money"
   ],
+  "mass_density": [
+    "density"
+  ],
   "mass_dimension_comparative": [
     "heavier",
     "lighter"
@@ -25518,6 +26210,9 @@
   ],
   "mass_dimension_noun": [
     "weight"
+  ],
+  "mass_height_index": [
+    "bmi"
   ],
   "mass_measure": [
     "weight"
@@ -25741,6 +26436,9 @@
     "teaspoon",
     "ton"
   ],
+  "material_behavior": [
+    "behavior"
+  ],
   "material_dimension_state": [
     "are",
     "is",
@@ -25763,6 +26461,9 @@
   "material_handling_device": [
     "conveyor",
     "robot"
+  ],
+  "material_identity": [
+    "substance"
   ],
   "material_removal_purpose": [
     "assignment",
@@ -25867,6 +26568,9 @@
     "water",
     "wheat"
   ],
+  "material_sample": [
+    "sample"
+  ],
   "material_stock_holding_verb": [
     "had",
     "has",
@@ -25933,6 +26637,14 @@
     "aboard",
     "by",
     "via"
+  ],
+  "measurable_site": [
+    "field",
+    "floor",
+    "garden",
+    "patio",
+    "wall",
+    "yard"
   ],
   "measure_anaphor": [
     "ones"
@@ -26075,6 +26787,9 @@
     "square",
     "yard"
   ],
+  "measured_change": [
+    "change"
+  ],
   "measured_change_intervention": [
     "exercise",
     "restriction"
@@ -26205,6 +26920,17 @@
     "loses",
     "losing",
     "lost"
+  ],
+  "measured_dimension": [
+    "angle",
+    "distance",
+    "duration",
+    "file size",
+    "length",
+    "mass",
+    "speed",
+    "temperature",
+    "volume"
   ],
   "measured_gain_verb": [
     "gain",
@@ -26798,6 +27524,28 @@
     "door",
     "seat",
     "wheel"
+  ],
+  "mechanical_driver": [
+    "motor"
+  ],
+  "mechanical_property": [
+    "acceleration",
+    "average acceleration",
+    "average net force",
+    "density",
+    "force",
+    "gravitational potential energy",
+    "kinetic energy",
+    "mass",
+    "momentum",
+    "net force",
+    "speed",
+    "velocity",
+    "volume",
+    "weight"
+  ],
+  "mechanical_work": [
+    "work"
   ],
   "media_channel": [
     "television",
@@ -27823,9 +28571,16 @@
     "sack",
     "tub"
   ],
+  "message_content": [
+    "message"
+  ],
   "metal_mixture_component": [
     "copper",
     "tin"
+  ],
+  "meter_label": [
+    "meter",
+    "meters"
   ],
   "metric_total_noun": [
     "budget",
@@ -27839,6 +28594,9 @@
   ],
   "minimum_goal_descriptor": [
     "minimum"
+  ],
+  "minute_measures": [
+    "minutes"
   ],
   "mixture_addition_verb": [
     "add",
@@ -28021,8 +28779,27 @@
     "weighed",
     "weighs"
   ],
+  "model_estimate": [
+    "estimate"
+  ],
+  "model_hypothesis": [
+    "assume"
+  ],
+  "model_instruction": [
+    "use"
+  ],
+  "model_method": [
+    "using"
+  ],
   "molar_mass_base_unit": [
     "gram"
+  ],
+  "molar_mass_unit_label": [
+    "gram per mole",
+    "grams per mole"
+  ],
+  "mole_modifier": [
+    "molar"
   ],
   "monetary_account": [
     "account",
@@ -28081,6 +28858,9 @@
     "penalized",
     "penalizes",
     "penalizing"
+  ],
+  "monetary_cost": [
+    "cost"
   ],
   "monetary_decrease_noun": [
     "cut",
@@ -28362,6 +29142,9 @@
   "monthly_goal_descriptor": [
     "monthly"
   ],
+  "monthly_period": [
+    "monthly"
+  ],
   "monthly_period_adverb": [
     "monthly"
   ],
@@ -28406,6 +29189,9 @@
     "walks",
     "went"
   ],
+  "motion_acceleration": [
+    "acceleration"
+  ],
   "motion_comparison_measure": [
     "centimeter",
     "distance",
@@ -28432,6 +29218,9 @@
     "traveling",
     "travels"
   ],
+  "motion_present": [
+    "moves"
+  ],
   "motion_process": [
     "travel",
     "traveling",
@@ -28439,6 +29228,9 @@
   ],
   "motion_rate_property": [
     "speed"
+  ],
+  "motion_velocity": [
+    "velocity"
   ],
   "movable_object": [
     "box",
@@ -28479,6 +29271,9 @@
     "vehicle",
     "wagon",
     "wheelchair"
+  ],
+  "multiplication_marker": [
+    "times"
   ],
   "multiplier_marker": [
     "times"
@@ -28564,6 +29359,9 @@
     "tuesday",
     "wednesday"
   ],
+  "naming_participle": [
+    "denoted"
+  ],
   "narration_sequence_adverb": [
     "fifthly",
     "finally",
@@ -28579,6 +29377,9 @@
   "narrow_storage_vessel": [
     "flask",
     "vial"
+  ],
+  "navigation_heading": [
+    "bearing"
   ],
   "nearby_location_descriptor": [
     "neighboring",
@@ -29042,6 +29843,9 @@
     "office",
     "school",
     "work"
+  ],
+  "nominal_rate": [
+    "nominal"
   ],
   "non_creative_paint_target": [
     "airplane",
@@ -30231,10 +31035,25 @@
   "nonpersonal_subject_pronoun": [
     "it"
   ],
+  "normal_direction": [
+    "normally"
+  ],
+  "north_coordinate": [
+    "latitude"
+  ],
+  "number_representation": [
+    "numeral"
+  ],
+  "numeral_base": [
+    "base"
+  ],
   "numeric_measure_modifier": [
     "eight-pound",
     "twelve-pound",
     "two-pound"
+  ],
+  "numeric_sequence": [
+    "numbers"
   ],
   "object_acquisition": [
     "get",
@@ -30933,6 +31752,9 @@
     "park",
     "pond"
   ],
+  "observed_change": [
+    "changed"
+  ],
   "observed_condition_adjective": [
     "ill",
     "sick"
@@ -31549,6 +32371,9 @@
     "yoghurt",
     "yogurt"
   ],
+  "onset_present": [
+    "starts"
+  ],
   "op_choose": [
     "choose"
   ],
@@ -31772,6 +32597,9 @@
   "option_noun": [
     "option"
   ],
+  "order_independent": [
+    "unordered"
+  ],
   "ordered_assessment": [
     "grade",
     "rating"
@@ -31780,6 +32608,9 @@
     "order",
     "ordered",
     "orders"
+  ],
+  "ordering_result": [
+    "arranged"
   ],
   "ordinal_quantity_holder": [
     "accountant",
@@ -32695,6 +33526,9 @@
     "owned",
     "owns"
   ],
+  "pace_length_unit": [
+    "kilometer"
+  ],
   "packable_goods": [
     "acorn",
     "album",
@@ -33129,6 +33963,12 @@
     "book",
     "notebook"
   ],
+  "parent_pair": [
+    "parents"
+  ],
+  "parity_property": [
+    "even"
+  ],
   "part_of_day": [
     "afternoon",
     "evening",
@@ -33138,6 +33978,10 @@
   "partial_progress_adverb": [
     "halfway",
     "partly"
+  ],
+  "participant_label": [
+    "items",
+    "people"
   ],
   "participation_light_verb": [
     "take",
@@ -33710,6 +34554,9 @@
   ],
   "partitive_pair_measure": [
     "pair"
+  ],
+  "partitive_particle": [
+    "out"
   ],
   "partitive_piece_measure": [
     "piece"
@@ -34679,6 +35526,9 @@
     "accept",
     "accepted",
     "accepts"
+  ],
+  "payment_due": [
+    "due"
   ],
   "payment_object": [
     "bill",
@@ -35766,8 +36616,14 @@
     "sells",
     "sold"
   ],
+  "percent_marker": [
+    "percent"
+  ],
   "percent_word": [
     "percent",
+    "percentage"
+  ],
+  "percentage_measure": [
     "percentage"
   ],
   "perception_causative_verb": [
@@ -35889,6 +36745,9 @@
     "beginning",
     "start"
   ],
+  "periodic_contribution": [
+    "contribution"
+  ],
   "periodic_income_noun": [
     "allowance"
   ],
@@ -35912,6 +36771,9 @@
     "allowance",
     "income",
     "salary"
+  ],
+  "permutation_cycle": [
+    "cycle"
   ],
   "person": [
     "accountant",
@@ -36773,6 +37635,9 @@
     "scrapbook",
     "textbook"
   ],
+  "physical_modifier": [
+    "physical"
+  ],
   "physical_size_noun": [
     "alpaca",
     "animal",
@@ -36830,6 +37695,15 @@
     "violinist",
     "watermelon",
     "zit"
+  ],
+  "physical_state": [
+    "state"
+  ],
+  "physical_state_quantity": [
+    "amount",
+    "pressure",
+    "temperature",
+    "volume"
   ],
   "physical_stock_comparison_verb": [
     "bought",
@@ -37146,6 +38020,13 @@
     "sign",
     "tile"
   ],
+  "plane_figure": [
+    "circle",
+    "rectangle",
+    "right triangle",
+    "square",
+    "triangle"
+  ],
   "planned_activity_context": [
     "assignment",
     "project",
@@ -37262,6 +38143,9 @@
     "are",
     "were"
   ],
+  "plural_dice": [
+    "dice"
+  ],
   "plural_object_pronoun": [
     "them",
     "those"
@@ -37291,6 +38175,9 @@
   "polygon_side_noun": [
     "side"
   ],
+  "polygon_symmetry": [
+    "dihedral"
+  ],
   "pool_pronoun": [
     "it",
     "them",
@@ -37301,6 +38188,9 @@
   ],
   "population_count_basis": [
     "person"
+  ],
+  "population_domain": [
+    "population"
   ],
   "population_enclosure": [
     "album",
@@ -37372,6 +38262,21 @@
     "swim",
     "swims",
     "went"
+  ],
+  "population_equilibrium": [
+    "equilibrium"
+  ],
+  "population_equilibrium_model": [
+    "hardy - weinberg"
+  ],
+  "population_frequencies": [
+    "frequencies"
+  ],
+  "population_frequency": [
+    "frequency"
+  ],
+  "population_group": [
+    "group"
   ],
   "population_member": [
     "accessory",
@@ -38351,6 +39256,9 @@
     "has",
     "have"
   ],
+  "portion_count": [
+    "servings"
+  ],
   "portion_division_verb": [
     "cut",
     "divide",
@@ -38366,6 +39274,9 @@
   "portion_unconsumed_attribute": [
     "uneaten"
   ],
+  "portion_unit": [
+    "serving"
+  ],
   "portionable_mass": [
     "bread",
     "cake",
@@ -38376,6 +39287,9 @@
     "rice",
     "soup",
     "sugar"
+  ],
+  "possession_base": [
+    "have"
   ],
   "possession_state": [
     "had",
@@ -38450,6 +39364,9 @@
   ],
   "power_measure": [
     "power"
+  ],
+  "power_series": [
+    "series"
   ],
   "power_unit": [
     "gigawatt",
@@ -38548,6 +39465,15 @@
   ],
   "preference_attribute": [
     "favorite"
+  ],
+  "preference_predicate": [
+    "like"
+  ],
+  "preference_subject": [
+    "coffee",
+    "music",
+    "sports",
+    "tea"
   ],
   "prenominal_group_total_marker": [
     "combined",
@@ -38710,11 +39636,17 @@
     "own",
     "owns"
   ],
+  "present_predicate": [
+    "present"
+  ],
   "present_singular_price_verb": [
     "costs"
   ],
   "present_status": [
     "present"
+  ],
+  "pressure_property": [
+    "pressure"
   ],
   "pressure_unit": [
     "kilopascal",
@@ -38843,6 +39775,9 @@
   ],
   "price_discount_noun": [
     "discount"
+  ],
+  "price_predicate": [
+    "cost"
   ],
   "price_quote_participle": [
     "costing"
@@ -39389,6 +40324,9 @@
     "yoghurt",
     "yogurt"
   ],
+  "prime_property": [
+    "prime"
+  ],
   "prior_period_adverb": [
     "before"
   ],
@@ -39400,6 +40338,9 @@
     "lacked",
     "lacking",
     "lacks"
+  ],
+  "probability_measure": [
+    "probability"
   ],
   "process_fuel": [
     "fuel"
@@ -39641,6 +40582,15 @@
   ],
   "product_tradition": [
     "traditional"
+  ],
+  "product_unit": [
+    "unit"
+  ],
+  "product_units": [
+    "units"
+  ],
+  "production_base": [
+    "make"
   ],
   "production_batch": [
     "batch"
@@ -42337,6 +43287,9 @@
     "pound",
     "quart"
   ],
+  "purchase_past": [
+    "bought"
+  ],
   "purchase_plan_verb": [
     "plan",
     "planned",
@@ -43628,6 +44581,9 @@
   "quantity_topic_preposition": [
     "about"
   ],
+  "quantity_transition": [
+    "changes"
+  ],
   "quarterly_period_adverb": [
     "quarterly"
   ],
@@ -43646,6 +44602,15 @@
   ],
   "quoted_offer_noun": [
     "deal"
+  ],
+  "quoted_price": [
+    "price"
+  ],
+  "radix_system": [
+    "binary",
+    "decimal",
+    "hexadecimal",
+    "octal"
   ],
   "range_position": [
     "beyond",
@@ -43685,6 +44650,9 @@
   "rate_tier_noun": [
     "overtime"
   ],
+  "ratio_part": [
+    "part"
+  ],
   "ratio_particle_verb": [
     "threw",
     "throw",
@@ -43704,6 +44672,9 @@
   ],
   "realized_ability_adjective": [
     "able"
+  ],
+  "receipt_participle": [
+    "received"
   ],
   "receive": [
     "get",
@@ -43733,6 +44704,9 @@
     "coffee",
     "pizza",
     "tea"
+  ],
+  "recipe_volume_units": [
+    "cups"
   ],
   "recipient_cohort": [
     "class",
@@ -43794,6 +44768,9 @@
   "recorded_music_modifier": [
     "music"
   ],
+  "recovery_infinitive": [
+    "break"
+  ],
   "recreation_site": [
     "beach",
     "camp",
@@ -43847,6 +44824,9 @@
     "tile",
     "wax",
     "wood"
+  ],
+  "rectilinear": [
+    "straight"
   ],
   "recurring_activity_noun": [
     "baseball",
@@ -44109,6 +45089,12 @@
     "read",
     "reads"
   ],
+  "reduced_price": [
+    "discounted"
+  ],
+  "reduction_instruction": [
+    "simplify"
+  ],
   "reference_attribute": [
     "area",
     "population"
@@ -44159,6 +45145,11 @@
   "relational_marker": [
     "than"
   ],
+  "relative_change": [
+    "change",
+    "decrease",
+    "increase"
+  ],
   "relative_extent_adjective": [
     "big",
     "large",
@@ -44171,6 +45162,9 @@
   "relative_holder_descriptor": [
     "other",
     "remaining"
+  ],
+  "relative_increase": [
+    "increase"
   ],
   "relative_membership_owner": [
     "whose"
@@ -44834,6 +45828,9 @@
     "has",
     "have"
   ],
+  "remaining_members": [
+    "remain"
+  ],
   "remaining_partition_attribute": [
     "remaining"
   ],
@@ -44853,6 +45850,15 @@
   "rental_payment": [
     "rent",
     "rental"
+  ],
+  "reordering_function": [
+    "permutation"
+  ],
+  "repayment_base": [
+    "repay"
+  ],
+  "repayment_count": [
+    "payments"
   ],
   "repayment_object": [
     "buck",
@@ -45460,6 +46466,12 @@
     "today",
     "yesterday"
   ],
+  "representation_name": [
+    "notation"
+  ],
+  "required_amount": [
+    "needed"
+  ],
   "reservable_capacity_unit": [
     "box",
     "desk",
@@ -45513,6 +46525,9 @@
   "residual_completion_particle": [
     "over"
   ],
+  "residual_valuation": [
+    "salvage"
+  ],
   "resin_mixture_component": [
     "resin"
   ],
@@ -45523,6 +46538,12 @@
     "kilohm",
     "megohm",
     "ohm"
+  ],
+  "resistance_units": [
+    "ohms"
+  ],
+  "resistive_component": [
+    "resistor"
   ],
   "resource_access_noun": [
     "ahold"
@@ -45910,6 +46931,9 @@
   "restrictive_focus_adverb": [
     "just",
     "only"
+  ],
+  "resultant_modifier": [
+    "net"
   ],
   "retail_organization": [
     "company",
@@ -46301,6 +47325,12 @@
   "revenue_purpose_verb": [
     "fund"
   ],
+  "reversal_instruction": [
+    "reverse"
+  ],
+  "reversal_invariant": [
+    "palindrome"
+  ],
   "reviewable_quantity_object": [
     "book",
     "document",
@@ -46313,6 +47343,9 @@
   ],
   "right_angle_modifier": [
     "right"
+  ],
+  "right_triangle_legs": [
+    "legs"
   ],
   "ripenable_noun": [
     "apple",
@@ -46714,6 +47747,9 @@
     "writer",
     "zebra"
   ],
+  "running_activity": [
+    "run"
+  ],
   "sale_activity_verb": [
     "selling"
   ],
@@ -46748,6 +47784,12 @@
   "sale_offer_participle": [
     "selling"
   ],
+  "sale_past": [
+    "sold"
+  ],
+  "sale_present": [
+    "sells"
+  ],
   "sales_venue": [
     "mall",
     "store",
@@ -46765,6 +47807,9 @@
   "sample_package": [
     "bag",
     "packet"
+  ],
+  "satisfiability": [
+    "satisfiable"
   ],
   "saved_quantity_resource": [
     "acre",
@@ -46987,10 +48032,21 @@
     "save",
     "saved"
   ],
+  "saving_base": [
+    "save"
+  ],
   "savings_retention_verb": [
     "save",
     "saved",
     "saves"
+  ],
+  "scalable_ingredient": [
+    "flour",
+    "rice",
+    "sugar"
+  ],
+  "scalar_magnitude": [
+    "magnitude"
   ],
   "scalar_mass_quantity_noun": [
     "cash",
@@ -46999,6 +48055,9 @@
     "tuition",
     "windfall",
     "yield"
+  ],
+  "scalar_number": [
+    "number"
   ],
   "schedule_average_noun": [
     "average"
@@ -47047,6 +48106,9 @@
   ],
   "scheduled_logistics_event": [
     "delivery"
+  ],
+  "scientific_law": [
+    "law"
   ],
   "scoped_activity_participle": [
     "working"
@@ -47099,12 +48161,25 @@
   "seating_layout": [
     "row"
   ],
+  "seating_places": [
+    "seats"
+  ],
+  "seating_result": [
+    "seated"
+  ],
   "seating_venue": [
     "bus",
     "hall",
     "room",
     "theater",
     "van"
+  ],
+  "second_label": [
+    "second",
+    "seconds"
+  ],
+  "second_measures": [
+    "seconds"
   ],
   "second_person_pronoun": [
     "you"
@@ -47133,6 +48208,9 @@
     "series",
     "textbook",
     "video"
+  ],
+  "segment_center": [
+    "midpoint"
   ],
   "seizable_quantity_object": [
     "acre",
@@ -47617,6 +48695,13 @@
   "separate_region_attribute": [
     "separate"
   ],
+  "sequence_container": [
+    "list"
+  ],
+  "sequence_contents": [
+    "numbers",
+    "values"
+  ],
   "sequence_creation_verb": [
     "built",
     "made",
@@ -47689,6 +48774,9 @@
   "sequence_singular_anaphor": [
     "it"
   ],
+  "sequence_values": [
+    "values"
+  ],
   "sequential_partition_context": [
     "university"
   ],
@@ -47709,6 +48797,9 @@
     "enrolled",
     "enrolling",
     "enrolls"
+  ],
+  "series_expansion_name": [
+    "taylor"
   ],
   "service_activity_verb": [
     "mow",
@@ -47739,6 +48830,9 @@
   ],
   "service_fee": [
     "fee"
+  ],
+  "service_life": [
+    "useful"
   ],
   "service_object": [
     "car",
@@ -47776,6 +48870,9 @@
   ],
   "session_recurrence_period": [
     "day"
+  ],
+  "set_union": [
+    "union"
   ],
   "settlement_event": [
     "trip"
@@ -47994,11 +49091,20 @@
   "side_length_head": [
     "length"
   ],
+  "sign_qualified": [
+    "signed"
+  ],
   "simple_textual_attribute": [
     "first name",
     "last name",
     "nickname",
     "surname"
+  ],
+  "simultaneous_equations": [
+    "system"
+  ],
+  "single_die": [
+    "die"
   ],
   "single_length_shape": [
     "circle",
@@ -48794,6 +49900,11 @@
     "wax",
     "wood"
   ],
+  "solid_measurement": [
+    "area",
+    "surface area",
+    "volume"
+  ],
   "solid_portion_resource": [
     "bamboo",
     "beeswax",
@@ -48830,6 +49941,12 @@
   "solid_stock_unit": [
     "block",
     "cuboid"
+  ],
+  "solute_concentration": [
+    "concentration"
+  ],
+  "solution_instruction": [
+    "solve"
   ],
   "solvent_removal_verb": [
     "evaporate",
@@ -48917,6 +50034,12 @@
     "withholding",
     "withholds"
   ],
+  "source_value": [
+    "original"
+  ],
+  "space_structure": [
+    "topology"
+  ],
   "span_preposition": [
     "in"
   ],
@@ -48925,6 +50048,17 @@
     "is",
     "was",
     "were"
+  ],
+  "spatial_displacement": [
+    "displacement"
+  ],
+  "spatial_distance": [
+    "distance"
+  ],
+  "spatial_figure": [
+    "cube",
+    "cylinder",
+    "sphere"
   ],
   "spatial_goal_preposition": [
     "into",
@@ -49987,11 +51121,28 @@
     "was",
     "were"
   ],
+  "state_hypothesis": [
+    "assume",
+    "suppose"
+  ],
+  "state_prediction": [
+    "calculate",
+    "compute",
+    "determine",
+    "find",
+    "predict"
+  ],
   "stated_capacity_modal": [
     "can"
   ],
+  "stated_mass_predicate": [
+    "weighs"
+  ],
   "stated_partition_attribute": [
     "specified"
+  ],
+  "stationary_condition": [
+    "critical"
   ],
   "stationary_spatial_reference": [
     "area",
@@ -50036,9 +51187,15 @@
   "statistic_inquiry_verb": [
     "find"
   ],
+  "statistical_independence": [
+    "independent"
+  ],
   "stature_comparative": [
     "shorter",
     "taller"
+  ],
+  "stature_descriptor": [
+    "tall"
   ],
   "stature_unit": [
     "inch"
@@ -50195,6 +51352,9 @@
     "locker",
     "shelf",
     "silo"
+  ],
+  "strict_inclusion": [
+    "proper"
   ],
   "student_quantity_holder": [
     "accountant",
@@ -50434,11 +51594,33 @@
   "subsequent_process_ordinal": [
     "second"
   ],
+  "subsequent_time": [
+    "later"
+  ],
+  "subset_selection": [
+    "selection"
+  ],
+  "subset_selections": [
+    "selections"
+  ],
+  "subtraction_operator": [
+    "minus"
+  ],
   "sugar_mixture_component": [
     "sugar"
   ],
   "sugar_mixture_material": [
     "sugar water"
+  ],
+  "summary_statistic": [
+    "geometric mean",
+    "highest value",
+    "lowest value",
+    "maximum",
+    "mean",
+    "median",
+    "minimum",
+    "mode"
   ],
   "superlative_max_dimension": [
     "fastest",
@@ -50506,6 +51688,9 @@
     "painting",
     "paints"
   ],
+  "surface_covering": [
+    "tile"
+  ],
   "surface_recoating": [
     "repaint"
   ],
@@ -50526,6 +51711,12 @@
     "swam",
     "swim",
     "swims"
+  ],
+  "symmetric_action": [
+    "symmetric"
+  ],
+  "symmetry_action": [
+    "symmetry"
   ],
   "taking_quantity_object": [
     "acre",
@@ -53468,6 +54659,9 @@
     "yoghurt",
     "yogurt"
   ],
+  "target_measure": [
+    "target"
+  ],
   "task_comparison_coordinator": [
     "and",
     "but",
@@ -53718,6 +54912,13 @@
   "temperature_noun": [
     "temperature"
   ],
+  "temperature_scale_label": [
+    "celsius",
+    "degrees celsius",
+    "degrees fahrenheit",
+    "fahrenheit",
+    "kelvin"
+  ],
   "temperature_subject_noun": [
     "air",
     "coffee",
@@ -53864,6 +55065,15 @@
     "final",
     "last"
   ],
+  "termination_base": [
+    "end"
+  ],
+  "termination_present": [
+    "ends"
+  ],
+  "terrestrial_reference": [
+    "earth"
+  ],
   "text_account": [
     "book",
     "file",
@@ -53875,6 +55085,13 @@
     "deleted",
     "erase",
     "erased"
+  ],
+  "text_count_unit": [
+    "characters",
+    "consonants",
+    "letters and spaces",
+    "vowels",
+    "words"
   ],
   "text_creation_action": [
     "type",
@@ -53894,6 +55111,10 @@
   ],
   "text_letter_measure": [
     "letter"
+  ],
+  "text_occurrence": [
+    "appear",
+    "occur"
   ],
   "text_output_unit": [
     "page",
@@ -53960,6 +55181,11 @@
   "textile_production_predicate": [
     "sew"
   ],
+  "textual_content": [
+    "message",
+    "string",
+    "text"
+  ],
   "third_person_animate_possessive_determiner": [
     "her",
     "his"
@@ -53997,8 +55223,14 @@
     "thrown",
     "throws"
   ],
+  "time_interval": [
+    "interval"
+  ],
   "time_measure": [
     "age"
+  ],
+  "time_per_distance": [
+    "pace"
   ],
   "time_unit": [
     "biennium",
@@ -54048,6 +55280,9 @@
     "study",
     "studying"
   ],
+  "timed_occurrence": [
+    "event"
+  ],
   "timeperiod": [
     "afternoon",
     "april",
@@ -54092,6 +55327,14 @@
     "textbook",
     "tutorial",
     "video"
+  ],
+  "topological_openness": [
+    "open"
+  ],
+  "topological_operation": [
+    "closure",
+    "exterior",
+    "interior"
   ],
   "tour_site": [
     "castle",
@@ -54337,6 +55580,14 @@
     "tax",
     "tip",
     "tithe"
+  ],
+  "transaction_basis": [
+    "bill",
+    "dinner bill",
+    "item",
+    "order",
+    "purchase",
+    "restaurant bill"
   ],
   "transaction_channel": [
     "online"
@@ -54735,6 +55986,9 @@
     "trip",
     "vacation"
   ],
+  "travel_length_units": [
+    "kilometers"
+  ],
   "treat": [
     "candy",
     "reese's",
@@ -54763,6 +56017,9 @@
   "tree_quantity_surface_location": [
     "tree"
   ],
+  "trial_outcome": [
+    "roll"
+  ],
   "triangle_leg_noun": [
     "leg"
   ],
@@ -54775,10 +56032,18 @@
   "triennial_period_adverb": [
     "triennially"
   ],
+  "trigonometric_function": [
+    "cosine",
+    "sine",
+    "tangent"
+  ],
   "triple_scale_verb": [
     "triple",
     "tripled",
     "triples"
+  ],
+  "truth_status": [
+    "truth"
   ],
   "twelvefold_adverb": [
     "twelvefold"
@@ -54798,6 +56063,9 @@
   "unavailability_descriptor": [
     "closed",
     "unavailable"
+  ],
+  "unbiased_trial": [
+    "fair"
   ],
   "uncompleted_performance_participle": [
     "missed"
@@ -55414,6 +56682,12 @@
     "worsening",
     "worsens"
   ],
+  "uniform_allocation": [
+    "equally"
+  ],
+  "uniform_distribution": [
+    "uniformly"
+  ],
   "uniform_price_attribute": [
     "same"
   ],
@@ -55469,6 +56743,9 @@
   ],
   "upper_bound_particle": [
     "up"
+  ],
+  "upper_extremum": [
+    "maximum"
   ],
   "upward_displacement": [
     "high"
@@ -56215,6 +57492,9 @@
     "wagon",
     "wheelchair"
   ],
+  "velocity_unit_label": [
+    "meters per second"
+  ],
   "venue_capacity_occupant": [
     "guest",
     "passenger",
@@ -56283,8 +57563,18 @@
     "millivolt",
     "volt"
   ],
+  "volume_constraint": [
+    "confined",
+    "constrained"
+  ],
   "volume_convertible_measured_content": [
     "water"
+  ],
+  "volume_infinitive": [
+    "occupy"
+  ],
+  "volume_occupation": [
+    "occupies"
   ],
   "volume_partitive_substance": [
     "applesauce",
@@ -56408,6 +57698,10 @@
   "water_storage": [
     "barrel",
     "tank"
+  ],
+  "weather_event": [
+    "rain",
+    "snow"
   ],
   "weather_quantity_verb": [
     "rain",
@@ -56671,6 +57965,9 @@
     "record",
     "task"
   ],
+  "work_completion": [
+    "done"
+  ],
   "work_intensity_attribute": [
     "hard"
   ],
@@ -56683,6 +57980,9 @@
     "studio",
     "warehouse",
     "workshop"
+  ],
+  "work_units": [
+    "joules"
   ],
   "working_animal": [
     "dog",
@@ -56707,6 +58007,9 @@
     "pen",
     "pencil"
   ],
+  "written_content": [
+    "text"
+  ],
   "written_production_verb": [
     "write",
     "writes",
@@ -56728,6 +58031,10 @@
   "written_work_section": [
     "chapter",
     "section"
+  ],
+  "year_duration_unit": [
+    "year",
+    "years"
   ],
   "yearly_period_adverb": [
     "annually",

@@ -6,7 +6,8 @@ produced 571 distinct documents including 351 questions. Ten documents
 retained an answer through an ordinary reader, all with equal values.
 Equal values leave the proof, scope and ownership to be checked separately.
 
-The table covers all 95 distinct declaration kinds and 30 ask families.
+The original baseline covered 95 declaration kinds and 30 ask families.
+The current table covers 98 declaration kinds and 31 ask families.
 A plus joins admissible source kinds in one context. A slash separates
 contexts. The same source can support multiple operations.
 
@@ -27,6 +28,7 @@ contexts. The same source can support multiple operations.
 | conversion | magnitude | Existing conversion asks answer length examples. Share the unit table. |
 | chemical | molecule + sample + molar / solution + solute + dilution + ideal | Use the chemistry mass catalogue. Bind concentration and dilution to one solution. |
 | mechanical | body + motion + gravity + contact / work / energy / resistance + current | Use physics formulas. Resolve the measured object before joining readings. |
+| physicalState | gasState + stateMeasurement + stateModel | Recall one sample's measurements. Require an explicit model scoped to that state for projection. |
 | profile | profile + estimate + intensity | Axis recall overlaps existing measurements. Require an explicit estimation model. |
 | pace | run | Retain the measured run and both units of the rate. |
 | finance | trade / growth / payment + discountRate / balance + deposit + interest / loan + payments / assetCost + salvage + lifespan / fixed + margin + business | Keep nominal and effective rates, timing and the investment horizon distinct. |
@@ -65,3 +67,28 @@ Removal checks cover count recall, axis recall and unit conversion.
 The ordinary price reader supplies both purchasing and invoice questions.
 The focused tests also exercise wrong owners, reversed and repeated
 antecedents, local attachments, conflicting lists and quoted punctuation.
+
+## Retiring the notation exceptions
+
+The later vocabulary audit found unclassified wording in 320 of 398
+source patterns. It also found 74 term tables covered by exceptions.
+The two counts overlap because several patterns use the same tables.
+The compiler now checks every expanded alternative and rejects unknown
+wording. The old exception list and its schema field were removed.
+Use the [notation audit](calculations.md#keeping-language-visible) for the
+current inventory, including alternatives without a generation plan.
+
+Seven patterns had encoded a conditional as part of a question. They
+now reuse statements about savings, recipes, lot prices, running, set
+overlap, event probability and allele frequency. A condition keeps its
+hypothetical status even when the same statement can be asserted on its
+own. The [scope tests](../tests/test_notation_inventory.py) check both
+orders, competing evidence, missing context and the original text spans.
+
+The migration replay used two syntax examples per original expansion.
+Of 1,808 examples, 1,784 preserved the operand fields and 16 moved the
+condition into local evidence. Eight malformed ordinal examples were
+rejected and replayed with the correct suffix. A separate end-to-end
+replay at seed 17 preserved the reader, answer and assumptions for all
+159 previously answerable generated forms. The two clarification forms
+were outside that answer comparison.

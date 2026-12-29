@@ -104,7 +104,7 @@ def evidence_worklist(project, ask_id=None, *, seeds=(17, 29, 43)):
                     if tuple(context) != tuple(p["sentence"] for p in prefix):
                         raise ValueError("The draft lost its original context")
                     parent = project.registry.notation.antecedents[
-                        part["target_rule"].split("/", 1)[1]
+                        catalogue.declarations[part["target_rule"]]
                     ]
                     row["dependencies"] = [
                         dict(

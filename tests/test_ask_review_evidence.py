@@ -605,19 +605,47 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             assert actual["derivation"]["templates"]["kind"] == actual["fields"]["kind"]
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     assert len(links) == 11
+    # A later grammatical change may renew a previously renewed contract.
+    # A resolved record is keyed by the resolution marker in the history,
+    # while the previous replacement link points to the original review ID.
+    by_original = {r.get("resolves", r["id"]): r for r in history.values()}
     linked_asks = []
     for old in history.values():
         prior = old.get("ask_scenario") or {}
         ids = prior.get("premise_review_ids", [])
         if not old.get("resolves") or links.keys().isdisjoint(ids):
             continue
-        fresh = history[old["replacement_review_id"]]
+        fresh = by_original[old["replacement_review_id"]]
         assert fresh["ask_scenario"] == {
             **prior, "premise_review_ids": [links.get(k, k) for k in ids],
         }
-        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+        current = history[fresh["replacement_review_id"]] if fresh.get("resolves") else fresh
+        assert review_replay(curated, current)["status"] in {"current", "machine_reconfirmed"}
         linked_asks.append(fresh["id"])
     assert len(set(linked_asks)) == 14
+    personal_sources = {
+        "calculation/" + k: v for k, v in (
+            ("run", "addressee"), ("balance", "speaker"), ("deposit", "speaker"), ("trade", "speaker")
+        )
+    }
+    personal_links = {}
+    for old in history.values():
+        if not old.get("resolves") or old.get("target_rule") not in personal_sources:
+            continue
+        fresh = history[old["replacement_review_id"]]
+        assert fresh["sentence"] == old["sentence"]
+        assert fresh["premise_evidence"]["target_bindings"] == {
+            **old["premise_evidence"]["target_bindings"], "actor": personal_sources[old["target_rule"]]
+        }
+        personal_links[old["resolves"]] = fresh["id"]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+        # Actor is an observed binding. The requested fields and fact types
+        # are unchanged, so both readings belong to one coverage group.
+        group, = (g for g in premise_evidence["groups"] if old["id"] in g["review_statuses"])
+        assert group["canonical_review_id"] == fresh["id"]
+        assert group["review_statuses"][old["id"]] == "retired"
+        assert group["replay_status"] in {"current", "machine_reconfirmed"}
+    assert len(personal_links) == 4
     assert premise_evidence["summary"]["retired_group_count"] == (
         12 + len(retired_totals) + 1 + len(retired_sources)
     )
@@ -724,7 +752,64 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     assert factual["text"] != text and factual["verification"]["expected"] == 12
     assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
 
-    renewed = [g for g in replacements if g is not modal]
+    # The pressure form changed when contact gained a unit and again when
+    # the request adopted the shared area category. Follow both archived
+    # links to the verified composition and its exact replacement supplier.
+    pressure = [history[g["canonical_review_id"]] for g in replacements
+                if g["target_ask"] == "ask/calculation-mechanical"]
+    by_source = {r["resolves"]: r for r in pressure}
+    original = by_source["rev-d0fb3bf5b1bd4d81"]
+    intermediate = by_source[original["replacement_review_id"]]
+    current = history[intermediate["replacement_review_id"]]
+    assert len(pressure) == 2 and current["review_status"] == "open"
+    scenarios = [r["ask_scenario"] for r in (original, intermediate, current)]
+    assert len({s["text"] for s in scenarios}) == 1
+    assert len({s["ask_form"] for s in scenarios}) == 3
+    assert all(s["answer"]["value"] == 60 for s in scenarios)
+    contact, = (r for r in history.values() if r.get("resolves") == "rev-1dead7cfd65c494a")
+    assert scenarios[-1]["premise_review_ids"] == [
+        scenarios[0]["premise_review_ids"][0], contact["replacement_review_id"]
+    ]
+    assert scenarios[-1]["verification"]["expected_exact"] == "60"
+    assert review_replay(curated, current)["status"] in {"current", "machine_reconfirmed"}
+
+    # Keep each verified variation and supplier link when a role changes
+    # form. The two logical examples have each been renewed twice.
+    logic = [g for g in replacements if g["target_ask"] == "ask/calculation-logic"]
+    assert len(logic) == 2
+    suppliers = set()
+    migrated = []
+    for old in history.values():
+        prior = old.get("ask_scenario") or {}
+        if not old.get("replacement_review_id") or not prior.get("target_ask", "").startswith("ask/calculation-"):
+            continue
+        fresh = by_original[old["replacement_review_id"]]
+        after = fresh["ask_scenario"]
+        if prior["ask_form"] == after["ask_form"] or prior["target_ask"] == "ask/calculation-mechanical":
+            continue
+        assert prior["text"] == after["text"]
+        assert after["premise_review_ids"] == [personal_links.get(i, i) for i in prior["premise_review_ids"]]
+        if prior["target_ask"] == "ask/calculation-logic":
+            supplier, = after["premise_review_ids"]
+            suppliers.add(supplier)
+            assert after["verification"]["expected"] == prior["answer"]["value"] == "no"
+            removal, = after["verification"]["removals"]
+            assert removal["status"] in {"declined", "lost_reader"}
+        if fresh.get("resolves"):
+            assert prior["target_ask"] == "ask/calculation-logic"
+            continue
+        migrated.append(fresh)
+        for field in ("expected", "expected_exact", "expected_assumptions", "expected_structured"):
+            assert after["verification"][field] == prior["verification"][field]
+        assert [c["status"] for c in after["verification"]["removals"]] == [
+            c["status"] for c in prior["verification"]["removals"]
+        ]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    assert len(suppliers) == 2
+    assert len(migrated) == 17
+
+    renewed = [g for g in replacements if g is not modal
+               and not g["target_ask"].startswith("ask/calculation-")]
     assert len(renewed) == 5
     for group in renewed:
         old = history[group["canonical_review_id"]]

@@ -520,6 +520,7 @@ entries:
   am:
     senses:
     - verb
+    - noun
   amass: {senses: [verb], number: plural, verb: {lemma: amass, number: plural}}
   amassed: {senses: [verb], verb: {lemma: amass, past_participle: true}}
   amasses: {senses: [verb], number: singular, verb: {lemma: amass, number: singular}}
@@ -1498,7 +1499,7 @@ entries:
     plural: bears
     verb: {lemma: bear, number: plural}
   bearded: {senses: [adjective]}
-  bearing: {senses: [verb], verb: {lemma: bear}}
+  bearing: {senses: [verb, noun], verb: {lemma: bear}}
   bears: {senses: [noun, verb], number: plural, verb: {lemma: bear, number: singular}}
   beat:
     senses:
@@ -3821,7 +3822,7 @@ entries:
   composted: {senses: [verb], verb: {lemma: compost, past_participle: true}}
   composting: {senses: [verb], verb: {lemma: compost}}
   composts: {senses: [verb], number: singular, verb: {lemma: compost, number: singular}}
-  compound: {senses: [noun], plural: compounds}
+  compound: {senses: [noun, verb], plural: compounds, verb: {lemma: compound, number: plural}}
   comprehend: {senses: [verb], number: plural, verb: {lemma: comprehend, number: plural}}
   comprehended: {senses: [verb], verb: {lemma: comprehend, past_participle: true}}
   comprehending: {senses: [verb], verb: {lemma: comprehend}}
@@ -5447,7 +5448,7 @@ entries:
   dictates: {senses: [verb], number: singular, verb: {lemma: dictate, number: singular}}
   dictating: {senses: [verb], verb: {lemma: dictate}}
   did: {senses: [auxiliary]}
-  die: {senses: [verb], number: plural, verb: {lemma: die}}
+  die: {senses: [verb, noun], number: singular, verb: {lemma: die, number: plural}}
   died: {senses: [verb], verb: {lemma: die}}
   dies: {senses: [verb], number: singular, verb: {lemma: die}}
   diet: {senses: [noun, verb], plural: diets, verb: {lemma: diet, number: plural}}
@@ -7145,7 +7146,7 @@ entries:
   extends: {senses: [verb], number: singular, verb: {lemma: extend, number: singular}}
   extensive: {senses: [adjective]}
   extensively: {senses: [adverb]}
-  exterior: {senses: [adjective]}
+  exterior: {senses: [noun, adjective]}
   exterminate: {senses: [verb], number: plural, verb: {lemma: exterminate, number: plural}}
   exterminated: {senses: [verb], verb: {lemma: exterminate, past_participle: true}}
   exterminates: {senses: [verb], number: singular, verb: {lemma: exterminate, number: singular}}
@@ -9906,7 +9907,7 @@ entries:
     senses:
     - noun
   integer: {senses: [noun], plural: integers}
-  integral: {senses: [adjective]}
+  integral: {senses: [noun, adjective]}
   integrate: {senses: [verb], number: plural, verb: {lemma: integrate, number: plural}}
   integrated: {senses: [verb], verb: {lemma: integrate, past_participle: true}}
   integrates: {senses: [verb], number: singular, verb: {lemma: integrate, number: singular}}
@@ -9997,7 +9998,7 @@ entries:
   invention: {senses: [noun], plural: inventions}
   inventory: {senses: [noun], plural: inventories}
   invents: {senses: [verb], number: singular, verb: {lemma: invent, number: singular}}
-  inverse: {senses: [adjective]}
+  inverse: {senses: [noun, adjective]}
   inversely: {senses: [adverb]}
   invest: {senses: [verb], verb: {lemma: invest, number: plural}}
   invested: {senses: [verb], verb: {lemma: invest}}
@@ -11412,7 +11413,7 @@ entries:
     verb:
       lemma: map
       number: singular
-  mar: {senses: [verb], number: plural, verb: {lemma: mar, number: plural}}
+  mar: {senses: [verb, noun], verb: {lemma: mar, number: plural}}
   marathon: {senses: [noun], plural: marathons}
   marble: {senses: [noun], plural: marbles}
   march: {senses: [noun, verb], verb: {lemma: march, number: plural}}
@@ -16072,7 +16073,7 @@ entries:
   resonant: {senses: [adjective]}
   resort: {senses: [noun], plural: resorts}
   resource: {senses: [noun], plural: resources}
-  respect: {senses: [verb], number: plural, verb: {lemma: respect, number: plural}}
+  respect: {senses: [verb, noun], verb: {lemma: respect, number: plural}}
   respected: {senses: [verb], verb: {lemma: respect, past_participle: true}}
   respecting: {senses: [preposition, verb], verb: {lemma: respect}}
   respective:
@@ -17296,7 +17297,7 @@ entries:
     - verb
     verb:
       lemma: shape
-  share: {senses: [noun, verb], verb: {lemma: share, number: plural}}
+  share: {senses: [noun, verb], plural: shares, verb: {lemma: share, number: plural}}
   shared: {senses: [verb], verb: {lemma: share, past_participle: true}}
   shareholder: {senses: [noun], plural: shareholders}
   shares:
@@ -20128,8 +20129,10 @@ entries:
   tightrope: {senses: [noun], plural: tightropes}
   tile:
     senses:
+    - verb
     - noun
     plural: tiles
+    verb: {lemma: tile, number: plural}
   till: {senses: [preposition, conjunction]}
   tilt: {senses: [verb], number: plural, verb: {lemma: tilt, number: plural}}
   tilted: {senses: [verb], verb: {lemma: tilt, past_participle: true}}

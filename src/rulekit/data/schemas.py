@@ -2831,6 +2831,7 @@ class ElementsDoc(StrictModel):
 
     format: Literal["rulekit/elements@1"] = Field(description="Document format discriminator for chemical atomic-weight files.")
     materials: dict[str, str] = Field(default_factory=dict, description="Exact chemical formulas for unambiguous material names.")
+    phases: dict[str, str] = Field(default_factory=dict)
     masses: dict[str, float] = Field(description="Element symbol (e.g., H, O, Fe) mapped to standard atomic weight in g/mol.")
 
     @model_validator(mode="after")
@@ -2892,6 +2893,23 @@ class QuantityFormulaDef(StrictModel):
     scope: Literal["question", "document"] = Field(default="question", description="Where unit-bearing operands may be read: 'question' only (default) or full 'document'.")
 
 
+class PhysicalUnit(StrictModel):
+    dimension: str
+    symbols: list[str] = Field(min_length=1)
+    names: list[str] = Field(default_factory=list)
+    scale: str = "1"
+    power: int = Field(default=1, ge=1, le=3)
+    affine_to: str | None = None
+
+
+class PhysicalRelation(StrictModel):
+    equation: str
+    variables: dict[str, str]
+    constants: dict[str, str]
+    units: dict[str, str]
+    phase: str
+
+
 class FormulasDoc(StrictModel):
     """A quantity->formula table plus the unit->dimension map that binds it.
 
@@ -2912,6 +2930,8 @@ class FormulasDoc(StrictModel):
     format: Literal["rulekit/formulas@1"] = Field(description="Document format discriminator for physics formulas files.")
     dimensions: dict[str, list[str]] = Field(description="Dimension name mapped to its single canonical unit lemma (e.g., mass: [kilogram]).")
     formulas: list[QuantityFormulaDef] = Field(description="Declared physical quantity formulas.")
+    physical_units: dict[str, PhysicalUnit] = Field(default_factory=dict)
+    relations: dict[str, PhysicalRelation] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _one_unit_per_dimension(self) -> "FormulasDoc":
@@ -2986,15 +3006,35 @@ class NotationPlan(StrictModel):
     select: list[str] = Field(default_factory=list)
     steps: list[dict[str, dict[str, str]]] = Field(default_factory=list)
     relations: list[OperandRelation] = Field(default_factory=list)
-    local: dict[str, dict[str, str]] | None = None
+    local: dict[str, dict[str, str]] | list[dict[str, dict[str, str]]] | None = None
     missing: int | None = Field(default=None, ge=0)
     clarification: bool = False
+
+
+class ParticipantForms(StrictModel):
+    subject: str
+    possessive: str
 
 
 class NotationDoc(StrictModel):
     """Finite productions for typed calculation operands and their owners."""
 
     format: Literal["rulekit/notation@1"]
+    article_omissions: dict[Literal["description", "definite"], list[str]] = Field(default_factory=dict)
+    participants: dict[Literal["speaker", "speaker_group", "addressee"], ParticipantForms] = Field(
+        default_factory=dict
+    )
+    skeleton: dict[Literal["article", "copula", "interrogative", "auxiliary",
+                           "connector", "pronoun", "particle", "quantifier", "negator"], list[str]] = Field(default_factory=dict)
+    term_categories: dict[str, str | list[str]] = Field(default_factory=dict)
+    preferred_gates: dict[str, str] = Field(default_factory=dict)
+    coordinations: list[list[str]] = Field(default_factory=list)
+    ordinal_endings: dict[str, str] = Field(default_factory=dict)
+    number_terms: dict[str, Literal["cardinal", "multiplier"]] = Field(default_factory=dict)
+    operation_terms: dict[str, list[str]] = Field(default_factory=dict)
+    letter_terms: list[str] = Field(default_factory=list)
+    structural_terms: list[str] = Field(default_factory=list)
+    unit_symbols: dict[str, dict[str, str]] = Field(default_factory=dict)
     operation_fields: dict[str, list[str]] = Field(default_factory=dict)
     spelling: dict[str, str] = Field(default_factory=dict)
     domains: dict[str, list[str | int | float]] = Field(default_factory=dict)

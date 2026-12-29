@@ -4,6 +4,7 @@ from fractions import Fraction as F
 from math import log10
 from .results import Computed, conventions as model_conventions
 from .values import require
+from .states import convert
 from ..evaluate import evaluate
 from ..consumers.molar_mass import _PART
 
@@ -24,7 +25,9 @@ def mechanical(ctx, d):
     steps = []
     conventions = []
     if op == "density":
-        return Computed(n("grams") / n("volume"), unit="g/cm³")
+        volume = convert(ctx.reg, d["volumeUnit"], n("volume"))
+        basis = convert(ctx.reg, d["volumeBasis"], volume, inverse=True)
+        return Computed(n("grams") / basis, unit="g/cm³")
     if op == "work":
         require(n("force") >= 0)
         if not ctx.premises:
@@ -50,12 +53,12 @@ def mechanical(ctx, d):
         value = acceleration * n("mass")
         if op == "pressure":
             require(value >= 0)
-            if not ctx.premises:
+            if d.get("application") == "implicit":
                 conventions.append(
                     ("uniform-normal", "Apply the full force uniformly, normal to the area.")
                 )
             steps.append(("force", value))
-            value /= n("area")
+            value /= convert(ctx.reg, d["areaUnit"], n("area"))
         return Computed(value, tuple(steps), tuple(conventions), "Pa" if op == "pressure" else "N")
     if op in ("weight", "potential") and d.get("gravity") != "earth":
         require(n("gravity") > 0)

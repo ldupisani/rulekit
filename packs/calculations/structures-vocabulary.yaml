@@ -1,0 +1,71 @@
+format: rulekit/categories@1
+categories:
+  space_structure: {parent: noun}
+  additive_operation: {parent: adjective}
+  algebraic_group: {parent: noun}
+  symmetric_action: {parent: adjective}
+  symmetry_action: {parent: noun}
+  naming_participle: {parent: verb, surface_only: true}
+  reordering_function: {parent: noun}
+  permutation_cycle: {parent: noun}
+  representation_name: {parent: noun}
+  algebraic_equality: {parent: noun}
+  simultaneous_equations: {parent: noun}
+  composition_predicate: {parent: verb, surface_only: true}
+  group_generators: {parent: noun}
+  contained_group: {parent: noun}
+  generation_participle: {parent: verb, surface_only: true}
+  group_order: {parent: noun}
+  polygon_symmetry: {parent: adjective}
+  commutative_property: {parent: adjective}
+  map_image: {parent: noun}
+  density_property: {parent: adjective}
+  topological_openness: {parent: adjective}
+  solution_instruction: {parent: verb, surface_only: true}
+  differentiation_reference: {parent: noun}
+  antiderivative: {parent: noun}
+  function_limit: {parent: noun}
+  limit_approach: {parent: verb, surface_only: true}
+  stationary_condition: {parent: adjective}
+  domain_points: {parent: noun}
+  series_expansion_name: {parent: noun}
+  power_series: {parent: noun}
+  group_member_operation: {parent: noun}
+  topological_operation: {parent: noun}
+  calculus_operation: {parent: noun}
+  elementary_function: {parent: noun}
+members:
+  space_structure: [topology]
+  additive_operation: [additive]
+  algebraic_group: [group]
+  symmetric_action: [symmetric]
+  symmetry_action: [symmetry]
+  naming_participle: [denoted]
+  reordering_function: [permutation]
+  permutation_cycle: [cycle]
+  representation_name: [notation]
+  algebraic_equality: [equation]
+  simultaneous_equations: [system]
+  composition_predicate: [consists]
+  group_generators: [generators]
+  contained_group: [subgroup]
+  generation_participle: [generated]
+  group_order: [order]
+  polygon_symmetry: [dihedral]
+  commutative_property: [abelian]
+  map_image: [image]
+  density_property: [dense]
+  topological_openness: [open]
+  solution_instruction: [solve]
+  differentiation_reference: [respect]
+  antiderivative: [integral]
+  function_limit: [limit]
+  limit_approach: [approaches]
+  stationary_condition: [critical]
+  domain_points: [points]
+  series_expansion_name: [taylor]
+  power_series: [series]
+  group_member_operation: [order, inverse]
+  topological_operation: [closure, interior, exterior]
+  calculus_operation: [derivative, "second derivative", integral, "indefinite integral", degree]
+  elementary_function: [sin, exp, cos]

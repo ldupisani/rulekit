@@ -3686,7 +3686,13 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"match. Add `consume_skipped: true` or delete it"
                 )
 
-    notation = compile_notation([doc for pack in packs for doc in pack.notation], rules, asks, category_parents)
+    notation = compile_notation(
+        [doc for pack in packs for doc in pack.notation], rules, asks,
+        category_parents, category_members,
+        physics=[doc for pack in packs for doc in pack.formulas],
+        chemistry=[doc for pack in packs for doc in pack.elements], affine=affine_scales,
+        lexicon=lexicon, plurals=plural_to_singular, numbers=numbers, multipliers=multipliers,
+    )
     fingerprint = hashlib.sha256(
         "|".join(p.fingerprint for p in packs).encode()
     ).hexdigest()

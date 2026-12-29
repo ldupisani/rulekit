@@ -303,6 +303,23 @@ pronouns and possessors, then rematches changed readings. Plural subject groups
 come from explicit discourse evidence; they are not assembled from every
 holder with a matching quantity unit.
 
+[Calculation roles](calculations.md#grammatical-roles-and-reference) preserve
+the speaker, speaker group and addressee as distinct anchors. A name or
+definite person description introduces a candidate for subsequent reference.
+Resolve third-person forms against earlier compatible participants in
+document order, observing prior pronoun constraints. A question-local
+condition can supply its own host in either surface order. With no prior
+discourse, “How much will Mira have if she saves …?” can also use Mira
+to identify the subject of the sole attached condition. An unrelated
+question cannot retroactively identify the subject of an earlier assertion.
+
+A group needs evidence about the scope of the amount. “We save … together”
+supports a joint balance. It supplies no individual share. Unmarked “we
+save …” leaves that distinction open. For objects, a figure label can
+distinguish two rectangles even when their dimensions agree. A definite
+article alone cannot choose between them. Inspect the person and discourse
+observations in the deictic journal for these decisions.
+
 The same distinction applies to questions. “How many red books altogether?”
 can ask for a bare total. “How many red books do they have altogether?”
 also requires the roster licensed by the subject pronoun. “How many red

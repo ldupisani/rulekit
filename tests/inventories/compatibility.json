@@ -1,4 +1,5 @@
 {
+  "abelian": [],
   "able": [],
   "abrasive": [],
   "abrupt": [],
@@ -729,6 +730,7 @@
   "billionfold": [],
   "billionth": [],
   "bimonthly": [],
+  "binary": [],
   "biological": [],
   "bite-size": [],
   "bitter": [],
@@ -3098,6 +3100,7 @@
   "cardinal": [],
   "carefree": [],
   "careful": [],
+  "cartesian": [],
   "casual": [],
   "caustic": [],
   "cavernous": [],
@@ -5886,6 +5889,7 @@
   ],
   "deceitful": [],
   "deceptive": [],
+  "decimal": [],
   "decorated": [],
   "deep": [],
   "deep-sea": [],
@@ -7180,6 +7184,7 @@
   ],
   "difficult": [],
   "digital": [],
+  "dihedral": [],
   "dilapidated": [
     "accessory",
     "acorn",
@@ -13747,6 +13752,7 @@
   "gentlest": [],
   "genuine": [],
   "geological": [],
+  "geometric": [],
   "ghastliest": [],
   "ghastly": [],
   "giant": [
@@ -17701,6 +17707,7 @@
   "leaky": [],
   "lean": [],
   "leanest": [],
+  "leap": [],
   "least": [],
   "left": [
     "alpaca",
@@ -18235,6 +18242,7 @@
     "part",
     "section"
   ],
+  "lowercase": [],
   "luckiest": [],
   "lucky": [],
   "luminous": [],
@@ -19734,6 +19742,9 @@
   ],
   "neither": [],
   "nervous": [],
+  "net": [
+    "force"
+  ],
   "neutral": [],
   "new": [
     "bag",
@@ -26698,6 +26709,7 @@
   "sassiest": [],
   "sassy": [],
   "satin": [],
+  "satisfiable": [],
   "savory": [],
   "scalene": [],
   "scaliest": [],
@@ -33379,6 +33391,7 @@
   "unlimited": [],
   "unnumbered": [],
   "unopened": [],
+  "unordered": [],
   "unpaid": [],
   "unprecedented": [],
   "unreasonable": [],
@@ -33840,6 +33853,7 @@
     "part",
     "section"
   ],
+  "uppercase": [],
   "upstairs": [],
   "urban": [],
   "usable": [],

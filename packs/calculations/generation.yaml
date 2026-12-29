@@ -1,7 +1,7 @@
 format: rulekit/notation@1
 # Sampler domains only. @name:domain shares one draw across a document.
 operation_fields: {geometry: [target], text: [action, count]}
-spelling: {ph: pH, bmi: BMI, i: I, earth: Earth, hardy: Hardy, weinberg: Weinberg, cartesian: Cartesian}
+spelling: {ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
 domains:
   small: [3, 4, 5, 6]
   high: [9, 10, 12, 15]
@@ -122,6 +122,7 @@ generation:
       steps: *fraction
   arrange:
     - question: {action: permutation, size: '@small', participant: person}
+      select: [arranged]
     - question: {action: permutation, participant: person, requires: seating}
       steps: [{population: {size: '@small', participant: person}}, {seating: {}}]
       missing: 1
@@ -201,7 +202,8 @@ generation:
       steps: *start
       missing: 0
   pace:
-    - question: {action: pace, distance: '@small', duration: '@amount'}
+    - question: {action: pace, requires: run}
+      local: {run: {distance: '@small', duration: '@amount'}}
     - question: {action: speed}
       steps: &run [{run: {distance: '@small', duration: '@amount'}}]
     - question: {action: pace}
@@ -218,8 +220,10 @@ generation:
       steps: [{body: {mass: '@small', kg: kg}}, {gravity: {gravity: 9.81, accelUnit: SI}}]
       missing: 1
     - question: {action: pressure}
-      steps: [{body: {mass: '@amount', kg: kg, acceleration: '@small', accelUnit: SI}}, {contact: {area: '@small'}}]
+      steps: [{body: {mass: '@amount', kg: kg, acceleration: '@small', accelUnit: SI}}, {contact: {area: '@small', areaUnit: square_meter}}]
       missing: 1
+    - question: {action: pressure}
+      local: {body: {mass: '@amount', kg: kg, acceleration: '@small', accelUnit: SI, area: '@high', areaUnit: square_meter}}
     - question: {action: work}
       steps: [{work: {force: '@amount', forceUnit: N, distance: '@small', heightUnit: m}}]
     - question: {action: power}
@@ -350,8 +354,10 @@ generation:
       steps: *set
       missing: 0
   overlap:
-    - question: {action: union, first: A, second: B, a: '@amount', b: '@high', intersection: '@small'}
+    - question: {action: union, first: A, second: B, requires: classCount}
+      local: [{classCount: {label: A, size: '@amount'}}, {classCount: {label: B, size: '@high'}}, {overlap: {intersection: '@small'}}]
     - question: {action: union, first: A, second: B}
+      select: [elements]
       relations:
         - {relation: at_most, left: 2.intersection, right: 0.size}
         - {relation: at_most, left: 2.intersection, right: 1.size}

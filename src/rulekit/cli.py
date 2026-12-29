@@ -386,7 +386,18 @@ def cmd_stats(args) -> int:
 
 
 def cmd_lint(args) -> int:
-    return lint_project(_registry(args)[0], category=args.category, verbose=args.verbose,
+    project = _registry(args)[0]
+    if getattr(args, "grammar_roles", False):
+        import json
+        from .validation.grammatical_roles import audit_roles
+        print(json.dumps(list(audit_roles(project.registry)), ensure_ascii=False))
+        return 0
+    if getattr(args, "notation", False):
+        import json
+        grammar = project.registry.notation
+        print(json.dumps(list(grammar.audit()) if grammar else [], ensure_ascii=False))
+        return 0
+    return lint_project(project, category=args.category, verbose=args.verbose,
                         fail_on_warning=args.fail_on_warning)
 
 
@@ -508,6 +519,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("lint", help="static checks: overlaps, overrides, blast radius")
     p.add_argument("--category", help="print the blast-radius report for a category")
     p.add_argument("--verbose", action="store_true", help="include info findings")
+    p.add_argument("--grammar-roles", action="store_true",
+                   help="Audit pronouns, participant slots and determiners in ordinary and calculation readers")
+    p.add_argument("--notation", action="store_true",
+                   help="Output expanded notation components and their origins as JSON")
     p.add_argument("--fail-on-warning", action="store_true",
                    help="fail for warnings as well as errors, as in CI")
     p.set_defaults(fn=cmd_lint)

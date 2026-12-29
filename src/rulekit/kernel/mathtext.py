@@ -1,11 +1,8 @@
-"""Pre-tokenization reader for LaTeX math spans (the "reader stage").
+"""Lexical transcription of LaTeX spans for the ordinary reading pipeline.
 
-Sits UPSTREAM of the pipeline: `solve()` hands raw text through
-`normalize_math` before sentence splitting, so everything downstream —
-tokenize, numbers, senses — still only annotates the surface it receives.
-The tokenizer's "annotate, don't transform" invariant governs the pipeline;
-this stage is a raw-text -> engine-text transcription, the same relation
-`build_corpus.py` has to what text the engine sees.
+Typed readers first try the original text, retaining offsets on operands.
+Only the lexical fallback uses this transcription before tokenization.
+The ordinary tokenizer annotates the surface it receives.
 
 Two rules make it safe:
 
@@ -28,9 +25,8 @@ never e-notation, so numbers.py reads it unchanged); `\\mathrm{~X}` unit
 symbols (markup stripped, symbol emitted bare); `^{\\circ}` -> "degrees";
 numeric `\\frac{a}{b}` -> "a/b"; Greek commands -> the Unicode letter;
 `\\mathrm` groups with numeric subscripts fused into a chemical formula
-("C2H6"); LaTeX spacing. Deliberately ABSENT: unit exponents
-(`\\mathrm{dm}^3`, `m/s^2`) — that is the `_TOKEN` compound-unit change
-(formulas.yaml flags it), a separate bought increment.
+("C2H6"); LaTeX spacing. Structured operands (including unit exponents)
+are handled on the raw source by formal.py before this lexical fallback.
 """
 
 from __future__ import annotations
@@ -44,7 +40,7 @@ from decimal import Decimal
 _HAS_COMMAND = re.compile(r"\\[A-Za-z]|\^\{")
 
 # a $...$ math span (single dollars; content never contains a dollar)
-_SPAN = re.compile(r"\$([^$]+)\$")
+_SPAN = re.compile(r"\$((?=[^$]*(?:\\[A-Za-z]|\^\{))[^$]+)\$")
 
 _GREEK = {
     "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε",
@@ -72,6 +68,8 @@ _SPACING = re.compile(r"~|\\[,;!]|\\quad|\\ ")
 
 def _pow10(number: str, exponent: str) -> str:
     """Fold `number * 10**exponent` into one plain decimal (never e-notation)."""
+    if len(exponent.lstrip("+-")) > 3:
+        raise ValueError("power of ten outside the transcription budget")
     value = Decimal(number) * (Decimal(10) ** int(exponent))
     text = format(value, "f")
     if "." in text:
@@ -159,7 +157,18 @@ def normalize_math(text: str) -> str:
         return text
 
     def replace(match: re.Match[str]) -> str:
-        rewritten = _rewrite_span(match.group(1))
+        try:
+            rewritten = _rewrite_span(match.group(1))
+        except (ArithmeticError, ValueError):
+            return match.group(0)
         return match.group(0) if rewritten is None else rewritten
 
-    return _SPAN.sub(replace, text)
+    from .tokenize import _QUOTATION
+
+    out = []
+    start = 0
+    for quoted in _QUOTATION.finditer(text):
+        out.extend((_SPAN.sub(replace, text[start:quoted.start()]), quoted.group()))
+        start = quoted.end()
+    out.append(_SPAN.sub(replace, text[start:]))
+    return "".join(out)

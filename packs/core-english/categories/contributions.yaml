@@ -28,6 +28,7 @@ categories:
     selectional_roles: {actor: contribution_recipient, theme: contribution_unit}
   quantity_attribute: {parent: noun}
   mass_quantity_attribute: {parent: quantity_attribute}
+  individual_mass_property: {parent: mass_quantity_attribute}
   volume_quantity_attribute: {parent: quantity_attribute}
   currency_quantity_attribute: {parent: quantity_attribute}
   remaining_quantity_descriptor: {parent: adjective}
@@ -58,6 +59,7 @@ members:
   contribution_change_verb: [gain, gained, gains, earn, earned, earns, receive, received, receives]
   measured_gain_verb: [gain, gained, gains]
   mass_quantity_attribute: [weight, mass]
+  individual_mass_property: [mass]
   volume_quantity_attribute: [volume]
   currency_quantity_attribute: [money]
   remaining_quantity_descriptor: [remaining]

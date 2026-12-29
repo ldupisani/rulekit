@@ -6,6 +6,7 @@ from fractions import Fraction
 from math import isfinite
 
 from . import consumer
+from .. import deixis
 from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 from ..calculations.results import Computed
 from ..operands import Declaration, bind_antecedents
@@ -13,6 +14,7 @@ from ..calculations import (
     values,
     references,
     science,
+    states,
     accounts,
     finite,
     logic,
@@ -49,6 +51,7 @@ def geometry(ctx, data):
 
 
 OPERATIONS = {
+    "physicalState": states.physical_state,
     "geometry": geometry,
     **values.OPERATIONS,
     **references.OPERATIONS,
@@ -117,6 +120,79 @@ def _describes_value(source, value):
     return False
 
 
+def _identify(ctx, rows, inputs, data):
+    """Resolve an explicit referring description before merging any field values."""
+    parsed = ctx.question.calculation
+    if parsed.kind == "geometry" and rows:
+        candidates = [
+            deixis.Referent(
+                deixis.DISCOURSE,
+                (kind, fields.get("owner"), fields.get("figure"), row.provenance.sentence),
+                fields,
+                row.provenance.sentence,
+            )
+            for row, (kind, fields) in zip(rows, inputs, strict=True)
+        ]
+
+        def identifies(ref, origin):
+            return all(data[k] == ref.payload.get(k) for k in ("owner", "figure") if k in data)
+
+        selected = deixis.resolve(
+            candidates,
+            deixis.Origo(ctx.question.sentence_index),
+            filters=(identifies,),
+            dimension=deixis.DISCOURSE,
+            journal=ctx.log.journal,
+            source=ctx.reg.notation.readers[parsed.kind].id,
+        )
+        if not selected:
+            raise ValueError("no unique figure for this description")
+    for marker, start, end in parsed.components:
+        if not marker.startswith(("^reference.", "^backref.")):
+            continue
+        kind = marker.partition(".")[2]
+        candidates = [
+            deixis.Referent(
+                deixis.DISCOURSE, (kind, row.provenance.sentence), fields, row.provenance.sentence
+            )
+            for row, (source, fields) in zip(rows, inputs, strict=True)
+            if source == kind
+        ]
+
+        def compatible(ref, origin):
+            if marker.startswith("^backref."):
+                antecedent = ctx.premises[ref.sentence].operand_span
+                cues = (
+                    [
+                        t.partition(".")[2]
+                        for t, _, _ in antecedent.components
+                        if t.startswith("^definite.")
+                    ]
+                    if antecedent
+                    else []
+                )
+                form = ctx.question.text[start - parsed.start : end - parsed.start].casefold()
+                required = (
+                    "singular"
+                    if ctx.reg.word_in_category(form, "impersonal_possessive_reference")
+                    else "plural"
+                )
+                if cues != [required]:
+                    return False
+            return all(data[k] == ref.payload.get(k) for k in ("owner", "label") if k in data)
+
+        selected = deixis.resolve(
+            candidates,
+            deixis.Origo(ctx.question.sentence_index),
+            filters=(compatible,),
+            dimension=deixis.DISCOURSE,
+            journal=ctx.log.journal,
+            source=ctx.reg.notation.readers[parsed.kind].id,
+        )
+        if selected is None:
+            raise ValueError("no unique compatible referent for " + kind)
+
+
 def operands(ctx):
     data = dict(ctx.question.calculation.fields)
     rows = sorted(ctx.store.facts, key=lambda row: row.provenance.sentence)
@@ -148,11 +224,40 @@ def operands(ctx):
         raise ValueError("incompatible declarations for this calculation")
     if "requires" in data and data["requires"] not in kinds:
         raise ValueError("missing required statement of type " + data["requires"])
+    actor = data.get("actor")
+    participants = {fields["actor"] for _, fields in inputs if "actor" in fields}
+    if any(person.startswith("reference:") for person in (*participants, actor or "")):
+        raise ValueError("unresolved calculation participant")
+    if any(
+        ("joint" in fields) != (fields.get("actor") == "speaker_group")
+        for _, fields in inputs
+        if "actor" in fields
+    ):
+        raise ValueError("a group amount needs an explicit joint reading")
+    if actor and actor not in participants:
+        raise ValueError("no declaration for the requested participant")
+    if len(participants) > 1 and (not actor or any("actor" not in fields for _, fields in inputs)):
+        raise ValueError("competing participants for an unassigned declaration")
     owner = data.get("owner")
     if any(row.provenance.assumption and not ctx.owns_local(row.provenance) for row in rows):
         raise ValueError("condition belongs to a different question")
+    if ctx.query["operation"] == "physicalState":
+        states.check_scope(data, inputs)
+    _identify(ctx, rows, inputs, data)
     bind_antecedents(ctx.reg.notation, rows, ctx.log.journal)
     for row, (kind, supplied) in zip(rows, inputs):
+        if (
+            "figure" in data
+            and data["figure"] != supplied.get("figure")
+            and ctx.query["operation"] == "geometry"
+        ):
+            if row.provenance.assumption:
+                raise ValueError("condition is about a different figure")
+            continue
+        if actor and "actor" in supplied and actor != supplied["actor"]:
+            if row.provenance.assumption:
+                raise ValueError("condition belongs to a different participant")
+            continue
         if kind == data.get("requires") and ("owner" in data or "owner" in supplied):
             if supplied.get("owner") != owner and ctx.query["operation"] == "mechanical":
                 raise ValueError("the requested measurement belongs to a different subject")
@@ -185,6 +290,8 @@ def operands(ctx):
                 key
                 not in (
                     "owner",
+                    "actor",
+                    "figure",
                     "participant",
                     "formula",
                     "substance",

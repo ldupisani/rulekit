@@ -6,7 +6,7 @@ rules:
         - slot: trade
           span: true
           syntax:
-            - 'i bought asset:instrument for $ cost:num and sold them for $ proceeds:num'
+            - '^subject.speaker ~purchase_past asset:instrument for $ cost:num and ~sale_past them for $ proceeds:num'
     consumes: [trade]
     emits: [{fact: declaration, kind: trade}]
   - id: calculation/growth
@@ -15,7 +15,7 @@ rules:
         - slot: growth
           span: true
           syntax:
-            - 'an investment grew from $ cost:num to $ proceeds:num over $durationYears'
+            - '^indefinite ~invested_capital ~capital_growth from $ cost:num to $ proceeds:num over $durationYears'
     consumes: [growth]
     emits: [{fact: declaration, kind: growth}]
   - id: calculation/payment
@@ -24,7 +24,7 @@ rules:
         - slot: payment
           span: true
           syntax:
-            - 'a payment of $ proceeds:num is due in $durationYears'
+            - '^indefinite ~settlement_payment_noun of $ proceeds:num is ~payment_due in $durationYears'
     consumes: [payment]
     emits: [{fact: declaration, kind: payment}]
   - id: calculation/discountRate
@@ -33,7 +33,7 @@ rules:
         - slot: discountRate
           span: true
           syntax:
-            - 'the effective annual discount rate is $ratePercent'
+            - '^definite ~effective_rate ~annual_period ~price_discount_noun ~rate_frame_noun is $ratePercent'
     consumes: [discountRate]
     emits: [{fact: declaration, kind: discountRate}]
   - id: calculation/balance
@@ -42,7 +42,7 @@ rules:
         - slot: balance
           span: true
           syntax:
-            - 'i start with $ opening:num'
+            - '^subject.speaker ^present.balance_opening with $ opening:num'
     consumes: [balance]
     emits: [{fact: declaration, kind: balance}]
   - id: calculation/deposit
@@ -51,7 +51,9 @@ rules:
         - slot: deposit
           span: true
           syntax:
-            - 'i save $ contribution:num at the end of each month for $durationYears timing=end'
+            - '^subject.speaker ^present.saving_base $ contribution:num at ^definite ~period_end_boundary_noun of each ~calendar_month_unit for $durationYears timing=end'
+            - '$savings cadence=monthly'
+            - '$savings ~quantified_group_total_marker joint=true cadence=monthly'
     consumes: [deposit]
     emits: [{fact: declaration, kind: deposit}]
   - id: calculation/interest
@@ -60,7 +62,7 @@ rules:
         - slot: interest
           span: true
           syntax:
-            - 'the nominal annual interest rate is $ratePercent , compounded monthly schedule=monthly'
+            - '^definite ~nominal_rate ~annual_period ~financing_interest ~rate_frame_noun is $ratePercent , ~compounding_participle ~monthly_period_adverb schedule=monthly'
     consumes: [interest]
     emits: [{fact: declaration, kind: interest}]
   - id: calculation/loan
@@ -69,7 +71,7 @@ rules:
         - slot: loan
           span: true
           syntax:
-            - 'a $ principal:num loan has a fixed nominal annual interest rate of $ratePercent , compounded monthly schedule=monthly'
+            - '^indefinite $ principal:num ~borrowed_principal ~singular_present_possession ^indefinite ~invariant_amount ~nominal_rate ~annual_period ~financing_interest ~rate_frame_noun of $ratePercent , ~compounding_participle ~monthly_period_adverb schedule=monthly'
     consumes: [loan]
     emits: [{fact: declaration, kind: loan}]
   - id: calculation/payments
@@ -78,7 +80,7 @@ rules:
         - slot: payments
           span: true
           syntax:
-            - 'equal payments at the end of each month repay the loan in $durationYears timing=end'
+            - '~equal_partition_attribute ~repayment_count at ^definite ~period_end_boundary_noun of each ~calendar_month_unit ~repayment_base ^definite ~borrowed_principal in $durationYears timing=end'
     consumes: [payments]
     emits: [{fact: declaration, kind: payments}]
   - id: calculation/assetCost
@@ -87,8 +89,8 @@ rules:
         - slot: assetCost
           span: true
           syntax:
-            - 'a asset:asset costs $ cost:num'
-            - 'a asset:asset costs $ cost:num with a salvage value of $ residual:num over $durationYears'
+            - '^indefinite asset:asset ~present_singular_price_verb $ cost:num'
+            - '^indefinite asset:asset ~present_singular_price_verb $ cost:num with ^indefinite ~residual_valuation ~value_noun of $ residual:num over $durationYears'
     consumes: [assetCost]
     emits: [{fact: declaration, kind: assetCost}]
   - id: calculation/salvage
@@ -97,7 +99,7 @@ rules:
         - slot: salvage
           span: true
           syntax:
-            - 'its salvage value is $ residual:num'
+            - 'its ~residual_valuation ~value_noun is $ residual:num'
     consumes: [salvage]
     emits: [{fact: declaration, kind: salvage}]
   - id: calculation/lifespan
@@ -106,7 +108,7 @@ rules:
         - slot: lifespan
           span: true
           syntax:
-            - 'its useful life is $durationYears'
+            - 'its ~service_life ~asset_lifetime is $durationYears'
     consumes: [lifespan]
     emits: [{fact: declaration, kind: lifespan}]
   - id: calculation/fixed
@@ -115,7 +117,7 @@ rules:
         - slot: fixed
           span: true
           syntax:
-            - 'fixed costs are $ fixed:num'
+            - '~invariant_amount ~business_expenses are $ fixed:num'
     consumes: [fixed]
     emits: [{fact: declaration, kind: fixed}]
   - id: calculation/margin
@@ -124,7 +126,7 @@ rules:
         - slot: margin
           span: true
           syntax:
-            - 'each unit sells for $ selling:num and costs $ variable:num to make'
+            - 'each ~product_unit ~sale_present for $ selling:num and ~present_singular_price_verb $ variable:num to ~production_base'
     consumes: [margin]
     emits: [{fact: declaration, kind: margin}]
   - id: calculation/business
@@ -133,7 +135,7 @@ rules:
         - slot: business
           span: true
           syntax:
-            - 'fixed costs are $ fixed:num , each unit sells for $ selling:num and costs $ variable:num to make'
+            - '~invariant_amount ~business_expenses are $ fixed:num , each ~product_unit ~sale_present for $ selling:num and ~present_singular_price_verb $ variable:num to ~production_base'
     consumes: [business]
     emits: [{fact: declaration, kind: business}]
   - id: calculation/bill
@@ -142,9 +144,9 @@ rules:
         - slot: bill
           span: true
           syntax:
-            - 'a bill:transaction is $price'
-            - 'the price is $price'
-            - 'a item:@tangible_purchase_item costs $price native=price'
+            - '^indefinite bill:transaction is $price'
+            - '^definite ~quoted_price is $price'
+            - '^indefinite item:@tangible_purchase_item ~present_singular_price_verb $price native=price'
             - 'there are count:integer item:@tangible_purchase_item at $price each'
     consumes: [bill]
     emits: [{fact: declaration, kind: bill}]
@@ -154,8 +156,8 @@ rules:
         - slot: discount
           span: true
           syntax:
-            - 'the item:@tangible_purchase_item is $discount'
-            - 'a discount:num discUnit:percentMark discount applies'
+            - '^definite item:@tangible_purchase_item is $discount'
+            - '^indefinite discount:num discUnit:percentMark ~price_discount_noun ~charge_application'
     consumes: [discount]
     emits: [{fact: declaration, kind: discount}]
   - id: calculation/tax
@@ -164,7 +166,7 @@ rules:
         - slot: tax
           span: true
           syntax:
-            - 'an|a $salesTax applies to the discounted price basis=net'
+            - '^indefinite $salesTax ~charge_application to ^definite ~reduced_price ~quoted_price basis=net'
     consumes: [tax]
     emits: [{fact: declaration, kind: tax}]
   - id: calculation/tip
@@ -173,7 +175,7 @@ rules:
         - slot: tip
           span: true
           syntax:
-            - 'an|a tip:num tipUnit:percentMark tip applies to the bill'
+            - '^indefinite tip:num tipUnit:percentMark ~gratuity ~charge_application to ^definite ~account_statement'
     consumes: [tip]
     emits: [{fact: declaration, kind: tip}]
   - id: calculation/split
@@ -182,7 +184,7 @@ rules:
         - slot: split
           span: true
           syntax:
-            - '$party split the total equally allocation=equal'
+            - '$party ~allocation_predicate ^definite ~prepositional_group_total_marker ~uniform_allocation allocation=equal'
     consumes: [split]
     emits: [{fact: declaration, kind: split}]
   - id: calculation/servicePlan
@@ -191,7 +193,7 @@ rules:
         - slot: servicePlan
           span: true
           syntax:
-            - 'add an|a tip:num tipUnit:percentMark tip and split it among $party'
+            - '~charge_instruction ^indefinite tip:num tipUnit:percentMark ~gratuity and ~allocation_predicate it among $party'
     consumes: [servicePlan]
     emits: [{fact: declaration, kind: servicePlan}]
   - id: calculation/lot
@@ -219,7 +221,7 @@ rules:
         - slot: journey
           span: true
           syntax:
-            - 'the trip covers distance:num unit:@length_measure'
+            - '^definite ~settlement_event ~coverage_predicate distance:num unit:@length_measure'
     consumes: [journey]
     emits: [{fact: declaration, kind: journey}]
   - id: calculation/fare
@@ -228,7 +230,7 @@ rules:
         - slot: fare
           span: true
           syntax:
-            - 'the fare is $distancePrice'
+            - '^definite ~passenger_fare is $distancePrice'
     consumes: [fare]
     emits: [{fact: declaration, kind: fare}]
   - id: calculation/site
@@ -237,10 +239,10 @@ rules:
         - slot: site
           span: true
           syntax:
-            - 'the rectangular owner:site is x:num unit:@length_unit by y:num unit2:@length_unit'
-            - 'the $flatSite'
-            - 'the rectangular $flatSite'
-            - 'the owner:site is x:num unit:@length_unit by y:num unit2:@length_unit native=rectangle-area'
+            - '^definite ~rectangular_attribute owner:site is x:num unit:@length_unit by y:num unit2:@length_unit'
+            - '^definite $flatSite'
+            - '^definite ~rectangular_attribute $flatSite'
+            - '^definite owner:site is x:num unit:@length_unit by y:num unit2:@length_unit native=rectangle-area'
     consumes: [site]
     emits: [{fact: declaration, kind: site}]
   - id: calculation/surfaceRate
@@ -249,7 +251,7 @@ rules:
         - slot: surfaceRate
           span: true
           syntax:
-            - 'tiling the owner:site costs $perArea'
+            - '~covering_activity ^definite owner:site ~present_singular_price_verb $perArea'
     consumes: [surfaceRate]
     emits: [{fact: declaration, kind: surfaceRate}]
   - id: calculation/perimeterRate
@@ -258,7 +260,7 @@ rules:
         - slot: perimeterRate
           span: true
           syntax:
-            - 'fencing the owner:site costs $unitPrice'
+            - '~enclosure_activity ^definite owner:site ~present_singular_price_verb $unitPrice'
     consumes: [perimeterRate]
     emits: [{fact: declaration, kind: perimeterRate}]
   - id: calculation/cubeRate
@@ -267,7 +269,7 @@ rules:
         - slot: cubeRate
           span: true
           syntax:
-            - 'filling the cube costs $perCube owner=cube'
+            - '~capacity_activity ^definite ~cube_geometry ~present_singular_price_verb $perCube owner=cube'
     consumes: [cubeRate]
     emits: [{fact: declaration, kind: cubeRate}]
   - id: calculation/cube
@@ -276,7 +278,7 @@ rules:
         - slot: cube
           span: true
           syntax:
-            - 'a cube has a side of x:num unit:@length_unit owner=cube dim=side'
+            - '^indefinite ~cube_geometry ~singular_present_possession ^indefinite ~polygon_side_noun of x:num unit:@length_unit owner=cube dim=side'
     consumes: [cube]
     emits: [{fact: declaration, kind: cube}]
 
@@ -287,24 +289,24 @@ asks:
         - slot: finance
           span: true
           syntax:
-            - '+ what is my return on investment as a percentage action=return'
-            - '+ how much did i pay for the asset:instrument action=cost'
-            - '+ what is the compound annual growth rate action=growth requires=growth'
-            - '+ what is the total percentage increase action=return'
-            - 'what is the present value of $ proceeds:num received in $durationYears at a $ratePercent annual discount rate action=present'
-            - '+ what is the present value of the payment action=present'
-            - '+ how much is due in years:integer years action=proceeds requires=payment'
-            - 'if $savings , how much will i have action=savings scope=conditional'
-            - '+ how much will i have after years:integer years action=savings'
-            - '+ how much will i contribute in total action=contributions'
-            - 'what is the monthly payment on a $ principal:num loan at $annual over $durationYears action=repay'
-            - '+ what is the monthly payment action=repay'
-            - '+ how many payments are there action=payments requires=payments'
-            - '+ what is the annual straight - line depreciation action=depreciate'
-            - '+ what is the salvage value of the asset:asset action=residual'
-            - '+ how many units to break even action=break_even'
-            - '+ how many units must be sold to break even action=break_even'
-            - '+ what is the contribution per unit action=margin'
+            - '+ what is ^possessive.speaker ~investment_return on ~invested_capital as ^indefinite ~percentage_measure action=return'
+            - '+ how much did ^subject.speaker ~monetary_payment for ^definite asset:instrument action=cost'
+            - '+ what is ^definite ~compound_growth ~annual_period ~investment_growth ~rate_frame_noun action=growth requires=growth'
+            - '+ what is ^definite ~prepositional_group_total_marker ~percentage_measure ~relative_increase action=return'
+            - 'what is ^definite ~current_valuation ~value_noun of $ proceeds:num ~receipt_participle in $durationYears at ^indefinite $ratePercent ~annual_period ~price_discount_noun ~rate_frame_noun action=present'
+            - '+ what is ^definite ~current_valuation ~value_noun of ^definite ~settlement_payment_noun action=present'
+            - '+ how much is ~payment_due in years:integer ~duration_years action=proceeds requires=payment'
+            - '+ how much will ^subject.speaker ~possession_base action=savings requires=deposit'
+            - '+ how much will ^subject.speaker ~possession_base after years:integer ~duration_years action=savings'
+            - '+ how much will ^subject.speaker ~contribution_predicate in ~prepositional_group_total_marker action=contributions'
+            - 'what is ^definite ~monthly_period ~settlement_payment_noun on ^indefinite $ principal:num ~borrowed_principal at $annual over $durationYears action=repay'
+            - '+ what is ^definite ~monthly_period ~settlement_payment_noun action=repay'
+            - '+ how many ~repayment_count are there action=payments requires=payments'
+            - '+ what is ^definite ~annual_period ~rectilinear - ~depreciation_path ~asset_depreciation action=depreciate'
+            - '+ what is ^definite ~residual_valuation ~value_noun of ^definite asset:asset action=residual'
+            - '+ how many ~product_units to ~recovery_infinitive ~cost_recovery_result action=break_even'
+            - '+ how many ~product_units must be ~sale_past to ~recovery_infinitive ~cost_recovery_result action=break_even'
+            - '+ what is ^definite ~periodic_contribution per ~product_unit action=margin'
     resolves: {consumer: calculation, operation: finance}
   - id: ask/calculation-invoice
     match:
@@ -313,10 +315,10 @@ asks:
           span: true
           syntax:
             - '+ $share action=share'
-            - '+ what is the action:costPart'
-            - '+ how much is the action:costPart'
-            - '$invoice , split between $party — $share action=share'
-            - '$invoice , split between $party , $share action=share'
+            - '+ what is ^definite action:costPart'
+            - '+ how much is ^definite action:costPart'
+            - '$invoice , ~allocation_predicate between $party — $share action=share'
+            - '$invoice , ~allocation_predicate between $party , $share action=share'
     resolves: {consumer: calculation, operation: invoice}
   - id: ask/calculation-scale
     match:
@@ -324,11 +326,10 @@ asks:
         - slot: scale
           span: true
           syntax:
-            - 'if $recipe , how much for requested:integer servings action=recipe scope=conditional'
-            - '+ how much ingredient:component is needed for requested:integer servings action=recipe'
-            - '+ how much ingredient:component is needed for one serving requested=1 action=recipe'
-            - 'if $quote , how much do requested:integer item:@tangible_purchase_item cost action=lot scope=conditional'
-            - '+ how much do requested:integer item:@tangible_purchase_item cost action=lot'
+            - '+ how much for requested:integer ~portion_count action=recipe requires=recipe'
+            - '+ how much ingredient:component is ~required_amount for requested:integer ~portion_count action=recipe'
+            - '+ how much ingredient:component is ~required_amount for ~cardinal.1 ~portion_unit requested=1 action=recipe'
+            - '+ how much do requested:integer item:@tangible_purchase_item ~price_predicate action=lot'
     resolves: {consumer: calculation, operation: scale}
   - id: ask/calculation-measured
     match:
@@ -336,16 +337,16 @@ asks:
         - slot: measured
           span: true
           syntax:
-            - 'what is the total cost of distance:num unit:@length_measure at $distancePrice action=fare'
-            - 'what is the cost of distance:num unit:@length_measure at $distancePrice action=fare'
-            - '+ what is the total cost of the trip action=fare requires=fare'
-            - '+ how many kilometers is the trip action=distance rateUnit=kilometer'
-            - 'how much does it cost to tile a $flatSite at $perArea action=tile'
-            - '+ how much does it cost to tile the owner:site action=tile requires=surfaceRate'
-            - '+ how much does it cost to fence the owner:site action=fence requires=perimeterRate'
-            - '+ what is the area of the owner:site action=area'
-            - '+ what is the perimeter of the owner:site action=perimeter'
-            - 'how much to fill a cube with a side of x:num at $perCube action=fill'
-            - 'how much to fill a cube with a side of x:num unit:@length_unit at $perCube action=fill'
-            - '+ how much does it cost to fill the cube action=fill requires=cubeRate'
+            - 'what is ^definite ~prepositional_group_total_marker ~monetary_cost of distance:num unit:@length_measure at $distancePrice action=fare'
+            - 'what is ^definite ~monetary_cost of distance:num unit:@length_measure at $distancePrice action=fare'
+            - '+ what is ^definite ~prepositional_group_total_marker ~monetary_cost of ^definite ~settlement_event action=fare requires=fare'
+            - '+ how many ~travel_length_units is ^definite ~settlement_event action=distance rateUnit=kilometer'
+            - 'how much does it ~price_predicate to ~surface_covering ^indefinite $flatSite at $perArea action=tile'
+            - '+ how much does it ~price_predicate to ~surface_covering ^reference.site owner:site action=tile requires=surfaceRate'
+            - '+ how much does it ~price_predicate to ~enclosure_action ^reference.site owner:site action=fence requires=perimeterRate'
+            - '+ what is ^definite ~area_quantity of ^reference.site owner:site action=area'
+            - '+ what is ^definite ~polygon_perimeter_noun of ^reference.site owner:site action=perimeter'
+            - 'how much to ~capacity_action ^indefinite ~cube_geometry with ^indefinite ~polygon_side_noun of x:num at $perCube action=fill'
+            - 'how much to ~capacity_action ^indefinite ~cube_geometry with ^indefinite ~polygon_side_noun of x:num unit:@length_unit at $perCube action=fill'
+            - '+ how much does it ~price_predicate to ~capacity_action ^definite ~cube_geometry action=fill requires=cubeRate'
     resolves: {consumer: calculation, operation: measured}

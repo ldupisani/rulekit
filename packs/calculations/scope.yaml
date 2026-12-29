@@ -1,6 +1,17 @@
 format: rulekit/notation@1
 # Each calculation reads a closed, typed context. These are statement kinds,
 # never candidate answers. Consumers still check roles, cardinality and identity.
+# Tables read inside expressions, lists or answer labels have no slot of their own.
+operation_terms:
+  algebra: [join]
+  calculus: [functionSymbol]
+  civil: [weekdayLabel]
+  groups: [groupSymbol]
+  logic: [binaryLogic, unaryLogic, truth]
+  statistics: [join]
+  text: [vowels]
+coordinations:
+  - [classCount, classCount, overlap]
 sources:
   geometry: [dimensions, solid, legs, cube, cubeRate]
   statistics: [sequence]

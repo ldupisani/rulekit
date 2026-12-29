@@ -3,18 +3,31 @@ terms:
   binaryLogic: {and: and, or: or, xor: xor, implies: then}
   unaryLogic: {negate: not, condition: if}
   truth: {yes: 'true', no: 'false'}
-  predicate: {contradiction: 'a contradiction', tautology: 'a tautology', satisfiable: satisfiable}
+  predicate: {contradiction: contradiction, tautology: tautology}
+  logicalProperty: {satisfiable: satisfiable}
   transform: {negation: negation, contra: contrapositive, converse: converse}
   setOperation: {size: cardinality, powerset: power set}
   preference: {coffee: coffee, tea: tea, music: music, sport: sports}
   course: {math: math, english: english, history: history, science: science}
   trial: {rain: rain, snow: snow}
   coinSide: {head: heads, tail: tails}
+term_categories:
+  binaryLogic: [logical_connective, conditional_consequent_marker]
+  unaryLogic: [clause_negator, conditional_antecedent]
+  truth: logical_value
+  predicate: logical_classification
+  logicalProperty: satisfiability
+  transform: logical_transformation
+  setOperation: carrier_operation
+  preference: preference_subject
+  course: academic_subject
+  trial: weather_event
+  coinSide: coin_face
 fragments:
   setArg: ['set:set','ref:symbol']
   secondSet: ['other:set','second:symbol']
-  proposition: ['the formula', '( proposition:span )', 'quoted:quoted']
-  probability: ['what is the probability of']
-  die: ['a fair die', 'a fair six - sided die']
-  geneticRate: ['the dominant allele frequency is p:num']
+  proposition: ['^definite ~logical_expression', '( proposition:span )', 'quoted:quoted']
+  probability: ['what is ^definite ~probability_measure of']
+  die: ['^indefinite ~unbiased_trial ~single_die', '^indefinite ~unbiased_trial ~cardinal.6 - ~face_count ~single_die']
+  geneticRate: ['^definite ~dominance_property ~allelic_variant ~population_frequency is p:num']
   namedValuation: ['left:symbol is a:truth and right:symbol is b:truth']

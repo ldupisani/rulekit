@@ -90,7 +90,7 @@ def analyze(
         if operand and "native" not in dict(operand.fields) and (
             as_question or operand.kind not in reg.notation.shared
         ):
-            return operand_reading(source or sentence, operand, sentence_index, tracing,
+            return operand_reading(source or sentence, operand, sentence_index, tracing, reg,
                                    question=as_question, assumption=assumption)
     reading = tokenize(
         sentence,
@@ -1045,7 +1045,7 @@ def _question_suffix(question, reg):
 def _split_question_scoped(
     text: str,
     reg: Registry | None = None,
-    *, attached=None, operands=None,
+    *, attached=None, operands=None, typed=True,
 ) -> tuple[list[tuple[str, bool]], str | None]:
     """Split a document while retaining question-local premise scope.
 
@@ -1062,7 +1062,7 @@ def _split_question_scoped(
     if not sentences:
         return [], None
     last = sentences[-1]
-    if reg and reg.notation:
+    if typed and reg and reg.notation:
         from .operands import request, statement
 
         if operands is None:
@@ -1080,14 +1080,14 @@ def _split_question_scoped(
         # it follows a sentence. They must have an actual operand in scope.
         last_index = len(sentences) - 1
         if last_index not in operands and not any(s.endswith("?") for s in sentences[:-1]):
-            entry, host = request(last, reg, context=bool(operands))
-            if host and (not last_index or operands or entry):
+            entries, host = request(last, reg, context=frozenset(p.kind for p in operands.values()))
+            if host and (not last_index or operands or entries):
                 offset = text.rfind(last)
                 if offset >= 0:
                     operands[-1] = host.shifted(offset)
                     premises = [(s, False) for s in sentences[:-1]]
-                    if entry:
-                        operands[last_index] = entry.shifted(offset)
+                    for entry in entries:
+                        operands[len(premises)] = entry.shifted(offset)
                         premises.append((last[entry.start:entry.end], True))
                     return premises, last[host.start:host.end]
         elif last_index in operands:
@@ -1185,18 +1185,21 @@ def solve(
         if reference_year not in (None, reference_date.year):
             raise ValueError("the reference year conflicts with the story date")
         reference_year = reference_date.year
-    # the reader stage: LaTeX math spans transcribed to plain text BEFORE any
-    # splitting/tokenization; non-LaTeX text passes through as the same object
-    # (mathtext.py — whole-span conservatism, unrecognized spans stay verbatim)
+    # Give typed readers the original spans first. Only the ordinary lexical
+    # fallback needs a plain transcription. Never rewrite a quoted payload.
     attached = []
-    from .tokenize import _QUOTATION
-
-    if not reg.notation or not _QUOTATION.search(text):
-        text = normalize_math(text)
     operands = {}
+    if not reg.notation:
+        text = normalize_math(text)
     scoped_premises, question_text = _split_question_scoped(
         text, reg, attached=attached, operands=operands
     )
+    if reg.notation and not operands and (plain := normalize_math(text)) != text:
+        text = plain
+        attached.clear()
+        scoped_premises, question_text = _split_question_scoped(
+            text, reg, attached=attached, operands=operands, typed=False
+        )
     premise_texts = [text for text, _assumption in scoped_premises]
     expanded_premises: list[tuple[str, bool]] = []
     ordering = []
@@ -1246,6 +1249,9 @@ def solve(
         reading.question_host = question
         reading.attachment_reader = reader
     journal = deixis.Journal() if tracing else None
+    if reg.notation and operands:
+        from .notation_participants import bind_participants
+        bind_participants(premises, question, reg, journal)
     # Only one same-sentence preposed condition may look forward to
     # the governing noun. Never look back from a question into a story
     # sentence to fill a missing argument, or override prior discourse.

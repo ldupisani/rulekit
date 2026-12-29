@@ -240,6 +240,8 @@ def _operand_inputs(question, ask):
         if k
         not in (
             "target",
+            "actor",
+            "figure",
             "owner",
             "requested",
             "action",

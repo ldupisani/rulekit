@@ -86,7 +86,7 @@ class TestWholeSpanConservatism:
         assert normalize_math(text) == text
 
     def test_unit_exponent_is_the_compound_unit_class_not_read(self):
-        # formulas.yaml's deliberately-absent class: exponent on the unit
+        # The typed reader owns unit powers. Lexical fallback leaves them intact.
         text = r"Confined to $4.86 \mathrm{dm}^3$ at noon."
         assert normalize_math(text) == text
 

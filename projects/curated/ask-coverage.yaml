@@ -7964,6 +7964,13 @@ unverified:
 
 # Authoring inputs only. Each binding generates two fresh ordinary solves.
 calculations:
+  physicalState:
+    statement: "{n} mol of {species} gas occupies {v} L at {t} K."
+    question: "What is the pressure of the gas using the ideal gas law?"
+    reuse: "What is the volume of the gas?"
+    bindings:
+      - {n: '2', species: helium, v: '12', t: '305'}
+      - {n: '3', species: methane, v: '15', t: '290'}
   geometry:
     statement: "A rectangle has width {w} and length {l}."
     question: "What is the diagonal of the rectangle?"

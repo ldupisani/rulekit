@@ -110,6 +110,11 @@ def blast_radius(reg: Registry, category: str) -> BlastReport:
         rule.id for rule in (*reg.rules, *reg.ask_forms)
         if hierarchy.intersection(category_references(rule, reg.category_parents))
     ))
+    if reg.notation:
+        report.gating_rules = sorted(set(report.gating_rules) | {
+            p.rule_id for p in reg.notation.productions()
+            if any(cat in hierarchy for _, cat in reg.notation.category_roles(p))
+        })
     for concept, (gate, _forms) in sorted(reg.context_synonyms.items()):
         if gate in hierarchy:
             report.context_synonyms.append(concept)

@@ -1,0 +1,123 @@
+format: rulekit/categories@1
+categories:
+  textual_content: {parent: noun}
+  sequence_contents: {parent: noun}
+  sequence_container: {parent: noun}
+  collection_membership: {parent: verb, surface_only: true}
+  observed_change: {parent: verb, surface_only: true}
+  scalar_number: {parent: noun}
+  numeric_sequence: {parent: noun}
+  binding_introducer: {parent: verb, surface_only: true}
+  number_representation: {parent: noun}
+  numeral_base: {parent: noun}
+  subset_selection: {parent: noun}
+  counted_objects: {parent: noun}
+  seating_places: {parent: noun}
+  text_occurrence: {parent: verb, surface_only: true}
+  reversal_instruction: {parent: verb, surface_only: true}
+  capitalization_instruction: {parent: verb, surface_only: true}
+  lexical_unit: {parent: noun}
+  conversion_instruction: {parent: verb, surface_only: true}
+  reversal_invariant: {parent: noun}
+  geometric_statistic: {parent: adjective}
+  distribution_rank: {parent: noun}
+  measured_change: {parent: noun}
+  sign_qualified: {parent: verb, surface_only: true}
+  prime_property: {parent: adjective}
+  integer_factorization: {parent: noun}
+  integer_divisors: {parent: noun}
+  possession_base: {parent: verb, surface_only: true}
+  arrangement_count: {parent: noun}
+  linear_arrangement: {parent: verb, surface_only: true}
+  distinguishable: {parent: adjective}
+  ordering_result: {parent: verb, surface_only: true}
+  counted_people: {parent: noun}
+  seating_result: {parent: verb, surface_only: true}
+  order_independent: {parent: adjective}
+  subset_selections: {parent: noun}
+  admissible_outcome: {parent: adjective}
+  remaining_members: {parent: verb, surface_only: true}
+  source_value: {parent: adjective}
+  decimal_representation: {parent: noun}
+  reduction_instruction: {parent: verb, surface_only: true}
+  fraction_denominator: {parent: noun}
+  ratio_part: {parent: noun}
+  character_sequence: {parent: noun}
+  written_content: {parent: noun}
+  message_content: {parent: noun}
+  sequence_values: {parent: noun}
+  arrangement_population: {parent: noun}
+  participant_label: {parent: noun}
+  letter_case: {parent: adjective}
+  text_count_unit: {parent: noun}
+  length_extremum: {parent: adjective}
+  summary_statistic: {parent: noun}
+  relative_change: {parent: noun}
+  arithmetic_operator: {parent: operator}
+  multiplication_marker: {parent: noun}
+  integer_operation: {parent: noun}
+  integer_pair_operation: {parent: noun}
+  radix_system: {parent: adjective}
+  integer_classification: {parent: adjective}
+  integer_kind: {parent: noun}
+members:
+  textual_content: [text, message, string]
+  sequence_contents: [numbers, values]
+  sequence_container: [list]
+  collection_membership: [contains]
+  observed_change: [changed]
+  scalar_number: [number]
+  numeric_sequence: [numbers]
+  binding_introducer: [let]
+  number_representation: [numeral]
+  numeral_base: [base]
+  subset_selection: [selection]
+  counted_objects: [items]
+  seating_places: [seats]
+  text_occurrence: [appear, occur]
+  reversal_instruction: [reverse]
+  capitalization_instruction: [capitalize]
+  lexical_unit: [word]
+  conversion_instruction: [convert]
+  reversal_invariant: [palindrome]
+  geometric_statistic: [geometric]
+  distribution_rank: [percentile]
+  measured_change: [change]
+  sign_qualified: [signed]
+  prime_property: [prime]
+  integer_factorization: [factorization]
+  integer_divisors: [divisors]
+  possession_base: [have]
+  arrangement_count: [ways]
+  linear_arrangement: [arranged, seated]
+  distinguishable: [distinct]
+  ordering_result: [arranged]
+  counted_people: [people]
+  seating_result: [seated]
+  order_independent: [unordered]
+  subset_selections: [selections]
+  admissible_outcome: [possible]
+  remaining_members: [remain]
+  source_value: [original]
+  decimal_representation: [decimal]
+  reduction_instruction: [simplify]
+  fraction_denominator: [denominator]
+  ratio_part: [part]
+  character_sequence: [string]
+  written_content: [text]
+  message_content: [message]
+  sequence_values: [values]
+  arrangement_population: [people, "distinct items", "different objects"]
+  participant_label: [people, items]
+  letter_case: [uppercase, "upper case", lowercase, "lower case"]
+  text_count_unit: [characters, "letters and spaces", words, consonants, vowels]
+  length_extremum: [longest, shortest]
+  summary_statistic: [mean, median, mode, "geometric mean", minimum, "lowest value", maximum, "highest value"]
+  relative_change: [increase, decrease, change]
+  arithmetic_operator: [plus, minus, "to the power of", "divided by"]
+  multiplication_marker: [times]
+  integer_operation: ["prime factorization", factorial, "square root"]
+  integer_pair_operation: [gcd, "greatest common divisor", lcm, "least common multiple"]
+  radix_system: [binary, octal, decimal, hexadecimal]
+  integer_classification: [prime, even, odd]
+  integer_kind: ["prime number", "perfect square"]

@@ -1,0 +1,75 @@
+format: rulekit/categories@1
+categories:
+  civil_date: {parent: noun}
+  time_interval: {parent: noun}
+  onset_present: {parent: verb, surface_only: true}
+  termination_present: {parent: verb, surface_only: true}
+  timed_occurrence: {parent: noun}
+  coordinate_point: {parent: noun}
+  terrestrial_reference: {parent: noun}
+  north_coordinate: {parent: noun}
+  angular_degree_unit: {parent: noun}
+  east_coordinate: {parent: noun}
+  angular_quantity: {parent: noun}
+  subsequent_time: {parent: adverb}
+  intercalary_year: {parent: adjective}
+  calendar_days: {parent: noun}
+  termination_base: {parent: verb, surface_only: true}
+  clock_format: {parent: noun}
+  clock_representation: {parent: noun}
+  minute_measures: {parent: noun}
+  duration_predicate: {parent: verb, surface_only: true}
+  gradient_property: {parent: noun}
+  geometric_line: {parent: noun}
+  segment_center: {parent: noun}
+  navigation_heading: {parent: noun}
+  initial_measurement: {parent: adjective}
+  angular_degrees: {parent: noun}
+  second_measures: {parent: noun}
+  calendar_duration_unit: {parent: noun}
+  calendar_month_abbreviation: {parent: noun}
+  clock_duration_unit: {parent: noun}
+  clock_meridian: {parent: noun}
+  coordinate_property: {parent: noun}
+  measured_dimension: {parent: noun}
+  temperature_scale_label: {parent: noun}
+  angular_unit_label: {parent: noun}
+  trigonometric_function: {parent: noun}
+  geographic_axis: {parent: noun}
+members:
+  civil_date: [date]
+  time_interval: [interval]
+  onset_present: [starts]
+  termination_present: [ends]
+  timed_occurrence: [event]
+  coordinate_point: [point]
+  terrestrial_reference: [earth]
+  north_coordinate: [latitude]
+  angular_degree_unit: [degrees, degree]
+  east_coordinate: [longitude]
+  angular_quantity: [angle]
+  subsequent_time: [later]
+  intercalary_year: [leap]
+  calendar_days: [days]
+  termination_base: [end]
+  clock_format: [format]
+  clock_representation: [time, format]
+  minute_measures: [minutes]
+  duration_predicate: [last]
+  gradient_property: [slope]
+  geometric_line: [line]
+  segment_center: [midpoint]
+  navigation_heading: [bearing]
+  initial_measurement: [initial]
+  angular_degrees: [degrees]
+  second_measures: [seconds]
+  calendar_duration_unit: [days, day, week, weeks, month, months, year, years]
+  calendar_month_abbreviation: [jan, feb, mar, apr, jun, jul, aug, sep, oct, nov, dec]
+  clock_duration_unit: [hours, hour, minutes, minute]
+  clock_meridian: [am, pm]
+  coordinate_property: [slope, "slope of the line", distance, midpoint]
+  measured_dimension: [mass, length, distance, temperature, volume, duration, angle, speed, "file size"]
+  temperature_scale_label: ["degrees celsius", celsius, "degrees fahrenheit", fahrenheit, kelvin]
+  angular_unit_label: [degrees, degree, radians, radian]
+  trigonometric_function: [sine, cosine, tangent]
+  geographic_axis: [latitude, longitude]

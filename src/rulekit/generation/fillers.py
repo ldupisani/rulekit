@@ -1588,6 +1588,19 @@ def _expected_indefinite_article(
     return "an" if initial in "aeiou" else "a"
 
 
+def indefinite_article_for_surface(surface: str, reg: Registry) -> str | None:
+    """Use the ordinary filler agreement for already realised notation."""
+    first = surface.strip().partition(" ")[0].lstrip("$")
+    if not first:
+        return None
+    word = first.casefold()
+    filler = _Filler(
+        first, reg.plural_to_singular.get(word, word),
+        value=int(first) if first.isdecimal() and len(first) < 16 else None,
+    )
+    return _expected_indefinite_article(filler, reg)
+
+
 def _qualify_domain(
     token: MatchToken,
     fillers: list[_Filler],

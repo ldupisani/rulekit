@@ -10,17 +10,34 @@ terms:
   statisticOp: {mean: 'mean|average', median: median, mode: mode, geomean: geometric mean, min: 'minimum|lowest value', max: 'maximum|highest value'}
   relative: {gain: increase, loss: decrease, signed: change}
   binaryOp: {sum: plus, difference: minus, product: times, power: to the power of, quotient: divided by}
-  integerTest: {prime: 'prime|a prime number', square: a perfect square, even: even, odd: odd}
+  integerTest: {prime: prime, even: even, odd: odd}
+  integerClass: {prime: prime number, square: perfect square}
   integerOp: {factor: prime factorization, factorial: factorial, root: square root}
   pairOp: {gcd: 'gcd|greatest common divisor', lcm: 'lcm|least common multiple'}
   radix: {'2': binary, '8': octal, '10': decimal, '16': hexadecimal}
-  ordinalSuffix: {suffix: 'st|nd|rd|th'}
+ordinal_endings: {'1': st, '2': nd, '3': rd, '11': th, '12': th, '13': th, default: th}
+structural_terms: [join]
+letter_terms: [vowels]
+term_categories:
+  occupants: arrangement_population
+  category: participant_label
+  textTransform: letter_case
+  letterClass: text_count_unit
+  extreme: length_extremum
+  statisticOp: [summary_statistic, mean_aggregate]
+  relative: relative_change
+  binaryOp: [arithmetic_operator, multiplication_marker]
+  integerTest: integer_classification
+  integerClass: integer_kind
+  integerOp: integer_operation
+  pairOp: integer_pair_operation
+  radix: radix_system
 fragments:
-  textArg: ['text:quoted','the string text:quoted','the text','the message']
-  sequenceArg: ['the numbers','the list','the values']
-  valueArg: ['x:integer','the number']
+  textArg: ['text:quoted','^definite ~character_sequence text:quoted','^definite ~written_content','^definite ~message_content']
+  sequenceArg: ['^reference.sequence ~numeric_sequence','^reference.sequence ~sequence_container','^reference.sequence ~sequence_values']
+  valueArg: ['x:integer','^definite ~scalar_number']
   numeralArg: ['digits:integer', 'digits:formula']
-  radixArg: ['from base radix:integer', 'from radix:radix']
-  fractionArg: ['x:integer / y:integer', 'the fraction']
-  ratioArg: ['parts:pair','the ratio parts:pair','the ratio']
+  radixArg: ['from ~numeral_base radix:integer', 'from radix:radix']
+  fractionArg: ['x:integer / y:integer', '^definite ~fraction_word']
+  ratioArg: ['parts:pair','^definite ~proportional_relation_noun parts:pair','^definite ~proportional_relation_noun']
   occupants: ['participant:occupants']

@@ -56,6 +56,7 @@ alone cannot establish which side is the width.
 | `match.sentence` with `syntax` | Bind one complete statement and emit a declaration with source offsets. |
 | `match.question` with `syntax` | Bind a request to an operation. A leading plus followed by a space requires context. A field followed by an equals sign supplies a fixed role. |
 | `sources` | List the licensed statement kinds. Nested lists separate contexts which cannot be combined, such as a loan and a savings plan. |
+| `coordinations` | List the ordered declaration kinds that may share one question-local condition. |
 | `antecedents` | Require exactly one prior declaration of the indicated kind for a dependent clause. |
 | `shapes` | Restrict dimension roles by shape. The property engine supplies formulas. |
 | `conventions` and `clarifications` | Label modelling choices for the answer or request a selection bound to the current question. |
@@ -67,12 +68,164 @@ statement, a controlled subject and a formula parameter have different
 roles. A missing supplier, conflicting values or repeated definitions can
 block the calculation even if one candidate seems plausible.
 
+Use a declaration for evidence that could stand alone. For example,
+“You run 6 km in 30 minutes” supplies the same distance and duration before
+a question, after a conditional marker, or before a comma and the host.
+The host can ask for pace or average speed. The source range belongs to
+the run in all three readings.
+
+A complete statement has first claim on commas in a quoted value, set,
+series or formula. For a question such as “If set A has 8 elements, set B
+has 7, and 3 are in both, how many are in A union B?”, the
+[scope declaration](../packs/calculations/scope.yaml) licenses two
+`classCount` occurrences followed by one `overlap`. Each owns its own
+span and hypothetical fact. The initial declaration must be complete.
+The coordinated continuations can use the explicitly marked elliptical
+forms. A standalone “3 are in both” establishes no overlap. Two
+different labels and a feasible intersection are still required.
+Use an ordered list under `local` in a generation plan to exercise all
+three sources. A single declaration still uses a mapping.
+
 Only the question that owns an attached declaration can use it. Literal
 arguments remain in the question frame. A proposed payment plan describes
 the calculation to perform. It establishes no completed transaction.
 Named values remain local to the current document. Arbitrary interleaving
 of unrelated English narratives and formal declarations is outside the
 supported grammar.
+
+## Keeping language visible
+
+Inspect a rule in Designer Explore or export its expanded alternatives with
+`rulekit --project projects/curated lint --notation`. Each row identifies
+the reader, original pattern, component roles, fragment path, term
+spellings, antecedent and whether a generation plan selects this expansion.
+An expansion is a possible reading. Use Explore's verification on a
+complete example to see which component actually matched.
+
+* Put content words in the lexicon. Use `@volume_constraint` to require a
+  category without capturing a value. Use `action:@physical_state_quantity`
+  to retain the matching noun. A `preferred_gates` entry can choose an
+  existing member for generation without restricting the reader.
+* A `term_categories` entry checks every spelling against its lexical
+  category. For instance, the [state grammar](../packs/calculations/states.yaml)
+  maps both ideal and perfect to one model role. The equation uses a separate
+  formal operand. The words do not become mathematical symbols.
+* The [grammatical skeleton](../packs/calculations/language.yaml) declares
+  closed markers by role. Compilation checks their senses or copular
+  memberships and rejects unused fragments and unclassified language.
+* A tilde selects the exact surfaces of a category. For example,
+  `~termination_present` accepts the singular present verb in “the event
+  ends”. Its noun homograph and other inflections give no additional
+  matches. Use an at sign when ordinary category and lemma matching is
+  wanted. Both appear as category uses in Explore.
+* For a term table with several parts of speech, declare its categories
+  as a list. Each lexical alternative must belong to at least one of
+  them, directly or through a declared noun plural. Keep articles and
+  links in the enclosing syntax. `structural_terms` can map a registered
+  marker to its function. Declare tables used inside an expression or
+  to render an answer in `operation_terms`. The inventory distinguishes
+  these dependencies from slots matched directly in the input. Unused
+  lexical tables fail compilation. A fixed numeric gate such as
+  `~repetitions.2` uses a `number_terms` table checked against the ordinary
+  number or multiplier registry. `letter_terms` accept individual letters only.
+  `ordinal_endings` supplies the suffix of a numeric ordinal, with
+  two-digit endings taking precedence.
+* A case-sensitive term must bind through `unit_symbols` to a physical
+  unit that declares this exact symbol. An English alias remains lexical
+  even if another alternative in its table is a symbol. Typesetting does
+  not authorize a new alias or a missing model.
+* Compilation rejects unclassified wording after expansion. Test both
+  the planned and reader-only alternatives. The
+  [inventory test](../tests/test_notation_inventory.py) checks isolated
+  syntax witnesses and mutations. Complete document tests establish
+  owner, model, scope and answer separately.
+
+### Grammatical roles and reference
+
+Use `rulekit --project projects/curated lint --grammar-roles` to inspect
+ordinary match positions and expanded calculation patterns together. The
+report includes alternatives without generation plans. An ordinary literal
+with a possible pronoun sense is a review lead. Check the actual reading
+before changing its category.
+
+The [language document](../packs/calculations/language.yaml) pairs subject
+and possessive forms for direct participants. In the following fragment the
+suffix on the subject selects a default for generation. The reader binds
+the participant it actually encounters.
+
+```yaml
+- '+ how much will ^subject.speaker ~possession_base action=savings requires=deposit'
+```
+
+* `^subject.speaker` can bind the speaker, the addressee, a single name,
+  a definite singular person such as “the teacher”, or a licensed pronoun.
+  `^possessive.addressee` accepts possessive forms, including “Mary’s”.
+  Each production has at most one personal position. The position binds
+  `actor` for the declaration or request. The compiler reserves this field.
+* `^present.saving_base` immediately follows a subject. The category
+  supplies the base verb and the lexicon supplies its singular inflection.
+  Thus “I save” and “Mary saves” agree. A modal already licenses the base
+  form in “How much will Mary have?”.
+* `^indefinite` accepts either indefinite article on input. Generation uses
+  the same spoken-onset choice as ordinary fillers, including numeric
+  amounts. `^definite` requires the definite article. `^description` allows
+  either kind. The reading retains the observed definiteness.
+* `^reference.sequence` requires a definite description with one compatible
+  sequence in scope. `^backref.sequence` also checks number against
+  `^definite.singular` or `^definite.plural` on the source. A list supports
+  “its mean” and numbers support “their mean”. Only dependent requests may
+  reference a declared supplier.
+* An optional role such as `^definite?` needs an entry in
+  `article_omissions` for the exact next component after fragment expansion.
+  “Find area of rectangle ABC” can omit two articles. “The mean of list”
+  cannot drop the article identifying the list. Omission is recorded on the
+  following unit and never establishes a missing label or antecedent.
+
+For example, “Mary saves $37 per month at 0 percent annual interest for
+3 years. How much will she have?” yields $1,332. A second compatible
+saver leaves “she” unresolved. Asking for Mary by name still selects
+Mary's schedule. A local condition about another saver cannot be ignored.
+See “Participant identity” in [Reference resolution](deixis.md) and the
+[contrast tests](../tests/test_calculation_grammar_roles.py).
+
+## Physical measurements and models
+
+“Sample A contains 2 mol of methane gas. Its temperature is 20 °C.
+Sample A occupies 5 L.” supplies three measurements. “What is the
+temperature of sample A in kelvin?” gives 293.15 K. “What is the
+pressure of sample A?” declines until a relationship is supplied.
+Adding “Use PV=nRT.” licenses the ideal gas law for this state. Asking
+“What is the pressure of sample A using the ideal gas law?” supplies
+that licence only inside the question. Either way, the answer is about
+975 kPa. A measured value can be recalled without assuming a model.
+
+The [state rules](../packs/calculations/rules/states.yaml) require one
+sample and one state. A dependent measurement or model needs its preceding
+sample. Different owners, incompatible substances, repeated quantities,
+nonpositive absolute values and missing operands block projection. A
+hypothetical state cannot absorb measurements from independent assertions.
+One complete conditional can appear before or after its host question.
+The consumer can isolate any one of pressure, volume, amount or absolute
+temperature. It does not infer ideality from a material name or gas phase.
+
+The bounded reader tries the original text before lexical transcription.
+For instance, `5 dm³`, `5 dm^3` and `$5 \mathrm{dm}^{3}$` retain
+their separate source ranges and denote the same volume. It recognises
+selected single-dollar math spans, numeric subscripts and superscripts,
+products, quotients and grouped expressions. Formula variables are
+case-sensitive. `$P=\frac{nRT}{V}$` must reduce to a declared equation.
+Expression parsing allows at most 64 tokens after splitting known variables.
+Unknown commands, unsupported relationships and unbound symbols cannot
+supply a model. Quoted operands and money keep their ordinary meaning.
+
+[Physics](../packs/physics/states.yaml) declares dimensions, powers,
+exact scales, constants and relations. The prefix scales with the power,
+so a cubic decimeter is one thousandth of a cubic meter. Absolute
+temperatures reuse the affine conversion table.
+[Chemistry](../packs/chemistry/elements.yaml) supplies formula identities
+and phase symbols. Mechanical pressure uses a separate body and contact
+reading. The short construction records uniform normal application as an
+assumption. Explicit contact evidence supplies it directly.
 
 ## Operations and boundaries
 
@@ -104,6 +257,12 @@ capitalization only. `operation_fields` identifies which role distinguishes
 operations within a family. Form identity includes the operation, syntax
 and attachment. Changing an operand value preserves that identity.
 
+Personal forms share one actor across a generated composition. For example,
+`locked_bindings={"actor": "name:nora"}` on a speed request produces
+“Nora runs …” and “Nora's average speed”. Reviewed suppliers must agree
+on this binding. A generation default cannot supply a missing discourse
+antecedent when reading a user's sentence.
+
 ```yaml
 format: rulekit/notation@1
 domains:
@@ -120,6 +279,24 @@ draws from the same domain. Every entry in `steps` must name an admitted
 declaration. The compiler checks context groups and antecedent order.
 A `local` declaration is attached to the question and can borrow only its
 licensed controller. The reader rebuilds the question frame on every run.
+For several declarations under one condition, give `local` an ordered list.
+For example, the overlap family can generate a union question with two
+labelled sets and their intersection.
+
+```yaml
+- question: {action: union, first: A, second: B, requires: classCount}
+  local:
+    - classCount: {label: A, size: '@amount'}
+    - classCount: {label: B, size: '@high'}
+    - overlap: {intersection: '@small'}
+```
+
+The order must match a declared `coordinations` entry. Each generated
+clause must be complete and share the enclosing condition. Each keeps
+its own source range. The reader can also recognise the shorter “set B
+has 7” in this coordination. In isolation, the clause leaves the counted
+object unspecified.
+
 A removal control uses the zero-based `missing` index to drop one asserted
 step after the full case commits. The same question, reader, form and
 query must survive and the result must decline without a clarification.

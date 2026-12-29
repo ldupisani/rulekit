@@ -6,7 +6,7 @@ rules:
         - slot: set
           span: true
           syntax:
-            - 'let label:symbol = set:set'
+            - '~binding_introducer label:symbol = set:set'
     consumes: [set]
     emits: [{fact: declaration, kind: set}]
   - id: calculation/logical
@@ -15,7 +15,7 @@ rules:
         - slot: logical
           span: true
           syntax:
-            - 'the formula is ( proposition:span )'
+            - '^definite ~logical_expression is ( proposition:span )'
     consumes: [logical]
     emits: [{fact: declaration, kind: logical}]
   - id: calculation/valuation
@@ -33,7 +33,8 @@ rules:
         - slot: classCount
           span: true
           syntax:
-            - 'set label:symbol has size:integer elements'
+            - '~finite_carrier label:symbol ~singular_present_possession size:integer ~carrier_members'
+            - '+ ~finite_carrier label:symbol ~singular_present_possession size:integer'
     consumes: [classCount]
     emits: [{fact: declaration, kind: classCount}]
   - id: calculation/overlap
@@ -42,7 +43,8 @@ rules:
         - slot: overlap
           span: true
           syntax:
-            - 'there are intersection:integer elements in both sets'
+            - 'there are intersection:integer ~carrier_members in both ~finite_carriers'
+            - '+ intersection:integer are in both'
     consumes: [overlap]
     emits: [{fact: declaration, kind: overlap}]
   - id: calculation/preference
@@ -51,7 +53,7 @@ rules:
         - slot: preference
           span: true
           syntax:
-            - 'in a group of size:integer people , a:integer like first:preference and b:integer like second:preference , and intersection:integer like both'
+            - 'in ^indefinite ~population_group of size:integer ~counted_people , a:integer ~preference_predicate first:preference and b:integer ~preference_predicate second:preference , and intersection:integer ~preference_predicate both'
     consumes: [preference]
     emits: [{fact: declaration, kind: preference}]
   - id: calculation/exams
@@ -60,7 +62,7 @@ rules:
         - slot: exams
           span: true
           syntax:
-            - 'of size:integer students , a:integer passed first:course , b:integer passed second:course , and intersection:integer passed both'
+            - 'of size:integer ~exam_population , a:integer ~exam_success first:course , b:integer ~exam_success second:course , and intersection:integer ~exam_success both'
     consumes: [exams]
     emits: [{fact: declaration, kind: exams}]
   - id: calculation/probability
@@ -69,7 +71,7 @@ rules:
         - slot: probability
           span: true
           syntax:
-            - 'there is a percent:num percent chance of event:trial'
+            - 'there is ^indefinite percent:num ~percent_marker ~event_likelihood of event:trial'
     consumes: [probability]
     emits: [{fact: declaration, kind: probability}]
   - id: calculation/coin
@@ -78,7 +80,7 @@ rules:
         - slot: coin
           span: true
           syntax:
-            - 'a fair coin is flipped twice trials=2'
+            - '^indefinite ~unbiased_trial ~binary_trial is ~coin_toss_participle ~repetitions.2 trials=2'
     consumes: [coin]
     emits: [{fact: declaration, kind: coin}]
   - id: calculation/independence
@@ -87,7 +89,7 @@ rules:
         - slot: independence
           span: true
           syntax:
-            - 'the flips are independent independent=true'
+            - '^definite ~coin_trials are ~statistical_independence independent=true'
     consumes: [independence]
     emits: [{fact: declaration, kind: independence}]
   - id: calculation/die
@@ -96,7 +98,7 @@ rules:
         - slot: die
           span: true
           syntax:
-            - 'a fair six - sided die numbered low:integer through high:integer is rolled once'
+            - '^indefinite ~unbiased_trial ~cardinal.6 - ~face_count ~single_die ~labelled_outcomes low:integer through high:integer is ~die_throw_participle ~repetitions.1'
     consumes: [die]
     emits: [{fact: declaration, kind: die}]
   - id: calculation/dice
@@ -105,7 +107,7 @@ rules:
         - slot: dice
           span: true
           syntax:
-            - 'two fair six - sided dice numbered low:integer through high:integer are rolled independently trials=2'
+            - '~cardinal.2 ~unbiased_trial ~cardinal.6 - ~face_count ~plural_dice ~labelled_outcomes low:integer through high:integer are ~die_throw_participle ~independent_sampling trials=2'
     consumes: [dice]
     emits: [{fact: declaration, kind: dice}]
   - id: calculation/equilibrium
@@ -114,7 +116,7 @@ rules:
         - slot: equilibrium
           span: true
           syntax:
-            - 'a population is in hardy - weinberg equilibrium equilibrium=true'
+            - '^indefinite ~population_domain is in ~population_equilibrium_model ~population_equilibrium equilibrium=true'
     consumes: [equilibrium]
     emits: [{fact: declaration, kind: equilibrium}]
   - id: calculation/alleles
@@ -123,7 +125,7 @@ rules:
         - slot: alleles
           span: true
           syntax:
-            - 'there are two alleles alleles=2'
+            - 'there are ~cardinal.2 ~allelic_variants alleles=2'
     consumes: [alleles]
     emits: [{fact: declaration, kind: alleles}]
   - id: calculation/prevalence
@@ -141,7 +143,7 @@ rules:
         - slot: copies
           span: true
           syntax:
-            - 'there are total:integer allele copies'
+            - 'there are total:integer ~allelic_variant ~allele_copies'
     consumes: [copies]
     emits: [{fact: declaration, kind: copies}]
   - id: calculation/count
@@ -150,7 +152,7 @@ rules:
         - slot: count
           span: true
           syntax:
-            - 'of these , count:integer are copies of allele label:symbol'
+            - 'of these , count:integer are ~allele_copies of ~allelic_variant label:symbol'
     consumes: [count]
     emits: [{fact: declaration, kind: count}]
   - id: calculation/parents
@@ -159,7 +161,7 @@ rules:
         - slot: parents
           span: true
           syntax:
-            - 'both parents have genotype parent:name at a single locus'
+            - 'both ~parent_pair ~possession_base ~genetic_composition parent:name at ^indefinite ~individual_locus ~genetic_locus'
     consumes: [parents]
     emits: [{fact: declaration, kind: parents}]
   - id: calculation/inheritance
@@ -168,7 +170,7 @@ rules:
         - slot: inheritance
           span: true
           syntax:
-            - 'each transmits either allele with equal probability , independently independent=true'
+            - 'each ~allele_transmission either ~allelic_variant with ~equal_partition_attribute ~probability_measure , ~independent_sampling independent=true'
     consumes: [inheritance]
     emits: [{fact: declaration, kind: inheritance}]
 
@@ -179,11 +181,11 @@ asks:
         - slot: sets
           span: true
           syntax:
-            - 'what is the action:setOperation of $setArg'
-            - 'what is the cartesian product of $setArg and $secondSet action=product'
-            - 'is $setArg a proper subset of $secondSet action=subset'
-            - 'is x:integer an element of $setArg action=member'
-            - '+ how many sets are in ref:symbol action=size'
+            - 'what is ^definite action:setOperation of $setArg'
+            - 'what is ^definite ~cartesian_modifier ~stat_product of $setArg and $secondSet action=product'
+            - 'is $setArg ^indefinite ~strict_inclusion ~contained_set of $secondSet action=subset'
+            - 'is x:integer ^indefinite ~carrier_element of $setArg action=member'
+            - '+ how many ~finite_carriers are in ref:symbol action=size'
     resolves: {consumer: calculation, operation: sets}
   - id: ask/calculation-logic
     match:
@@ -191,12 +193,13 @@ asks:
         - slot: logic
           span: true
           syntax:
-            - 'is $proposition action:predicate'
-            - 'what is the action:transform of $proposition'
+            - 'is $proposition ^indefinite action:predicate'
+            - 'is $proposition action:logicalProperty'
+            - 'what is ^definite action:transform of $proposition'
             - 'what is a:truth operator:binaryLogic b:truth action=literal'
-            - 'evaluate proposition:span when $namedValuation action=evaluate'
-            - '+ what is the truth value of the formula action=evaluate'
-            - '+ what is the truth value of ref:symbol action=lookup'
+            - '~evaluation_instruction proposition:span when $namedValuation action=evaluate'
+            - '+ what is ^definite ~truth_status ~value_noun of ^definite ~logical_expression action=evaluate'
+            - '+ what is ^definite ~truth_status ~value_noun of ref:symbol action=lookup'
     resolves: {consumer: calculation, operation: logic}
   - id: ask/calculation-overlap
     match:
@@ -204,13 +207,13 @@ asks:
         - slot: overlap
           span: true
           syntax:
-            - '+ how many like first:preference or second:preference action=union requires=preference'
-            - '+ how many like neither action=neither requires=preference'
-            - '+ how many passed at least one action=union requires=exams'
-            - '+ how many passed neither subject action=neither requires=exams'
-            - 'if set first:symbol has a:integer elements , set second:symbol has b:integer , and intersection:integer are in both , how many are in first:symbol union second:symbol action=union scope=conditional'
-            - '+ how many elements are in first:symbol union second:symbol action=union requires=classCount'
-            - '+ how many elements are only in set first:symbol action=only'
+            - '+ how many ~preference_predicate first:preference or second:preference action=union requires=preference'
+            - '+ how many ~preference_predicate ~negative_pair_modifier action=neither requires=preference'
+            - '+ how many ~exam_success at ~lower_bound ~cardinal.1 action=union requires=exams'
+            - '+ how many ~exam_success ~negative_pair_modifier ~exam_subject action=neither requires=exams'
+            - '+ how many are in first:symbol ~set_union second:symbol action=union requires=classCount'
+            - '+ how many ~carrier_members are in first:symbol ~set_union second:symbol action=union requires=classCount'
+            - '+ how many ~carrier_members are ~restriction_adverb in ~finite_carrier first:symbol action=only'
     resolves: {consumer: calculation, operation: overlap}
   - id: ask/calculation-probability
     match:
@@ -218,19 +221,18 @@ asks:
         - slot: probability
           span: true
           syntax:
-            - 'if there is a percent:num percent chance of event:trial , what is the chance it does not event:trial action=complement scope=conditional'
-            - '+ what is the chance it does not event:trial action=complement'
-            - '+ what is the chance of event:trial action=event'
-            - '$probability flipping side:coinSide twice in a row action=same'
-            - '+ $probability two side:coinSide action=same'
-            - '+ $probability exactly one head action=one'
-            - '$probability rolling a face:integer on $die action=face'
-            - '$probability rolling a sum of total:integer with two dice action=sum'
-            - 'what is the expected value of rolling $die action=expect'
-            - '+ $probability rolling a face:integer action=face'
-            - '+ $probability a sum of total:integer action=sum'
-            - '+ what is the expected value of the roll action=expect'
-            - '+ $probability an even roll action=even'
+            - '+ what is ^definite ~event_likelihood it does not event:trial action=complement'
+            - '+ what is ^definite ~event_likelihood of event:trial action=event'
+            - '$probability ~coin_toss_activity side:coinSide ~repetitions.2 in ^indefinite ~consecutive_run action=same'
+            - '+ $probability ~cardinal.2 side:coinSide action=same'
+            - '+ $probability ~exact_count ~cardinal.1 ~coin_obverse action=one'
+            - '$probability ~die_throw_activity ^indefinite face:integer on $die action=face'
+            - '$probability ~die_throw_activity ^indefinite ~stat_sum of total:integer with ~cardinal.2 ~plural_dice action=sum'
+            - 'what is ^definite ~expectation_modifier ~value_noun of ~die_throw_activity $die action=expect'
+            - '+ $probability ~die_throw_activity ^indefinite face:integer action=face'
+            - '+ $probability ^indefinite ~stat_sum of total:integer action=sum'
+            - '+ what is ^definite ~expectation_modifier ~value_noun of ^definite ~trial_outcome action=expect'
+            - '+ $probability ^indefinite ~parity_property ~trial_outcome action=even'
     resolves: {consumer: calculation, operation: probability}
   - id: ask/calculation-frequency
     match:
@@ -238,13 +240,13 @@ asks:
         - slot: frequency
           span: true
           syntax:
-            - 'what are the hardy - weinberg genotype frequencies if $geneticRate action=equilibrium scope=conditional'
-            - '+ what are the genotype frequencies action=equilibrium'
-            - '+ what is the other allele frequency action=complement'
-            - 'what is the offspring ratio of a cross of parent:name and mate:name action=cross'
-            - '+ what is the expected offspring genotype ratio action=cross'
-            - '+ what is the probability of genotype child:name action=child'
-            - 'what is the allele frequency of count:integer out of total:integer alleles action=fraction'
-            - '+ what is the frequency of allele label:symbol action=fraction'
-            - '+ how many copies are not label:symbol action=rest'
+            - '+ what are ^definite ~population_equilibrium_model ~genetic_composition ~population_frequencies action=equilibrium model=explicit'
+            - '+ what are ^definite ~genetic_composition ~population_frequencies action=equilibrium'
+            - '+ what is ^definite ~contrastive_counterpart ~allelic_variant ~population_frequency action=complement'
+            - 'what is ^definite ~descendant_population ~proportional_relation_noun of ^indefinite ~genetic_cross of parent:name and mate:name action=cross'
+            - '+ what is ^definite ~expectation_modifier ~descendant_population ~genetic_composition ~proportional_relation_noun action=cross'
+            - '+ what is ^definite ~probability_measure of ~genetic_composition child:name action=child'
+            - 'what is ^definite ~allelic_variant ~population_frequency of count:integer ~partitive_particle of total:integer ~allelic_variants action=fraction'
+            - '+ what is ^definite ~population_frequency of ~allelic_variant label:symbol action=fraction'
+            - '+ how many ~allele_copies are not label:symbol action=rest'
     resolves: {consumer: calculation, operation: frequency}

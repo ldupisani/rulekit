@@ -4,7 +4,6 @@ categories:
   paired_side_measure: {parent: noun}
   opposite_side_measure: {parent: noun}
   planar_artifact: {parent: noun}
-  individual_mass_property: {parent: mass_quantity_attribute}
   carried_container: {parent: noun}
   contained_unit: {parent: noun}
 members:
@@ -12,6 +11,5 @@ members:
   paired_side_measure: [leg]
   opposite_side_measure: [hypotenuse]
   planar_artifact: [sign, tile]
-  individual_mass_property: [mass]
   carried_container: [crate, kit, box, bag, package, bottle]
   contained_unit: [sample, bottle, packet, box, bag]

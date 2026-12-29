@@ -248,6 +248,15 @@ class ExploreIndex:
         self.form_positions: dict[PositionKey, Position] = {}
         self.uses: dict[str, dict[str, list[CategoryUse]]] = defaultdict(dict)
         self.rule_categories: dict[str, set[str]] = defaultdict(set)
+        # The present-tense position licenses a specific inflection of its
+        # base. Keep that link local to the position. The base category can
+        # still be surface-only in every other use.
+        self.present_forms: dict[str, dict[str, str]] = defaultdict(dict)
+        if reg.notation:
+            for role in reg.notation.roles.values():
+                if role.kind == "present":
+                    base, singular = role.words
+                    self.present_forms[singular][role.categories[0]] = base
         self.predicates: dict[tuple[str, str | None], list[dict]] = {}
         self.agreement_peers: dict[PositionKey, tuple[Position, ...]] = {}
         self.confirmed: OrderedDict[tuple, dict] = OrderedDict()
@@ -286,11 +295,24 @@ class ExploreIndex:
                     rule_lits[rule.id].update(token.lit_options)
                     if token.syntax and reg.notation:
                         table = reg.notation.requests if scope == "question" else reg.notation.declarations
-                        roles = {(slot, kind[1:]) for group in table.values()
-                                 for p in group if p.key == token.slot
-                                 for slot, kind in p.slots.items() if kind.startswith("@")}
+                        productions = {p for group in table.values() for p in group
+                                       if p.key == token.slot}
+                        roles = {role for p in productions for role in reg.notation.category_roles(p)}
+                        for p in productions:
+                            for component in p.components(reg.notation):
+                                forms = set()
+                                if component["kind"] == "grammar" and not component["categories"]:
+                                    forms.update(component["token"].split("|"))
+                                elif component["token"].endswith(":species"):
+                                    forms.update(reg.chemical_formulas)
+                                elif not component["categories"]:
+                                    forms.update(f["surface"] for f in component["forms"]
+                                                 if not f["case_sensitive"])
+                                self.literals.update(forms)
+                                rule_lits[rule.id].update(forms)
                         for slot, cat in sorted(roles):
-                            use = CategoryUse(cat, slot, "syntax", self.position_source(rule, position))
+                            use = CategoryUse(cat, slot, "syntax", self.position_source(rule, position),
+                                              position)
                             self.uses[cat].setdefault(rule.id, []).append(use)
                             self.rule_categories[rule.id].add(cat)
                     for field, values in position.categories.items():
@@ -583,7 +605,8 @@ class ExploreIndex:
                 ("+ " if p.dependent else "") + " ".join(p.sequence)
                 for group in index_table.values() for p in group if p.key == key
             )
-            details = {"productions": list(productions), "availability": availability.to_json()}
+            details = {"productions": list(productions), "availability": availability.to_json(),
+                       "notation": list(grammar.audit(identifier))}
         positions = []
         for position in self.positions.get(identifier, ()):
             form_rule = self._rule_for_form(identifier, position.ask_form)
@@ -1221,6 +1244,39 @@ class ExploreIndex:
             base["ask_form"] = position.ask_form
         if position.unbound_guard:
             base["unbound_guard"] = position.unbound_guard.to_json()
+        if token.syntax:
+            if form in self.rule_literals.get(rule.id, ()):
+                yield {**base, "route": "literal", "evidence": "specific",
+                       "membership": None, "lexical_senses": []}
+            for cat, lemma in self.present_forms.get(form, {}).items():
+                if cat in memberships:
+                    continue
+                verbs = sorted({_unit_sense_key(u) for u in units if u.sense() == "verb"})
+                if not verbs:
+                    continue
+                for use in self.uses.get(cat, {}).get(rule.id, ()):
+                    if use.position is position and use.label == "present":
+                        membership = self._membership(lemma, cat, [])
+                        membership.update(direct=False, inflected_from=lemma)
+                        yield {**base, "route": "category", "slot": use.label,
+                               "category": cat, "evidence": "specific", "membership": membership,
+                               "lexical_senses": verbs}
+            for cat in sorted(memberships.keys() & self.rule_categories.get(rule.id, set())):
+                for use in self.uses[cat][rule.id]:
+                    if use.position is position:
+                        # A person category may cover several cases. Only
+                        # advertise the pronoun forms licensed in this role.
+                        reg = self.project.registry
+                        if (use.label in ("subject", "possessive") and reg.root_sense(cat) == "pronoun"
+                                and not any(r.kind == use.label and form in r.words
+                                            for r in reg.notation.roles.values())):
+                            continue
+                        yield {**base, "route": "category", "slot": use.label,
+                               "category": cat,
+                               "evidence": "specific", "membership": memberships[cat],
+                               "lexical_senses": sorted({_unit_sense_key(u) for u in units
+                                                         if _member(u, cat, self.project.registry)})}
+            return
         if token.lit is not None:
             condition = token.lookahead or (position.unbound_guard and position.unbound_guard.runtime)
             yield {**base, "route": "boundary" if token.lookahead else "literal",
@@ -1575,6 +1631,30 @@ def verify_use(
 
     def evidence(match, matched_position=position):
         units = (match.token_units or {}).get(matched_position.path, ())
+        if matched_position.token.syntax:
+            # A complete typed match also contains payloads and formal symbols.
+            # Only the actual lexical component may confirm a vocabulary hit.
+            for unit in units:
+                part = unit.features.get("notation_component")
+                if not part or _written_unit(unit) != form:
+                    continue
+                kind = part.split(":")[-1]
+                role = reg.notation.roles.get(part)
+                categories = (role.categories if role else (kind[1:],) if kind.startswith(("@", "~"))
+                              else reg.notation.term_categories.get(kind, ()))
+                if route == "category" and any(
+                    reg.word_in_category(form, cat)
+                    or reg.word_in_category(reg.plural_to_singular.get(form, form), cat)
+                    or (role and role.kind == "present" and form in role.words)
+                    for cat in categories
+                ):
+                    return [unit.written]
+                if route == "literal" and (
+                    not role and ":" not in part and not part.startswith(("@", "~"))
+                    or kind == "species" or kind in reg.notation.terms
+                ):
+                    return [unit.written]
+            return []
         evidence_route = "category" if matched_position.token.enumeration_cat and route == "span" else route
         return [
             unit.written.strip() for unit in units
@@ -1591,7 +1671,7 @@ def verify_use(
 
             def ask_evidence(match_result):
                 ask, _, matched = match_result
-                if ask.question_form == rule.question_form:
+                if position.token.syntax or ask.question_form == rule.question_form:
                     return evidence(matched)
                 if requested_form is None and catalog._shares_ask_use(ask.id, ask.question_form, hit):
                     matched_position = catalog.form_positions[ask.id, ask.question_form, position.scope, position.path]
@@ -1604,7 +1684,7 @@ def verify_use(
             ):
                 if written := ask_evidence(selected):
                     confirmed = {"status": "confirmed", "bindings": written}
-                    if isinstance(family, AskRule) and family.alternate_forms:
+                    if position.token.syntax or isinstance(family, AskRule) and family.alternate_forms:
                         confirmed["ask_form"] = selected[0].question_form
                     return confirmed
             else:

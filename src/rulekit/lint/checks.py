@@ -875,6 +875,9 @@ def lint_checks(reg: Registry) -> list[Finding]:
                 )
 
     used_gates: set[str] = set()
+    if reg.notation:
+        for p in reg.notation.productions():
+            used_gates.update(cat for _, cat in reg.notation.category_roles(p))
     for rule in (*reg.rules, *reg.ask_forms):
         used_gates.update(_rule_gates(rule))
     relation_refs = _relation_referenced_categories(reg)

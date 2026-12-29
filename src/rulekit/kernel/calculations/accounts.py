@@ -58,10 +58,10 @@ def finance(ctx, d):
                 "Use nominal annual interest compounded monthly and equal end-of-month payments.",
             ),
         )
-        if not ctx.premises
+        if not ctx.premises or "cadence" in d
         else ()
     )
-    if ctx.premises:
+    if ctx.premises and "cadence" not in d:
         require("timing" in d and "schedule" in d)
     # Keep period arithmetic exact, but avoid unbounded ratios in the display.
     require(monthly.denominator <= 10**6)

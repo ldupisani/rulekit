@@ -1,0 +1,135 @@
+format: rulekit/categories@1
+categories:
+  logical_expression: {parent: noun}
+  finite_carrier: {parent: noun}
+  carrier_members: {parent: noun}
+  finite_carriers: {parent: noun}
+  population_group: {parent: noun}
+  preference_predicate: {parent: verb, surface_only: true}
+  exam_population: {parent: noun}
+  exam_success: {parent: verb, surface_only: true}
+  event_likelihood: {parent: noun}
+  unbiased_trial: {parent: adjective}
+  binary_trial: {parent: noun}
+  coin_toss_participle: {parent: verb, surface_only: true}
+  coin_trials: {parent: noun}
+  statistical_independence: {parent: adjective}
+  face_count: {parent: adjective}
+  single_die: {parent: noun}
+  labelled_outcomes: {parent: verb, surface_only: true}
+  die_throw_participle: {parent: verb, surface_only: true}
+  plural_dice: {parent: noun}
+  independent_sampling: {parent: adverb}
+  population_domain: {parent: noun}
+  population_equilibrium: {parent: noun}
+  allelic_variants: {parent: noun}
+  allelic_variant: {parent: noun}
+  allele_copies: {parent: noun}
+  parent_pair: {parent: noun}
+  genetic_composition: {parent: noun}
+  individual_locus: {parent: adjective}
+  genetic_locus: {parent: noun}
+  allele_transmission: {parent: verb, surface_only: true}
+  probability_measure: {parent: noun}
+  cartesian_modifier: {parent: adjective}
+  strict_inclusion: {parent: adjective}
+  contained_set: {parent: noun}
+  carrier_element: {parent: noun}
+  evaluation_instruction: {parent: verb, surface_only: true}
+  truth_status: {parent: noun}
+  lower_bound: {parent: adjective}
+  exam_subject: {parent: noun}
+  set_union: {parent: noun}
+  coin_toss_activity: {parent: verb, surface_only: true}
+  exact_count: {parent: adverb}
+  coin_obverse: {parent: noun}
+  die_throw_activity: {parent: verb, surface_only: true}
+  expectation_modifier: {parent: verb, surface_only: true}
+  trial_outcome: {parent: noun}
+  parity_property: {parent: adjective}
+  population_frequencies: {parent: noun}
+  population_frequency: {parent: noun}
+  descendant_population: {parent: noun}
+  genetic_cross: {parent: noun}
+  partitive_particle: {parent: adverb}
+  dominance_property: {parent: adjective}
+  logical_connective: {parent: conjunction}
+  conditional_antecedent: {parent: conjunction}
+  logical_value: {parent: adjective}
+  logical_transformation: {parent: noun}
+  carrier_operation: {parent: noun}
+  preference_subject: {parent: noun}
+  academic_subject: {parent: noun}
+  weather_event: {parent: noun}
+  coin_face: {parent: noun}
+  population_equilibrium_model: {parent: noun}
+  consecutive_run: {parent: noun}
+  logical_classification: {parent: noun}
+  satisfiability: {parent: adjective}
+members:
+  logical_expression: [formula]
+  finite_carrier: [set]
+  carrier_members: [elements]
+  finite_carriers: [sets]
+  population_group: [group]
+  preference_predicate: [like]
+  exam_population: [students]
+  exam_success: [passed]
+  event_likelihood: [chance]
+  unbiased_trial: [fair]
+  binary_trial: [coin]
+  coin_toss_participle: [flipped]
+  coin_trials: [flips]
+  statistical_independence: [independent]
+  face_count: [sided]
+  single_die: [die]
+  labelled_outcomes: [numbered]
+  die_throw_participle: [rolled]
+  plural_dice: [dice]
+  independent_sampling: [independently]
+  population_domain: [population]
+  population_equilibrium: [equilibrium]
+  allelic_variants: [alleles]
+  allelic_variant: [allele]
+  allele_copies: [copies]
+  parent_pair: [parents]
+  genetic_composition: [genotype]
+  individual_locus: [single]
+  genetic_locus: [locus]
+  allele_transmission: [transmits]
+  probability_measure: [probability]
+  cartesian_modifier: [cartesian]
+  strict_inclusion: [proper]
+  contained_set: [subset]
+  carrier_element: [element]
+  evaluation_instruction: [evaluate]
+  truth_status: [truth]
+  lower_bound: [least]
+  exam_subject: [subject]
+  set_union: [union]
+  coin_toss_activity: [flipping]
+  exact_count: [exactly]
+  coin_obverse: [head]
+  die_throw_activity: [rolling]
+  expectation_modifier: [expected]
+  trial_outcome: [roll]
+  parity_property: [even]
+  population_frequencies: [frequencies]
+  population_frequency: [frequency]
+  descendant_population: [offspring]
+  genetic_cross: [cross]
+  partitive_particle: [out]
+  dominance_property: [dominant]
+  logical_connective: [and, or, xor]
+  conditional_antecedent: [if]
+  logical_value: ["true", "false"]
+  logical_transformation: [negation, contrapositive, converse]
+  carrier_operation: [cardinality, "power set"]
+  preference_subject: [coffee, tea, music, sports]
+  academic_subject: [math, english, history, science]
+  weather_event: [rain, snow]
+  coin_face: [heads, tails]
+  population_equilibrium_model: ["hardy - weinberg"]
+  consecutive_run: [row]
+  logical_classification: [contradiction, tautology]
+  satisfiability: [satisfiable]

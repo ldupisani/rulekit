@@ -12,18 +12,29 @@ terms:
   angleScale: {degree: 'degrees|degree', radian: 'radians|radian'}
   angleFn: {sin: sine, cos: cosine, tan: tangent}
   coordinateName: {latitude: latitude, longitude: longitude}
-  storageStandard: {binary: 'kilobytes|megabytes|gigabytes|terabytes'}
+term_categories:
+  civilPeriod: calendar_duration_unit
+  monthCode: [named_month, calendar_month_abbreviation]
+  weekdayLabel: named_weekday
+  clockScale: clock_duration_unit
+  direction: event_order_marker
+  meridian: clock_meridian
+  coordinateQuantity: coordinate_property
+  measurement: measured_dimension
+  temperatureScale: temperature_scale_label
+  angleScale: angular_unit_label
+  angleFn: trigonometric_function
+  coordinateName: geographic_axis
 fragments:
-  originDate: ['start:date','the date','the start date']
+  originDate: ['start:date','^definite ~civil_date','^definite ~initiation_noun ~civil_date']
   clock: ['time:pair mer:meridian','time:pair']
-  clockArg: ['$clock','the start time']
+  clockArg: ['$clock','^definite ~initiation_noun ~abstract_time_noun']
   offset: ['amount:integer scale:clockScale direction:direction']
-  clockRange: ['$clock and end:pair endMer:meridian', 'the event']
   pointA: ['( x:num , y:num )']
   pointB: ['( u:num , v:num )']
   cartesianPair: ['first:symbol and second:symbol']
-  angleValue: ['angle:num source:angleScale', 'the angle']
-  dms: ['angle:num degrees arcmin:integer minutes arcsec:num seconds']
+  angleValue: ['angle:num source:angleScale', '^definite ~angular_quantity']
+  dms: ['angle:num ~angular_degrees arcmin:integer ~minute_measures arcsec:num ~second_measures']
   rateUnits: ['amount:num source:@length_measure per clockUnit:@time_unit']
   rateTarget: ['target:@length_measure per perUnit:@time_unit']
   inputUnit: ['source:@measure_unit','source:temperatureScale','source:angleScale']

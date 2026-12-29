@@ -1,0 +1,14 @@
+format: rulekit/formulas@1
+dimensions: {}
+formulas: []
+# Canonical SI scales. Compound symbols are tokenized like their typeset forms.
+physical_units:
+  newton: {dimension: force, symbols: [N], names: [newton, newtons]}
+  kilogram: {dimension: mass, symbols: [kg], names: [kilogram, kilograms]}
+  gram: {dimension: mass, symbols: [g], names: [gram, grams], scale: '1/1000'}
+  meter_per_second_squared: {dimension: acceleration, symbols: [m/s^2], names: [meters per second squared]}
+  meter_per_second: {dimension: speed, symbols: [m/s], names: [meters per second]}
+  meter: {dimension: length, symbols: [m], names: [meter, meters]}
+  second: {dimension: time, symbols: [s], names: [second, seconds]}
+  gram_per_mole: {dimension: molar_mass, symbols: [g/mol], names: [gram per mole, grams per mole], scale: '1/1000'}
+  mole_per_liter: {dimension: molarity, symbols: [M], names: [molar], scale: '1000'}

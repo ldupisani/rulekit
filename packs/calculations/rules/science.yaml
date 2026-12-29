@@ -6,7 +6,7 @@ rules:
         - slot: solid
           span: true
           syntax:
-            - '$article owner:solid has $axes'
+            - '$article owner:solid ~singular_present_possession $axes'
     consumes: [solid]
     emits: [{fact: declaration, kind: solid}]
   - id: calculation/legs
@@ -15,7 +15,7 @@ rules:
         - slot: legs
           span: true
           syntax:
-            - '$article right triangle has legs of lengths x:num and y:num owner=right_triangle dim=leg1 other=leg2'
+            - '$article ~right_angle_modifier ~triangle_shape_noun ~singular_present_possession ~right_triangle_legs of ~linear_dimensions x:num and y:num owner=right_triangle dim=leg1 other=leg2'
     consumes: [legs]
     emits: [{fact: declaration, kind: legs}]
   - id: calculation/body
@@ -24,11 +24,12 @@ rules:
         - slot: body
           span: true
           syntax:
-            - '$massSubject has a mass of $massSI'
-            - 'an object on earth has a mass of $massSI gravity=earth'
-            - 'an object has a mass of $sampleMass and a volume of $cubic'
-            - 'a $massSI object accelerates at $acceleration'
-            - 'a $massSI object moves in a straight line straight=true'
+            - '$massSubject @singular_present_possession ^indefinite @individual_mass_property of $massSI'
+            - '^indefinite @generic_moving_body on ~terrestrial_reference @singular_present_possession ^indefinite @individual_mass_property of $massSI gravity=earth'
+            - '^indefinite @generic_moving_body @singular_present_possession ^indefinite @individual_mass_property of $sampleMass and ^indefinite @volume_quantity_attribute of $cubic'
+            - '$acceleratingBody'
+            - '$acceleratingBody over $contactArea application=implicit'
+            - '^indefinite $massSI ~generic_moving_body ~motion_present in ^indefinite ~rectilinear ~geometric_line straight=true'
     consumes: [body]
     emits: [{fact: declaration, kind: body}]
   - id: calculation/motion
@@ -37,10 +38,10 @@ rules:
         - slot: motion
           span: true
           syntax:
-            - '$motionSubject accelerates at $acceleration'
-            - '$motionSubject moves at $velocity'
-            - 'its velocity changes $accelerationChange'
-            - 'it is distance:num heightUnit:linearSI above the reference level'
+            - '$motionSubject @accelerating_predicate at $acceleration'
+            - '$motionSubject ~motion_present at $velocity'
+            - 'its ~motion_velocity ~quantity_transition $accelerationChange'
+            - 'it is distance:num heightUnit:linearSI above ^definite ~datum_reference ~elevation_level'
     consumes: [motion]
     emits: [{fact: declaration, kind: motion}]
   - id: calculation/gravity
@@ -49,7 +50,7 @@ rules:
         - slot: gravity
           span: true
           syntax:
-            - 'gravitational acceleration is gravity:num accelUnit:accelSI'
+            - '~gravity_modifier ~motion_acceleration is gravity:num accelUnit:accelSI'
     consumes: [gravity]
     emits: [{fact: declaration, kind: gravity}]
   - id: calculation/work
@@ -58,7 +59,7 @@ rules:
         - slot: work
           span: true
           syntax:
-            - 'a constant force of $force acts along a displacement of distance:num heightUnit:linearSI'
+            - '^indefinite ~invariant_quantity ~force_property of $force ~force_predicate along ^indefinite ~spatial_displacement of distance:num heightUnit:linearSI'
     consumes: [work]
     emits: [{fact: declaration, kind: work}]
   - id: calculation/energy
@@ -67,7 +68,7 @@ rules:
         - slot: energy
           span: true
           syntax:
-            - 'a motor does energy:num joules of work in $motionTime'
+            - '^indefinite ~mechanical_driver does energy:num ~work_units of ~mechanical_work in $motionTime'
     consumes: [energy]
     emits: [{fact: declaration, kind: energy}]
   - id: calculation/contact
@@ -76,7 +77,7 @@ rules:
         - slot: contact
           span: true
           syntax:
-            - 'its net force is applied uniformly and normally to an area of area:num square meters'
+            - 'its @resultant_modifier @force_property is @force_application @uniform_distribution and @normal_direction to $contactArea'
     consumes: [contact]
     emits: [{fact: declaration, kind: contact}]
   - id: calculation/resistance
@@ -85,7 +86,7 @@ rules:
         - slot: resistance
           span: true
           syntax:
-            - 'a resistor has a resistance of resistance:num ohms'
+            - '^indefinite ~resistive_component ~singular_present_possession ^indefinite ~electric_resistance of resistance:num ~resistance_units'
     consumes: [resistance]
     emits: [{fact: declaration, kind: resistance}]
   - id: calculation/current
@@ -94,7 +95,7 @@ rules:
         - slot: current
           span: true
           syntax:
-            - 'a current of current:num amps flows through it'
+            - '^indefinite ~electric_current of current:num ~electric_current_units ~current_predicate through it'
     consumes: [current]
     emits: [{fact: declaration, kind: current}]
   - id: calculation/molecule
@@ -103,7 +104,7 @@ rules:
         - slot: molecule
           span: true
           syntax:
-            - 'the chemical formula of the substance is formula:formula'
+            - '^definite ~composition_modifier ~composition_formula of ^definite ~material_identity is formula:formula'
     consumes: [molecule]
     emits: [{fact: declaration, kind: molecule}]
   - id: calculation/sample
@@ -112,7 +113,7 @@ rules:
         - slot: sample
           span: true
           syntax:
-            - '$article sample contains $sampleMass of $substance'
+            - '$article ~material_sample ~collection_membership $sampleMass of $substance'
     consumes: [sample]
     emits: [{fact: declaration, kind: sample}]
   - id: calculation/molar
@@ -121,8 +122,8 @@ rules:
         - slot: molar
           span: true
           syntax:
-            - 'the molar mass of the $substance is $molarBasis'
-            - '$substance has a molar mass of $molarBasis'
+            - '^definite ~mole_modifier ~individual_mass_property of ^definite $substance is $molarBasis'
+            - '$substance ~singular_present_possession ^indefinite ~mole_modifier ~individual_mass_property of $molarBasis'
     consumes: [molar]
     emits: [{fact: declaration, kind: molar}]
   - id: calculation/solute
@@ -131,7 +132,7 @@ rules:
         - slot: solute
           span: true
           syntax:
-            - '$solution contains moles:num moles of solute'
+            - '$solution ~collection_membership moles:num ~mixture_mole_basis of ~dissolved_material'
     consumes: [solute]
     emits: [{fact: declaration, kind: solute}]
   - id: calculation/solution
@@ -140,9 +141,9 @@ rules:
         - slot: solution
           span: true
           syntax:
-            - 'the volume of the solution is $solutionVolume'
-            - '$solution has a volume of $solutionVolume and a concentration of $concentration'
-            - 'the hydrogen ion concentration of the solution is $concentration ion=true'
+            - '^definite ~volume_quantity_attribute of ^definite ~chemical_solution is $solutionVolume'
+            - '$solution ~singular_present_possession ^indefinite ~volume_quantity_attribute of $solutionVolume and ^indefinite ~solute_concentration of $concentration'
+            - '^definite ~lightest_element ~charged_particle ~solute_concentration of ^definite ~chemical_solution is $concentration ion=true'
     consumes: [solution]
     emits: [{fact: declaration, kind: solution}]
   - id: calculation/dilution
@@ -151,7 +152,7 @@ rules:
         - slot: dilution
           span: true
           syntax:
-            - 'it is diluted to final:num finalUnit:volumeAmount'
+            - 'it is ~dilution_predicate to final:num finalUnit:volumeAmount'
     consumes: [dilution]
     emits: [{fact: declaration, kind: dilution}]
   - id: calculation/ideal
@@ -160,7 +161,7 @@ rules:
         - slot: ideal
           span: true
           syntax:
-            - 'assume ideal behavior ideal=true'
+            - '~model_hypothesis ~ideal_behavior ~material_behavior ideal=true'
     consumes: [ideal]
     emits: [{fact: declaration, kind: ideal}]
   - id: calculation/profile
@@ -170,8 +171,8 @@ rules:
         - slot: profile
           span: true
           syntax:
-            - 'a person $metrics'
-            - 'a person is $age'
+            - '^indefinite ~population_count_basis $metrics'
+            - '^indefinite ~population_count_basis is $age'
     consumes: [profile]
     emits: [{fact: declaration, kind: profile}]
   - id: calculation/estimate
@@ -180,7 +181,7 @@ rules:
         - slot: estimate
           span: true
           syntax:
-            - 'use the intercept:num minus age estimate for maximum heart rate'
+            - '~model_instruction ^definite intercept:num ~subtraction_operator ~age_noun ~model_estimate for ~upper_extremum ~cardiac_organ ~rate_frame_noun'
     consumes: [estimate]
     emits: [{fact: declaration, kind: estimate}]
   - id: calculation/intensity
@@ -189,7 +190,7 @@ rules:
         - slot: intensity
           span: true
           syntax:
-            - 'the target is percent:num percent of that estimate'
+            - '^definite ~target_measure is percent:num ~percent_marker of that ~model_estimate'
     consumes: [intensity]
     emits: [{fact: declaration, kind: intensity}]
   - id: calculation/run
@@ -198,7 +199,7 @@ rules:
         - slot: run
           span: true
           syntax:
-            - 'you run distance:num km in duration:num minutes'
+            - '^subject.addressee ^present.running_activity distance:num ~kilometer_symbol in duration:num ~minute_measures'
     consumes: [run]
     emits: [{fact: declaration, kind: run}]
 
@@ -209,20 +210,20 @@ asks:
         - slot: mechanical
           span: true
           syntax:
-            - '+ what is its average acceleration action=acceleration'
-            - '+ what is the action:mechanics of|on the object requires=body'
-            - '+ what is the action:mechanics of|on the owner:@vehicle requires=body'
-            - 'what is the action:forceTarget on a mass of $massSI accelerating at $acceleration'
-            - 'what is the action:forceTarget on a $massSI object accelerating $accelerationChange'
-            - 'what is the pressure if a $massSI mass accelerates at $acceleration over an area of area:num square meters action=pressure scope=conditional'
-            - '+ what is the pressure on that area action=pressure'
-            - 'what is the density of an object with mass $sampleMass and volume $cubic action=density'
-            - 'how much work is done by a force of $force over a distance of distance:num heightUnit:linearSI action=work'
-            - '+ how much work does the force do action=work'
-            - '+ what is the magnitude of the force action=force'
-            - '+ what is the action:engine of the motor requires=energy'
-            - '+ how much work does the motor do action=energy'
-            - '+ what is the action:circuit across|through the resistor requires=resistance'
+            - '+ what is its ~mean_aggregate ~motion_acceleration action=acceleration'
+            - '+ what is ^definite action:mechanics of|on ^definite ~generic_moving_body requires=body'
+            - '+ what is ^definite action:mechanics of|on ^reference.body owner:@vehicle requires=body'
+            - 'what is ^definite action:forceTarget on ^indefinite ~individual_mass_property of $massSI ~acceleration_participle at $acceleration'
+            - 'what is ^definite action:forceTarget on ^indefinite $massSI ~generic_moving_body ~acceleration_participle $accelerationChange'
+            - '+ what is ^definite @pressure_property on that @area_quantity action=pressure'
+            - '+ what is ^definite @pressure_property action=pressure'
+            - 'what is ^definite ~mass_density of ^indefinite ~generic_moving_body with ~individual_mass_property $sampleMass and ~volume_quantity_attribute $cubic action=density'
+            - 'how much ~mechanical_work is ~work_completion by ^indefinite ~force_property of $force over ^indefinite ~spatial_distance of distance:num heightUnit:linearSI action=work'
+            - '+ how much ~mechanical_work does ^definite ~force_property do action=work'
+            - '+ what is ^definite ~scalar_magnitude of ^definite ~force_property action=force'
+            - '+ what is ^definite action:engine of ^definite ~mechanical_driver requires=energy'
+            - '+ how much ~mechanical_work does ^definite ~mechanical_driver do action=energy'
+            - '+ what is ^definite action:circuit across|through ^definite ~resistive_component requires=resistance'
     resolves: {consumer: calculation, operation: mechanical}
   - id: ask/calculation-chemical
     match:
@@ -230,22 +231,22 @@ asks:
         - slot: chemical
           span: true
           syntax:
-            - '+ what is its molar mass action=basis'
-            - '+ what is the molar mass of the $substance action=basis'
-            - '+ how many different elements are in the formula action=elements'
-            - 'how many moles are in $sampleMass of $substance given a molar mass of $molarBasis action=amount'
-            - '+ how many moles of $substance are in the sample action=amount'
-            - '+ how many moles are in the sample action=amount'
-            - '+ what is the mass of $substance in the sample action=grams'
-            - 'what is the molarity of moles:num moles of solute dissolved in $solutionVolume of solution action=molarity'
-            - '+ what is the molarity of the solution action=molarity'
-            - '+ how many moles of solute are in the solution action=moles'
-            - 'what is the ph of a solution with a hydrogen ion concentration of $concentration action=ph ion=true'
-            - '+ what is the ph of the solution action=ph'
-            - '+ what is the hydrogen ion concentration of the solution action=ion'
-            - 'what is the final concentration when $solutionVolume of $concentration solution is diluted to final:num finalUnit:volumeAmount action=dilution'
-            - '+ what is its final concentration action=dilution'
-            - '+ what was its initial concentration action=initial'
+            - '+ what is its ~mole_modifier ~individual_mass_property action=basis'
+            - '+ what is ^definite ~mole_modifier ~individual_mass_property of ^definite $substance action=basis'
+            - '+ how many ~distinct_option_descriptor ~chemical_constituents are in ^definite ~composition_formula action=elements'
+            - 'how many ~mixture_mole_basis are in $sampleMass of $substance given ^indefinite ~mole_modifier ~individual_mass_property of $molarBasis action=amount'
+            - '+ how many ~mixture_mole_basis of $substance are in ^definite ~material_sample action=amount'
+            - '+ how many ~mixture_mole_basis are in ^definite ~material_sample action=amount'
+            - '+ what is ^definite ~individual_mass_property of $substance in ^definite ~material_sample action=grams'
+            - 'what is ^definite ~amount_concentration of moles:num ~mixture_mole_basis of ~dissolved_material ~dissolution_predicate in $solutionVolume of ~chemical_solution action=molarity'
+            - '+ what is ^definite ~amount_concentration of ^definite ~chemical_solution action=molarity'
+            - '+ how many ~mixture_mole_basis of ~dissolved_material are in ^definite ~chemical_solution action=moles'
+            - 'what is ^definite ~acidity_measure of ^indefinite ~chemical_solution with ^indefinite ~lightest_element ~charged_particle ~solute_concentration of $concentration action=ph ion=true'
+            - '+ what is ^definite ~acidity_measure of ^definite ~chemical_solution action=ph'
+            - '+ what is ^definite ~lightest_element ~charged_particle ~solute_concentration of ^definite ~chemical_solution action=ion'
+            - 'what is ^definite ~final_measurement_attribute ~solute_concentration when $solutionVolume of $concentration ~chemical_solution is ~dilution_predicate to final:num finalUnit:volumeAmount action=dilution'
+            - '+ what is its ~final_measurement_attribute ~solute_concentration action=dilution'
+            - '+ what was its ~initial_measurement ~solute_concentration action=initial'
     resolves: {consumer: calculation, operation: chemical}
   - id: ask/calculation-profile
     match:
@@ -253,15 +254,15 @@ asks:
         - slot: profile
           span: true
           syntax:
-            - 'what is the bmi of a person who $metrics action=index'
-            - '+ what is the bmi of the person action=index'
-            - '+ how tall is the person action=height'
-            - 'what is the maximum heart rate for a person who is $age action=max'
-            - 'what is the maximum heart rate for a $age action=max'
-            - 'what is the target heart rate at percent:num percent intensity for a $age action=target'
-            - '+ what is the estimated maximum heart rate action=max'
-            - '+ what is the estimated target heart rate action=target'
-            - '+ how old is the person action=age'
+            - 'what is ^definite ~mass_height_index of ^indefinite ~population_count_basis who $metrics action=index'
+            - '+ what is ^definite ~mass_height_index of ^definite ~population_count_basis action=index'
+            - '+ how ~stature_descriptor is ^definite ~population_count_basis action=height'
+            - 'what is ^definite ~upper_extremum ~cardiac_organ ~rate_frame_noun for ^indefinite ~population_count_basis who is $age action=max'
+            - 'what is ^definite ~upper_extremum ~cardiac_organ ~rate_frame_noun for ^indefinite $age action=max'
+            - 'what is ^definite ~target_measure ~cardiac_organ ~rate_frame_noun at percent:num ~percent_marker ~exertion_level for ^indefinite $age action=target'
+            - '+ what is ^definite ~estimation_predicate ~upper_extremum ~cardiac_organ ~rate_frame_noun action=max'
+            - '+ what is ^definite ~estimation_predicate ~target_measure ~cardiac_organ ~rate_frame_noun action=target'
+            - '+ how ~age_measurement_property is ^definite ~population_count_basis action=age'
     resolves: {consumer: calculation, operation: profile}
   - id: ask/calculation-pace
     match:
@@ -269,7 +270,7 @@ asks:
         - slot: pace
           span: true
           syntax:
-            - 'what is the pace per kilometer if you run distance:num km in duration:num minutes action=pace scope=conditional'
-            - '+ what is your pace per kilometer action=pace'
-            - '+ what is your average speed action=speed'
+            - '+ what is ^definite ~time_per_distance per ~pace_length_unit action=pace requires=run'
+            - '+ what is ^possessive.addressee ~time_per_distance per ~pace_length_unit action=pace'
+            - '+ what is ^possessive.addressee ~mean_aggregate ~motion_rate_property action=speed'
     resolves: {consumer: calculation, operation: pace}

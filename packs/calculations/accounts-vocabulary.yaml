@@ -1,0 +1,141 @@
+format: rulekit/categories@1
+categories:
+  purchase_past: {parent: verb, surface_only: true}
+  sale_past: {parent: verb, surface_only: true}
+  invested_capital: {parent: noun}
+  capital_growth: {parent: verb, surface_only: true}
+  payment_due: {parent: adjective}
+  effective_rate: {parent: adjective}
+  annual_period: {parent: adjective}
+  saving_base: {parent: verb, surface_only: true}
+  nominal_rate: {parent: adjective}
+  financing_interest: {parent: noun}
+  compounding_participle: {parent: verb, surface_only: true}
+  monthly_period: {parent: adjective}
+  borrowed_principal: {parent: noun}
+  invariant_amount: {parent: adjective}
+  repayment_count: {parent: noun}
+  repayment_base: {parent: verb, surface_only: true}
+  residual_valuation: {parent: verb, surface_only: true}
+  service_life: {parent: adjective}
+  asset_lifetime: {parent: noun}
+  product_unit: {parent: noun}
+  sale_present: {parent: verb, surface_only: true}
+  production_base: {parent: verb, surface_only: true}
+  quoted_price: {parent: noun}
+  charge_application: {parent: verb, surface_only: true}
+  reduced_price: {parent: verb, surface_only: true}
+  gratuity: {parent: noun}
+  account_statement: {parent: noun}
+  allocation_predicate: {parent: verb, surface_only: true}
+  uniform_allocation: {parent: adverb}
+  charge_instruction: {parent: verb, surface_only: true}
+  coverage_predicate: {parent: verb, surface_only: true}
+  covering_activity: {parent: verb, surface_only: true}
+  enclosure_activity: {parent: verb, surface_only: true}
+  capacity_activity: {parent: verb, surface_only: true}
+  investment_return: {parent: noun}
+  percentage_measure: {parent: noun}
+  compound_growth: {parent: noun}
+  investment_growth: {parent: noun}
+  relative_increase: {parent: noun}
+  current_valuation: {parent: adjective}
+  receipt_participle: {parent: verb, surface_only: true}
+  duration_years: {parent: noun}
+  depreciation_path: {parent: noun}
+  asset_depreciation: {parent: noun}
+  product_units: {parent: noun}
+  recovery_infinitive: {parent: verb, surface_only: true}
+  cost_recovery_result: {parent: adjective}
+  periodic_contribution: {parent: noun}
+  portion_count: {parent: noun}
+  required_amount: {parent: verb, surface_only: true}
+  portion_unit: {parent: noun}
+  price_predicate: {parent: verb, surface_only: true}
+  travel_length_units: {parent: noun}
+  surface_covering: {parent: verb, surface_only: true}
+  enclosure_action: {parent: verb, surface_only: true}
+  capacity_action: {parent: verb, surface_only: true}
+  year_duration_unit: {parent: noun}
+  ingredient_specification: {parent: noun}
+  ingredient_requirement: {parent: verb, surface_only: true}
+  recipe_volume_units: {parent: noun}
+  depreciable_asset: {parent: noun}
+  equity_instrument: {parent: noun}
+  transaction_basis: {parent: noun}
+  measurable_site: {parent: noun}
+  invoice_component: {parent: noun}
+  scalable_ingredient: {parent: noun}
+  balance_opening: {parent: verb, surface_only: true}
+  business_expenses: {parent: noun}
+  monetary_cost: {parent: noun}
+members:
+  purchase_past: [bought]
+  sale_past: [sold]
+  invested_capital: [investment]
+  capital_growth: [grew]
+  payment_due: [due]
+  effective_rate: [effective]
+  annual_period: [annual]
+  saving_base: [save]
+  nominal_rate: [nominal]
+  financing_interest: [interest]
+  compounding_participle: [compounded]
+  monthly_period: [monthly]
+  borrowed_principal: [loan]
+  invariant_amount: [fixed]
+  repayment_count: [payments]
+  repayment_base: [repay]
+  residual_valuation: [salvage]
+  service_life: [useful]
+  asset_lifetime: [life]
+  product_unit: [unit]
+  sale_present: [sells]
+  production_base: [make]
+  quoted_price: [price]
+  charge_application: [applies]
+  reduced_price: [discounted]
+  gratuity: [tip]
+  account_statement: [bill]
+  allocation_predicate: [split]
+  uniform_allocation: [equally]
+  charge_instruction: [add]
+  coverage_predicate: [covers]
+  covering_activity: [tiling]
+  enclosure_activity: [fencing]
+  capacity_activity: [filling]
+  investment_return: [return]
+  percentage_measure: [percentage]
+  compound_growth: [compound]
+  investment_growth: [growth]
+  relative_increase: [increase]
+  current_valuation: [present]
+  receipt_participle: [received]
+  duration_years: [years]
+  depreciation_path: [line]
+  asset_depreciation: [depreciation]
+  product_units: [units]
+  recovery_infinitive: [break]
+  cost_recovery_result: [even]
+  periodic_contribution: [contribution]
+  portion_count: [servings]
+  required_amount: [needed]
+  portion_unit: [serving]
+  price_predicate: [cost]
+  travel_length_units: [kilometers]
+  surface_covering: [tile]
+  enclosure_action: [fence]
+  capacity_action: [fill]
+  year_duration_unit: [years, year]
+  ingredient_specification: [recipe]
+  ingredient_requirement: [needs]
+  recipe_volume_units: [cups]
+  depreciable_asset: [machine, vehicle, computer, equipment]
+  equity_instrument: [share, stock]
+  transaction_basis: ["dinner bill", bill, "restaurant bill", order, purchase, item]
+  measurable_site: [floor, wall, patio, yard, garden, field]
+  invoice_component: ["total cost", "total price", "final price", "total before splitting", "original price", "price before the discount", "discounted price", subtotal, discount, tax, tip]
+  scalable_ingredient: [flour, sugar, rice]
+  balance_opening: [start]
+  business_expenses: [costs]
+  monetary_cost: [cost]

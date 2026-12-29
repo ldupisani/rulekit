@@ -1,0 +1,31 @@
+format: rulekit/notation@1
+# Closed grammatical markers checked against lexical senses.
+participants:
+  speaker: {subject: i, possessive: my}
+  speaker_group: {subject: we, possessive: our}
+  addressee: {subject: you, possessive: your}
+# Optional articles have a declared grammatical position and an exact next component.
+article_omissions:
+  description: ['owner:plane', 'owner:solid', '~right_angle_modifier', '~material_sample', 'owner:@vehicle', '$']
+  definite: ['target:property', 'target:axis', 'action:statisticOp']
+skeleton:
+  article: [a, an, the]
+  interrogative: [what, how, when, who, many, much]
+  copula: [is, are, was, be]
+  auxiliary: [do, does, did, can, will, would, must]
+  pronoun: [it, its, them, their, these, this, that, there, either]
+  connector: [and, or, of, at, in, to, by, from, with, for, "on", over, if, as, per, under, through, above, along, across, after, among, around, between, given, "off"]
+  negator: [not]
+  quantifier: [each, both]
+# Cardinality and repetition are quantities, not grammatical exceptions.
+number_terms: {cardinal: cardinal, repetitions: multiplier}
+terms:
+  cardinal: {'1': one, '2': two, '6': six}
+  repetitions: {'1': once, '2': twice}
+preferred_gates:
+  angular_degree_unit: degrees
+  linear_arrangement: seated
+  percent_word: percentage
+  textual_content: text
+  clock_representation: time
+  year_duration_unit: years

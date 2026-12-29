@@ -43,7 +43,9 @@ def ask_availability(project):
             if context and context not in row["contexts"]:
                 row["contexts"].append(context)
             if plan.local:
-                row["local_source"] = plan.local.production.rule_id
+                row["local_sources"] = [c.production.rule_id for c in plan.locals]
+                if len(plan.locals) == 1:
+                    row["local_source"] = plan.local.production.rule_id
         modes = tuple(sorted({m for f in forms.values() for m in f["supported_modes"]}))
         standalone = "ask_only" in modes
         blockers = (
@@ -67,12 +69,14 @@ def _declarations(grammar):
                 # Pronouns and dependent instructions retain their antecedent chain.
                 required = grammar.antecedents.get(step.kind)
                 start = i
+                chain = [step]
                 while required:
                     start = next(
                         k for k in range(start - 1, -1, -1) if plan.steps[k].kind == required
                     )
+                    chain.append(plan.steps[start])
                     required = grammar.antecedents.get(required)
-                yield step.kind, plan.steps[start : i + 1]
+                yield step.kind, tuple(reversed(chain))
 
 
 def premise_availability(project):
@@ -89,6 +93,10 @@ def premise_availability(project):
 
 
 def _term(grammar, category, value):
+    if category == "ordinal":
+        return grammar.ordinal(value)
+    if category == "relation":
+        return grammar.models[value].definition.equation
     if category == "quoted":
         return '"' + value + '"'
     if category not in grammar.terms:
@@ -96,11 +104,47 @@ def _term(grammar, category, value):
     for words, role in grammar.terms[category].items():
         if role == value:
             spellings = grammar.symbols.get((category, words))
+            if category in grammar.formal_terms and spellings:
+                return "".join(min(spellings))
             return " ".join(min(spellings) if spellings else words)
     raise GenerationError(f"Unknown {category} role {value!r}")
 
 
-def _render(grammar, part, rng, bindings):
+def _measurement(unit, scalar, style):
+    """Select a spelling only after fixing the magnitude, scale and dimension."""
+    symbol = unit.symbols[0]
+    if style == "latex":
+        if symbol.startswith("°"):
+            suffix = r"^{\circ}\mathrm{" + symbol[1:] + "}"
+        else:
+            suffix = r"\,\mathrm{" + symbol + "}"
+        if unit.power != 1:
+            suffix += "^{" + str(unit.power) + "}"
+        return "$" + scalar + suffix + "$"
+    if style == "words" and unit.names and scalar != "1":
+        return scalar + " " + unit.names[-1]
+    if unit.power != 1:
+        symbol += str(unit.power).translate(str.maketrans("23", "²³"))
+    return scalar + " " + symbol
+
+
+def _realize_person(grammar, kind, identity):
+    for (role, word), key in grammar.participants.items():
+        if kind == role and identity == key:
+            return grammar.spelling.get(word, word)
+    prefix, _, head = identity.partition(":")
+    if prefix == "name" and head.isalpha() and len(head) > 1:
+        noun = head.capitalize()
+    elif prefix == "role" and head.isalpha():
+        noun = grammar.definite + " " + head
+    else:
+        raise GenerationError("Expected a single named or anchored actor")
+    return noun + grammar.possessive if kind == "possessive" else noun
+
+
+def _render(reg, part, rng, bindings):
+    grammar = reg.notation
+
     def sample(match):
         key, domain = match.groups()
         if key not in bindings:
@@ -108,18 +152,59 @@ def _render(grammar, part, rng, bindings):
         return bindings[key]
 
     tokens = []
-    for token in part.production.sequence:
-        if ":" in token:
+    indefinite = []
+    sequence = part.production.sequence
+    style = None
+    for i, token in enumerate(sequence):
+        if token in grammar.roles:
+            role = grammar.roles[token]
+            if role.personal:
+                identity = bindings.setdefault(
+                    ":actor", grammar.participants[role.kind, role.words[0]]
+                )
+                tokens.append(_realize_person(grammar, role.kind, identity))
+            elif role.kind == "present":
+                from ..kernel.notation_participants import singular_verb
+
+                tokens.append(role.words[singular_verb(bindings[":actor"], reg)])
+            else:
+                word = next((w for w in role.words if w in part.select), role.words[0])
+                if role.kind in ("indefinite", "description") and word != grammar.definite:
+                    indefinite.append(len(tokens))
+                tokens.append(word)
+        elif token.startswith("~"):
+            options = grammar.surfaces[token]
+            word = next((w for w in options if w in part.select), options[0])
+            tokens.append(grammar.spelling.get(word, word))
+        elif token.startswith("@"):
+            tokens.append(grammar.gate_examples[token])
+        elif ":" in token:
             slot, category = token.split(":", 1)
             value = VARIABLE.sub(sample, part.fields[slot])
-            tokens.append(_term(grammar, category, value))
+            if category.startswith("unit.") and i and sequence[i - 1].endswith(":scalar"):
+                style = style or rng.choice(("words", "unicode", "latex"))
+                tokens[-1] = _measurement(grammar.units[value], tokens[-1], style)
+            elif category.startswith("unit.") and slot == "output" and grammar.units[value].names:
+                tokens.append(grammar.units[value].names[-1])
+            else:
+                tokens.append(_term(grammar, category, value))
         elif token == "=" or "=" not in token:
             options = token.split("|")
             literal = next((word for word in options if word in part.select), options[0])
             tokens.append(grammar.spelling.get(literal, literal))
+    if indefinite:
+        from .fillers import indefinite_article_for_surface
+
+        for index in indefinite:
+            following = (
+                "".join(tokens[index + 1 : index + 3])
+                if tokens[index + 1] == "$"
+                else tokens[index + 1]
+            )
+            tokens[index] = indefinite_article_for_surface(following, reg) or tokens[index]
     line = " ".join(tokens)
     line = re.sub(r" ([,%)])", r"\1", line)
-    line = re.sub(r"([$(]) ", r"\1", line)
+    line = line.replace("( ", "(") if style == "latex" else re.sub(r"([$(]) ", r"\1", line)
     line = line.replace(" ^ ", "^").replace(" - ", "-").replace(" / ", "/")
     if ":" not in part.production.sequence[0]:
         line = line[:1].upper() + line[1:]
@@ -211,6 +296,11 @@ def _locked(grammar, part, locks):
     """Restrict domain draws before rendering, never inject arbitrary text into an atom."""
     bindings = {}
     for slot, value in locks.items():
+        if slot == "actor" and any(
+            t in grammar.roles and grammar.roles[t].personal for t in part.production.sequence
+        ):
+            bindings[":actor"] = value
+            continue
         template = part.fields.get(slot)
         if template is None:
             return None
@@ -236,7 +326,9 @@ def premise(project, rule_id, seed, locks, max_attempts):
         bindings = _locked(grammar, parts[-1], locks)
         if bindings is None:
             continue
-        *context, sentence = [_render(grammar, part, rng, bindings) + "." for part in parts]
+        *context, sentence = [
+            _render(project.registry, part, rng, bindings) + "." for part in parts
+        ]
         candidate = retest(
             project, rule_id, tuple(context), sentence, (), seed, locks, "generated", attempt
         )
@@ -247,12 +339,30 @@ def premise(project, rule_id, seed, locks, max_attempts):
     raise GenerationError(f"No compatible declaration plan for {rule_id}")
 
 
-def _question(grammar, plan, rng, bindings):
-    question = _render(grammar, plan.question, rng, bindings)
+def _question(reg, plan, rng, bindings):
+    grammar = reg.notation
+    question = _render(reg, plan.question, rng, bindings)
     if plan.local:
-        clause = _render(grammar, plan.local, rng, bindings)
+        clauses = [_render(reg, part, rng, bindings) for part in plan.locals]
+        clause = clauses[0]
+        if len(clauses) > 1:
+            join = _term(grammar, "join", "and")
+            clause = ", ".join(
+                [
+                    clause,
+                    *(c[:1].lower() + c[1:] for c in clauses[1:-1]),
+                    join + " " + clauses[-1][:1].lower() + clauses[-1][1:],
+                ]
+            )
         marker = _term(grammar, "condition", plan.scope)
-        question += " " + marker + " " + clause[:1].lower() + clause[1:]
+        leading = grammar.roles.get(plan.local.production.sequence[0])
+        if not (
+            leading
+            and leading.personal
+            and (bindings[":actor"].startswith("name:") or bindings[":actor"] == "speaker")
+        ):
+            clause = clause[:1].lower() + clause[1:]
+        question += " " + marker + " " + clause
     return question + "?"
 
 
@@ -334,6 +444,18 @@ def _relation_error(plan, rows):
 
 def _unify(registry, step, row, bindings, shared):
     actual = row["target_bindings"]
+    if any(
+        t in registry.notation.roles and registry.notation.roles[t].personal
+        for t in step.production.sequence
+    ):
+        actual = dict(actual)
+        actor = actual.pop("actor", None)
+        if (
+            not actor
+            or actor.startswith("reference:")
+            or bindings.setdefault(":actor", actor) != actor
+        ):
+            return False
     if step.fields.keys() != actual.keys():
         return False
     for key, template in step.fields.items():
@@ -539,7 +661,7 @@ def _options(plans, pool, registry, rng, mode, locks):
             parts = []
             if mode != "ask_only":
                 for step in plan.steps:
-                    line = _render(grammar, step, rng, bindings) + "."
+                    line = _render(registry, step, rng, bindings) + "."
                     parts.append({"sentence": line, "target_rule": step.production.rule_id})
             yield plan, (parts, bindings)
 
@@ -555,8 +677,7 @@ def _verified(project, target, plan, parts, result):
     if not hit or (hit[0].id, hit[0].question_form) != (target, plan.form):
         return None
     expected = [(row["target_rule"], False) for row in parts]
-    if plan.local:
-        expected.append((plan.local.production.rule_id, True))
+    expected.extend((part.production.rule_id, True) for part in plan.locals)
     facts = _facts(result)
     if [(f.provenance.source, f.provenance.assumption) for f in facts] != expected:
         return None
@@ -612,7 +733,7 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
         if option is None:
             continue
         parts, bindings = option
-        question = _question(grammar, plan, rng, bindings)
+        question = _question(reg, plan, rng, bindings)
         text, result = read(parts, question)
         query = _verified(project, target, plan, parts, result)
         if plan.relations and mode != "ask_only" and query is not None:

@@ -61,7 +61,7 @@ def approved(project, row):
 def test_all_declaration_types_are_replayable_with_their_own_context(curated):
     kinds = set().union(*curated.registry.notation.sources.values())
     rows = [r for r in list_rule_availability(curated) if r.id.startswith("calculation/")]
-    assert len(rows) == len(kinds) == 95
+    assert len(rows) == len(kinds) == 98
     for row in rows:
         assert row.supported
         for seed in [4, 81]:
@@ -77,7 +77,7 @@ def test_all_declaration_types_are_replayable_with_their_own_context(curated):
 BATCHES = [
     "text statistics relative integer expression radix rational arrange",
     "geometry conversion coordinates civil clock pace",
-    "mechanical chemical profile",
+    "mechanical chemical profile physicalState",
     "invoice scale measured finance",
     "sets overlap probability logic frequency",
     "algebra calculus groups topology",
@@ -283,7 +283,7 @@ def test_all_reviewable_forms_can_reuse_their_verified_suppliers(curated, tmp_pa
             reviewed = generate_ask_scenario(project, scenario_mode="validated_premises", **args)
             assert reviewed.answer["committed"] and reviewed.minimal
             assert {r["validated_review_id"]: r["sentence"] for r in reviewed.premises} == originals
-    assert count == 116
+    assert count == 124
 
 
 def test_analyze_extraction_and_retest_respect_scope(project):
@@ -434,12 +434,12 @@ def test_evidence_drafts_preserve_variants_and_do_not_write_reviews(project):
 
     work = evidence_worklist(project)
     assert not review_path(project).exists() and not work["reviewed"]
-    assert len(work["paths"]) == 117
-    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 116
-    assert Counter(r["batch"] for r in work["drafts"]) == {1: 44, 2: 24, 3: 18, 4: 23, 5: 9}
-    assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 16
+    assert len(work["paths"]) == 125
+    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 124
+    assert Counter(r["batch"] for r in work["drafts"]) == {1: 49, 2: 24, 3: 18, 4: 24, 5: 12}
+    assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 19
     ids = {r["candidate"]["id"] for r in work["drafts"]}
-    assert len(ids) == 118
+    assert len(ids) == 127
     for row in work["paths"]:
         assert set(row["occurrences"]) <= ids
     for d in work["drafts"]:
@@ -691,9 +691,9 @@ def test_operand_grammar_rejects_disguised_duplicate_and_missing_category():
         match={"question": [{"slot": "lookup", "span": True, "syntax": ["+ what is x:symbol"]}]},
         resolves={"consumer": "calculation", "operation": "lookup"},
     )
-    first = rule("one", "let x:symbol = n:num")
-    second = rule("two", "let y:symbol = value:num role=second")
+    first = rule("one", "x:symbol = n:num")
+    second = rule("two", "y:symbol = value:num role=second")
     with pytest.raises(ValueError, match="duplicate operand syntax"):
         compile_notation([doc], [first, second], [ask], {})
     with pytest.raises(ValueError, match="unknown operand category"):
-        compile_notation([doc], [first, rule("two", "a subject:@missing")], [ask], {})
+        compile_notation([doc], [first, rule("two", "subject:@missing")], [ask], {})

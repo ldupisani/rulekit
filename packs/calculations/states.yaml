@@ -1,0 +1,67 @@
+format: rulekit/notation@1
+terms:
+  gasModel: {ideal_gas: 'ideal|perfect'}
+term_categories: {gasModel: ideal_model}
+sources:
+  physicalState: [gasState, stateMeasurement, stateModel]
+antecedents:
+  stateMeasurement: gasState
+  stateModel: gasState
+fragments:
+  hypothesis: ['', '@state_hypothesis that modality=hypothetical']
+  gasAmount: ['amount:scalar amountUnit:unit.amount']
+  gasVolume: ['volume:scalar volumeUnit:unit.volume']
+  gasTemperature: ['temperature:scalar temperatureUnit:unit.temperature']
+  gasPressure: ['pressure:scalar pressureUnit:unit.pressure']
+  gasMaterial:
+    - 'of species:species @gaseous_material phase=gas'
+    - 'species:species ( phase:phase )'
+    - 'of @gaseous_material phase=gas'
+    - 'of ^indefinite model:gasModel @gaseous_material phase=gas'
+  occupiesVolume:
+    - '@volume_occupation $gasVolume'
+    - 'is @volume_constraint to $gasVolume'
+    - '@singular_present_possession ^indefinite @volume_quantity_attribute of $gasVolume'
+  stateSubject: ['^definite @gaseous_material', '^definite @material_sample', 'it', '@material_sample owner:symbol']
+  stateRequest: ['what is ^definite', '@state_prediction ^definite']
+  gasLaw: ['^definite model:gasModel @gaseous_material @scientific_law', 'model:relation']
+  gasModelAssumption: ['@question_assumption_introducer ^indefinite model:gasModel @gaseous_material', '@question_assumption_introducer ^definite @gaseous_material is model:gasModel']
+  gasTarget: ['^reference.gasState @gaseous_material', '^reference.gasState @material_sample', '^reference.gasState target:species', '@material_sample owner:symbol']
+  outputScale: ['', 'in output:physicalUnit']
+domains:
+  gasSpecies: [helium, nitrogen, oxygen, methane, ethane]
+  absoluteT: [280, 295, 310, 320]
+  gasPressure: [95, 100, 120, 150]
+generation:
+  physicalState:
+    - question: {action: pressure, model: ideal_gas}
+      select: [of, an]
+      local: &state {gasState: {amount: '@small', amountUnit: mole, species: '@gasSpecies', phase: gas, volume: '@amount', volumeUnit: cubic_decimeter, temperature: '@absoluteT', temperatureUnit: kelvin}}
+    - question: {action: pressure}
+      steps:
+        - *state
+        - stateModel: {model: ideal_gas}
+      missing: 1
+    - question: {action: pressure, model: ideal_gas, target: '@gasSpecies'}
+      select: [of, '@model_method']
+      steps:
+        - gasState: {amount: '@small', amountUnit: mole, species: '@gasSpecies', phase: gas}
+        - stateMeasurement: {volume: '@amount', volumeUnit: liter}
+        - stateMeasurement: {temperature: '@absoluteT', temperatureUnit: kelvin}
+      missing: 2
+    - question: {action: volume}
+      steps: [*state]
+    - question: {action: temperature, output: kelvin}
+      steps:
+        - gasState: {amount: '@small', amountUnit: mole, phase: gas, volume: '@amount', volumeUnit: liter, temperature: '@high', temperatureUnit: celsius}
+    - question: {action: amount, target: '@gasSpecies', output: mole}
+      steps: [*state]
+    - question: {action: amount, output: mole, model: ideal_gas}
+      steps:
+        - gasState: {phase: gas, pressure: '@gasPressure', pressureUnit: kilopascal, volume: '@amount', volumeUnit: liter, temperature: '@absoluteT', temperatureUnit: kelvin}
+    - question: {action: volume, output: liter, model: ideal_gas}
+      steps:
+        - gasState: {amount: '@small', amountUnit: mole, phase: gas, pressure: '@gasPressure', pressureUnit: kilopascal, temperature: '@absoluteT', temperatureUnit: kelvin}
+    - question: {action: temperature, output: kelvin, model: ideal_gas}
+      steps:
+        - gasState: {amount: '@small', amountUnit: mole, phase: gas, pressure: '@gasPressure', pressureUnit: kilopascal, volume: '@amount', volumeUnit: liter}

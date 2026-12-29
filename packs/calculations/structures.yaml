@@ -1,14 +1,18 @@
 format: rulekit/notation@1
 terms:
   groupSymbol: {cyclic: Z, symmetric: S, dihedral: D}
-  groupMeasure: {size: order, generators: generators}
   memberOp: {order: order, inverse: inverse}
   topologyOp: {closure: closure, interior: interior, exterior: exterior}
   differential: {derivative: derivative, second: second derivative, integral: 'integral|indefinite integral', degree: degree}
   functionSymbol: {sin: sin, exp: exp, cos: cos}
+letter_terms: [groupSymbol]
+term_categories:
+  memberOp: group_member_operation
+  topologyOp: topological_operation
+  differential: calculus_operation
+  functionSymbol: elementary_function
 fragments:
   namedGroup: ['group:indexed']
   groupArg: ['$namedGroup','groupRef:symbol']
-  space: ['in the topology opens:set on carrier:set']
+  space: ['in ^definite ~space_structure opens:set on carrier:set']
   equation: ['lhs:span = rhs:span']
-  functionArg: ['fn:symbol','expr:span']

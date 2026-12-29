@@ -1,38 +1,71 @@
 format: rulekit/notation@1
+preferred_gates: {person_measurement_property: tall}
 terms:
   solid: {sphere: sphere, cube: cube, cylinder: cylinder}
   solidProperty: {area: area, volume: volume, surface_area: surface area}
   newton: {N: '!N|newtons|newton'}
-  massSI: {kg: 'kg|kilograms|kilogram'}
+  massSI: {kg: '!kg|kilograms|kilogram'}
   massSmall: {g: 'grams|gram|!g'}
-  accelSI: {SI: 'm / s ^ 2|meters per second squared'}
-  velocitySI: {SI: 'm / s|meters per second'}
-  elapsedSI: {s: 's|seconds|second'}
-  linearSI: {m: 'm|meter|meters'}
-  gramBasis: {g_per_mol: 'g / mol|grams per mole|gram per mole'}
+  accelSI: {SI: '!m / s ^ 2|meters per second squared'}
+  velocitySI: {SI: '!m / s|meters per second'}
+  elapsedSI: {s: '!s|seconds|second'}
+  linearSI: {m: '!m|meter|meters'}
+  gramBasis: {g_per_mol: '!g / mol|grams per mole|gram per mole'}
   molarity: {mol_per_L: 'molar|!M'}
-  volumeAmount: {L: 'liters|liter|L', mL: 'milliliters|milliliter|!mL|!ml'}
+  volumeAmount: {L: 'liters|liter|!L|!l', mL: 'milliliters|milliliter|!mL|!ml'}
   chemical: {water: water, salt: sodium chloride, sugar: glucose}
   forceTarget: {force: 'force|net force', mean_force: average net force}
   mechanics: {force: 'force|net force', mean_force: average net force, acceleration: 'acceleration|average acceleration', velocity: 'velocity|speed', mass: mass, volume: volume, density: density, kinetic_energy: kinetic energy, momentum: momentum, potential: gravitational potential energy, weight: weight}
   circuit: {voltage: voltage, current: current, resistance: resistance}
   engine: {power: 'average power|power', energy: work}
   ageUnit: {years: 'years|year'}
+unit_symbols:
+  newton: {N: newton}
+  massSI: {kg: kilogram}
+  massSmall: {g: gram}
+  accelSI: {SI: meter_per_second_squared}
+  velocitySI: {SI: meter_per_second}
+  elapsedSI: {s: second}
+  linearSI: {m: meter}
+  gramBasis: {g_per_mol: gram_per_mole}
+  molarity: {mol_per_L: mole_per_liter}
+  volumeAmount: {L: liter, mL: milliliter}
+term_categories:
+  solid: spatial_figure
+  solidProperty: solid_measurement
+  newton: force_unit_label
+  massSI: kilogram_label
+  massSmall: gram_label
+  accelSI: acceleration_unit_label
+  velocitySI: velocity_unit_label
+  elapsedSI: second_label
+  linearSI: meter_label
+  gramBasis: molar_mass_unit_label
+  molarity: concentration_unit_label
+  volumeAmount: liquid_volume_label
+  chemical: chemical_name
+  forceTarget: force_measurement
+  mechanics: mechanical_property
+  circuit: circuit_property
+  engine: engine_property
+  ageUnit: age_duration
 fragments:
-  massSubject: ['an object', 'the object', '$article owner:@vehicle']
-  motionSubject: ['it', 'the object generic=true', 'the owner:@vehicle']
+  massSubject: ['^indefinite @generic_moving_body', '^definite @generic_moving_body', '$article owner:@vehicle']
+  motionSubject: ['it', '^definite @generic_moving_body generic=true', '^definite owner:@vehicle']
   massSI: ['mass:num kg:massSI']
   acceleration: ['acceleration:num accelUnit:accelSI']
   velocity: ['velocity:num velocityUnit:velocitySI']
   motionTime: ['time:num timeUnit:elapsedSI']
-  cubic: ['volume:num cm ^ 3']
+  cubic: ['volume:num volumeUnit:unit.volume volumeBasis=cubic_centimeter']
   sampleMass: ['grams:num gramsUnit:massSmall']
   substance: ['substance:chemical', 'formula:formula']
   molarBasis: ['basis:num basisUnit:gramBasis']
   solutionVolume: ['initial:num initialUnit:volumeAmount']
   concentration: ['concentration:num strength:molarity']
-  age: ['age:integer ageUnit:ageUnit old']
-  metrics: ['weighs $massSI and is height:num heightUnit:linearSI tall']
+  age: ['age:integer ageUnit:ageUnit @age_measurement_property']
+  metrics: ['@stated_mass_predicate $massSI and is height:num heightUnit:linearSI @person_measurement_property']
   force: ['force:num forceUnit:newton']
   accelerationChange: ['from start:num to $velocity in $motionTime']
-  solution: ['the solution','a solution']
+  solution: ['^definite ~chemical_solution','^indefinite ~chemical_solution']
+  contactArea: ['^indefinite @area_quantity of area:num areaUnit:unit.area']
+  acceleratingBody: ['^indefinite $massSI @inertial_body @accelerating_predicate at $acceleration']

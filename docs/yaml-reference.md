@@ -51,11 +51,11 @@ Unknown fields are normally errors, not ignored configuration.
 | `rulekit/synth@1` | `rules` | Fact joins |
 | `rulekit/conversions@1` | `conversions` | Multiplicative unit factors |
 | `rulekit/affine-conversions@1` | `scales` | Offset-and-factor conversions |
-| `rulekit/notation@1` | `terms, fragments, sources, antecedents, shapes, conventions, clarifications, operation_fields, spelling, domains, generation` | [Scoped calculations](calculations.md) |
-| `rulekit/formulas@1` | `dimensions, formulas` | Dimension-bound formulas |
+| `rulekit/notation@1` | `terms, fragments, sources, antecedents, shapes, conventions, clarifications, operation_fields, spelling, domains, generation, skeleton, participants, article_omissions, term_categories, preferred_gates, coordinations, operation_terms, number_terms, structural_terms, letter_terms, unit_symbols, ordinal_endings` | [Scoped calculations](calculations.md) and [grammatical roles](calculations.md#grammatical-roles-and-reference) |
+| `rulekit/formulas@1` | `dimensions, formulas, physical_units, relations` | Dimension-bound formulas and [scoped physical relationships](calculations.md#physical-measurements-and-models) |
 | `rulekit/geometry@1` | `formulas` | Shape-bound formulas |
 | `rulekit/calendar@1` | `span_units, months` | Calendar data |
-| `rulekit/elements@1` | `masses, materials` | Atomic masses and optional material names mapped to explicit formulas. Each element needs a declared mass. |
+| `rulekit/elements@1` | `masses, materials, phases` | Atomic masses, material formulas and phase symbols. Each element needs a declared mass. |
 | `rulekit/contractions@1` | `expansions` | Explicit contractions |
 | `rulekit/reference@1` | `tables` | Typed reference records |
 | `rulekit/quarantine@1` | `words` | Withheld vocabulary and reasons |

@@ -27,16 +27,20 @@ class Bound:
 class Plan:
     question: Bound
     steps: tuple[Bound, ...]
-    local: Bound | None
+    locals: tuple[Bound, ...]
     missing: int | None
     clarification: bool
     relations: tuple = ()
+
+    @property
+    def local(self):
+        return self.locals[0] if self.locals else None
 
     @cached_property
     def shared_variables(self):
         by_field = Counter(
             name
-            for part in (*self.steps, self.question, self.local)
+            for part in (*self.steps, self.question, *self.locals)
             if part
             for template in part.fields.values()
             for name in {v for v, _ in VARIABLE.findall(template)}
@@ -87,7 +91,7 @@ def _bind(grammar, table, kind, supplied, *, contextual=False, select=()):
                 continue
             options = {
                 word
-                for part in production.sequence
+                for part in production.surface
                 if ":" not in part and "=" not in part
                 for word in part.split("|")
             }
@@ -126,7 +130,16 @@ def compile_plans(grammar, declarations):
                 and not (len(spec.steps) == 1 and spec.missing == 0),
             )
             steps = tuple(map(statement, spec.steps))
-            local = statement(spec.local) if spec.local is not None else None
+            if isinstance(spec.local, list):
+                clauses = tuple(map(statement, spec.local))
+                if tuple(c.kind for c in clauses) not in grammar.coordinations or any(
+                    c.production.dependent or "controller" in c.fields or "link" in c.fields
+                    for c in clauses
+                ):
+                    raise ValueError(f"Invalid generation coordination for {family}")
+            else:
+                clauses = (statement(spec.local),) if spec.local is not None else ()
+            local = clauses[0] if clauses else None
             relations = []
             for condition in spec.relations:
                 roles = []
@@ -140,10 +153,10 @@ def compile_plans(grammar, declarations):
                         raise ValueError(f"Unknown operand role {ref} in {family}")
                     roles.append((int(index), field))
                 relations.append((condition.relation, *roles))
-            plan = Plan(q, steps, local, spec.missing, spec.clarification, tuple(relations))
+            plan = Plan(q, steps, clauses, spec.missing, spec.clarification, tuple(relations))
             kinds = set()
             variables = {}
-            for part in (*steps, *([local] if local else []), q):
+            for part in (*steps, *clauses, q):
                 for value in part.fields.values():
                     for name, domain in VARIABLE.findall(value):
                         domain = domain or name
@@ -180,13 +193,13 @@ def compile_plans(grammar, declarations):
                 choice
                 and q.fields.get("action") in choice.actions
                 and not any(choice.missing in part.fields for part in (*steps, q))
-                and not (local and choice.missing in local.fields)
+                and not any(choice.missing in c.fields for c in clauses)
             )
             if needs_choice:
                 required = set(choice.prerequisites.get(q.fields["action"], ()))
                 if choice.borrow:
                     required.add(choice.borrow)
-                if not required <= (q.fields.keys() | (local.fields.keys() if local else set())):
+                if not required <= (q.fields.keys() | {k for c in clauses for k in c.fields}):
                     raise ValueError(f"Missing clarification inputs for {family}")
             if spec.clarification != needs_choice or (spec.clarification and kinds):
                 raise ValueError(f"Invalid clarification for {family}")
