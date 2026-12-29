@@ -443,6 +443,7 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     list_statistic as _list_statistic,
     location_witnesses as _location_witnesses,
     measure_cost as _measure_cost,
+    calculation as _calculation,
     molar_mass as _molar_mass,
     number_theory as _number_theory,
     rate_cost as _rate_cost,

@@ -41,6 +41,31 @@ def _bound(unit: Unit, need: str) -> Unit | None:
     return None
 
 
+def _restriction_object(reading: Reading, subject: Unit, verb: Unit, reg: Registry) -> bool:
+    """A PP restricting a universal subject cannot supply its own holder.
+
+    The nearest noun heuristic can bind the matrix predicate to the last
+    object in a chain of restrictions. Follow actual attachments, even if
+    the complete restriction falls outside the quantified reader.
+    """
+    restricted: set[int] = set()
+    for unit in reading.units:
+        if unit is verb:
+            break
+        if unit.sense() == "quantifier" and reg.unit_in_category(unit, "universal_plural_quantifier"):
+            collection = _bound(unit, "collection")
+            if collection is not None:
+                restricted.add(collection.uid)
+        elif restricted and unit.sense() == "preposition":
+            anchor = _bound(unit, "anchor")
+            obj = _bound(unit, "object")
+            if anchor is not None and anchor.uid in restricted and obj is not None:
+                if obj is subject:
+                    return True
+                restricted.add(obj.uid)
+    return False
+
+
 def _is_nonactual_infinitival_governor(unit: Unit, reg: Registry) -> bool:
     """Whether ``unit`` governs a non-actual ``to``-infinitive complement."""
     fold = unit.features.get("fold", "")
@@ -2407,6 +2432,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         dobj = _bound(verb, "dobj")
         if subject is None:
             continue
+        if _restriction_object(reading, subject, verb, reg):
+            continue
         # an UNRESOLVED pronoun subject must not become a fact entity —
         # Quantity(entity='he') would silently poison combined sums; the
         # unmet refers obligation stays a reportable gap instead
@@ -2703,6 +2730,22 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         # A declined construction must not reappear as an unscoped quantity.
         # Keep distributed sites, labelled sites and explicitly located actions.
         if dobj_is_counted_noun:
+            # A rejected metric adjustment cannot be rescued as an unrelated
+            # event. Its unaccounted amount also blocks an opening-only answer.
+            if reg.unit_in_category(subject, "holding_metric"):
+                from .patterns import is_finite_verb_form
+                if not is_finite_verb_form(verb.features.get("fold", ""), verb_lemma, reg):
+                    continue
+            # Out-of-scope preferences (including modals) are never events.
+            if reg.word_in_category(verb_lemma, "quantity_preference_predicate"):
+                continue
+            # A failed placement cannot silently lose its destination.
+            if reg.word_in_category(verb_lemma, "placement_quantity_verb") and any(
+                u.sense() == "preposition" and reg.unit_in_category(u, "quantity_location_preposition")
+                and (_bound(u, "anchor") is dobj or _bound(u, "anchor") is verb)
+                for u in tail
+            ):
+                continue
             # A reporting boundary governs the count. If its specialised
             # reading failed, a bare fold cannot drop that boundary.
             boundary = [u for u in tail if u.sense() != "article"]

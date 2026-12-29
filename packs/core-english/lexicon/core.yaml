@@ -1563,7 +1563,7 @@ entries:
   begrudges: {senses: [verb], number: singular, verb: {lemma: begrudge, number: singular}}
   begrudging: {senses: [verb], verb: {lemma: begrudge}}
   begs: {senses: [verb], number: singular, verb: {lemma: beg, number: singular}}
-  begun: {senses: [verb], verb: {lemma: begin}}
+  begun: {senses: [verb], verb: {lemma: begin, finite: false, past_participle: true}}
   behave: {senses: [verb], number: plural, verb: {lemma: behave, number: plural}}
   behaved: {senses: [verb], verb: {lemma: behave, past_participle: true}}
   behaves: {senses: [verb], number: singular, verb: {lemma: behave, number: singular}}
@@ -2267,7 +2267,7 @@ entries:
     - noun
     plural: brochures
   broke: {senses: [verb], verb: {lemma: break}}
-  broken: {senses: [verb, adjective], verb: {lemma: break, past_participle: true}}
+  broken: {senses: [verb, adjective], verb: {lemma: break, finite: false, past_participle: true}}
   broker: {senses: [noun], plural: brokers}
   brokerage: {senses: [noun], plural: brokerages}
   bronze:
@@ -7272,7 +7272,7 @@ entries:
   fallaciouser: {senses: [comparative]}
   fallaciousest: {senses: [adjective]}
   fallacy: {senses: [noun], plural: fallacies}
-  fallen: {senses: [verb], verb: {lemma: fall, past_participle: true}}
+  fallen: {senses: [verb], verb: {lemma: fall, finite: false, past_participle: true}}
   falling: {senses: [verb], verb: {lemma: fall}}
   falls: {senses: [verb], number: singular, verb: {lemma: fall}}
   'false': {senses: [adjective]}
@@ -7758,7 +7758,7 @@ entries:
       lemma: flower
       number: singular
   flowing: {senses: [verb], verb: {lemma: flow}}
-  flown: {senses: [verb], verb: {lemma: fly, past_participle: true}}
+  flown: {senses: [verb], verb: {lemma: fly, finite: false, past_participle: true}}
   flows: {senses: [noun, verb], number: plural, verb: {lemma: flow, number: singular}}
   fluctuate: {senses: [verb], number: plural, verb: {lemma: fluctuate, number: plural}}
   fluctuated: {senses: [verb], verb: {lemma: fluctuate, past_participle: true}}
@@ -7912,7 +7912,7 @@ entries:
   forgoing: {senses: [verb], verb: {lemma: forgo}}
   forgone: {senses: [verb], verb: {lemma: forgo, finite: false, past_participle: true}}
   forgot: {senses: [verb], verb: {lemma: forget}}
-  forgotten: {senses: [verb], verb: {lemma: forget, past_participle: true}}
+  forgotten: {senses: [verb], verb: {lemma: forget, finite: false, past_participle: true}}
   fork:
     senses:
     - noun
@@ -16285,7 +16285,7 @@ entries:
   ripping: {senses: [verb], verb: {lemma: rip}}
   rips: {senses: [verb], number: singular, verb: {lemma: rip, number: singular}}
   rise: {senses: [verb, noun], verb: {lemma: rise, number: plural}, plural: rises}
-  risen: {senses: [verb], verb: {lemma: rise, past_participle: true}}
+  risen: {senses: [verb], verb: {lemma: rise, finite: false, past_participle: true}}
   rises: {senses: [noun, verb], number: plural, verb: {lemma: rise, number: singular}}
   rising: {senses: [verb], verb: {lemma: rise}}
   risk: {senses: [noun, verb], plural: risks, verb: {lemma: risk, number: plural}}
@@ -17470,7 +17470,7 @@ entries:
     senses:
     - noun
     plural: showings
-  shown: {senses: [verb], verb: {lemma: show, past_participle: true}}
+  shown: {senses: [verb], verb: {lemma: show, finite: false, past_participle: true}}
   shows:
     senses:
     - noun
@@ -18397,7 +18397,7 @@ entries:
   spoiling: {senses: [verb], verb: {lemma: spoil}}
   spoils: {senses: [verb], number: singular, verb: {lemma: spoil, number: singular}}
   spoke: {senses: [noun, verb], plural: spokes, verb: {lemma: speak}}
-  spoken: {senses: [verb], verb: {lemma: speak, past_participle: true}}
+  spoken: {senses: [verb], verb: {lemma: speak, finite: false, past_participle: true}}
   spokesperson: {senses: [noun], plural: spokespeople}
   spongier: {senses: [comparative]}
   spongiest: {senses: [adjective]}
@@ -19261,7 +19261,7 @@ entries:
     senses:
     - noun
     lexical_phrase: true
-  sung: {senses: [verb], verb: {lemma: sing, past_participle: true}}
+  sung: {senses: [verb], verb: {lemma: sing, finite: false, past_participle: true}}
   sunglass:
     senses:
     - noun
@@ -19491,7 +19491,7 @@ entries:
     plural: swordfish
   swore: {senses: [verb], verb: {lemma: swear}}
   sworn: {senses: [verb], verb: {lemma: swear, finite: false, past_participle: true}}
-  swum: {senses: [verb], verb: {lemma: swim, past_participle: true}}
+  swum: {senses: [verb], verb: {lemma: swim, finite: false, past_participle: true}}
   swung: {senses: [verb], verb: {lemma: swing, past_participle: true}}
   syllogism: {senses: [noun], plural: syllogisms}
   symbolically: {senses: [adverb]}
@@ -21989,7 +21989,7 @@ entries:
       lemma: witness
   wok: {senses: [noun], plural: woks}
   woke: {senses: [verb], verb: {lemma: wake}}
-  woken: {senses: [verb], verb: {lemma: wake, past_participle: true}}
+  woken: {senses: [verb], verb: {lemma: wake, finite: false, past_participle: true}}
   wolf: {senses: [noun], plural: wolves}
   woman:
     senses:
@@ -22043,7 +22043,7 @@ entries:
     senses:
     - noun
     plural: worms
-  worn: {senses: [verb, adjective], verb: {lemma: wear, past_participle: true}}
+  worn: {senses: [verb, adjective], verb: {lemma: wear, finite: false, past_participle: true}}
   worried: {senses: [verb], verb: {lemma: worry}}
   worries: {senses: [noun, verb], verb: {lemma: worry, number: singular}, number: plural}
   worry: {senses: [verb, noun], verb: {lemma: worry, number: plural}, plural: worries}

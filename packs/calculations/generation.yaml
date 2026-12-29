@@ -1,0 +1,447 @@
+format: rulekit/notation@1
+# Sampler domains only. @name:domain shares one draw across a document.
+operation_fields: {geometry: [target], text: [action, count]}
+spelling: {ph: pH, bmi: BMI, i: I, earth: Earth, hardy: Hardy, weinberg: Weinberg, cartesian: Cartesian}
+domains:
+  small: [3, 4, 5, 6]
+  high: [9, 10, 12, 15]
+  amount: [30, 40, 50, 60]
+  large: [180, 210, 270, 360]
+  words: [misty hills, pale moon, indigo sky, copper pots]
+  digits: [101, 110, 1011, 1110]
+  first: [u, r, j]
+  second: [v, s, k]
+  numerator: [2, 4, 8]
+  denominator: [10, 16, 20]
+  day: ['2028-03-04', '2033-05-15', '2027-10-20']
+  time: ['8:30', '9:15', '10:25']
+  mass: [55, 62, 71, 75]
+  height: [1.62, 1.7, 1.75, 1.81]
+  age: [28, 33, 39, 47]
+  strength: [0.1, 0.2, 0.3, 0.4]
+  molecule: [CO2, NaCl, NH3, H2O]
+  annual: [3, 4, 5, 6]
+  party: [2, 3, 4, 5]
+  price: [27, 34, 45, 52]
+  principal: [1500, 2000, 3200, 5000]
+  flip: [1, 2, 3, 4, 5, 6]
+  size: [36, 40, 45, 60]
+  cycle: ['1,2,3', '1,3,2', '1,2,4']
+  group: [Z_7, Z_9, Z_11]
+generation:
+  text:
+    - question: {action: occurrences, needle: i, text: '@words'}
+    - question: {action: reverse, text: '@words'}
+    - question: {count: vowel}
+      steps: &text [{string: {text: '@words'}}]
+      missing: 0
+    - question: {action: upper}
+      steps: *text
+      missing: 0
+    - question: {action: reverse}
+      steps: *text
+      missing: 0
+    - question: {count: character}
+      steps: *text
+      missing: 0
+  statistics:
+    - question: {action: geomean, sequence: '@small, @high, @amount'}
+    - question: {action: mean}
+      steps: &list [{sequence: {sequence: '@small, @high, @amount, @high'}}]
+    - question: {action: median}
+      steps: *list
+    - question: {action: mode}
+      steps: *list
+    - question: {action: min}
+      steps: *list
+    - question: {action: max}
+      steps: *list
+  relative:
+    - question: {action: signed, x: '@amount', y: '@high'}
+    - question: {action: gain}
+      relations:
+        - {relation: less, left: 0.x, right: 0.y}
+      steps: &changed [{change: {x: '@high', y: '@amount'}}]
+    - question: {action: loss}
+      relations:
+        - {relation: less, left: 0.y, right: 0.x}
+      steps: [{change: {x: '@amount', y: '@high'}}]
+    - question: {action: delta}
+      steps: *changed
+  integer:
+    - question: {action: prime, x: '@high'}
+    - question: {action: factor, x: '@large'}
+    - question: {action: factorial}
+      steps: &number [{scalar: {x: '@small'}}]
+    - question: {action: gcd}
+      steps: &pair [{pair: {x: '@high', y: '@amount'}}]
+    - question: {action: lcm}
+      steps: *pair
+    - question: {action: prime}
+      steps: *number
+      missing: 0
+    - question: {action: divisors}
+      steps: *number
+      missing: 0
+  expression:
+    - question: {action: sum, left: '@first', right: '@second'}
+      relations:
+        - {relation: different, left: 0.label, right: 1.label}
+      steps: &bindings [{binding: {label: '@first', x: '@high'}}, {binding: {label: '@second', x: '@small'}}]
+      missing: 1
+    - question: {action: product, left: '@first', right: '@second'}
+      relations:
+        - {relation: different, left: 0.label, right: 1.label}
+      steps: *bindings
+      missing: 1
+    - question: {action: quotient, left: '@first', right: '@second'}
+      relations:
+        - {relation: different, left: 0.label, right: 1.label}
+      steps: *bindings
+      missing: 1
+    - question: {action: difference, left: '@first', right: '@second'}
+      relations:
+        - {relation: different, left: 0.label, right: 1.label}
+      steps: *bindings
+      missing: 1
+  radix:
+    - question: {digits: '@digits', radix: 2, base: 10}
+    - question: {base: 16}
+      steps: &numeral [{numeral: {digits: '@digits', radix: 2}}]
+    - question: {action: source}
+      steps: *numeral
+  rational:
+    - question: {action: decimal, x: '@numerator', y: '@denominator'}
+    - question: {action: decimal}
+      steps: &fraction [{fraction: {x: '@numerator', y: '@denominator'}}]
+      missing: 0
+    - question: {action: reduce}
+      steps: [{ratio: {parts: '@numerator:@denominator'}}]
+      missing: 0
+    - question: {action: denominator}
+      steps: *fraction
+  arrange:
+    - question: {action: permutation, size: '@small', participant: person}
+    - question: {action: permutation, participant: person, requires: seating}
+      steps: [{population: {size: '@small', participant: person}}, {seating: {}}]
+      missing: 1
+    - question: {action: select}
+      relations:
+        - {relation: at_most, left: 1.pick, right: 0.size}
+      steps: [{population: {size: '@high', participant: item}}, {selection: {pick: '@small'}}]
+      missing: 1
+    - question: {action: permutation, participant: item}
+      select: [arranged]
+      steps: &items [{population: {size: '@small', participant: item}}]
+    - question: {action: size, participant: item}
+      steps: *items
+  geometry:
+    - question: {target: area, owner: rectangle}
+      select: [the]
+      steps: &rectangle [{dimensions: {owner: rectangle, dim: length, x: '@high', other: width, y: '@small'}}]
+    - question: {target: width, owner: rectangle}
+      select: [the]
+      steps: *rectangle
+    - question: {target: diagonal, owner: rectangle}
+      select: [the]
+      steps: *rectangle
+    - question: {target: perimeter, owner: rectangle}
+      local: {dimensions: {controller: owner, link: conditional, dim: length, x: '@high', other: width, y: '@small'}}
+    - question: {target: area, owner: square}
+      local: {dimensions: {controller: owner, link: relative, dim: side, x: '@high'}}
+    - question: {target: hypotenuse, owner: right_triangle}
+      select: [the]
+      steps: [{legs: {x: '@small', y: '@high'}}]
+    - question: {target: volume, owner: cylinder}
+      steps: [{solid: {owner: cylinder, dim: radius, x: '@small', other: height, y: '@high'}}]
+    - question: {target: volume, owner: cube}
+      steps: [{cube: {x: '@small', unit: meters}}]
+  conversion:
+    - question: {measure: data, amount: '@small', source: megabytes, target: kilobytes}
+    - question: {requested: length, target: centimeters}
+      steps: &length [{magnitude: {measure: length, amount: '@high', source: meters}}]
+    - question: {action: sin}
+      steps: [{magnitude: {measure: angle, amount: '@amount', source: degree}}]
+    - question: {action: recall, requested: length}
+      steps: *length
+  coordinates:
+    - question: {action: midpoint, x: '@small', y: '@amount', u: '@high', v: '@small'}
+    - question: {action: slope, first: P, second: Q}
+      steps: &points [{point: {label: P, x: '@small', y: '@high'}}, {point: {label: Q, x: '@high', y: '@amount'}}]
+      missing: 1
+    - question: {action: bearing, first: P, second: Q}
+      steps: [{globe: {label: P, x: '@amount', y: '@small'}}, {globe: {label: Q, x: '@high', y: '@amount'}}]
+      missing: 1
+    - question: {action: midpoint, first: P, second: Q}
+      select: [between]
+      steps: *points
+      missing: 1
+    - question: {action: distance, first: P, second: Q}
+      select: [between]
+      steps: *points
+      missing: 1
+  civil:
+    - question: {action: weekday, start: '@day'}
+    - question: {action: shift, amount: '@small', period: day, direction: 1}
+      steps: &date [{civil: {start: '@day'}}]
+      missing: 0
+    - question: {action: elapsed, period: day}
+      steps: [{interval: {start: '@day', end: '2034-01-15'}}]
+    - question: {action: weekday}
+      steps: *date
+      missing: 0
+  clock:
+    - question: {action: offset, amount: '@amount', scale: 1, direction: 1, time: '@time', mer: 0}
+    - question: {action: minutes}
+      steps: [{clock: {time: '@time', mer: 0, end: '11:45', endMer: 0}}]
+    - question: {action: offset, amount: '@amount', scale: 1, direction: 1}
+      steps: &start [{clock: {time: '@time', mer: 0}}]
+      missing: 0
+    - question: {action: format, display: 24}
+      steps: *start
+      missing: 0
+  pace:
+    - question: {action: pace, distance: '@small', duration: '@amount'}
+    - question: {action: speed}
+      steps: &run [{run: {distance: '@small', duration: '@amount'}}]
+    - question: {action: pace}
+      steps: *run
+  mechanical:
+    - question: {action: force, mass: '@small', kg: kg, acceleration: '@high', accelUnit: SI}
+    - question: {action: force, requires: body}
+      select: [on]
+      steps:
+        - body: {mass: '@small', kg: kg}
+        - motion: {acceleration: '@high', accelUnit: SI}
+      missing: 1
+    - question: {action: weight}
+      steps: [{body: {mass: '@small', kg: kg}}, {gravity: {gravity: 9.81, accelUnit: SI}}]
+      missing: 1
+    - question: {action: pressure}
+      steps: [{body: {mass: '@amount', kg: kg, acceleration: '@small', accelUnit: SI}}, {contact: {area: '@small'}}]
+      missing: 1
+    - question: {action: work}
+      steps: [{work: {force: '@amount', forceUnit: N, distance: '@small', heightUnit: m}}]
+    - question: {action: power}
+      steps: [{energy: {energy: '@large', time: '@small', timeUnit: s}}]
+    - question: {action: voltage}
+      steps: [{resistance: {resistance: '@high'}}, {current: {current: '@small'}}]
+      missing: 1
+    - question: {action: mass}
+      steps: [{body: {mass: '@small', kg: kg}}]
+  chemical:
+    - question: {action: molarity, moles: '@small', initial: '@high', initialUnit: L}
+    - question: {action: elements}
+      steps: &formula [{molecule: {formula: '@molecule'}}]
+    - question: {action: amount, substance: sugar}
+      steps: [{sample: {substance: sugar, grams: '@amount', gramsUnit: g}}, {molar: {substance: sugar, basis: 180.16, basisUnit: g_per_mol}}]
+      missing: 1
+    - question: {action: molarity}
+      steps: [{solution: {initial: '@high', initialUnit: L}}, {solute: {moles: '@small'}}]
+      missing: 1
+    - question: {action: dilution}
+      relations:
+        - {relation: same, left: 0.initialUnit, right: 1.finalUnit}
+        - {relation: at_most, left: 0.initial, right: 1.final}
+      steps: [{solution: {initial: '@amount', initialUnit: mL, concentration: '@strength', strength: mol_per_L}}, {dilution: {final: '@large', finalUnit: mL}}]
+      missing: 1
+    - question: {action: ph}
+      steps: [{solution: {concentration: '@strength', strength: mol_per_L, ion: 'true'}}, {ideal: {}}]
+    - question: {action: basis}
+      steps: *formula
+  profile:
+    - question: {action: index, mass: '@mass', kg: kg, height: '@height', heightUnit: m}
+    - question: {action: max, age: '@age', ageUnit: years}
+      clarification: true
+    - question: {action: target}
+      steps: [{profile: {age: '@age', ageUnit: years}}, {estimate: {intercept: 220}}, {intensity: {percent: '@amount'}}]
+      missing: 2
+    - question: {action: index}
+      steps: &metrics [{profile: {mass: '@mass', kg: kg, height: '@height', heightUnit: m}}]
+    - question: {action: height}
+      steps: *metrics
+  invoice:
+    - question: {action: share, item: book, price: '@price', discount: '@high', discUnit: pct, tax: 8, taxUnit: pct, people: '@party'}
+    - question: {action: tax}
+      steps: [{bill: {price: '@price'}}, {discount: {discount: '@high', discUnit: pct}}, {tax: {tax: 8, taxUnit: pct}}]
+      missing: 2
+    - question: {action: share}
+      steps: [{bill: {bill: food, price: '@amount'}}, {tip: {tip: 18, tipUnit: pct}}, {split: {people: '@party'}}]
+      missing: 2
+    - question: {action: tip}
+      steps: [{bill: {bill: food, price: '@price'}}, {servicePlan: {tip: 18, tipUnit: pct, people: '@party'}}]
+      missing: 1
+  scale:
+    - question: {action: recipe, ingredient: flour, requested: '@high'}
+      steps: [{recipe: {servings: '@small', amount: 2, ingredient: flour}}]
+    - question: {action: lot, item: books, requested: '@high'}
+      steps: [{lot: {count: '@small', item: books, price: '@amount'}}]
+    - question: {action: lot, item: books, requested: '@high'}
+      local: {lot: {count: '@small', item: books, price: '@amount'}}
+  measured:
+    - question: {action: fare, distance: '@high', unit: kilometers, rate: '@small', rateUnit: kilometer}
+    - question: {action: fare, requires: fare}
+      relations:
+        - {relation: same, left: 0.unit, right: 1.rateUnit}
+      steps: [{journey: {distance: '@high', unit: kilometers}}, {fare: {rate: '@small', rateUnit: kilometer}}]
+      missing: 1
+    - question: {action: tile, owner: floor}
+      relations:
+        - {relation: same, left: 0.owner, right: 1.owner}
+        - {relation: same, left: 0.unit, right: 1.rateUnit}
+      steps: [{site: {owner: floor, x: '@high', unit: meters, y: '@small', unit2: meters}}, {surfaceRate: {owner: floor, rate: '@price', rateUnit: meter}}]
+      missing: 1
+    - question: {action: fence, owner: yard}
+      relations:
+        - {relation: same, left: 0.owner, right: 1.owner}
+        - {relation: same, left: 0.unit, right: 1.rateUnit}
+      steps: [{site: {owner: yard, x: '@high', unit: meters, y: '@small', unit2: meters}}, {perimeterRate: {owner: yard, rate: '@price', rateUnit: meter}}]
+      missing: 1
+    - question: {action: fill, x: '@small', rate: '@price', rateUnit: meter}
+      clarification: true
+    - question: {action: fill}
+      relations:
+        - {relation: same, left: 0.owner, right: 1.owner}
+        - {relation: same, left: 0.unit, right: 1.rateUnit}
+      steps: [{cube: {x: '@small', unit: meters}}, {cubeRate: {rate: '@price', rateUnit: meter}}]
+      missing: 1
+    - question: {action: distance}
+      steps: [{journey: {distance: '@high', unit: kilometers}}]
+  finance:
+    - question: {action: present, proceeds: '@principal', years: '@small', rate: '@annual', percentUnit: pct}
+    - question: {action: return}
+      steps: [{trade: {asset: stock, cost: '@large', proceeds: '@principal'}}]
+    - question: {action: growth}
+      steps: &growth [{growth: {cost: '@large', proceeds: '@principal', years: '@high'}}]
+    - question: {action: present}
+      steps: [{payment: {proceeds: '@principal', years: '@small'}}, {discountRate: {rate: '@annual', percentUnit: pct}}]
+      missing: 1
+    - question: {action: savings, years: '@small'}
+      steps: [{balance: {opening: '@principal'}}, {deposit: {contribution: '@large', years: '@small'}}, {interest: {rate: '@annual', percentUnit: pct}}]
+      missing: 2
+    - question: {action: repay}
+      steps: [{loan: {principal: '@principal', rate: '@annual', percentUnit: pct}}, {payments: {years: '@small'}}]
+      missing: 1
+    - question: {action: depreciate}
+      steps: [{assetCost: {asset: machine, cost: '@principal'}}, {salvage: {residual: '@large'}}, {lifespan: {years: '@small'}}]
+      missing: 2
+    - question: {action: break_even}
+      relations:
+        - {relation: less, left: 1.variable, right: 1.selling}
+      steps: [{fixed: {fixed: '@principal'}}, {margin: {selling: '@amount', variable: '@high'}}]
+      missing: 1
+    - question: {action: margin}
+      steps: [{business: {fixed: '@large', selling: '@price', variable: '@high'}}]
+    - question: {action: return}
+      select: [increase]
+      steps: *growth
+  sets:
+    - question: {action: powerset, set: '{@small, @high}'}
+    - question: {action: product, ref: A, second: B}
+      steps: [{set: {label: A, set: '{@small, @high}'}}, {set: {label: B, set: '{@amount, @large}'}}]
+      missing: 1
+    - question: {action: size, ref: A}
+      steps: &set [{set: {label: A, set: '{@small, @high, @large}'}}]
+      missing: 0
+    - question: {action: powerset, ref: A}
+      steps: *set
+      missing: 0
+    - question: {action: member, x: '@high', ref: A}
+      steps: *set
+      missing: 0
+  overlap:
+    - question: {action: union, first: A, second: B, a: '@amount', b: '@high', intersection: '@small'}
+    - question: {action: union, first: A, second: B}
+      relations:
+        - {relation: at_most, left: 2.intersection, right: 0.size}
+        - {relation: at_most, left: 2.intersection, right: 1.size}
+      steps: [{classCount: {label: A, size: '@amount'}}, {classCount: {label: B, size: '@high'}}, {overlap: {intersection: '@small'}}]
+      missing: 2
+    - question: {action: neither, requires: preference}
+      steps: [{preference: {size: '@size', a: '@high', first: tea, b: 18, second: coffee, intersection: '@small'}}]
+    - question: {action: union, requires: exams}
+      steps: &exams [{exams: {size: '@size', a: 18, first: history, b: '@high', second: science, intersection: '@small'}}]
+    - question: {action: neither, requires: exams}
+      steps: *exams
+  probability:
+    - question: {action: complement, event: rain}
+      local: {probability: {percent: '@amount', event: rain}}
+    - question: {action: complement, event: rain}
+      steps: &chance [{probability: {percent: '@amount', event: rain}}]
+    - question: {action: one}
+      steps: [{coin: {}}, {independence: {}}]
+    - question: {action: face, face: '@flip'}
+      steps: [{die: {low: 1, high: 6}}]
+    - question: {action: sum, total: '@small'}
+      steps: [{dice: {low: 1, high: 6}}]
+    - question: {action: event, event: rain}
+      steps: *chance
+  logic:
+    - question: {action: tautology, proposition: '@first or not @first'}
+    - question: {action: evaluate}
+      steps: [{logical: {proposition: '@first and @second'}}, {valuation: {label: '@first', truth: 'yes'}}, {valuation: {label: '@second', truth: 'no'}}]
+      missing: 2
+    - question: {action: negation}
+      steps: &logical [{logical: {proposition: '@first or @second'}}]
+      missing: 0
+    - question: {action: tautology}
+      steps: *logical
+      missing: 0
+  frequency:
+    - question: {action: fraction, count: '@high', total: '@amount'}
+    - question: {action: equilibrium}
+      steps: [{prevalence: {p: '@strength'}}, {equilibrium: {}}, {alleles: {}}]
+    - question: {action: fraction, label: A}
+      steps: &copies [{copies: {total: '@amount'}}, {count: {count: '@high', label: A}}]
+      missing: 1
+    - question: {action: child, child: AA}
+      steps: [{parents: {parent: Aa}}, {inheritance: {}}]
+    - question: {action: rest, label: A}
+      steps: *copies
+      missing: 1
+  algebra:
+    - question: {action: solve, lhs: '@small*x + @high', rhs: '@amount', variable: x}
+    - question: {action: solve, variable: x}
+      steps: [{equation: {lhs: '@small*x + @high', rhs: '@amount'}}]
+    - question: {action: system}
+      steps: &system [{system: {equations: 'x + y = @high and x - y = @small'}}]
+    - question: {action: system, variable: x}
+      steps: *system
+  calculus:
+    - question: {action: derivative, expr: '@small*x^2 + @high*x', variable: x}
+    - question: {action: definite, expr: '@small*x', lower: 0, upper: '@high'}
+    - question: {action: value, fn: f, point: '@small'}
+      steps: &function [{function: {fn: f, variable: x, expr: 'x^2 + @high'}}]
+    - question: {action: derivative, expr: f}
+      steps: *function
+      missing: 0
+  groups:
+    - question: {action: order, element: '@small', group: '@group'}
+    - question: {action: generators, groupRef: G}
+      steps: &cyclic [{group: {label: G, group: '@group', structure: cyclic}}]
+      missing: 0
+    - question: {action: image, element: 1, groupRef: P}
+      steps: [{permutation: {label: P, cycle: '@cycle'}}]
+    - question: {action: size, groupRef: G}
+      steps: *cyclic
+      missing: 0
+  topology:
+    - question: {action: test, opens: '{∅, {@small}, {@small, @high}}', carrier: '{@small, @high}'}
+    - question: {action: closure, ref: B}
+      relations:
+        - {relation: same, left: 0.label, right: 1.universe}
+        - {relation: subset, left: 2.set, right: 0.set}
+      steps: &space [{set: {label: X, set: '{@small, @high}'}}, {topology: {family: T, opens: '{∅, {@small}, {@small, @high}}', universe: X}}, {set: {label: B, set: '{@high}'}}]
+      missing: 1
+    - question: {action: interior, ref: B}
+      relations:
+        - {relation: same, left: 0.label, right: 1.universe}
+        - {relation: subset, left: 2.set, right: 0.set}
+      steps: *space
+      missing: 1
+    - question: {action: open, ref: B, universe: X}
+      relations:
+        - {relation: same, left: 0.label, right: 1.universe}
+        - {relation: subset, left: 2.set, right: 0.set}
+      steps: *space
+      missing: 1

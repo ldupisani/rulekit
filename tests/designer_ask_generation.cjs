@@ -6,7 +6,7 @@ const script = fs.readFileSync("src/rulekit/server/static/app.js", "utf8");
 const controls = {};
 function $(id) {
   return controls[id] ??= {
-    value: "", dataset: {}, replaceChildren() {}, append(child) { this.lastChild = child; },
+    value: "", dataset: {}, replaceChildren() { this.value = ""; }, add() {}, append(child) { this.lastChild = child; },
     classList: { add(key) { this[key] = true; }, toggle(key, on) { this[key] = on; } },
   };
 }
@@ -70,10 +70,37 @@ vm.runInNewContext(
   assert.equal(state.askCandidate, row);
   assert.ok(!next.disabled && !mode.disabled);
 
+  // Form changes restrict the scenario, and changing targets clears the pin.
+  state.generationAsks = [{
+    id: "ask/calculation-demo", supported_modes: ["ask_only", "answerable"], blockers: [],
+    forms: [
+      {id: "mean.123", operation: "mean", scope: "declared", contexts: [["demo/list"]], supported_modes: ["answerable"]},
+      {id: "model.456", operation: "model", scope: "inline", contexts: [], clarification: true, supported_modes: ["ask_only"]},
+    ],
+  }];
+  mode.options = [{value: "answerable", text: "Smallest answerable"}];
+  $("generation-ask").value = state.generationAsks[0].id;
+  context.updateAskGenerationState();
+  const form = $("generation-ask-form");
+  form.value = "model.456";
+  context.updateAskGenerationState();
+  assert.ok(next.disabled);
+  form.value = "mean.123";
+  context.updateAskGenerationState();
+  assert.ok(!next.disabled);
+  assert.match($("generation-form-context").textContent, /demo\/list/);
+  context.api = async (method, path, body) => {
+    assert.equal(body.ask_form, "mean.123");
+    return row;
+  };
+  await context.generateAskScenario();
+  assert.equal(state.askCandidate, row);
+
   // Looking at a rule must never start review replay in the option list.
   state.generationAsks = [{ id: "ask/demo", composition: true, supported_modes: ["answerable"] }];
   $("generation-ask").value = "ask/demo";
   context.updateAskGenerationState();
+  assert.equal(form.value, "");
   context.api = (method, path) => {
     assert.equal(method, "GET");
     assert.equal(path, "/api/generation/composition?ask_id=ask%2Fdemo");
@@ -100,4 +127,45 @@ vm.runInNewContext(
   assert.match(rendered, /verified rev-demo/);
   assert.match(rendered, /example-policy/);
   assert.equal($("composition-check").disabled, false);
+  const pendingSources = context.checkReviewedEvidence();
+  reply({forms: [{...forms[0], awaiting_sources: true, contexts: [[], []], trials: []}]});
+  await pendingSources;
+  const waiting = JSON.stringify($("composition-results").lastChild);
+  assert.match(waiting, /Awaiting reviewed premises/);
+  assert.match(waiting, /Evidence option 2/);
+
+  // No implicit verdict, no lost context, and no stale response across reports.
+  state.generationAsks[0].evidence_strategy = "typed";
+  context.updateAskGenerationState();
+  assert.equal($("evidence-worklist").classList.hidden, false);
+  const slow = context.checkReviewedEvidence();
+  const draft = {target_rule: "demo/step", sentence: "It moves.", context_before: ["A cart."]};
+  context.api = async (method, path) => {
+    assert.equal(method, "GET");
+    assert.equal(path, "/api/generation/evidence-worklist?ask_id=ask%2Fdemo");
+    return {reviewed: 0, drafts: [{batch: 4, candidate: draft, uses: [],
+      dependencies: [{sentence: "A cart.", antecedent: true, review_id: "rev-cart"}]}]};
+  };
+  await context.loadEvidenceWorklist();
+  reply({forms});
+  await slow;
+  const card = $("composition-results").lastChild;
+  assert.match(JSON.stringify(card), /Antecedent.*A cart.*rev-cart/);
+  let opened;
+  context.renderGenerationCandidate = value => { opened = value; };
+  context.updateGenerationRuleState = () => {};
+  context.setGenerateTab = tab => assert.equal(tab, "premise");
+  card.children.at(-1).onclick();
+  assert.equal(opened, draft);
+  assert.equal(opened.verdict, undefined);
+
+  context.api = async () => ({reviewed: 1, drafts: [], paths: [{
+    sources: ["rev-cart"], text: "A cart. It moves. How far?", form: "distance",
+    verified_review: "rev-distance", controls: [{status: "changed_answer", value: 0}],
+    alternatives: [{reader: "other", status: "scope_changed", differences: ["entity"]}],
+  }]});
+  await context.loadEvidenceWorklist();
+  const checked = JSON.stringify($("composition-results").lastChild);
+  assert.match(checked, /1 of 1 question paths verified/);
+  assert.match(checked, /rev-distance.*rev-cart.*changed answer · 0.*scope changed.*entity/);
 })().catch(error => { console.error(error); process.exitCode = 1; });

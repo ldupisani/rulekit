@@ -1,0 +1,4 @@
+format: rulekit/pack@1
+name: calculations
+requires: [core-english, arithmetic, physics, chemistry]
+description: Scoped mathematical declarations, typed literals and operations.

@@ -1,10 +1,4 @@
-"""`discounted-total` — A price adjusted by a discount and a tax.
-
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`
-becoming `ctx.` lookups. Pinned across the move by the consumer golden master
-and by all eight corpus slices being byte-neutral.
-"""
+"""Ordered discount and tax on a single price or per-item quote."""
 
 from __future__ import annotations
 
@@ -15,11 +9,36 @@ from . import ConsumerContext, consumer
 def discounted_total(ctx: ConsumerContext):
     from ..answer import Answer
 
-    # total = base x [qty] x (1 - discount) x (1 + tax). The ORDER is
-    # semantic: tax applies to the DISCOUNTED price, which is what the
-    # question says and what every jurisdiction does. Fixed here rather
-    # than left to slot arrival, because the other order is a different
-    # number.
+    if ctx.reg.notation:
+        from fractions import Fraction
+        from ...numeric import ExactNumber
+        from ..answer import AnswerProof, ProofStep, SemanticNode
+        from ..calculations.accounts import adjustments
+
+        try:
+            base = Fraction(str(ctx.query["base"]))
+            qty = Fraction(str(ctx.query.get("qty") or 1))
+            if base < 0 or qty <= 0 or qty.denominator != 1:
+                raise ValueError("a price requires a positive item count")
+            rates = {
+                key: Fraction(str(ctx.query[key]))
+                for key in ("discount", "tax")
+                if ctx.query.get(key) not in (None, "")
+            }
+            parts = adjustments(base * qty, rates)
+        except (KeyError, ArithmeticError, ValueError) as exc:
+            return Answer("decline", None, f"invalid adjustment ({exc})")
+        proof = AnswerProof(
+            SemanticNode("invoice", (("action", "total"),)),
+            tuple(
+                ProofStep("calculation/" + key, SemanticNode(key, (("value", str(value)),)))
+                for key, value in parts.items()
+            ),
+        )
+        return Answer(
+            "number", ExactNumber(parts["total"]), "total after ordered adjustments", proof
+        )
+
     def _opt(key):
         raw = ctx.query.get(key)
         if raw in (None, ""):
@@ -47,6 +66,7 @@ def discounted_total(ctx: ConsumerContext):
             return Answer("decline", None, f"{tax!r} is not a usable tax rate")
         total *= 1.0 + tax
     return Answer(
-        "number", total,
+        "number",
+        total,
         f"discounted-total: base x qty={qty} discount={discount} tax={tax}",
     )

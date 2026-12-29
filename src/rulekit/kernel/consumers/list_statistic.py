@@ -12,13 +12,30 @@ def list_statistic(ctx: ConsumerContext):
 
     stat = ctx.query.get("stat", "")
     if ctx.query.get("from_premises") == "true":
+        from .. import deixis
         from ..model import BatchEvidence
-        rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "value-list" and r.marker]
-        if len(rows) != 1:
+        from ..operands import Declaration, numeric_list
+
+        rows = []
+        for row in ctx.store.facts:
+            if row.provenance.assumption and not ctx.owns_local(row.provenance):
+                continue
+            if isinstance(row, BatchEvidence) and row.kind == "value-list" and row.marker:
+                values = row.marker.split(",")
+            elif isinstance(row, Declaration) and row.kind == "sequence":
+                values = numeric_list(dict(row.fields)["sequence"], ctx.reg)
+            else:
+                continue
+            rows.append(deixis.Referent(deixis.DISCOURSE, row.key(), (row, values),
+                                         sentence=row.provenance.sentence))
+        match = deixis.resolve(rows, deixis.Origo(ctx.question.sentence_index),
+                                source=ctx.ask.id, journal=ctx.log.journal)
+        if match is None:
             return Answer("decline", None, f"no unique stated value list for {stat!r}")
-        row = rows[0]
-        ctx.log.consumed_batch_keys.add(row.key())
-        nums = [float(v) for v in row.marker.split(",") if v]
+        row, values = match.payload
+        if isinstance(row, BatchEvidence):
+            ctx.log.consumed_batch_keys.add(row.key())
+        nums = [float(v) for v in values if v]
         return statistic(ctx, stat, nums)
     nums = [float(value) for value in ctx.query.get("operands", ())]
     if not nums:
@@ -35,32 +52,29 @@ def statistic(ctx, stat, nums):
     # vetoes the commit for "stated count reached no fact"). The sum is just
     # the logging vehicle; the actual statistic is computed below.
     evaluate(" + ".join(f"{x:g}" for x in nums), {}, ctx.log, source="list-statistic")
-    if ctx.reg.word_in_category(stat, "stat_mean"):
-        result = sum(nums) / len(nums)
-    elif ctx.reg.word_in_category(stat, "stat_median"):
-        s = sorted(nums)
-        n = len(s)
-        result = s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
-    elif ctx.reg.word_in_category(stat, "stat_max"):
-        result = max(nums)
-    elif ctx.reg.word_in_category(stat, "stat_min"):
-        result = min(nums)
-    elif ctx.reg.word_in_category(stat, "stat_product"):
-        result = 1.0
-        for x in nums:
-            result *= x
-    elif ctx.reg.word_in_category(stat, "stat_sum"):
-        result = sum(nums)
-    elif ctx.reg.word_in_category(stat, "stat_mode"):
-        from collections import Counter
-
-        counts = Counter(nums)
-        top = counts.most_common()
-        if len(top) > 1 and top[0][1] == top[1][1]:
-            return Answer("decline", None, f"{stat!r} is not unique")
-        result = top[0][0]
-    else:
+    action = next((key for key in ("mean", "median", "max", "min", "product", "sum", "mode")
+                   if ctx.reg.word_in_category(stat, "stat_" + key)), None)
+    if not action:
         return Answer("decline", None, f"unsupported statistic {stat!r}")
+    try:
+        result = aggregate(action, nums)
+    except ValueError:
+        return Answer("decline", None, f"{stat!r} is not unique")
     return Answer(
         "number", round(result, 4), f"list {stat} of {len(nums)} values"
     )
+
+
+def aggregate(action, nums):
+    """Keep exact operands exact. Neither path may break ties by list order."""
+    from math import prod
+    from statistics import median, multimode
+
+    if action == "mode":
+        modes = multimode(nums)
+        if len(modes) != 1:
+            raise ValueError("mode is not unique")
+        return modes[0]
+    if action == "mean":
+        return sum(nums) / len(nums)
+    return {"min": min, "max": max, "median": median, "product": prod, "sum": sum}[action](nums)

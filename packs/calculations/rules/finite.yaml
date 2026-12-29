@@ -1,0 +1,250 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/set
+    match:
+      sentence:
+        - slot: set
+          span: true
+          syntax:
+            - 'let label:symbol = set:set'
+    consumes: [set]
+    emits: [{fact: declaration, kind: set}]
+  - id: calculation/logical
+    match:
+      sentence:
+        - slot: logical
+          span: true
+          syntax:
+            - 'the formula is ( proposition:span )'
+    consumes: [logical]
+    emits: [{fact: declaration, kind: logical}]
+  - id: calculation/valuation
+    match:
+      sentence:
+        - slot: valuation
+          span: true
+          syntax:
+            - 'label:symbol is truth:truth'
+    consumes: [valuation]
+    emits: [{fact: declaration, kind: valuation}]
+  - id: calculation/classCount
+    match:
+      sentence:
+        - slot: classCount
+          span: true
+          syntax:
+            - 'set label:symbol has size:integer elements'
+    consumes: [classCount]
+    emits: [{fact: declaration, kind: classCount}]
+  - id: calculation/overlap
+    match:
+      sentence:
+        - slot: overlap
+          span: true
+          syntax:
+            - 'there are intersection:integer elements in both sets'
+    consumes: [overlap]
+    emits: [{fact: declaration, kind: overlap}]
+  - id: calculation/preference
+    match:
+      sentence:
+        - slot: preference
+          span: true
+          syntax:
+            - 'in a group of size:integer people , a:integer like first:preference and b:integer like second:preference , and intersection:integer like both'
+    consumes: [preference]
+    emits: [{fact: declaration, kind: preference}]
+  - id: calculation/exams
+    match:
+      sentence:
+        - slot: exams
+          span: true
+          syntax:
+            - 'of size:integer students , a:integer passed first:course , b:integer passed second:course , and intersection:integer passed both'
+    consumes: [exams]
+    emits: [{fact: declaration, kind: exams}]
+  - id: calculation/probability
+    match:
+      sentence:
+        - slot: probability
+          span: true
+          syntax:
+            - 'there is a percent:num percent chance of event:trial'
+    consumes: [probability]
+    emits: [{fact: declaration, kind: probability}]
+  - id: calculation/coin
+    match:
+      sentence:
+        - slot: coin
+          span: true
+          syntax:
+            - 'a fair coin is flipped twice trials=2'
+    consumes: [coin]
+    emits: [{fact: declaration, kind: coin}]
+  - id: calculation/independence
+    match:
+      sentence:
+        - slot: independence
+          span: true
+          syntax:
+            - 'the flips are independent independent=true'
+    consumes: [independence]
+    emits: [{fact: declaration, kind: independence}]
+  - id: calculation/die
+    match:
+      sentence:
+        - slot: die
+          span: true
+          syntax:
+            - 'a fair six - sided die numbered low:integer through high:integer is rolled once'
+    consumes: [die]
+    emits: [{fact: declaration, kind: die}]
+  - id: calculation/dice
+    match:
+      sentence:
+        - slot: dice
+          span: true
+          syntax:
+            - 'two fair six - sided dice numbered low:integer through high:integer are rolled independently trials=2'
+    consumes: [dice]
+    emits: [{fact: declaration, kind: dice}]
+  - id: calculation/equilibrium
+    match:
+      sentence:
+        - slot: equilibrium
+          span: true
+          syntax:
+            - 'a population is in hardy - weinberg equilibrium equilibrium=true'
+    consumes: [equilibrium]
+    emits: [{fact: declaration, kind: equilibrium}]
+  - id: calculation/alleles
+    match:
+      sentence:
+        - slot: alleles
+          span: true
+          syntax:
+            - 'there are two alleles alleles=2'
+    consumes: [alleles]
+    emits: [{fact: declaration, kind: alleles}]
+  - id: calculation/prevalence
+    match:
+      sentence:
+        - slot: prevalence
+          span: true
+          syntax:
+            - '$geneticRate'
+    consumes: [prevalence]
+    emits: [{fact: declaration, kind: prevalence}]
+  - id: calculation/copies
+    match:
+      sentence:
+        - slot: copies
+          span: true
+          syntax:
+            - 'there are total:integer allele copies'
+    consumes: [copies]
+    emits: [{fact: declaration, kind: copies}]
+  - id: calculation/count
+    match:
+      sentence:
+        - slot: count
+          span: true
+          syntax:
+            - 'of these , count:integer are copies of allele label:symbol'
+    consumes: [count]
+    emits: [{fact: declaration, kind: count}]
+  - id: calculation/parents
+    match:
+      sentence:
+        - slot: parents
+          span: true
+          syntax:
+            - 'both parents have genotype parent:name at a single locus'
+    consumes: [parents]
+    emits: [{fact: declaration, kind: parents}]
+  - id: calculation/inheritance
+    match:
+      sentence:
+        - slot: inheritance
+          span: true
+          syntax:
+            - 'each transmits either allele with equal probability , independently independent=true'
+    consumes: [inheritance]
+    emits: [{fact: declaration, kind: inheritance}]
+
+asks:
+  - id: ask/calculation-sets
+    match:
+      question:
+        - slot: sets
+          span: true
+          syntax:
+            - 'what is the action:setOperation of $setArg'
+            - 'what is the cartesian product of $setArg and $secondSet action=product'
+            - 'is $setArg a proper subset of $secondSet action=subset'
+            - 'is x:integer an element of $setArg action=member'
+            - '+ how many sets are in ref:symbol action=size'
+    resolves: {consumer: calculation, operation: sets}
+  - id: ask/calculation-logic
+    match:
+      question:
+        - slot: logic
+          span: true
+          syntax:
+            - 'is $proposition action:predicate'
+            - 'what is the action:transform of $proposition'
+            - 'what is a:truth operator:binaryLogic b:truth action=literal'
+            - 'evaluate proposition:span when $namedValuation action=evaluate'
+            - '+ what is the truth value of the formula action=evaluate'
+            - '+ what is the truth value of ref:symbol action=lookup'
+    resolves: {consumer: calculation, operation: logic}
+  - id: ask/calculation-overlap
+    match:
+      question:
+        - slot: overlap
+          span: true
+          syntax:
+            - '+ how many like first:preference or second:preference action=union requires=preference'
+            - '+ how many like neither action=neither requires=preference'
+            - '+ how many passed at least one action=union requires=exams'
+            - '+ how many passed neither subject action=neither requires=exams'
+            - 'if set first:symbol has a:integer elements , set second:symbol has b:integer , and intersection:integer are in both , how many are in first:symbol union second:symbol action=union scope=conditional'
+            - '+ how many elements are in first:symbol union second:symbol action=union requires=classCount'
+            - '+ how many elements are only in set first:symbol action=only'
+    resolves: {consumer: calculation, operation: overlap}
+  - id: ask/calculation-probability
+    match:
+      question:
+        - slot: probability
+          span: true
+          syntax:
+            - 'if there is a percent:num percent chance of event:trial , what is the chance it does not event:trial action=complement scope=conditional'
+            - '+ what is the chance it does not event:trial action=complement'
+            - '+ what is the chance of event:trial action=event'
+            - '$probability flipping side:coinSide twice in a row action=same'
+            - '+ $probability two side:coinSide action=same'
+            - '+ $probability exactly one head action=one'
+            - '$probability rolling a face:integer on $die action=face'
+            - '$probability rolling a sum of total:integer with two dice action=sum'
+            - 'what is the expected value of rolling $die action=expect'
+            - '+ $probability rolling a face:integer action=face'
+            - '+ $probability a sum of total:integer action=sum'
+            - '+ what is the expected value of the roll action=expect'
+            - '+ $probability an even roll action=even'
+    resolves: {consumer: calculation, operation: probability}
+  - id: ask/calculation-frequency
+    match:
+      question:
+        - slot: frequency
+          span: true
+          syntax:
+            - 'what are the hardy - weinberg genotype frequencies if $geneticRate action=equilibrium scope=conditional'
+            - '+ what are the genotype frequencies action=equilibrium'
+            - '+ what is the other allele frequency action=complement'
+            - 'what is the offspring ratio of a cross of parent:name and mate:name action=cross'
+            - '+ what is the expected offspring genotype ratio action=cross'
+            - '+ what is the probability of genotype child:name action=child'
+            - 'what is the allele frequency of count:integer out of total:integer alleles action=fraction'
+            - '+ what is the frequency of allele label:symbol action=fraction'
+            - '+ how many copies are not label:symbol action=rest'
+    resolves: {consumer: calculation, operation: frequency}

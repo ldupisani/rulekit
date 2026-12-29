@@ -186,4 +186,8 @@ def physics(ctx: ConsumerContext):
     if source is not None:
         from .stated import property_result
         return property_result(source.entity, quantity, float(result), reason, source=source)
-    return Answer("number", float(result), reason)
+    from ..calculations.results import assumptions
+
+    surface = ctx.reg.quantity_reference_surfaces.get(quantity)
+    return Answer("number", float(result), reason,
+                  assumptions=assumptions(ctx, "surface", surface))

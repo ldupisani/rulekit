@@ -60,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g14-reviewed-composition"
+    f"{GENERATOR_VERSION}+g15-typed-plans"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -625,10 +625,10 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
         if items is not None:
             _ASK_AVAILABILITY_CACHE.move_to_end(key)
     if items is None:
-        rows = cache.get("ask-availability", key)
+        rows = cache.get("ask-availability-v2", key)
         if rows is None:
             items = tuple(_build_ask_availability(project))
-            cache.put("ask-availability", key, [item.to_json() for item in items])
+            cache.put("ask-availability-v2", key, [item.to_json() for item in items])
         else:
             items = tuple(AskAvailability(
                 id=row["id"], consumer=row["consumer"], supported=row["supported"],
@@ -636,20 +636,23 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
                 interpretations=tuple(row.get("interpretations", ())),
                 evidence_strategy=row.get("evidence_strategy"),
                 contextual_forms=tuple(row.get("contextual_forms", ())),
+                forms=tuple(row.get("forms", ())),
             ) for row in rows)
         with _CACHE_LOCK:
             _ASK_AVAILABILITY_CACHE[key] = items
             _ASK_AVAILABILITY_CACHE.move_to_end(key)
             while len(_ASK_AVAILABILITY_CACHE) > _MAX_AVAILABILITY_CACHE_ENTRIES:
                 _ASK_AVAILABILITY_CACHE.popitem(last=False)
-    # A frozen row can still contain mutable interpretation dictionaries.
-    return [deepcopy(item) if item.interpretations else item for item in items]
+    # A frozen row can still contain mutable operation and interpretation metadata.
+    return [deepcopy(item) if item.interpretations or item.forms else item for item in items]
 
 
 def _build_ask_availability(project: Project) -> list[AskAvailability]:
 
     availability: list[AskAvailability] = []
     for ask in catalogue_items("asks", project.registry.asks):
+        if ask.match["question"][0].syntax:
+            continue  # These surfaces have compiled operand plans below.
         forms = [(form, _ask_blockers(project, form)) for form in ask.question_forms()]
         def modes(interpretation=None):
             return tuple(
@@ -686,6 +689,9 @@ def _build_ask_availability(project: Project) -> list[AskAvailability]:
                 ),
             )
         )
+    if project.registry.notation:
+        from .calculations import ask_availability
+        availability.extend(ask_availability(project))
     return availability
 
 
@@ -1016,6 +1022,7 @@ def _answer_json(answer) -> tuple[dict[str, Any], str]:
             "kind": answer.kind,
             "value": _json_value(answer.value),
             **({"exact_value": answer.exact_value} if answer.exact_value else {}),
+            **({"structured": _json_value(answer.structured)} if answer.structured is not None else {}),
             "reason": answer.reason,
             "committed": answer.committed,
             "clarification": clarification_json,
@@ -1485,7 +1492,7 @@ def _commitment(project, result):
     assumptions = [(a.id, a.origin, a.policy, local(a.sentences, "sentences"),
                     local(a.scope.model_dump()) if a.scope else None) for a in answer.assumptions]
     return (ask.id, ask.question_form, _json_value(query), refs, answer.kind,
-            answer.value, answer.exact_value, answer.clarification, assumptions)
+            answer.value, answer.exact_value, answer.structured, answer.clarification, assumptions)
 
 
 def _keeps_target(project, ask, result):
@@ -1577,7 +1584,7 @@ class _SearchBudget:
         self.used += 1
 
 
-def _answerable_frontier(ordered: list[AskRule]) -> list[AskRule]:
+def _answerable_frontier(ordered: list[AskRule], *, planned_ids=()) -> list[AskRule]:
     """Try the least reviewed first, alternating with declared evidence families.
 
     Standalone surface support says nothing about whether a small evidence
@@ -1585,7 +1592,7 @@ def _answerable_frontier(ordered: list[AskRule]) -> list[AskRule]:
     constructive plan. Both queues keep the same seeded review ordering.
     """
     planned = (ask for ask in ordered if ask.generation.evidence_plans or ask.generation.evidence_rules
-               or ask.generation.scenario)
+               or ask.generation.scenario or ask.id in planned_ids)
     selected: dict[str, AskRule] = {}
     for ask in ordered:
         if ask.id in selected:
@@ -1727,12 +1734,9 @@ def _search_answerable_scenario(
         evidence_query["reference_year"] = reference_year
     if _keeps_target(project, ask, ask_only):
         return [], ask_only, question, 0
-    supported = {
-        item.id
-        for item in list_rule_availability(project)
-        if item.supported
-    }
     premise_rules = {rule.id: rule for rule in project.registry.rules}
+    supported = {item.id for item in list_rule_availability(project)
+                 if item.supported and item.id in premise_rules}
     generated: list[dict[str, Any]] = []
     seen_sentences: set[str] = set()
 
@@ -2269,6 +2273,7 @@ def _validated_ask_frontier(
     target_counts: dict[str, int],
     consumer_counts: dict[str, int],
     premise_rule_usage: dict[str, int],
+    typed_sources: dict[str, set[str]],
 ) -> list[AskRule]:
     """Order asks by unexplored evidence, consumer/target novelty, then coherence.
 
@@ -2285,8 +2290,11 @@ def _validated_ask_frontier(
 
     ranked: list[tuple[int, int, int, int, int, AskRule]] = []
     for position, ask in enumerate(asks):
-        possibilities: list[tuple[int, int, int]] = []
-        for premise_position, premise in enumerate(premise_pool):
+        # Typed operands have no English identity slots to invert. Score
+        # the actual reviewed paths instead. The solver still checks each join.
+        possibilities = [(premise_rule_usage.get(source, 0), -1, 0)
+                         for source in typed_sources.get(ask.id, ())]
+        for premise_position, premise in enumerate(() if ask.id in typed_sources else premise_pool):
             score = max(
                 (
                     variant_score
@@ -2363,7 +2371,15 @@ def generate_ask_scenario(
     seed = secrets.randbits(63) if seed is None else seed
     rng = random.Random(seed)
     locks = dict(locked_bindings or {})
-    asks = {ask.id: ask for ask in project.registry.asks}
+    from .catalogue import Catalogue
+    catalogue = Catalogue(project.registry)
+    if ask_id in catalogue.calculations:
+        from .calculations import scenario
+        if interpretation:
+            raise GenerationError("Confirm calculation assumptions on the exact generated document.")
+        return scenario(project, ask_id, ask_form, scenario_mode, seed, reference_year, locks,
+                        max_attempts, _SearchBudget(max_search_attempts))
+    asks = {ask.id: ask for ask in project.registry.asks if not ask.match["question"][0].syntax}
     if ask_id is not None:
         ask = asks.get(ask_id)
         if ask is None:
@@ -2396,16 +2412,31 @@ def generate_ask_scenario(
             if (ask_id is None or ask_id == form.id) and form.generation.scenario
             for step in form.generation.scenario.steps for source in step.review_sources
         )
+        if ask_id is None and not locks:
+            sources = sources.union(catalogue.declarations)
         validated_pool = (validated_premise_candidates(project, preserve_bindings_for=sources,
                                                        only_named_sources=joined_target)
                           if sources else validated_premise_candidates(project))
         if not validated_pool and not joined_target:
             raise GenerationError("this project has no replay-valid premise reviews")
     if ask_id is None:
+        typed_sources = {}
+        if catalogue.calculations and not locks:
+            grammar = project.registry.notation
+            if scenario_mode == "validated_premises":
+                from .calculations import reviewed_sources
+                typed_sources = reviewed_sources(catalogue, validated_pool, max_attempts)
+                # Only the matching grammar can consume a typed declaration.
+                validated_pool = [r for r in validated_pool if r["target_rule"] not in catalogue.declarations]
+                if not validated_pool:
+                    asks.clear()
+            for target, family in catalogue.calculations.items():
+                if scenario_mode != "validated_premises" or target in typed_sources:
+                    asks[target] = grammar.readers[family]
         supported = [
             asks[item.id]
             for item in list_ask_availability(project)
-            if item.supports(scenario_mode)
+            if item.id in asks and item.supports(scenario_mode)
         ]
         if not supported:
             raise GenerationError("this project has no supported ask surfaces")
@@ -2427,7 +2458,7 @@ def generate_ask_scenario(
             # Rotation alone clusters ties in file order (often the same family).
             rng.shuffle(rotated)
         ordered = sorted(rotated, key=lambda ask: review_counts.get(ask.id, 0))
-        if scenario_mode == "validated_premises" and validated_pool:
+        if scenario_mode == "validated_premises" and (validated_pool or typed_sources):
             ordered = _validated_ask_frontier(
                 project,
                 ordered,
@@ -2438,10 +2469,11 @@ def generate_ask_scenario(
                     scenario_mode="validated_premises",
                 ),
                 premise_rule_usage=validated_premise_rule_usage_counts(project),
+                typed_sources=typed_sources,
             )
             ask_candidates = ordered[:_MAX_RANDOM_VALIDATED_ASKS]
         elif scenario_mode == "answerable":
-            ask_candidates = _answerable_frontier(ordered)
+            ask_candidates = _answerable_frontier(ordered, planned_ids=catalogue.calculations)
         else:
             ask_candidates = ordered[:1]
 
@@ -2466,6 +2498,11 @@ def generate_ask_scenario(
         tried.add(ask.id)
         budget = _SearchBudget(limit)
         try:
+            if ask.id in catalogue.calculations:
+                from .calculations import scenario
+                candidate = scenario(project, ask.id, None, scenario_mode, seed, reference_year,
+                                     locks, max_attempts, budget)
+                return replace(candidate, search_attempts=spent + budget.used)
             aligned = ask.generation.evidence_plans and scenario_mode in {"answerable", "validated_premises"}
             plan = ask.generation.scenario
             joined = scenario_mode == "validated_premises" and plan and any(s.review_fields for s in plan.steps)

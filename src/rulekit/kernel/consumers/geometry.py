@@ -1,6 +1,7 @@
 """Shape properties use the shared typed-property resolver and arithmetic log."""
 from __future__ import annotations
 
+from dataclasses import replace
 from math import isclose, isfinite
 
 from . import ConsumerContext, consumer
@@ -9,6 +10,15 @@ from ..answer import Answer
 from ..properties import Measurement, evaluate_property
 from ..evaluate import EvaluationError
 from ...data.properties import PropertyError
+
+
+def displayed_property(value):
+    """Round only at the answer boundary and keep the computed magnitude."""
+    shown = round(value, 2)
+    detail = None if shown == value else {
+        "kind": "rounded-property", "unrounded": value, "decimal_places": 2,
+    }
+    return shown, detail
 
 
 def _rectangle_sides(ctx: ConsumerContext, row) -> tuple[float, float] | None:
@@ -177,4 +187,6 @@ def _property_answer(ctx, shape, quantity, values, output_unit, *, source=None):
                       f"{quantity!r} of a {shape!r} needs dimensions its given ones do not supply: {exc}")
     description = "; ".join(f'{origin.pack}:{origin.kind}:{origin.owner}' for origin in sources)
     reason = f"geometry: {quantity} of {shape} = {value:g}"
-    return property_result(shape, quantity, round(value, 2), reason, source=source, detail=description)
+    shown, detail = displayed_property(value)
+    answer = property_result(shape, quantity, shown, reason, source=source, detail=description)
+    return replace(answer, structured=detail) if ctx.reg.notation and detail else answer

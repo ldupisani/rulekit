@@ -1,0 +1,28 @@
+format: rulekit/notation@1
+terms:
+  percentMark: {pct: '%|percent'}
+  asset: {machine: machine, vehicle: vehicle, computer: computer, equipment: equipment}
+  instrument: {stock: 'shares|stocks|stock'}
+  transaction: {food: 'dinner bill|bill|restaurant bill', retail: 'order|purchase|item'}
+  partySize: {'2': two, '3': three, '4': four, '5': five, '6': six}
+  site: {floor: floor, wall: wall, patio: patio, yard: yard, garden: garden, field: field}
+  costPart: {total: 'total|total cost|total price|final price|total before splitting', original: 'original price|price before the discount', subtotal: 'discounted price|subtotal', discount: discount, tax: tax, tip: tip}
+  component: {flour: flour, sugar: sugar, rice: rice}
+fragments:
+  durationYears: ['years:integer years|year']
+  ratePercent: ['rate:num percentUnit:percentMark']
+  annual: ['$ratePercent annual interest','a $ratePercent annual interest rate']
+  price: ['$ price:num']
+  discount: ['discount:num discUnit:percentMark off']
+  salesTax: ['tax:num taxUnit:percentMark tax']
+  party: ['people:integer people','people:partySize people']
+  share: ['how much does each person pay','how much each']
+  quote: ['count:integer item:@tangible_purchase_item cost $price']
+  recipe: ['a recipe for servings:integer servings needs amount:num cups of ingredient:component']
+  unitPrice: ['$ rate:num per rateUnit:@length_measure']
+  distancePrice: ['$unitPrice']
+  flatSite: ['x:num unit:@length_unit by y:num unit2:@length_unit owner:site']
+  perArea: ['$ rate:num per square rateUnit:@length_unit']
+  perCube: ['$ rate:num per cubic rateUnit:@length_unit']
+  savings: ['i save $ contribution:num per month at $annual for $durationYears']
+  invoice: ['$article $price item:@tangible_purchase_item is $discount with $salesTax']

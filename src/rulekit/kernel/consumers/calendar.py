@@ -1,10 +1,4 @@
-"""`calendar` — Date arithmetic over ISO and spelled dates.
-
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`
-becoming `ctx.` lookups. Pinned across the move by the consumer golden master
-and by all eight corpus slices being byte-neutral.
-"""
+"""Civil date spans and configured fixed-duration span conventions."""
 
 from __future__ import annotations
 
@@ -44,6 +38,18 @@ def calendar(ctx: ConsumerContext):
         if d2 is None:
             return Answer("decline", None, f"{ctx.query.get('d2')!r} is not a readable date")
         unit = str(ctx.query.get("unit", ""))
+        if ctx.reg.notation:
+            from ...numeric import ExactNumber
+            from ..calculations.references import elapsed
+
+            period = ctx.reg.notation.terms["civilPeriod"].get((unit,))
+            if period is not None:
+                try:
+                    value = elapsed(d1, d2, period)
+                except ValueError as exc:
+                    return Answer("decline", None, str(exc))
+                return Answer("number", ExactNumber(value),
+                              f"calendar: span {d1.isoformat()}..{d2.isoformat()} in {unit}")
         days_per = ctx.reg.calendar_span_days.get(unit)
         if days_per is None:
             # the category gate matched a word the DATA has no divisor for

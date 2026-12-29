@@ -112,6 +112,12 @@ frame and a separate reader records the observation. A passing case covers
 only its declared target. `unverified` records the remaining inventory and
 makes no claim about whether a question would work. Guard rules have no
 positive targets and go through the existing safety-boundary generation tests.
+For these negative controls check `safety_outcome` separately from the
+structural match. An interception requires the intended safety reader
+and no ordinary premise or admitted fact in the target sentence. Keep
+the control in the archive and out of positive premise coverage. Test a
+valid neighbour and a failed interception, including generic fallback
+facts. A context sentence can retain its own evidence.
 
 ### Certifying a question target
 

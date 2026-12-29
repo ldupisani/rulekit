@@ -81,6 +81,25 @@ asks:
       quantity: "{q.qualified}"
 
   - id: ask/stated-motion-duration
+    alternate_forms:
+      interval-distance:
+        question:
+          - {lit: how, at_start: true}
+          - {lit: many}
+          - {slot: item, cat: length_measure, uncounted: true, bare: true, number: plural, generation_forms: [meters]}
+          - {slot: aux, type: future_modal, generation_forms: [does, did]}
+          - {slot: who, cat: generic_moving_body, referential: true, uncounted: true, number: singular, bare: true}
+          - {slot: verb, cat: distance_travel_predicate, bare_form: true, generation_forms: [travel]}
+          - {lit: '?', consume_skipped: true}
+        where:
+          - number_compatible: [who, aux]
+        generation:
+          scenario:
+            domains: {body: [object], distance: [36, 48, 60], duration: [3, 4, 6]}
+            question: {item: meters, aux: does, who: 'the @body', verb: travel}
+            steps:
+              - rule: physics/stated-motion-interval
+                slots: {body: 'the @body', motion: travels, distance: '@distance meters', duration: '@duration seconds'}
     generation:
       scenario:
         domains: {body: [car, train], distance: [36, 48, 60], duration: [3, 4, 6]}

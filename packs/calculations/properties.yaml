@@ -1,0 +1,13 @@
+format: rulekit/notation@1
+terms:
+  plane: {rectangle: rectangle, square: square, circle: circle, triangle: triangle, right_triangle: right triangle}
+  axis: {length: length, width: width, height: height, radius: radius, base: base, side: 'side|side length'}
+  property: {area: area, perimeter: perimeter, diagonal: diagonal, circumference: circumference, hypotenuse: hypotenuse}
+  condition: {conditional: if, relative: that}
+fragments:
+  article: ['a|an|the', '']
+  axis1: ['dim:axis x:num', 'a dim:axis of x:num', 'a dim:axis of x:num unit:@length_unit']
+  axis2: ['other:axis y:num', 'a other:axis of y:num', 'a other:axis of y:num unit2:@length_unit']
+  axes: ['dim:axis x:num', 'a dim:axis of x:num', '$axis1 and $axis2']
+  shape: ['$article owner:plane']
+  geometryTarget: ['what is the target:property of $shape', 'what is the target:axis of $shape']

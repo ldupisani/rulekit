@@ -31,7 +31,7 @@ from .reviews import (
     _read_reviewed_ask,
     _reviewed_facts_match,
     append_review,
-    ask_changes,
+    ask_changes, supplier_changes,
     premise_changes,
     read_review_history,
 )
@@ -136,6 +136,9 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
         scenario = dict(review["ask_scenario"])
         result, matched = _read_reviewed_ask(project, review)
         answer, shape = _answer_json(result.answer)
+        if result.question and getattr(result.question,"calculation",None) and result.answer.proof:
+            from .calculations import proof_record
+            answer["proof"] = proof_record(result.answer)
         query = _jsonable(matched[1]) if matched else {}
         actual_ask = matched[0].id if matched else None
         if actual_ask != scenario["target_ask"]:
@@ -143,6 +146,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
                 "The saved target ask no longer wins; inspect the reading before validating it."
             )
         changes = ask_changes(query, result.answer, scenario)
+        blockers.extend(supplier_changes(project, scenario))
         blockers.extend(verification_changes(project.registry, result, scenario))
         scenario.update(
             query=query,
@@ -150,9 +154,11 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
             answer=answer,
             answer_shape=shape,
             minimal=False,
-            premise_review_ids=[],
         )
-        # Prior premise judgments and minimality are not fresh evidence.
+        # Only an exact verification with replayed suppliers keeps the links.
+        # A retest on its own cannot establish minimality or premise coverage.
+        if (scenario.get("verification") or {}).get("removals") is None:
+            scenario["premise_review_ids"] = []
         draft["ask_scenario"] = scenario
         readings = result.premises + ([result.question] if result.question else [])
         current = {
@@ -178,6 +184,10 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
             matches = (
                 result.document.rule_results.get(index, []) if result.document else []
             )
+            if (index < len(result.premises)
+                    and (declaration := getattr(result.premises[index], "declaration", None))
+                    and declaration.provenance.source == target and not declaration.provenance.assumption):
+                continue
             if target == "fold":
                 if not any(f.provenance.source == target and f.provenance.sentence == index
                            and not f.provenance.assumption for f in result.facts()):

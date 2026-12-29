@@ -23,7 +23,7 @@ from ..kernel.engine import analyze, solve
 from ..kernel.model import _jsonable
 from ..kernel.patterns import interpreted_query, match_ask
 from .ask_verification import AskVerification, verification_changes
-from .candidate import AskScenarioMode, GenerationMode, LexicalRelaxation
+from .candidate import AskScenarioMode, GenerationMode, LexicalRelaxation, safety_outcome
 
 
 DefectKind = Literal[
@@ -184,6 +184,7 @@ class AskScenarioReviewEvidence(BaseModel):
 
     target_ask: str = Field(min_length=1, max_length=256)
     scenario_mode: AskScenarioMode
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
     verification: AskVerification | None = None
     question_frame: dict[str, Any] | None = None
     interpretation: str | None = Field(default=None, min_length=1, max_length=128)
@@ -595,6 +596,8 @@ def _ask_shape(review: dict) -> dict:
         "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
         "premise_rules": scenario.get("premise_rules") or [],
     }
+    if scenario.get("ask_form"):
+        payload["ask_form"] = scenario["ask_form"]
     if scenario.get("interpretation"):
         payload["interpretation"] = scenario["interpretation"]
     return payload
@@ -627,6 +630,7 @@ def split_review_history(history):
         review
         for review in history
         if review.get("target_rule") is not None
+        and review.get("generation_mode") != "safety_boundary"
         and (review.get("review_kind") or "premise") == "premise"
     )
     return ask_rows, premise_rows
@@ -686,6 +690,12 @@ def _live_premise_reviews(project: Project) -> tuple[dict, ...]:
     return _review_evidence_rows(project)[1]
 
 
+def review_safety_outcome(review: dict) -> str | None:
+    if review.get("generation_mode") == "safety_boundary":
+        return safety_outcome(review.get("premise_evidence") or {}, len(review.get("context_before") or ()))
+    return None
+
+
 def review_attention_reasons(review: dict) -> list[dict[str, str]]:
     """Explain the recorded problems used by both the inbox and evidence gate."""
     reasons = []
@@ -698,7 +708,12 @@ def review_attention_reasons(review: dict) -> list[dict[str, str]]:
         add("reader_deficiency", str(deficiency))
     if evidence.get("collisions"):
         add("fact_collision", "The recorded reading contains conflicting facts.")
-    if review.get("target_rule") and evidence:
+    outcome = review_safety_outcome(review)
+    if outcome == "leaked":
+        add("safety_leak", "The negative control admitted a premise or fact.")
+    elif outcome == "missed":
+        add("safety_missed", "The intended safety rule did not intercept the negative control.")
+    elif not outcome and review.get("target_rule") and evidence:
         if evidence.get("target_status") not in {"matched", "shadowed"}:
             add("target_absent", f"The recorded target is {evidence.get('target_status')}.")
     for defect in review.get("defects") or []:
@@ -965,7 +980,10 @@ def replay_premise_review(
             "detail": f"replay failed: {type(exc).__name__}: {exc}",
         }
     evidence = review.get("premise_evidence")
-    changes = premise_changes(candidate.to_json(), evidence) if isinstance(evidence, dict) else []
+    actual = candidate.to_json()
+    changes = premise_changes(actual, evidence) if isinstance(evidence, dict) else []
+    if actual.get("safety_outcome") == "leaked":
+        changes.append("The negative control admitted a premise or fact")
     if candidate.target_status not in {"matched", "shadowed"}:
         changes.append(f"Reviewed target is now {candidate.target_status}")
     if candidate.collisions:
@@ -979,17 +997,54 @@ def replay_premise_review(
     )
     result: dict[str, Any] = {
         "status": status,
-        "detail": "target premise and emitted facts replayed",
+        "detail": ("Safety rule intercepted the negative control without admitting a fact."
+                   if actual.get("safety_outcome") == "intercepted"
+                   else "target premise and emitted facts replayed"),
     }
     if include_candidate:
         result["candidate"] = candidate.to_json()
     return result
 
 
+def _linked_reviews(project, scenario):
+    if (scenario.get("verification") or {}).get("removals") is None:
+        return []
+    ids = scenario.get("premise_review_ids") or ()
+    wanted = set(ids)
+    linked = {r["id"]: r for r in _live_premise_reviews(project) if r["id"] in wanted}
+    return [linked.get(key) for key in ids]
+
+
+def supplier_changes(project, scenario):
+    """A reviewed combination cannot outlive a withdrawn or rebound supplier."""
+    if (scenario.get("verification") or {}).get("removals") is None:
+        return []
+    sources = _linked_reviews(project, scenario)
+    premises = scenario.get("premises", [])
+    rules = scenario.get("premise_rules", [])
+    ids = scenario.get("premise_review_ids", [])
+    if (not sources or len(set(ids)) != len(sources) or len(sources) != len(premises)
+            or len(rules) != len(premises)):
+        return ["each premise requires its own reviewed occurrence"]
+    for i, row in enumerate(sources):
+        if (not row or row.get("replacement_review_id") or not _is_clean_valid_review(row)
+                or row.get("generation_mode") != "strict" or row.get("context_after")
+                or row.get("target_rule") != rules[i] or row["sentence"] != premises[i]):
+            return [f"reviewed source {ids[i]} is unavailable or changed"]
+        before = row.get("context_before") or []
+        if (len(before) > i or before != premises[i-len(before):i]
+                or review_replay(project, row)["status"] not in PASSING_REPLAYS):
+            return [f"reviewed source {ids[i]} no longer replays in this context"]
+    return []
+
+
 def review_replay_key(project: Project, review: dict) -> str:
     """Identity includes the complete example, context and current grammar."""
+    key = [str(project.root.resolve()), project.registry.fingerprint, review]
+    if linked := _linked_reviews(project, review.get("ask_scenario") or {}):
+        key.append(linked)
     return hashlib.sha256(json.dumps(
-        [str(project.root.resolve()), project.registry.fingerprint, review],
+        key,
         sort_keys=True,
     ).encode()).hexdigest()
 
@@ -1441,6 +1496,8 @@ def ask_changes(query, answer, scenario: dict) -> list[str]:
     if _answer_contract(answer) != _expected_answer_contract(scenario):
         changes.append("the answer or decline contract changed")
     recorded = scenario.get("answer") or {}
+    if "structured" in recorded and recorded["structured"] != answer.structured:
+        changes.append("the reviewed structured answer changed")
     if "exact_value" in recorded and recorded["exact_value"] != answer.exact_value:
         changes.append("the reviewed exact value changed")
     if not _reviewed_assumptions_match(answer, scenario):
@@ -1474,6 +1531,7 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
             }
         actual_query = _jsonable(query)
         changes = ask_changes(actual_query, result.answer, scenario)
+        changes.extend(supplier_changes(project, scenario))
         observed = []
         changes.extend(verification_changes(project.registry, result, scenario, alternatives=observed))
         comparisons = {"alternatives": [a.model_dump(mode="json") for a in observed]} if observed else {}

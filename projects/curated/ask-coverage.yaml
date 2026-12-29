@@ -429,6 +429,15 @@ targets:
           - {question: "How many stamps does Lena want to buy?", expect: null}
     arithmetic/goal-need-quantity:
       - ask: ask/stated-goal
+        premise: "Nora desires 3 notebooks."
+        question: "How many notebooks does Nora desire?"
+        expect: 3
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Nora desires 7 notebooks.", expect: 7}
+          - {question: "How many notebooks does Nora need?", expect: null}
+      - ask: ask/stated-goal
         premise: "Nora needs 20 books."
         question: "How many books does Nora need?"
         expect: 20
@@ -1168,9 +1177,21 @@ targets:
         variations:
           - {question: "How many bags does Mira have?", expect: 4}
     arithmetic/place-counted-in-container:
+      - ask: ask/stated-placement
+        premise: "Mira put 6 books in the basket."
+        question: "How many books did Mira put in the basket?"
+        verification: recall
+        expect: 6
+        evidence: "proof"
+        variations:
+          - {premise: "Mira put 8 books in the basket.", expect: 8}
+          - {question: "How many books did Mira put in the box?", expect: null}
       - ask: ask/how-many-in-place
         premise: "Mira put 6 books in the basket."
         question: "How many books are in the basket?"
+        verification: projection
+        evidence: proof
+        assumptions: [placement-complete-contents]
         expect: 6
         variations:
           - {question: "How many books are in the box?", expect: null}
@@ -7940,3 +7961,156 @@ unverified:
     - arithmetic/capacity-progress-anaphoric-multiplier-safety
     - logic-arithmetic/universal-all-have-incompatible-item-safety
     - logic-arithmetic/universal-all-have-quantity-pp-incompatible-item-safety
+
+# Authoring inputs only. Each binding generates two fresh ordinary solves.
+calculations:
+  geometry:
+    statement: "A rectangle has width {w} and length {l}."
+    question: "What is the diagonal of the rectangle?"
+    reuse: "What is the width of the rectangle?"
+    bindings: [{w: '6', l: '8'}, {w: '12', l: '5'}]
+  text:
+    statement: "The message is '{s}'."
+    question: "Reverse the message."
+    reuse: "How many characters are in the message?"
+    bindings: [{s: short stop}, {s: Open Sesame}]
+  statistics:
+    statement: "The list contains {x}, {y}, and {x}."
+    question: "What is the mode of the list?"
+    reuse: "What is the mean of the list?"
+    bindings: [{x: '7', y: '1'}, {x: '4', y: '10'}]
+  relative:
+    statement: "The value changed from {x} to {y}."
+    question: "What is the percentage increase?"
+    reuse: "What is the signed change in the value?"
+    bindings: [{x: '4', y: '5'}, {x: '60', y: '90'}]
+  expression:
+    statement: "Let a = {x}. Let b = {y}."
+    question: "What is a plus b?"
+    reuse: "What is b minus a?"
+    bindings: [{x: '15', y: '3'}, {x: '-4', y: '8'}]
+  rational:
+    statement: "The fraction is {f}."
+    question: "What is the fraction as a decimal?"
+    reuse: "What is its denominator?"
+    bindings: [{f: '7/8'}, {f: '3/10'}]
+  integer:
+    statement: "The number is {n}."
+    question: "Is the number prime?"
+    reuse: "How many divisors does the number have?"
+    bindings: [{n: '31'}, {n: '91'}]
+  arrange:
+    statement: "There are {n} distinct items."
+    question: "In how many ways can the items be arranged in a row?"
+    reuse: "How many items are there?"
+    bindings: [{n: '3'}, {n: '7'}]
+  radix:
+    statement: "The numeral is {n} in base 2."
+    question: "What is the number in decimal?"
+    reuse: "What is the original base?"
+    bindings: [{n: '1100'}, {n: '10011'}]
+  civil:
+    statement: "The date is {d}."
+    question: "What date is 7 days after the date?"
+    reuse: "What day of the week is the date?"
+    bindings: [{d: '2028-02-27'}, {d: '2029-12-31'}]
+  clock:
+    statement: "The start time is {t}."
+    question: "What time is 45 minutes after the start time?"
+    reuse: "What is the start time in 24-hour format?"
+    bindings: [{t: '11:20 PM'}, {t: '12:45 AM'}]
+  conversion:
+    statement: "The distance is {n} miles."
+    question: "How many kilometers is the distance?"
+    reuse: "What is the distance?"
+    bindings: [{n: '8'}, {n: '18'}]
+  coordinates:
+    statement: "Point U is {p}. Point V is {q}."
+    question: "What is the midpoint of U and V?"
+    reuse: "What is the distance between U and V?"
+    bindings: [{p: '(2, 6)', q: '(4, 8)'}, {p: '(6, -3)', q: '(0, 5)'}]
+  mechanical:
+    statement: "An object has a mass of {a} kg. It accelerates at {b} m/s^2."
+    question: "What is the net force on the object?"
+    reuse: "What is the mass of the object?"
+    bindings: [{a: '8', b: '7'}, {a: '5', b: '0.5'}]
+  chemical:
+    statement: "The chemical formula of the substance is {f}."
+    question: "What is its molar mass?"
+    reuse: "How many different elements are in the formula?"
+    bindings: [{f: CO2}, {f: HCl}]
+  profile:
+    statement: "A person weighs {w} kg and is {h} meters tall."
+    question: "What is the BMI of the person?"
+    reuse: "How tall is the person?"
+    bindings: [{w: '67', h: '1.71'}, {w: '78', h: '1.80'}]
+  pace:
+    statement: "You run {k} km in {m} minutes."
+    question: "What is your pace per kilometer?"
+    reuse: "What is your average speed?"
+    bindings: [{k: '3', m: '12'}, {k: '7', m: '42'}]
+  finance:
+    statement: "An investment grew from ${x} to ${y} over 3 years."
+    question: "What is the compound annual growth rate?"
+    reuse: "What is the total percentage increase?"
+    bindings: [{x: '50', y: '70'}, {x: '300', y: '540'}]
+  invoice:
+    statement: "A dinner bill is ${x}. An 18% tip applies to the bill. Three people split the total equally."
+    question: "How much does each person pay?"
+    reuse: "How much is the tip?"
+    bindings: [{x: '60'}, {x: '75'}]
+  scale:
+    statement: "{n} apples cost ${x}."
+    question: "How much do 10 apples cost?"
+    reuse: "How much do {n} apples cost?"
+    bindings: [{n: '5', x: '3'}, {n: '2', x: '7'}]
+  measured:
+    statement: "The trip covers {n} yards. The fare is $6 per kilometer."
+    question: "What is the total cost of the trip?"
+    reuse: "How many kilometers is the trip?"
+    bindings: [{n: '25'}, {n: '150'}]
+  sets:
+    statement: "Let A = {s}."
+    question: "What is the power set of A?"
+    reuse: "Is 1 an element of A?"
+    bindings: [{s: '{1, 4}'}, {s: '{3, 5}'}]
+  overlap:
+    statement: "Of 25 students, {a} passed history, {b} passed math, and 4 passed both."
+    question: "How many passed at least one?"
+    reuse: "How many passed neither subject?"
+    bindings: [{a: '8', b: '12'}, {a: '15', b: '9'}]
+  logic:
+    statement: "The formula is ({p})."
+    question: "Is the formula a tautology?"
+    reuse: "What is the negation of the formula?"
+    bindings: [{p: 'P OR NOT P'}, {p: 'Q XOR R'}]
+  probability:
+    statement: "There is a {n} percent chance of snow."
+    question: "What is the chance it does not snow?"
+    reuse: "What is the chance of snow?"
+    bindings: [{n: '40'}, {n: '17'}]
+  frequency:
+    statement: "There are 80 allele copies. Of these, {n} are copies of allele B."
+    question: "What is the frequency of allele B?"
+    reuse: "How many copies are not B?"
+    bindings: [{n: '42'}, {n: '8'}]
+  groups:
+    statement: "Let G be the additive group Z_{n}."
+    question: "What are the generators of G?"
+    reuse: "What is the order of G?"
+    bindings: [{n: '7'}, {n: '10'}]
+  topology:
+    statement: "Let X = {{1, 2}}. Let T = {{∅, {{2}}, {{1, 2}}}} be the topology on X. Let A = {s}."
+    question: "What is the interior of A?"
+    reuse: "Is A open in X?"
+    bindings: [{s: '{1}'}, {s: '{2}'}]
+  algebra:
+    statement: "The system consists of x + y = {a} and x - y = {b}."
+    question: "Solve the system."
+    reuse: "What is x in this system?"
+    bindings: [{a: '11', b: '5'}, {a: '31', b: '7'}]
+  calculus:
+    statement: "Let g(t) = {p}."
+    question: "What is the derivative of g?"
+    reuse: "What is g(1)?"
+    bindings: [{p: 't^3 - 2t'}, {p: 't^2 + 4t + 1'}]

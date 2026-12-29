@@ -1,0 +1,20 @@
+format: rulekit/notation@1
+terms:
+  binaryLogic: {and: and, or: or, xor: xor, implies: then}
+  unaryLogic: {negate: not, condition: if}
+  truth: {yes: 'true', no: 'false'}
+  predicate: {contradiction: 'a contradiction', tautology: 'a tautology', satisfiable: satisfiable}
+  transform: {negation: negation, contra: contrapositive, converse: converse}
+  setOperation: {size: cardinality, powerset: power set}
+  preference: {coffee: coffee, tea: tea, music: music, sport: sports}
+  course: {math: math, english: english, history: history, science: science}
+  trial: {rain: rain, snow: snow}
+  coinSide: {head: heads, tail: tails}
+fragments:
+  setArg: ['set:set','ref:symbol']
+  secondSet: ['other:set','second:symbol']
+  proposition: ['the formula', '( proposition:span )', 'quoted:quoted']
+  probability: ['what is the probability of']
+  die: ['a fair die', 'a fair six - sided die']
+  geneticRate: ['the dominant allele frequency is p:num']
+  namedValuation: ['left:symbol is a:truth and right:symbol is b:truth']

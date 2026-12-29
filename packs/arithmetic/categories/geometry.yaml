@@ -7,3 +7,7 @@ formulas:
       inputs: {leg1: length, leg2: length}
       expr: (leg1**2 + leg2**2)**0.5
       result_dimension: length
+    area:
+      inputs: {leg1: length, leg2: length}
+      expr: leg1 * leg2 / 2
+      result_dimension: {length: 2}

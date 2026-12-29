@@ -164,10 +164,22 @@ _GENERATION_OBJECTIVES = frozenset(
 )
 
 
+def _declaration_profile():
+    from dataclasses import fields
+    from ..kernel.operands import Declaration
+
+    names = sorted(f.name for f in fields(Declaration) if f.name != "provenance")
+    return {"phenomena": ["notation"], "categories": [], "slot_types": [],
+            "fact_types": [Declaration.__name__],
+            "structural_signatures": [f"fact:declaration({','.join(names)})"]}
+
+
 def _rule_profile(project: Project, rule: Any) -> dict[str, list[str]]:
     """Return vocabulary-free structural tags and atomic coverage targets."""
 
     seq = _flat_sentence(rule) or []
+    if any(t.syntax for t in seq):
+        return _declaration_profile()
     tokens = list(_token_nodes(seq))
     categories: set[str] = set()
     slot_types: set[str] = set()
@@ -1175,12 +1187,8 @@ def append_exploration(
 ) -> dict[str, Any]:
     """Append one successful fresh realization and return the durable row."""
 
-    rule = next(
-        item
-        for item in project.registry.rules
-        if item.id == candidate.target_rule
-    )
-    profile = _rule_profile(project, rule)
+    rule = next((item for item in project.registry.rules if item.id == candidate.target_rule), None)
+    profile = _rule_profile(project, rule) if rule else _declaration_profile()
     event = ExplorationEvent(
         candidate_id=candidate.id,
         rule_id=candidate.target_rule,
@@ -1396,13 +1404,13 @@ def exploration_status(
             )
 
     rules = []
-    for rule in project.registry.rules:
-        current = availability[rule.id]
+    for rule in availability.values():
+        current = rule
         source = project.source_index.rules.get(rule.id)
         generated_count = rule_generated[rule.id]
         failed_count = rule_failed[rule.id]
         reviewed_count = rule_reviewed[rule.id]
-        profile = profiles[rule.id]
+        profile = profiles.get(rule.id) or _declaration_profile()
         declared_signatures = profile["structural_signatures"]
         covered_signatures = sorted(
             signature
@@ -1807,7 +1815,7 @@ def choose_exploration_target(
     # objectives. Locking the least-attempted filler can make an otherwise
     # reachable optional branch impossible, so only combine them when the
     # reviewer explicitly selected a filler.
-    if objective == "least_covered_structure" and identity is None:
+    if (objective == "least_covered_structure" and identity is None) or "notation" in chosen_status["profile"]["phenomena"]:
         return ExplorationSelection(
             rule_id=chosen_rule,
             locked_bindings={},

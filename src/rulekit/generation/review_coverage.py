@@ -189,17 +189,27 @@ def _ask_coverage(project, groups, reviews, available):
     remaining = _by_rule(groups, "target_ask")
     rows = []
     for ask in project.registry.asks:
-        item = available[ask.id]
-        variants = remaining.pop(ask.id, ())
+        target = ask.id
+        item = available[target]
+        variants = remaining.pop(target, ())
         # Standalone generation may be unavailable even though a preceding
         # premise or an explicit interpretation can make a scenario possible.
         supported = bool(item.supported_modes or any(
             choice["supported_modes"] for choice in item.interpretations
         ))
         row = _rule_row(
-            ask.id, variants, generation="ask" if item.supported else "contextual" if supported else "ask",
+            target, variants, generation="ask" if item.supported else "contextual" if supported else "ask",
             supported=supported, blockers=item.blockers, forms=ask.question_forms(),
         )
+        if item.forms:
+            counts = Counter(
+                by_id[key]["ask_scenario"].get("ask_form")
+                for group in variants for key, status in group["review_statuses"].items()
+                if status in PASSING_REPLAYS
+            )
+            row["forms"] = [dict(f, validated_reviews=counts[f["id"]]) for f in item.forms]
+            if row["status"] == "validated" and any(not counts[f["id"]] for f in item.forms):
+                row["status"] = "partially_validated"
         row.update(
             supported_modes=list(item.supported_modes),
             evidence_strategy=item.evidence_strategy,

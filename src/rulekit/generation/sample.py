@@ -1617,6 +1617,13 @@ def retest_candidate(
 
     if not sentence.strip():
         raise GenerationError("the pinned sentence must not be empty")
+    from .catalogue import Catalogue
+    if rule_id in Catalogue(project.registry).declarations:
+        from .calculations import retest
+        if generation_mode != "strict" or lexical_relaxations:
+            raise GenerationError("Typed declarations require strict generation")
+        return retest(project, rule_id, context_before, sentence, context_after,
+                      seed, requested_bindings, origin, attempts, target_units)
     fixtures = _load_fixtures(project.root)
     rule = next(
         (candidate for candidate in project.registry.rules if candidate.id == rule_id),
@@ -1842,12 +1849,18 @@ def generate_candidate(
     seed = secrets.randbits(63) if seed is None else seed
     rng = random.Random(seed)
     fixtures = _load_fixtures(project.root)
+    from .catalogue import Catalogue
+    if rule_id in Catalogue(project.registry).declarations:
+        from .calculations import premise
+        if generation_mode != "strict" or identity_bindings or excluded_bindings or max_attempts < 1:
+            raise GenerationError("Typed declarations require strict generation without lexical probes")
+        return premise(project, rule_id, seed, locked_bindings or {}, max_attempts)
     rules = {rule.id: rule for rule in project.registry.rules}
     if rule_id is None:
         supported = [
             rules[item.id]
             for item in list_rule_availability(project)
-            if (
+            if item.id in rules and (
                 item.generation == "safety"
                 if generation_mode == "safety_boundary"
                 else item.supported
@@ -1981,11 +1994,14 @@ def generate_candidate(
         ]
         safety_boundary_is_clean = (
             generation_mode != "safety_boundary"
-            or not _premise_match_results(results)
+            or (
+                not _premise_match_results(results)
+                and not any(f.provenance.sentence == reading.sentence_index for f in doc.store.facts)
+            )
         )
         if not safety_boundary_is_clean:
             last_realization_error = GenerationError(
-                "safety boundary also matched a fact-emitting premise rule"
+                "safety boundary admitted a premise or a fact in the target sentence"
             )
             failure_causes[str(last_realization_error)] += 1
         target_structure_realized = True

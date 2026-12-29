@@ -4,12 +4,57 @@ from __future__ import annotations
 from itertools import islice
 
 from .ask_generation import _SearchBudget, generate_ask_scenario
+from .catalogue import Catalogue
 from .fillers import GenerationError
 from .reviews import (
     PASSING_REPLAYS, _is_clean_valid_review, _is_resolved_review, _live_ask_reviews,
-    replay_ask_review, validated_premise_candidates,
+    replay_ask_review, review_replay, validated_premise_candidates,
 )
 from .scenario import _joined_reviews, _review_values
+
+
+def _readiness(steps, report):
+    if report["combinations"]:
+        return "ready"
+    if report["truncated"]:
+        return "search_limited"
+    if any(not s["validated"] for s in steps):
+        return "missing_source"
+    if any(not s["reusable"] for s in steps):
+        return "missing_variation"
+    reasons = {c["stage"] for c in report["conflicts"]}
+    if reasons == {"distinct"}:
+        return "missing_distinct_occurrence"
+    return "incompatible_context"
+
+
+def composition_verifier(project):
+    """Look up exact ordered suppliers. A verified path cannot certify a sibling."""
+    reviewed = {}
+    for row in _live_ask_reviews(project):
+        scenario = row["ask_scenario"]
+        if (row.get("replacement_review_id") or not _is_clean_valid_review(row)
+                or not scenario.get("verification")):
+            continue
+        key = (scenario["target_ask"], scenario["text"], tuple(scenario.get("premise_review_ids") or ()))
+        # History is newest first. Never let an older record hide a failing update.
+        reviewed.setdefault(key, row)
+
+    def lookup(ask, form, text, links):
+        row = reviewed.get((ask, text, tuple(links)))
+        absent = dict(verified_review=None, controls=None, alternatives=None)
+        if not row or not all(links):
+            return absent
+        scenario = row["ask_scenario"]
+        if scenario.get("ask_form") and scenario["ask_form"] != form:
+            return absent
+        if review_replay(project, row)["status"] not in PASSING_REPLAYS:
+            return absent
+        check = scenario["verification"]
+        return dict(verified_review=row["id"], controls=check.get("removals"),
+                    alternatives=check.get("alternatives"))
+
+    return lookup
 
 
 def composition_coverage(project, ask_id=None, *, seeds=(17,)):
@@ -17,16 +62,13 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,)):
     forms = [a for a in project.registry.ask_forms
              if (ask_id is None or a.id == ask_id) and a.generation.scenario
              and any(s.review_fields for s in a.generation.scenario.steps)]
-    if not forms:
+    typed = [target for target in Catalogue(project.registry).calculations
+             if ask_id is None or ask_id == target]
+    if not forms and not typed:
         return []
     sources = frozenset(rule for a in forms for s in a.generation.scenario.steps for rule in s.review_sources)
-    pool = validated_premise_candidates(project, preserve_bindings_for=sources, only_named_sources=True)
-    reviewed = {(r["ask_scenario"]["target_ask"], r["ask_scenario"]["text"],
-                 tuple(r["ask_scenario"].get("premise_review_ids") or ())): r
-                for r in _live_ask_reviews(project)
-                if not _is_resolved_review(r) and _is_clean_valid_review(r)
-                and r["ask_scenario"].get("verification")}
-    verified_ids = {}
+    pool = validated_premise_candidates(project, preserve_bindings_for=sources, only_named_sources=True) if sources else []
+    verify = composition_verifier(project)
     report = []
     for form in forms:
         plan = form.generation.scenario
@@ -40,25 +82,50 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,)):
             ))
         budget = _SearchBudget(48)
         pairs = list(islice(_joined_reviews(plan, pool, project.registry, budget), 65))
-        trials = []
+        report.append(dict(ask=form.id, form=form.question_form, steps=steps,
+                           combinations=min(len(pairs), 64), truncated=len(pairs) > 64,
+                           conflicts=budget.report(form)["failures"]))
+    if typed:
+        from .calculations import composition_rows
+        for target in typed:
+            report.extend(composition_rows(project, target))
+    for row in report:
+        # A missing source in every permissible context is a validation gap.
+        # Having sources still does not establish compatibility or a solution.
+        contexts = row.get("contexts", [row["steps"]])
+        paths = row.get("paths", [row])
+        for steps, path in zip(contexts, paths, strict=True):
+            path["readiness"] = _readiness(steps, path)
+        # Report the most advanced option, but retain every path's blockers.
+        states = ("ready", "search_limited", "incompatible_context", "missing_distinct_occurrence",
+                  "missing_variation", "missing_source")
+        status = min((p["readiness"] for p in paths), key=states.index)
+        row["awaiting_sources"] = status not in ("ready", "search_limited")
+        trials = row["trials"] = []
         for seed in seeds:
             try:
-                sample = generate_ask_scenario(project, ask_id=form.id, ask_form=form.question_form,
+                sample = generate_ask_scenario(project, ask_id=row["ask"], ask_form=row["form"],
                                                scenario_mode="validated_premises", seed=seed)
             except GenerationError as exc:
                 trials.append(dict(seed=seed, answered=False, reason=str(exc), diagnostics=exc.diagnostics))
                 continue
             links = [r["validated_review_id"] for r in sample.premises]
-            prior = reviewed.get((form.id, sample.text, tuple(links)))
-            if prior and prior["id"] not in verified_ids:
-                passed = replay_ask_review(project, prior)["status"] in PASSING_REPLAYS
-                verified_ids[prior["id"]] = prior["id"] if passed else None
             trials.append(dict(seed=seed, answered=True, text=sample.text, checks=sample.search_attempts,
                                sources=links, assumptions=sample.answer["assumptions"],
-                               verified_review=verified_ids[prior["id"]] if prior else None))
-        report.append(dict(ask=form.id, form=form.question_form, steps=steps,
-                           combinations=min(len(pairs), 64), truncated=len(pairs) > 64,
-                           conflicts=budget.report(form)["failures"], trials=trials))
+                               **verify(row["ask"], row["form"], sample.text, links)))
+        for trial in trials:
+            if trial["answered"]:
+                trial["readiness"] = "verified" if trial["verified_review"] else "answerable"
+            elif any(x.get("exhausted") for x in trial["diagnostics"] or []):
+                trial["readiness"] = "search_limited"
+            else:
+                trial["readiness"] = "solver_declined" if status == "ready" else status
+        outcomes = {t["readiness"] for t in trials}
+        if outcomes <= {"answerable", "verified"} and outcomes:
+            row["awaiting_sources"] = False
+            row["readiness"] = "answerable" if "answerable" in outcomes else "verified"
+        else:
+            row["readiness"] = ("partial" if len(outcomes)>1 else next(iter(outcomes),status))
     return report
 
 
@@ -108,6 +175,25 @@ def extract_premises(project, review_id):
             if (source not in project.source_index.rules or reading.text not in story
                     or any(f.provenance.assumption for f in facts)):
                 row["reason"] = "Not an independent asserted rule occurrence"
+                continue
+            if declaration := getattr(reading, "declaration", None):
+                # Isolate only asserted declarations. Offsets are document
+                # coordinates, so compare typed roles instead of absolute spans.
+                sentence = scenario["text"][declaration.start:declaration.end]
+                if scenario["text"][declaration.end:declaration.end+1] == ".":
+                    sentence += "."
+                row["sentence"] = sentence
+                try:
+                    candidate = promote_reading_candidate(project,rule_id=source,sentence=sentence)
+                except GenerationError as exc:
+                    row["reason"] = str(exc)
+                    continue
+                if (not candidate.clean_reading or candidate.target_bindings != dict(declaration.fields)
+                        or len(candidate.facts) != 1):
+                    row["reason"] = "Needs context or changes typed roles in isolation"
+                    continue
+                row["candidate"] = dict(candidate.to_json(), extracted_from=dict(
+                    review_id=review_id, sentence_index=i, forms={}))
                 continue
             targets = [m for m in matches if m.match.rule.id == source]
             eligible, shadowed = review_occurrences(targets, matches, project.registry)

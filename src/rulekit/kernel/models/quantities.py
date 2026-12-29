@@ -816,8 +816,20 @@ class Goal(Fact):
     # exact target rather than borrowing an unrelated monetary goal.
     target: str | None = None
 
+    def is_direct_preference(self, reg) -> bool:
+        attribution = self.provenance.attribution
+        # A purpose-qualified target (e.g. savings for a purchase) is
+        # independent of a direct desire for a counted object. Legacy
+        # purpose goals can share the same default matrix predicate.
+        return (self.target is None
+                and reg.word_in_category(self.verb, "quantity_preference_predicate")
+                and (not attribution or attribution.predicate == self.verb))
+
     def key(self) -> tuple:
-        key = ("goal", self.entity, self.measure, self.target)
+        # A requirement, preference and intended action can coexist.
+        attribution = self.provenance.attribution
+        action = attribution.predicate if attribution else self.verb
+        key = ("goal", self.entity, self.measure, self.target, self.verb, action)
         period = self.provenance.temporal_perspective
         return key + ((period,) if period else ())
 

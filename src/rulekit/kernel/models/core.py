@@ -521,6 +521,10 @@ class Reading:
         # not an asserted project premise. solve() creates a fresh document on
         # every call, so the scope cannot escape the current question.
         self.assumption = assumption
+        self.operand_span = None
+        self.native_operand = None
+        self.calculation = None
+        self.declaration = None
         self.question_frame = None
         self.used_clauses = set()
         self.question_host = None

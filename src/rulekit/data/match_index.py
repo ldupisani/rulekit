@@ -67,6 +67,8 @@ class PremiseIndex:
                     continue
                 if not plans or plans[-1].rule is not rule or plans[-1].tokens is not seq:
                     required = tuple(frozenset(t.lit_options) for t in seq if t.lit is not None)
+                    if seq and seq[0].syntax:
+                        required = (frozenset({("\0syntax", seq[0].slot)}),)
                     frequency.update(word for group in required for word in group)
                     plans.append(_Plan(rule, seq, _enumerations(seq), required))
                 uses.append((rule.phase, question, len(plans) - 1))

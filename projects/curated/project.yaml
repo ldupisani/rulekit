@@ -6,5 +6,5 @@ assumption_reading: word-problem
 # buyer items, so the pack loads here first; benchmark projects adopt it only
 # when a corpus buys it
 bare_plural_reading: ordinary
-packs: [core-english, arithmetic, physics, chemistry, reference, logic-arithmetic, logic]
+packs: [core-english, arithmetic, physics, chemistry, reference, logic-arithmetic, logic, calculations]
 suite: [suite.yaml, mixed-suite.yaml]

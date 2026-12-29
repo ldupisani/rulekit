@@ -122,12 +122,41 @@ Implementation: [generation](../src/rulekit/generation/sample.py),
 Tests: [generation workbench](../tests/test_generation_workbench.py) and
 [optional realization](../tests/test_generation_optional_branches.py).
 
+Calculation statements appear under `calculation/` in **Premise Specimens**.
+A contextual statement includes its governing declaration. Review the exact
+occurrence with that context. The lexical boundary modes apply to English
+slots. Use strict generation for [typed declarations](calculations.md).
+
 ## Generate asks and complete scenarios
 
 Ask generation distinguishes independently realizable questions from questions
 that require premise context. Supported modes include ask-only inspection,
 bounded answerable scenarios, deliberate missing evidence, and scenarios built
 from validated premises.
+
+In **Ask Scenarios**, select an `ask/calculation-` family. **Operation and
+scope** can pin a specific form, such as the mean of a declared list.
+The selector lists the modes that the form supports. Switch to **Smallest
+answerable** for a request that needs named inputs. The same seed, form,
+mode, registry and review state reproduce the same selection. The generated
+record includes the exact form ID for use with `ask_form` in the API or MCP.
+
+Use **Review premise drafts** to see the declaration variations used by
+a calculation family. Each entry shows its bindings, preceding context,
+questions and existing review ID when available. Expand the question paths
+to see how each combination was verified, including alternative paths for
+the same form. **Review occurrence**
+opens a pending draft in **Premise Specimens**. Opening it saves nothing.
+Use **Check reviewed evidence** to inspect the compatible combinations,
+rejected joins, removal checks and any fallback readings. The
+[calculation review workflow](calculations.md#reviewing-calculation-evidence)
+explains the distinction between an answerable example and a verified one.
+
+Open **Question evidence** to inspect a local condition and its owner.
+**Proof and source sentences** lists the statements used in each step.
+Where applicable the answer also includes exact values, structured results,
+conventions and clarification options. Confirm any clarification in Analyze
+on the original text. Inspecting a proposed option leaves it unconfirmed.
 
 An answerable scenario must pass through ordinary `solve`, commit an answer,
 and retain the intended ask. It is not accepted merely because an independent

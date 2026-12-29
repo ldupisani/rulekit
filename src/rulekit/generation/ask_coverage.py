@@ -51,13 +51,30 @@ class Target(StrictModel):
             yield f"{v.premise or self.premise} {v.question or self.question}", v.expect
 
 
+class CalculationTarget(StrictModel):
+    """Generate paired readings from the same explicitly named values."""
+
+    statement: str
+    question: str
+    reuse: str
+    bindings: list[dict[str, str]] = Field(min_length=2)
+
+    def examples(self):
+        for bindings in self.bindings:
+            yield tuple(text.format_map(bindings) for text in (self.statement, self.question, self.reuse))
+
+
 class AskCoverage(StrictModel):
     format: Literal["rulekit/ask-coverage@1"]
     targets: dict[Role, dict[str, list[Target]]]
     unverified: dict[Role, list[str]]
+    calculations: dict[str, CalculationTarget] = Field(default_factory=dict)
 
     def validate_inventory(self, project: Project) -> None:
         """A new, deleted, duplicated or renamed rule requires an explicit review."""
+        grammar = project.registry.notation
+        if set(self.calculations) != (set(grammar.readers) if grammar else set()):
+            raise ValueError("each calculation family needs a paired generation target")
         declared = set()
         asks = {a.id for a in project.registry.asks}
         for role, rules in self.targets.items():
@@ -85,6 +102,9 @@ class AskCoverage(StrictModel):
         safety = {r.id for r in project.registry.rules if r.generation == "safety"}
         if set(self.unverified.get("guard", ())) != safety:
             raise ValueError("guard declarations must match the safety rules")
+        if grammar:
+            for name in self.calculations:
+                declared.update(grammar.suppliers[kind] for kind in grammar.sources[name])
         if declared != compiled:
             raise ValueError(f"missing premises {sorted(compiled - declared)}, "
                              f"stale premises {sorted(declared - compiled)}")

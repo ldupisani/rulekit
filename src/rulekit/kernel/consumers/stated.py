@@ -423,3 +423,52 @@ def property_result(subject, quantity, value, reason, *, source=None, detail="")
     node = SemanticNode("derived-property", (("subject", subject), ("property", quantity)))
     step = ProofStep("derived-property", node, (source,) if source else (), detail=detail or reason)
     return Answer("number", value, reason, AnswerProof(node, (step,)))
+
+
+def placement_answer(ctx, placements):
+    """Recall one destination event or project an isolated resulting inventory."""
+    from ..answer import AnswerAssumption
+    from ..temporal import finite_source_agrees, logic_perspective
+
+    q = ctx.query
+    inventory = bool(q.get("place_fallback_entity"))
+    if unscoped(ctx) or q.get("measure_qualifier"):
+        return decline("the placement has unresolved scope")
+    destination = ctx.query_reference() if inventory else ctx.query_reference("site")
+    if not destination or not destination.resolved:
+        return decline("the destination is not identified")
+
+    def matches(row):
+        if (row.provenance.modal or row.site_ref != destination or row.measure != q["measure"]
+                or not row.entity_ref or not row.entity_ref.resolved):
+            return False
+        if inventory:
+            return True
+        return (row.entity_ref == ctx.query_reference() and row.verb == q["verb"]
+                and finite_source_agrees(ctx, row, q.get("evidence_temporal_perspective")))
+
+    row = select(ctx, filter(matches, placements), "placement")
+    if not row:
+        return decline("no unique placement matches the requested participants and time")
+    if not inventory:
+        ctx.log.consumed_batch_keys.add(row.key())
+        ctx.log.excluded_measurement_keys.update(r.key() for r in placements if r is not row)
+        return stated(ctx, row, row.value, "placement", unit=row.measure)
+
+    # A place question supplies neither an opening balance nor a history.
+    # Admit one isolated event, never competing stock or a backwards projection.
+    verb = ctx.match.slots["verb"]
+    if (len(ctx.premises) != 1 or len(ctx.store.facts) != 1
+            or not ctx.reg.unit_in_category(verb, "present_copula")
+            or not ctx.reg.unit_in_category(ctx.match.slots["prep"], "quantity_location_preposition")
+            or not logic_perspective(row.provenance.temporal_perspective, ctx.reg,
+                                     singular=row.entity_number == "singular")):
+        return decline("a unique present inventory cannot be projected from the placement")
+    ctx.log.consumed_batch_keys.add(row.key())
+    value = evaluate("value", {"value": row.value}, ctx.log, source="placement")
+    assumption = AnswerAssumption(
+        "placement-complete-contents",
+        "All placed items remain in the container and there are no other items of that kind.",
+        (row.provenance.sentence,),
+    )
+    return Answer("number", value, "Resulting contents after one placement", assumptions=(assumption,))

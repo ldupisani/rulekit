@@ -8,6 +8,8 @@ registry stays live (a broken registry never serves traces).
 
 from __future__ import annotations
 
+from ..generation.catalogue import Catalogue
+
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
@@ -70,6 +72,7 @@ from ..generation.rule_explorer import (
 from ..harness.bench import run_suite
 from ..generation.reviews import (
     grouped_replay_issues, review_attention_reasons, review_needs_attention, review_replay,
+    review_safety_outcome,
 )
 from ..generation.composition import composition_coverage, extract_premises
 from ..generation.catalog_cache import catalogue_progress
@@ -150,6 +153,7 @@ class AskGenerationBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     ask_id: str | None = Field(default=None, max_length=256)
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
     seed: int | None = None
     scenario_mode: AskScenarioMode = "ask_only"
     interpretation: str | None = Field(default=None, min_length=1, max_length=128)
@@ -422,9 +426,12 @@ def _reading_review_targets(
     results: list[Any],
     registry: Registry,
     source_index: SourceIndex | None = None,
+    *, reading=None,
 ) -> list[dict]:
     """Deduplicate the ordinary matcher results for explicit UI selection."""
 
+    if getattr(reading, "operand_span", None) and reading.assumption:
+        return []
     premise_results = [
         result
         for result in results
@@ -544,6 +551,8 @@ def _reading_machine_matches(
             "shadowed_by": shadowed_by,
             "emitted_fact_ids": emitted_fact_ids,
         }
+        if (operand := getattr(reading, "operand_span", None)) and result.match.rule.match["sentence"][0].syntax:
+            entry["bindings"] = dict(operand.fields)
         narrowings = getattr(result.match, "sub_sense_narrowings", None)
         if narrowings:
             entry["sub_sense_narrowings"] = {
@@ -1059,6 +1068,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             **({"exact_value": result.answer.exact_value} if result.answer.exact_value else {}),
             "reason": result.answer.reason,
             "committed": result.answer.committed,
+            **({"structured": result.answer.structured} if result.answer.structured else {}),
             "clarification": _clarification_json(result.answer.clarification),
             "assumptions": assumption_records(result.answer),
             # Retention is selected against a premise in the sentence view.
@@ -1127,7 +1137,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                             [],
                         ),
                         registry,
-                        source_index,
+                        source_index, reading=reading,
                     )
                 ),
                 "machine_matches": (
@@ -1266,9 +1276,9 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 + (["dev-train", "dev-holdout", "test"]
                    if project.doc.datasets else [])
             ),
-            "rules": [r.id for r in registry.rules],
+            "rules": Catalogue(registry).premises,
             "safety_rules": [r.id for r in registry.rules if r.generation == "safety"],
-            "asks": [a.id for a in registry.asks],
+            "asks": Catalogue(registry).asks,
             "sources": sources,
         }
 
@@ -1678,6 +1688,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             raise HTTPException(422, str(exc)) from exc
         composable = {form.id for form in project.registry.ask_forms if form.generation.scenario
                       and any(step.review_fields for step in form.generation.scenario.steps)} if asks else set()
+        composable.update(a.id for a in asks if a.forms and a.supports("validated_premises"))
         if evidence is None:
             return {
                 "asks": [dict(ask.to_json(), composition=ask.id in composable) for ask in asks],
@@ -1702,6 +1713,15 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             "evidence": evidence["summary"],
         }
 
+    @read_route("/generation/evidence-worklist", review_reads)
+    def generation_evidence_worklist(ask_id: str | None = None):
+        from ..generation.evidence_worklist import evidence_worklist
+
+        try:
+            return evidence_worklist(state.project, ask_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @read_route("/generation/composition", review_reads)
     def generation_composition(ask_id: str):
         return {"forms": composition_coverage(state.project, ask_id)}
@@ -1714,6 +1734,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 candidate = generate_ask_scenario(
                     state.project,
                     ask_id=body.ask_id,
+                    ask_form=body.ask_form,
                     seed=seed,
                     scenario_mode=body.scenario_mode,
                     interpretation=body.interpretation,
@@ -1978,6 +1999,8 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                         regressions[review["id"]] = replay["detail"]
         for review in history:
             review["attention_reasons"] = review_attention_reasons(review)
+            if outcome := review_safety_outcome(review):
+                review["safety_outcome"] = outcome
             if regressions.get(review["id"]):
                 review["attention_reasons"].append({
                     "code": "regressed", "source": "current_replay",

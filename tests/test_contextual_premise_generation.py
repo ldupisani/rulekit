@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from rulekit.generation.reviews import review_attention_reasons, split_review_history
 from rulekit.validation import inventory
 
 from rulekit.data.project import load_project
@@ -177,6 +178,8 @@ def test_negative_boundary_mode_round_trips_safety_without_facts(
 
     assert candidate.target_status == "matched"
     assert candidate.facts == ()
+    assert candidate.to_json()["safety_outcome"] == "intercepted"
+    assert not candidate.clean_reading
     assert rule_id in candidate.to_json()["safety_rule_ids"]
     assert candidate.to_json()["actual_rule_ids"] == []
 
@@ -357,3 +360,50 @@ def test_scaled_area_generates_and_locks_both_structural_forms(project, suffix):
         assert candidate.target_status == "matched" and candidate.clean_reading
         locked = generate_candidate(project, rule_id=target, seed=29, locked_bindings=selected)
         assert locked.target_bindings == candidate.target_bindings
+
+
+def test_safety_reviews_are_negative_controls_even_when_valid():
+    evidence = {"target_status": "matched", "facts": [{"sentence": 0}], "actual_rule_ids": []}
+    row = {"target_rule": "guard", "generation_mode": "safety_boundary", "verdict": "valid",
+           "context_before": ["A prior premise."], "premise_evidence": evidence}
+    assert not review_attention_reasons(row)
+    assert split_review_history([row]) == ((), ())
+    evidence["facts"].append({"sentence": 1, "source": "fold"})
+    assert [r["code"] for r in review_attention_reasons(row)] == ["safety_leak"]
+    evidence.update(facts=[], target_status="absent")
+    assert [r["code"] for r in review_attention_reasons(row)] == ["safety_missed"]
+
+
+@pytest.mark.parametrize("form,expected", [
+    ("rose", 23), ("has risen", 23), ("had risen", 23), ("increased", 23),
+    ("fell", 15), ("has fallen", 15), ("decreased", 15),
+    ("risen", None), ("fallen", None), ("rising", None), ("falling", None),
+])
+def test_metric_adjustments_require_a_finite_head(project, form, expected):
+    from rulekit.kernel.engine import solve
+    from rulekit.kernel.model import Quantity
+
+    result = solve(f"Mary had 19 points. Mary's score {form} by 4 points. "
+                   "How many points does Mary have now?", project.registry)
+    assert result.value == expected
+    if expected is None:
+        assert not result.answer.committed
+        assert [q.value for q in result.store.by_kind(Quantity)] == [19]
+
+
+def test_generated_metrics_use_finite_surface_forms(project):
+    from rulekit.kernel.patterns import is_finite_verb_form
+
+    reg = project.registry
+    for surface in ("begun", "risen", "fallen", "flown", "broken", "forgotten", "shown",
+                    "spoken", "sung", "swum", "woken", "worn"):
+        assert reg.lexicon[surface].verb.past_participle
+        assert not is_finite_verb_form(surface, reg.verb_lemmas[surface], reg)
+    for surface in ("increased", "bought", "held", "put", "taught", "sold"):
+        assert is_finite_verb_form(surface, reg.verb_lemmas.get(surface, surface), reg)
+    for direction in ("increase", "decrease"):
+        for seed in range(12):
+            sample = generate_candidate(project, rule_id=f"arithmetic/possessed-metric-{direction}", seed=seed)
+            assert sample.clean_reading and sample.target_status == "matched"
+            verb = sample.target_bindings["verb"]
+            assert is_finite_verb_form(verb, reg.verb_lemmas.get(verb, verb), reg)

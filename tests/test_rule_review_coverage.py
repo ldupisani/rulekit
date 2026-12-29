@@ -41,9 +41,13 @@ def target(coverage, rule_id):
 
 def test_empty_history_starts_from_the_registry_and_keeps_non_generators(project):
     report = review_evidence(project)
-    for kind, registry in (("premise", project.registry.rules), ("ask", project.registry.asks)):
+    reg = project.registry
+    for kind, registry in (
+        ("premise", [r.id for r in reg.rules]),
+        ("ask", [r.id for r in reg.asks]),
+    ):
         coverage = report[kind + "_coverage"]
-        assert [r["id"] for r in coverage["rules"]] == sorted(r.id for r in registry)
+        assert [r["id"] for r in coverage["rules"]] == sorted(registry)
         assert coverage["summary"]["total"] == coverage["summary"]["never_reviewed"] == len(registry)
         assert not coverage["examples"] and not coverage["former_rules"]
         assert not coverage["summary"]["with_evidence"]

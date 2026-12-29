@@ -26,6 +26,7 @@ from .. import cache
 from ..execution import exhaustive
 from ..numeric import ExactNumber
 from .match_index import PremiseIndex, scan_premises, start_limits
+from .notation import Notation, compile_notation
 from .packs import LoadedPack
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
 from .schemas import (
@@ -220,6 +221,7 @@ class Registry:
     guard_config: Mapping[str, Mapping[str, object]]
     fingerprint: str
     pack_names: tuple[str, ...] = field(default=())
+    notation: Notation | None = None
     category_disjoint: Mapping[str, tuple[str, ...]] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -631,6 +633,8 @@ class Registry:
         identity = hashlib.sha256(f"{self.fingerprint}|{scope}".encode()).hexdigest()
         view = replace(self, rules=self.rules if rules is None else rules,
                        asks=self.asks if asks is None else asks, fingerprint=identity)
+        if self.notation:
+            view = replace(view, notation=self.notation.excluding(scope.partition(":")[2]))
         view.__dict__["_choice_fingerprint"] = self.choice_fingerprint
         if not exhaustive.get():
             view.__dict__["_surface_categories"] = self._surface_categories
@@ -3682,6 +3686,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"match. Add `consume_skipped: true` or delete it"
                 )
 
+    notation = compile_notation([doc for pack in packs for doc in pack.notation], rules, asks, category_parents)
     fingerprint = hashlib.sha256(
         "|".join(p.fingerprint for p in packs).encode()
     ).hexdigest()
@@ -3790,6 +3795,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         guard_config=_freeze(guard_config),
         fingerprint=fingerprint,
         pack_names=tuple(p.name for p in packs),
+        notation=notation,
         surface_only_categories=frozenset(surface_only_categories),
         word_sub_senses=_freeze(word_sub_senses),
         word_sub_sense_defs=_freeze(word_sub_sense_defs),

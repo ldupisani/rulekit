@@ -8498,17 +8498,21 @@ rules:
   - id: arithmetic/place-counted-in-container
     phase: read
     independent_clause: true
+    generation_profiles:
+      - {slots: {who: group_participant, item: small_container_item}}
+      - {slots: {who: group_participant, item: writing_implement}}
+    generation_quantities:
+      - {slot: item, min: 2, max: 6}
     description: >
-      "Tom put 6 apples in the basket." — placing counted items into a
-      referential container populates that container's quantity directly so
-      in-place queries resolve cleanly.
+      A placement asserts the actor, items and destination of one event.
+      Resulting contents require a separate, scoped inventory inference.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
-        - {slot: verb, cat: container_totality_transfer_verb, finite_form: true}
-        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: verb, cat: placement_quantity_verb, finite_form: true}
+        - {slot: item, cat: container_placement_item, counted: true, bare: true, value_min: 1}
         - {slot: prep, cat: quantity_location_preposition}
-        - {slot: container, cat: bulk_goods_container, uncounted: true, referential: true, number: singular, bare: true}
+        - {slot: container, cat: bulk_goods_container, generation_forms: [box, bag, basket], uncounted: true, referential: true, number: singular, bare: true}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -8516,11 +8520,18 @@ rules:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     consumes: [item]
     emits:
-      - fact: quantity
-        entity: "{container}"
+      - fact: batch_evidence
+        kind: placement
+        entity_number: "{who.number}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, subject: item}
+        position: "{item.span_start}"
+        entity: "{who}"
+        verb: "{verb}"
         measure: "{item}"
         value: item
-        verb: have
+        site: "{container}"
+        site_relation: "{prep}"
 
   - id: arithmetic/stated-possessed-location-content
     generation_profiles:
@@ -8796,8 +8807,8 @@ rules:
       goal predicate followed by a counted item states a GOAL, never a holding
       or event. Vocabulary membership supplies that non-actual interpretation;
       this rule exists for the direct-object grammar rather than for a
-      particular word. It emits the same Goal fact resolved by the generic
-      deficit consumer against the entity's current holding. A final
+      particular word. Preferences support direct recall, while only a
+      requirement here can supply the target for a deficit. A final
       infinitive can explain the resource goal ("needs 3 apples to make
       2 pies"). Its count describes the intended outcome only.
     # Sample everyday supplies while retaining other explicitly stated targets.
@@ -8810,7 +8821,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: need, cat: direct_quantity_goal_predicate}
+        - {slot: need, cat: stated_quantity_target, finite_form: true}
         - {slot: item, type: counted}
         - opt:
             - {slot: marker, cat: infinitival_marker}

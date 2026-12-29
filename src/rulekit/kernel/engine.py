@@ -77,7 +77,21 @@ def analyze(
     sentence_index: int = 0,
     tracing: bool = True,
     assumption: bool = False,
+    *,
+    operand=None,
+    source=None,
+    as_question=False,
 ) -> Reading:
+    if reg.notation:
+        from .operands import operand_reading, statement
+
+        if source is None and not as_question:
+            operand = statement(sentence, reg)
+        if operand and "native" not in dict(operand.fields) and (
+            as_question or operand.kind not in reg.notation.shared
+        ):
+            return operand_reading(source or sentence, operand, sentence_index, tracing,
+                                   question=as_question, assumption=assumption)
     reading = tokenize(
         sentence,
         sentence_index,
@@ -87,6 +101,12 @@ def analyze(
         currency_symbols=tuple(reg.currencies),
         initialisms=reg.category_members.get("dotted_initialism", ()),
     )
+    if operand and "native" not in dict(operand.fields):
+        # A lexical measurement is one observation with two descriptions.
+        # Keep the normal annotation, obligations and unit identities.
+        reading.operand_span = operand
+    if operand and "native" in dict(operand.fields):
+        reading.native_operand = operand
     annotate_numbers(reading, reg)
     annotate_senses(reading, reg)
     condense_lexical_phrases(reading, reg)
@@ -1025,7 +1045,7 @@ def _question_suffix(question, reg):
 def _split_question_scoped(
     text: str,
     reg: Registry | None = None,
-    *, attached=None,
+    *, attached=None, operands=None,
 ) -> tuple[list[tuple[str, bool]], str | None]:
     """Split a document while retaining question-local premise scope.
 
@@ -1042,6 +1062,36 @@ def _split_question_scoped(
     if not sentences:
         return [], None
     last = sentences[-1]
+    if reg and reg.notation:
+        from .operands import request, statement
+
+        if operands is None:
+            operands = {}
+        cursor = 0
+        for index, sentence in enumerate(sentences):
+            start = text.find(sentence, cursor)
+            if start < 0:
+                continue  # An abbreviation was normalised by the splitter.
+            cursor = start + len(sentence)
+            entry = statement(sentence, reg)
+            if entry:
+                operands[index] = entry.shifted(start)
+        # Contextual forms cannot displace an ordinary host simply because
+        # it follows a sentence. They must have an actual operand in scope.
+        last_index = len(sentences) - 1
+        if last_index not in operands and not any(s.endswith("?") for s in sentences[:-1]):
+            entry, host = request(last, reg, context=bool(operands))
+            if host and (not last_index or operands or entry):
+                offset = text.rfind(last)
+                if offset >= 0:
+                    operands[-1] = host.shifted(offset)
+                    premises = [(s, False) for s in sentences[:-1]]
+                    if entry:
+                        operands[last_index] = entry.shifted(offset)
+                        premises.append((last[entry.start:entry.end], True))
+                    return premises, last[host.start:host.end]
+        elif last_index in operands:
+            return [(s, False) for s in sentences], None
     words = last.split()
     first_word = words[0] if words else ""
     is_question = last.endswith("?") or (
@@ -1138,13 +1188,24 @@ def solve(
     # the reader stage: LaTeX math spans transcribed to plain text BEFORE any
     # splitting/tokenization; non-LaTeX text passes through as the same object
     # (mathtext.py — whole-span conservatism, unrecognized spans stay verbatim)
-    text = normalize_math(text)
     attached = []
-    scoped_premises, question_text = _split_question_scoped(text, reg, attached=attached)
+    from .tokenize import _QUOTATION
+
+    if not reg.notation or not _QUOTATION.search(text):
+        text = normalize_math(text)
+    operands = {}
+    scoped_premises, question_text = _split_question_scoped(
+        text, reg, attached=attached, operands=operands
+    )
     premise_texts = [text for text, _assumption in scoped_premises]
     expanded_premises: list[tuple[str, bool]] = []
     ordering = []
+    expanded_operands = {}
     for index, (premise_text, assumption) in enumerate(scoped_premises):
+        if index in operands:
+            expanded_operands[len(expanded_premises)] = operands[index]
+            expanded_premises.append((premise_text, assumption))
+            continue
         if index >= len(scoped_premises) - len(attached):
             expanded_premises.append((premise_text, True))
             continue
@@ -1170,12 +1231,17 @@ def solve(
             reg,
             sentence_index=i,
             tracing=tracing,
-            assumption=assumption,
+            assumption=assumption, operand=expanded_operands.get(i), source=text,
         )
         for i, (sentence, assumption) in enumerate(expanded_premises)
     ]
-    question = (analyze(question_text, reg, sentence_index=len(premises), tracing=tracing)
+    question = (analyze(question_text, reg, sentence_index=len(premises), tracing=tracing,
+                        operand=operands.get(-1), source=text, as_question=True)
                 if question_text is not None else None)
+    if question and question.calculation:
+        for reading in premises:
+            if reading.assumption and reading.operand_span:
+                reading.question_host = question
     for reading, reader in zip(premises[len(premises) - len(attached):], attached):
         reading.question_host = question
         reading.attachment_reader = reader
@@ -1383,6 +1449,8 @@ def diagnose(result: Result) -> dict:
         "kind": kind,
         "reason": result.answer.reason,
         "default_assumptions": assumption_records(result.answer),
+        **({"exact_value": result.answer.exact_value} if result.answer.exact_value else {}),
+        **({"structured": result.answer.structured} if result.answer.structured else {}),
         "question_status": result.question_status(),
         **({"question_frame": result.question_frame.record()} if result.question_frame else {}),
         **({"clarification": {

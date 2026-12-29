@@ -1,0 +1,282 @@
+"""Dispatch only complete, typed calculation frames with local source records."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+from math import isfinite
+
+from . import consumer
+from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
+from ..calculations.results import Computed
+from ..operands import Declaration, bind_antecedents
+from ..calculations import (
+    values,
+    references,
+    science,
+    accounts,
+    finite,
+    logic,
+    structures,
+    symbolic,
+)
+from ...numeric import ExactNumber
+from ..evaluate import EvaluationError
+from ..model import BatchEvidence, Price, Quantity
+from ..properties import Measurement, evaluate_property
+
+
+def geometry(ctx, data):
+    owner, target = data["owner"].replace("_", " "), data["target"]
+    axes = {}
+    for role, value, unit in [("dim", "x", "unit"), ("other", "y", "unit2")]:
+        if role in data:
+            if data[role] in axes or Fraction(data[value]) <= 0:
+                raise ValueError("expected distinct positive dimensions")
+            axes[data[role]] = Measurement(float(data[value]), data.get(unit))
+    if not axes.keys() <= set(ctx.reg.notation.shapes[data["owner"]]):
+        raise ValueError("the axis does not belong to that shape")
+    units = {a.unit for a in axes.values()}
+    if len(units) != 1:
+        raise ValueError("the dimensions need one common unit basis")
+    unit = units.pop()
+    if target in axes:
+        return axes[target].value
+    from .geometry import displayed_property
+
+    computed = evaluate_property(ctx.reg, owner, target, axes, ctx.log, output_unit=unit)
+    shown, detail = displayed_property(computed.value)
+    return Computed(shown, structured=detail)
+
+
+OPERATIONS = {
+    "geometry": geometry,
+    **values.OPERATIONS,
+    **references.OPERATIONS,
+    **science.OPERATIONS,
+    **accounts.OPERATIONS,
+    "sets": finite.sets,
+    "logic": logic.logic,
+    "probability": finite.probability,
+    "overlap": finite.overlap,
+    "frequency": finite.frequency,
+    "groups": structures.groups,
+    "topology": structures.topology,
+    "calculus": symbolic.calculus,
+    "algebra": symbolic.algebra,
+}
+
+
+def _input(ctx, row):
+    if isinstance(row, Declaration):
+        return row.kind, dict(row.fields)
+    if isinstance(row, Price):
+        from ..pricing import consume_unit_quotes
+        from ..monetary import canonical_price
+
+        capture = ctx.premises[row.provenance.sentence].native_operand
+        fields = dict(capture.fields) if capture else {}
+        if (
+            fields.get("native") != "price"
+            or fields.get("item") != row.item
+            or row.qualifier
+            or row.per
+            or row.basis
+            or row.occurrence not in (None, row.provenance.sentence)
+            or canonical_price(row, ctx.reg, ctx.log) != float(fields["price"])
+        ):
+            raise ValueError("expected one unqualified unit quote")
+        consume_unit_quotes([row], ctx.log)
+        return capture.kind, {"price": fields["price"], "item": row.item}
+    if isinstance(row, BatchEvidence) and row.kind == "rectangle-area":
+        from .stated import owns_measurement
+
+        if not owns_measurement(ctx, row) or min(row.per_member, row.content_count) <= 0:
+            raise ValueError("missing scoped rectangle dimensions")
+        ctx.log.consumed_batch_keys.add(row.key())
+        return "site", dict(
+            owner=row.entity,
+            x=str(row.per_member),
+            y=str(row.content_count),
+            unit=row.measure,
+            unit2=row.measure,
+        )
+    raise ValueError("unsupported source for calculation")
+
+
+def _describes_value(source, value):
+    """Require a captured amount from this exact sentence, never a fixed role."""
+    captured = {name for name, _, _ in source.spans}
+    for name, literal in source.fields:
+        if name not in captured:
+            continue
+        try:
+            if Fraction(literal) == Fraction(str(value)):
+                return True
+        except (ValueError, ZeroDivisionError):
+            continue
+    return False
+
+
+def operands(ctx):
+    data = dict(ctx.question.calculation.fields)
+    rows = sorted(ctx.store.facts, key=lambda row: row.provenance.sentence)
+    # Co-descriptions of one amount cannot supply a second operand. Keep
+    # the lexical fact in the store for ordinary consumers and proof replay.
+    shared = {
+        r.provenance.sentence: r
+        for r in rows
+        if isinstance(r, Declaration) and r.kind in ctx.reg.notation.shared
+    }
+    for row in rows:
+        if isinstance(row, Quantity):
+            source = shared.get(row.provenance.sentence)
+            if (
+                not source
+                or source.provenance.assumption != row.provenance.assumption
+                or not _describes_value(source, row.value)
+            ):
+                raise ValueError("unaccounted measurement")
+    rows = [row for row in rows if not isinstance(row, Quantity)]
+    if [r.provenance.sentence for r in rows] != list(range(len(ctx.premises))):
+        raise ValueError("each declaration must be independently established")
+    sources = []
+    seen = []
+    contexts = ctx.reg.notation.contexts[ctx.query["operation"]]
+    inputs = [_input(ctx, row) for row in rows]
+    kinds = {kind for kind, _ in inputs}
+    if not any(kinds <= group for group in contexts):
+        raise ValueError("incompatible declarations for this calculation")
+    if "requires" in data and data["requires"] not in kinds:
+        raise ValueError("missing required statement of type " + data["requires"])
+    owner = data.get("owner")
+    if any(row.provenance.assumption and not ctx.owns_local(row.provenance) for row in rows):
+        raise ValueError("condition belongs to a different question")
+    bind_antecedents(ctx.reg.notation, rows, ctx.log.journal)
+    for row, (kind, supplied) in zip(rows, inputs):
+        if kind == data.get("requires") and ("owner" in data or "owner" in supplied):
+            if supplied.get("owner") != owner and ctx.query["operation"] == "mechanical":
+                raise ValueError("the requested measurement belongs to a different subject")
+        seen.append(kind)
+        if kind == "function":
+            if seen.count("function") != 1:
+                raise ValueError("multiple function definitions")
+            if "expr" in data:
+                if data.pop("expr") != supplied["fn"]:
+                    raise ValueError("the function is not in scope")
+            if "fn" in data and data.pop("fn") != supplied["fn"]:
+                raise ValueError("the function is not in scope")
+        if kind in ("point", "globe"):
+            supplied = {kind + "_" + supplied["label"]: (supplied["x"], supplied["y"])}
+        fields = {
+            "set": ("set", "set"),
+            "binding": ("symbol", "x"),
+            "valuation": ("truth", "truth"),
+            "classCount": ("class", "size"),
+        }
+        if kind in fields:
+            prefix, key = fields[kind]
+            supplied = {prefix + "_" + supplied["label"]: supplied[key]}
+        if "owner" in data and "owner" in supplied and data["owner"] != supplied["owner"]:
+            if owner is None or row.provenance.assumption:
+                raise ValueError("condition is about a different subject")
+            continue
+        for key, value in supplied.items():
+            if key in data and (
+                key
+                not in (
+                    "owner",
+                    "participant",
+                    "formula",
+                    "substance",
+                    "asset",
+                    "years",
+                    "item",
+                    "ingredient",
+                    "rateUnit",
+                    "first",
+                    "second",
+                    "event",
+                    "label",
+                    "variable",
+                    "universe",
+                )
+                or value != data[key]
+            ):
+                raise ValueError(f"multiple sources for {key}")
+            data[key] = value
+        sources.append(row)
+    if "topology" in kinds and "set_" + data["family"] in data:
+        raise ValueError("the family name has multiple definitions")
+    if rows and not sources:
+        raise ValueError("no compatible source")
+    return data, tuple(sources)
+
+
+_INPUT_FACTS = (Declaration, BatchEvidence, Price, Quantity)
+
+
+@consumer("calculation", require_clean_store=True, allowed_fact_kinds=_INPUT_FACTS)
+def calculate(ctx):
+    op = ctx.query["operation"]
+    try:
+        data, sources = operands(ctx)
+        choice = ctx.reg.notation.clarifications.get(op)
+        clarification = None
+        if choice and data.get("action") in choice.actions and choice.missing not in data:
+            from ..assumptions import alternatives
+
+            required = set(choice.prerequisites.get(data["action"], ()))
+            if choice.borrow:
+                required.add(choice.borrow)
+            absent = required.difference(data)
+            if absent:
+                raise ValueError(
+                    "missing operands before clarification " + ", ".join(sorted(absent))
+                )
+            clarification = alternatives(
+                ctx, choice.prompt, [(op, choice.label, choice.description)]
+            )
+            if not clarification.selected:
+                return Answer("decline", None, choice.prompt, clarification=clarification)
+            data[choice.missing] = choice.value if choice.value is not None else data[choice.borrow]
+        value = OPERATIONS[op](ctx, data)
+        if isinstance(value, Answer):
+            return value
+        output = value if isinstance(value, Computed) else Computed(value)
+        value = output.value
+        if isinstance(value, bool):
+            value = "yes" if value else "no"
+            kind = "verdict"
+        elif isinstance(value, str):
+            kind = "text"
+        else:
+            if isinstance(value, (Fraction, int)):
+                value = ExactNumber(value)
+            if not isfinite(value):
+                raise ValueError("non-finite result")
+            kind = "number"
+        query = SemanticNode(op, tuple(ctx.question.calculation.fields))
+        step = ProofStep(
+            "calculation/" + op, SemanticNode("result", (("value", value),)), sources, str(data)
+        )
+        for clause in ctx.question.question_frame.clauses:
+            ctx.question.used_clauses.add((clause.start, clause.end))
+        steps = tuple(
+            ProofStep("calculation/" + label, SemanticNode(label, (("value", str(v)),)), sources)
+            for label, v in output.steps
+        )
+        origin = tuple(r.provenance.sentence for r in sources) + (ctx.question.sentence_index,)
+        assumptions = tuple(AnswerAssumption(key, note, origin) for key, note in output.conventions)
+        if clarification:
+            assumptions += (AnswerAssumption(clarification.selected, choice.description, origin),)
+        return Answer(
+            kind,
+            value,
+            f"{op} = {value} {output.unit}".rstrip(),
+            AnswerProof(query, (*steps, step)),
+            clarification=clarification,
+            assumptions=assumptions,
+            structured=output.structured,
+        )
+    except (KeyError, ArithmeticError, ValueError, EvaluationError) as exc:
+        return Answer("decline", None, f"{op} needs unique compatible inputs ({exc})")

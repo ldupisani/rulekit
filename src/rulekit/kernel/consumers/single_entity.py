@@ -260,6 +260,15 @@ def single_entity(ctx: ConsumerContext):
             return Answer("decline", None, "the activity references do not identify one participant")
     from ..event_scope import bounded_period_answer
 
+    from .stated import placement_answer
+    if (ctx.query.get("place_fallback_entity")
+            or ctx.reg.word_in_category(ctx.query.get("verb", ""), "placement_quantity_verb")):
+        placements = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "placement"]
+        # An explicit destination can never fall back to a generic event
+        # amount, even if no structured placement survived the reader.
+        if placements or ctx.query.get("site"):
+            return placement_answer(ctx, placements)
+
     from .stated_context import independent_event_view, measured_event
 
     ctx = independent_event_view(ctx)

@@ -102,6 +102,10 @@ def _tokens_intersect(a: MatchToken, b: MatchToken, reg: Registry) -> bool:
             return "uncounted"
         return None
 
+    # Each bounded parse has exactly one kind. Compiling the grammar
+    # separately checks for duplicate productions across those kinds.
+    if a.syntax and b.syntax:
+        return a.slot == b.slot
     # Aligned location spans are mutually exclusive by construction.
     # An unconstrained span can still match either one.
     if a.span and b.span and "whole" in (a.span_location, b.span_location) and (

@@ -334,8 +334,9 @@ def is_bare_verb_form(fold: str, lemma: str) -> bool:
 def is_finite_verb_form(fold: str, lemma: str, reg: Registry | None = None) -> bool:
     """Whether a verb surface can head a finite matrix clause.
 
-    Productive ``-ing`` forms are the structurally observable non-finite class
-    represented by the current lexicon. Simple past remains admitted because
+    Lexical finiteness on the head distinguishes irregular participles
+    from past forms. The productive fallback excludes bare progressive
+    forms. Simple past remains admitted because
     regular ``-ed`` is ambiguous between finite past and participial form
     without an auxiliary; the surrounding rule owns that distinction.
     """
@@ -1584,6 +1585,13 @@ def match_all(
     local rule to see both links in an adjacent chain such as N-P-N-P-N.
     """
     units = reading.units
+    if tokens and tokens[0].syntax:
+        token = tokens[0]
+        capture = reading.operand_span or reading.calculation
+        if not capture or capture.kind != token.slot or len(tokens) != 1:
+            return []
+        return [Match(None, {token.slot: tuple(units)}, tuple(u.uid for u in units),
+                      token_units={(0,): tuple(units)})]
     role_tokens = ()
     if tokens and tokens[0].context_role:
         role_count = next((i for i, t in enumerate(tokens) if not t.context_role), len(tokens))
@@ -3468,6 +3476,14 @@ def _build_fact(
     reading=None, temporal_perspective: str | None = None,
     sub_sense_narrowings: Mapping[int, tuple[str, ...]] | None = None,
 ) -> Fact | None:
+    if fact_kind == "declaration":
+        from .operands import Declaration
+        span = reading.operand_span
+        if not span or span.kind != emit_fields["kind"]:
+            return None
+        reading.declaration = Declaration(provenance, span.kind, span.start, span.end,
+                                          span.fields, span.spans)
+        return reading.declaration
     cls = _FACT_CLASSES[fact_kind]
     if temporal_perspective is not None:
         perspective = _resolve_field(
@@ -3772,7 +3788,11 @@ def run_rules(
     """Match ALL rules of the phase against the sentence; no short-circuit."""
     results: list[RuleMatchResult] = []
     sentence_folds = {u.features.get("fold") for u in reading.units}
+    if reading.operand_span:
+        sentence_folds.add(("\0syntax", reading.operand_span.kind))
     for rule, seq, scalar_enumerations in reg.candidate_premises(phase, is_question, sentence_folds):
+        if seq and seq[0].syntax and not reading.operand_span:
+            continue
         for m in match_all(reading, seq, reg, overlapping=rule.overlapping,
                            sentence_initial=rule.sentence_initial):
             m.rule = rule
@@ -4181,6 +4201,11 @@ def match_ask(
     for ask in reg.candidate_asks(folds):  # rule order also breaks ties between forms
         if target_id is not None and ask.id != target_id:
             continue
+        if ask.match["question"][0].syntax:
+            if not reading.calculation or reading.calculation.kind != ask.match["question"][0].slot:
+                continue
+            ask = ask.model_copy()
+            ask._question_form = reading.calculation.form
         if target_form is not None and ask.question_form != target_form:
             continue
         seq = ask.match["question"]
@@ -4214,6 +4239,8 @@ def match_ask(
                 }
             else:
                 resolved = resolve(ask.resolves, m)
+                if seq[0].syntax:
+                    resolved.update(reading.calculation.fields)
         except AskResolutionMismatch:
             continue
         if store is not None and not consumer_applicable(resolved, store, reg):

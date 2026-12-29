@@ -28,6 +28,8 @@ rules:
     entity: '{shape}'
     measure: '{w}'
     value: 'w * h'
+    per_member: w
+    content_count: h
     position: '{w.span_start}'
 - id: arithmetic/stated-circle-measure
   phase: read

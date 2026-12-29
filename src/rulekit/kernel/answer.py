@@ -118,6 +118,8 @@ class Answer:
     proof: AnswerProof | None = None
     clarification: ClarificationRequest | None = None
     assumptions: tuple[AnswerAssumption, ...] = ()
+    # Retain the stable scalar/text interface and optional lossless components.
+    structured: dict | None = None
 
     @property
     def exact_value(self) -> str | None:

@@ -192,6 +192,27 @@ before the consumer reports a result. The same roster controls totals and
 averages. General evidence appears on the discourse axis. Dedicated purchase
 and recurrence selections keep their own time and place projections.
 
+### Restricted quantities, preferences and placements
+
+“All workers at the factory have 4 tickets” supplies an amount for a
+worker in that exact class. It supplies neither the factory's inventory
+nor a count for workers at another site. Even an unsupported restriction
+must keep its object separate from the holder.
+
+A direct preference can answer a question about the same participant,
+item, predicate and tense. Repeated preferences do not accumulate.
+A requirement or an intention with an explicit action has a separate
+identity. A preference alone establishes neither stock nor a deficit.
+
+“Mira put 6 books into the basket” records an event. The destination
+appears on Place alongside the event count. Asking how many books Mira
+put there recalls 6. Asking how many books are in the basket requires
+`placement-complete-contents`. That interpretation assumes those books
+remain and no others of that kind are present. It is available only for
+an isolated placement and a present inventory question. An earlier
+inventory, another event or an unsupported time restriction defeats it.
+See the [placement controls](../tests/test_container_placement.py).
+
 ### Planned changes to a balance
 
 “Mira has 7 blouses. Mira will donate 3 blouses.” supports a projected

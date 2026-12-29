@@ -264,7 +264,7 @@
                   <option value="least_attempted_rule">Least-attempted rule</option>
                   <option value="least_generated_rule">Least-generated rule</option>
                   <option value="least_reviewed_rule">Least-reviewed rule</option>
-                  <option value="least_validated_rule">Least human-validated rule</option>
+                  <option value="least_validated_rule">Least validated rule</option>
                   <option value="review_attention">Live invalid/unclear reviews</option>
                   <option value="random">Random within filters</option>
                 </select>
@@ -438,6 +438,11 @@
             <div>
               <div class="pane-title">Target ask rule</div>
               <select id="generation-ask" disabled><option value="">Loading ask rules…</option></select>
+              <div id="generation-form-control" class="hidden">
+                <label for="generation-ask-form" class="pane-title">Operation and scope</label>
+                <select id="generation-ask-form"></select>
+                <div id="generation-form-context" class="dim"></div>
+              </div>
               <div id="generation-choice-control" class="hidden">
                 <label for="generation-ask-choice" class="pane-title">Interpretation</label>
                 <select id="generation-ask-choice"></select>
@@ -467,6 +472,7 @@
           <div id="generation-ask-progress" class="dim" role="status"></div>
           <section id="composition-panel" class="hidden">
             <button type="button" id="composition-check">Check reviewed evidence</button>
+            <button type="button" id="evidence-worklist" class="hidden">Review premise drafts</button>
             <div id="composition-results" aria-live="polite"></div>
           </section>
           <div id="generation-ask-candidate" class="hidden">

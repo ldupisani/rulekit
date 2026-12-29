@@ -1064,6 +1064,12 @@ categories:
     notes: >
       Intentional placement of portable objects. A count comparison can
       contrast the items placed without asserting a destination.
+  container_placement_item:
+    parent: noun
+    includes: [droppable_quantity_object, portable_quantity_container, small_container_item, clothing, fruit]
+    notes: >
+      Countable physical goods that can be placed in a receptacle. This
+      role licenses no inference about size, capacity or ownership.
   placeable_quantity_object:
     parent: noun
     includes: [transferable_quantity_object, portable_quantity_container]
@@ -2948,8 +2954,19 @@ categories:
       counted object states the goal amount: "WHO wants/hopes/intends to
       collect N ITEMS". Participial forms remain outside this category
       because they cannot head the finite matrix-clause slot.
-  direct_quantity_goal_predicate:
+  stated_quantity_target:
     parent: goal_predicate
+    notes: >
+      A direct quantified target supports literal recall of its predicate.
+      Only requirements license an obligation from the target alone.
+  quantity_preference_predicate:
+    parent: stated_quantity_target
+    surface_only: true
+    notes: >
+      Finite preferences with a direct counted complement. An infinitive
+      governed by the same verb identifies a distinct intended action.
+  direct_quantity_goal_predicate:
+    parent: stated_quantity_target
     notes: >
       Predicates that take a counted quantity directly: "WHO
       needs/requires N ITEMS". The same category licenses a matching
@@ -4129,6 +4146,7 @@ members:
   dimension_less: [lighter, shorter, smaller]
   dimension_more: [farther, further, heavier, higher, larger, longer, taller, wider]
   dimension_noun: [age, balance, cost, distance, earnings, temperature, value, weight]
+  quantity_preference_predicate: [desire, desired, desires, want, wanted, wants]
   direct_quantity_goal_predicate: [need, needed, needs, require, required, requires]
   discourse_group_pronoun: [them]
   discourse_subject_group_pronoun: [they]

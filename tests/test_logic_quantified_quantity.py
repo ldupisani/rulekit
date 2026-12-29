@@ -776,3 +776,32 @@ def test_designer_trace_exposes_a_json_native_series_answer():
     }
     assert trace["ask"]["id"] == "ask/how-many-each-named-list"
     assert trace["ask"]["query"]["measure_surface"] == "students"
+
+
+def test_place_restricted_counts_require_the_same_class_and_site():
+    reg = _registry()
+    for role, restriction, measure in (
+        ("student", "in the school", "pencils"),
+        ("teacher", "inside the library", "books"),
+        ("worker", "at the factory", "tickets"),
+    ):
+        premise = f"All {role}s {restriction} have 4 {measure}. "
+        ask = f"How many {measure} does Mira have?"
+        assert solve(premise + f"Mira is a {role} {restriction}. " + ask, reg).value == 4
+        for other in ("", " at the office", " in the room"):
+            assert not solve(premise + f"Mira is a {role}{other}. " + ask, reg).answer.committed
+
+
+def test_restriction_objects_never_inherit_universal_holdings():
+    reg = _registry()
+    for restriction in ("in the school", "near the school", "in the red school",
+                        "in the room near the school"):
+        for measure in ("pencils", "ages"):
+            premise = f"All students {restriction} have 4 {measure}. "
+            for question in (f"How many {measure} does the school have?",
+                             f"How many {measure} are in the school?"):
+                result = solve(premise + question, reg)
+                assert not result.answer.committed
+                assert not list(result.store.by_kind(Quantity))
+            if measure == "ages":
+                assert not list(result.store.by_kind(QuantifiedQuantity))

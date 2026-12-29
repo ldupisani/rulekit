@@ -1189,8 +1189,16 @@ def _rule_blockers(
     return tuple(dict.fromkeys(blockers))
 
 
-@with_catalogue
 def list_rule_availability(project: Project) -> list[RuleAvailability]:
+    rows = _english_rules(project)
+    if project.registry.notation:
+        from .calculations import premise_availability
+        rows.extend(premise_availability(project))
+    return rows
+
+
+@with_catalogue
+def _english_rules(project: Project) -> list[RuleAvailability]:
     """List every premise rule, including every unsupported one."""
 
     fixtures = _load_fixtures(project.root)
@@ -1215,6 +1223,7 @@ def list_rule_availability(project: Project) -> list[RuleAvailability]:
                 generation=rule.generation,
             )
             for rule in catalogue_items("premises", project.registry.rules)
+            if not any(t.syntax for t in rule.match.get("sentence", ()))
         )
         if persist:
             disk_cache.put("availability", key, [list(vars(item).values()) for item in availability])

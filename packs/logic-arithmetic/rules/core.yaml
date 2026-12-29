@@ -24,6 +24,9 @@ rules:
 
   # Keep a rejected raw count head from falling through to the generic fold.
   - id: logic-arithmetic/universal-all-have-incompatible-item-safety
+    # Isolate the rejected item from unrelated subject incompatibilities.
+    generation_profiles:
+      - {slots: {cls: group_participant}}
     phase: read
     generation: safety
     match:
@@ -40,14 +43,18 @@ rules:
   # A spatial word alone is not enough: the exact preposition/place pair must
   # also be licensed by the shared compatibility table.
   - id: logic-arithmetic/universal-all-have-quantity-pp
+    generation_profiles:
+      - {slots: {cls: group_participant, item: writing_implement, restriction: study_site}}
+    generation_quantities:
+      - {slot: item, min: 2, max: 8}
     phase: read
     match:
       sentence:
         - {lit: all, at_start: true}
         - {slot: cls, type: bare_plural}
-        - {slot: prep, cat: class_restriction_preposition}
+        - {slot: prep, cat: spatial_location_preposition}
         - {lit: the, consume_skipped: true}
-        - {slot: restriction, cat: class_restriction_place}
+        - {slot: restriction, cat: spatial_venue_location, bare: true, uncounted: true, number: singular}
         - {lit: have}
         - {slot: item, type: counted}
         - {lit: ".", consume_skipped: true}
@@ -60,15 +67,17 @@ rules:
   # PP-restricted counterpart of the raw-item refusal above. It consumes the
   # complete clause and therefore cannot leak a holding for the PP object.
   - id: logic-arithmetic/universal-all-have-quantity-pp-incompatible-item-safety
+    generation_profiles:
+      - {slots: {cls: group_participant, restriction: study_site}}
     phase: read
     generation: safety
     match:
       sentence:
         - {lit: all, at_start: true}
         - {slot: cls, type: bare_plural}
-        - {slot: prep, cat: class_restriction_preposition}
+        - {slot: prep, cat: spatial_location_preposition}
         - {lit: the, consume_skipped: true}
-        - {slot: restriction, cat: class_restriction_place}
+        - {slot: restriction, cat: spatial_venue_location, bare: true, uncounted: true, number: singular}
         - {lit: have}
         - {slot: item, cat: many_incompatible_noun, counted: true}
         - {lit: ".", consume_skipped: true}

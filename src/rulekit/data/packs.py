@@ -30,6 +30,7 @@ from .schemas import (
     ConversionsDoc,
     FormulasDoc,
     GeometryDoc,
+    NotationDoc,
     GuardsDoc,
     LexiconDoc,
     NumbersDoc,
@@ -82,6 +83,7 @@ class LoadedPack:
     requirements: list[RequirementsDoc] = field(default_factory=list)
     guards: list[GuardsDoc] = field(default_factory=list)
     conversions: list[ConversionsDoc] = field(default_factory=list)
+    notation: list[NotationDoc] = field(default_factory=list)
     geometry: list[GeometryDoc] = field(default_factory=list)
     formulas: list[FormulasDoc] = field(default_factory=list)
     calendar: list[CalendarDoc] = field(default_factory=list)
@@ -191,6 +193,8 @@ def load_pack(root: Path) -> LoadedPack:
             pack.guards.append(doc)
         elif isinstance(doc, ConversionsDoc):
             pack.conversions.append(doc)
+        elif isinstance(doc, NotationDoc):
+            pack.notation.append(doc)
         elif isinstance(doc, GeometryDoc):
             pack.geometry.append(doc)
         elif isinstance(doc, FormulasDoc):

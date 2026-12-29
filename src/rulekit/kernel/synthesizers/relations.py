@@ -97,7 +97,8 @@ def _goal_relation_synth(
         goals = [
             goal
             for goal in store.by_kind(Goal)
-            if goal.entity == relation.standard and not goal.provenance.modal
+            if not goal.is_direct_preference(reg)
+            and goal.entity == relation.standard and not goal.provenance.modal
             and (not period or logic_perspective(goal.provenance.temporal_perspective, reg) == period)
             and _resolve_measure_against(
                 relation.measure,
@@ -148,7 +149,8 @@ def _goal_progress_synth(
         goals = [
             goal
             for goal in store.by_kind(Goal)
-            if goal.entity == relation.subject
+            if not goal.is_direct_preference(reg)
+            and goal.entity == relation.subject
             and (not goal.provenance.temporal_perspective
                  or logic_perspective(goal.provenance.temporal_perspective, reg) == PRESENT)
             and _resolve_measure_against(

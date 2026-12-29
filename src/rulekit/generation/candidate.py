@@ -72,6 +72,7 @@ class AskAvailability:
     interpretations: tuple[dict[str, Any], ...] = ()
     evidence_strategy: str | None = None
     contextual_forms: tuple[str, ...] = ()
+    forms: tuple[dict[str, Any], ...] = ()
 
     def supports(self, mode: AskScenarioMode) -> bool:
         return mode in self.supported_modes
@@ -85,6 +86,7 @@ class AskAvailability:
             "supported_modes": list(self.supported_modes),
             **({"interpretations": list(self.interpretations)} if self.interpretations else {}),
             **({"evidence_strategy": self.evidence_strategy} if self.evidence_strategy else {}),
+            **({"forms": list(self.forms)} if self.forms else {}),
             **({"contextual_forms": list(self.contextual_forms)} if self.contextual_forms else {}),
         }
 
@@ -159,6 +161,15 @@ def reading_grammar_deficiencies(reading: Reading) -> tuple[str, ...]:
     )
 
 
+def safety_outcome(evidence: dict, sentence: int) -> str:
+    """Evaluate the negative control independently of a structural match."""
+    if evidence.get("actual_rule_ids") or any(
+        fact.get("sentence", sentence) == sentence for fact in evidence.get("facts", ())
+    ):
+        return "leaked"
+    return "intercepted" if evidence.get("target_status") == "matched" else "missed"
+
+
 @dataclass(frozen=True)
 class GenerationCandidate:
     """One reproducible sentence-generation experiment."""
@@ -214,6 +225,8 @@ class GenerationCandidate:
         payload["safety_rule_ids"] = sorted(
             {match.rule_id for match in self.safety_interceptions}
         )
+        if self.generation_mode == "safety_boundary":
+            payload["safety_outcome"] = safety_outcome(payload, self.target_sentence_index)
         return payload
 
 

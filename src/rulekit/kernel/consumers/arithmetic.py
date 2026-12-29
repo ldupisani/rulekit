@@ -44,12 +44,22 @@ def arithmetic(ctx: ConsumerContext):
     elif op == "percent":
         result = x * y if y is not None else None
     elif op == "percent_change":
-        # SIGNED relative change from x to y, as a percentage. One formula
-        # serves both directions -- an 'increase' and a 'decrease' ask
-        # differ only in which sign the answer comes out with, so there is
-        # no second opcode and no English word in this branch. x == 0 has
-        # no relative change to report and declines (None) rather than
-        # dividing.
+        # In a project with directional terms, distinguish the magnitude
+        # of a named change from a request for its signed value.
+        if ctx.reg.notation and ctx.match and "dir" in ctx.match.slots:
+            from ...numeric import ExactNumber
+            from ..calculations.values import relative
+
+            direction = ctx.match.slots["dir"].features.get("lemma")
+            action = ctx.reg.notation.terms["relative"].get((direction,))
+            if not action or y is None:
+                return Answer("decline", None, "missing change direction or endpoint")
+            try:
+                value = relative(ctx, {**ctx.query, "action": action})
+            except ValueError as exc:
+                return Answer("decline", None, str(exc))
+            return Answer("number", ExactNumber(value), f"arithmetic: {action} = {value}%")
+        # Projects without a directional policy use signed relative change.
         result = (y - x) / x * 100.0 if y is not None and x != 0.0 else None
     else:
         return Answer("decline", None, f"unsupported operation {op!r}")

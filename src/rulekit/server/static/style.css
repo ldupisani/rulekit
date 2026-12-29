@@ -1017,7 +1017,7 @@ body.impact-busy #impact-btn { position: relative; animation: pulse 1.2s ease-in
   padding: 2px 10px; font: 0.68rem var(--mono); text-transform: uppercase; font-weight: 600;
 }
 .generation-status.matched, .generation-status.committed { border-color: var(--green-border); background: var(--green-soft); color: var(--green); }
-.generation-status.shadowed, .generation-status.decline { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber); }
+.generation-status.intercepted, .generation-status.shadowed, .generation-status.decline { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber); }
 .generation-status.absent { border-color: var(--red-border); background: var(--red-soft); color: var(--red); }
 .generation-status.unmatched, .generation-status.unassigned, .generation-status.clarification {
   border-color: var(--purple-border); background: var(--purple-soft); color: var(--purple);

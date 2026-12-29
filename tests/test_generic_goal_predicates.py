@@ -254,3 +254,37 @@ def test_generic_goal_vocabulary_round_trips_through_generation(
 
     assert candidate.target_status in {"matched", "shadowed"}
     assert any(fact["type"] in {"Goal", "Relation"} for fact in candidate.facts)
+
+
+@pytest.mark.parametrize("head,verb,item", [("desires", "desire", "apples"), ("wants", "want", "books")])
+def test_direct_preferences_are_recalled_once_and_never_become_requirements(project, head, verb, item):
+    premise = f"Aven {head} 9 {item}"
+    single = solve(premise, project.registry)
+    goal, = single.store.by_kind(Goal)
+    assert goal.is_direct_preference(project.registry) and goal.verb == verb
+    assert not single.store.by_kind(Quantity)
+    question = f"How many {item} does Aven {verb}?"
+    repeated = solve(f"{premise}. {premise}. {question}", project.registry)
+    assert repeated.value == 9 and repeated._reader == "ask/stated-goal"
+    assert not solve(f"{premise}. Aven {head} 6 {item}. {question}", project.registry).answer.committed
+    context = f"Aven has 3 {item}. {premise}. "
+    assert solve(context + f"How many {item} does Aven have?", project.registry).value == 3
+    assert not solve(context + f"How many more {item} does Aven need?", project.registry).answer.committed
+    assert not solve(context + f"How many {item} does Mira {verb}?", project.registry).answer.committed
+
+
+def test_preferences_keep_their_predicate_action_and_perspective(project):
+    reg = project.registry
+    p = "Mira desires 9 apples. Mira needs 6 apples. Mira has 2 apples. "
+    assert solve(p + "How many apples does Mira desire?", reg).value == 9
+    assert solve(p + "How many more apples does Mira need?", reg).value == 4
+    p = "Mira wants 9 books. Mira wants to buy 7 books. "
+    assert solve(p + "How many books does Mira want?", reg).value == 9
+    assert solve(p + "How many books does Mira want to buy?", reg).value == 7
+    assert solve("Mira desired 5 books. How many books did Mira desire?", reg).value == 5
+    for verb in ("desired", "will desire", "did not desire", "desiring"):
+        result = solve(f"Mira {verb} 5 books. How many books does Mira desire?", reg)
+        assert not result.answer.committed and not result.store.by_kind(Quantity)
+    result = solve("Cato wants 9 books. Fia needs 2 fewer books than Cato. Fia has 3 books. "
+                   "How many more books does Fia need?", reg)
+    assert not result.answer.committed

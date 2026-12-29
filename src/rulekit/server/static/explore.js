@@ -449,6 +449,14 @@
     detail.append(head);
     if (payload.description) detail.append(el("p", "", payload.description));
 
+    if (payload.productions) {
+      for (const form of payload.availability.forms || []) {
+        detail.append(el("div", "mono", [form.operation, form.scope, form.supported_modes.join(", ")].join(" · ")));
+      }
+      for (const production of payload.productions) {
+        detail.append(el("div", "mono", production));
+      }
+    }
     const matchSec = section("Match positions (" + payload.positions.length + ")");
     const byScope = new Map();
     for (const pos of payload.positions) {

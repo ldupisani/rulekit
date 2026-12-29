@@ -1,0 +1,351 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/trade
+    match:
+      sentence:
+        - slot: trade
+          span: true
+          syntax:
+            - 'i bought asset:instrument for $ cost:num and sold them for $ proceeds:num'
+    consumes: [trade]
+    emits: [{fact: declaration, kind: trade}]
+  - id: calculation/growth
+    match:
+      sentence:
+        - slot: growth
+          span: true
+          syntax:
+            - 'an investment grew from $ cost:num to $ proceeds:num over $durationYears'
+    consumes: [growth]
+    emits: [{fact: declaration, kind: growth}]
+  - id: calculation/payment
+    match:
+      sentence:
+        - slot: payment
+          span: true
+          syntax:
+            - 'a payment of $ proceeds:num is due in $durationYears'
+    consumes: [payment]
+    emits: [{fact: declaration, kind: payment}]
+  - id: calculation/discountRate
+    match:
+      sentence:
+        - slot: discountRate
+          span: true
+          syntax:
+            - 'the effective annual discount rate is $ratePercent'
+    consumes: [discountRate]
+    emits: [{fact: declaration, kind: discountRate}]
+  - id: calculation/balance
+    match:
+      sentence:
+        - slot: balance
+          span: true
+          syntax:
+            - 'i start with $ opening:num'
+    consumes: [balance]
+    emits: [{fact: declaration, kind: balance}]
+  - id: calculation/deposit
+    match:
+      sentence:
+        - slot: deposit
+          span: true
+          syntax:
+            - 'i save $ contribution:num at the end of each month for $durationYears timing=end'
+    consumes: [deposit]
+    emits: [{fact: declaration, kind: deposit}]
+  - id: calculation/interest
+    match:
+      sentence:
+        - slot: interest
+          span: true
+          syntax:
+            - 'the nominal annual interest rate is $ratePercent , compounded monthly schedule=monthly'
+    consumes: [interest]
+    emits: [{fact: declaration, kind: interest}]
+  - id: calculation/loan
+    match:
+      sentence:
+        - slot: loan
+          span: true
+          syntax:
+            - 'a $ principal:num loan has a fixed nominal annual interest rate of $ratePercent , compounded monthly schedule=monthly'
+    consumes: [loan]
+    emits: [{fact: declaration, kind: loan}]
+  - id: calculation/payments
+    match:
+      sentence:
+        - slot: payments
+          span: true
+          syntax:
+            - 'equal payments at the end of each month repay the loan in $durationYears timing=end'
+    consumes: [payments]
+    emits: [{fact: declaration, kind: payments}]
+  - id: calculation/assetCost
+    match:
+      sentence:
+        - slot: assetCost
+          span: true
+          syntax:
+            - 'a asset:asset costs $ cost:num'
+            - 'a asset:asset costs $ cost:num with a salvage value of $ residual:num over $durationYears'
+    consumes: [assetCost]
+    emits: [{fact: declaration, kind: assetCost}]
+  - id: calculation/salvage
+    match:
+      sentence:
+        - slot: salvage
+          span: true
+          syntax:
+            - 'its salvage value is $ residual:num'
+    consumes: [salvage]
+    emits: [{fact: declaration, kind: salvage}]
+  - id: calculation/lifespan
+    match:
+      sentence:
+        - slot: lifespan
+          span: true
+          syntax:
+            - 'its useful life is $durationYears'
+    consumes: [lifespan]
+    emits: [{fact: declaration, kind: lifespan}]
+  - id: calculation/fixed
+    match:
+      sentence:
+        - slot: fixed
+          span: true
+          syntax:
+            - 'fixed costs are $ fixed:num'
+    consumes: [fixed]
+    emits: [{fact: declaration, kind: fixed}]
+  - id: calculation/margin
+    match:
+      sentence:
+        - slot: margin
+          span: true
+          syntax:
+            - 'each unit sells for $ selling:num and costs $ variable:num to make'
+    consumes: [margin]
+    emits: [{fact: declaration, kind: margin}]
+  - id: calculation/business
+    match:
+      sentence:
+        - slot: business
+          span: true
+          syntax:
+            - 'fixed costs are $ fixed:num , each unit sells for $ selling:num and costs $ variable:num to make'
+    consumes: [business]
+    emits: [{fact: declaration, kind: business}]
+  - id: calculation/bill
+    match:
+      sentence:
+        - slot: bill
+          span: true
+          syntax:
+            - 'a bill:transaction is $price'
+            - 'the price is $price'
+            - 'a item:@tangible_purchase_item costs $price native=price'
+            - 'there are count:integer item:@tangible_purchase_item at $price each'
+    consumes: [bill]
+    emits: [{fact: declaration, kind: bill}]
+  - id: calculation/discount
+    match:
+      sentence:
+        - slot: discount
+          span: true
+          syntax:
+            - 'the item:@tangible_purchase_item is $discount'
+            - 'a discount:num discUnit:percentMark discount applies'
+    consumes: [discount]
+    emits: [{fact: declaration, kind: discount}]
+  - id: calculation/tax
+    match:
+      sentence:
+        - slot: tax
+          span: true
+          syntax:
+            - 'an|a $salesTax applies to the discounted price basis=net'
+    consumes: [tax]
+    emits: [{fact: declaration, kind: tax}]
+  - id: calculation/tip
+    match:
+      sentence:
+        - slot: tip
+          span: true
+          syntax:
+            - 'an|a tip:num tipUnit:percentMark tip applies to the bill'
+    consumes: [tip]
+    emits: [{fact: declaration, kind: tip}]
+  - id: calculation/split
+    match:
+      sentence:
+        - slot: split
+          span: true
+          syntax:
+            - '$party split the total equally allocation=equal'
+    consumes: [split]
+    emits: [{fact: declaration, kind: split}]
+  - id: calculation/servicePlan
+    match:
+      sentence:
+        - slot: servicePlan
+          span: true
+          syntax:
+            - 'add an|a tip:num tipUnit:percentMark tip and split it among $party'
+    consumes: [servicePlan]
+    emits: [{fact: declaration, kind: servicePlan}]
+  - id: calculation/lot
+    match:
+      sentence:
+        - slot: lot
+          span: true
+          syntax:
+            - '$quote'
+    consumes: [lot]
+    emits: [{fact: declaration, kind: lot}]
+  - id: calculation/recipe
+    match:
+      sentence:
+        - slot: recipe
+          span: true
+          syntax:
+            - '$recipe'
+    consumes: [recipe]
+    emits: [{fact: declaration, kind: recipe}]
+  - id: calculation/journey
+    overlapping: true
+    match:
+      sentence:
+        - slot: journey
+          span: true
+          syntax:
+            - 'the trip covers distance:num unit:@length_measure'
+    consumes: [journey]
+    emits: [{fact: declaration, kind: journey}]
+  - id: calculation/fare
+    match:
+      sentence:
+        - slot: fare
+          span: true
+          syntax:
+            - 'the fare is $distancePrice'
+    consumes: [fare]
+    emits: [{fact: declaration, kind: fare}]
+  - id: calculation/site
+    match:
+      sentence:
+        - slot: site
+          span: true
+          syntax:
+            - 'the rectangular owner:site is x:num unit:@length_unit by y:num unit2:@length_unit'
+            - 'the $flatSite'
+            - 'the rectangular $flatSite'
+            - 'the owner:site is x:num unit:@length_unit by y:num unit2:@length_unit native=rectangle-area'
+    consumes: [site]
+    emits: [{fact: declaration, kind: site}]
+  - id: calculation/surfaceRate
+    match:
+      sentence:
+        - slot: surfaceRate
+          span: true
+          syntax:
+            - 'tiling the owner:site costs $perArea'
+    consumes: [surfaceRate]
+    emits: [{fact: declaration, kind: surfaceRate}]
+  - id: calculation/perimeterRate
+    match:
+      sentence:
+        - slot: perimeterRate
+          span: true
+          syntax:
+            - 'fencing the owner:site costs $unitPrice'
+    consumes: [perimeterRate]
+    emits: [{fact: declaration, kind: perimeterRate}]
+  - id: calculation/cubeRate
+    match:
+      sentence:
+        - slot: cubeRate
+          span: true
+          syntax:
+            - 'filling the cube costs $perCube owner=cube'
+    consumes: [cubeRate]
+    emits: [{fact: declaration, kind: cubeRate}]
+  - id: calculation/cube
+    match:
+      sentence:
+        - slot: cube
+          span: true
+          syntax:
+            - 'a cube has a side of x:num unit:@length_unit owner=cube dim=side'
+    consumes: [cube]
+    emits: [{fact: declaration, kind: cube}]
+
+asks:
+  - id: ask/calculation-finance
+    match:
+      question:
+        - slot: finance
+          span: true
+          syntax:
+            - '+ what is my return on investment as a percentage action=return'
+            - '+ how much did i pay for the asset:instrument action=cost'
+            - '+ what is the compound annual growth rate action=growth requires=growth'
+            - '+ what is the total percentage increase action=return'
+            - 'what is the present value of $ proceeds:num received in $durationYears at a $ratePercent annual discount rate action=present'
+            - '+ what is the present value of the payment action=present'
+            - '+ how much is due in years:integer years action=proceeds requires=payment'
+            - 'if $savings , how much will i have action=savings scope=conditional'
+            - '+ how much will i have after years:integer years action=savings'
+            - '+ how much will i contribute in total action=contributions'
+            - 'what is the monthly payment on a $ principal:num loan at $annual over $durationYears action=repay'
+            - '+ what is the monthly payment action=repay'
+            - '+ how many payments are there action=payments requires=payments'
+            - '+ what is the annual straight - line depreciation action=depreciate'
+            - '+ what is the salvage value of the asset:asset action=residual'
+            - '+ how many units to break even action=break_even'
+            - '+ how many units must be sold to break even action=break_even'
+            - '+ what is the contribution per unit action=margin'
+    resolves: {consumer: calculation, operation: finance}
+  - id: ask/calculation-invoice
+    match:
+      question:
+        - slot: invoice
+          span: true
+          syntax:
+            - '+ $share action=share'
+            - '+ what is the action:costPart'
+            - '+ how much is the action:costPart'
+            - '$invoice , split between $party — $share action=share'
+            - '$invoice , split between $party , $share action=share'
+    resolves: {consumer: calculation, operation: invoice}
+  - id: ask/calculation-scale
+    match:
+      question:
+        - slot: scale
+          span: true
+          syntax:
+            - 'if $recipe , how much for requested:integer servings action=recipe scope=conditional'
+            - '+ how much ingredient:component is needed for requested:integer servings action=recipe'
+            - '+ how much ingredient:component is needed for one serving requested=1 action=recipe'
+            - 'if $quote , how much do requested:integer item:@tangible_purchase_item cost action=lot scope=conditional'
+            - '+ how much do requested:integer item:@tangible_purchase_item cost action=lot'
+    resolves: {consumer: calculation, operation: scale}
+  - id: ask/calculation-measured
+    match:
+      question:
+        - slot: measured
+          span: true
+          syntax:
+            - 'what is the total cost of distance:num unit:@length_measure at $distancePrice action=fare'
+            - 'what is the cost of distance:num unit:@length_measure at $distancePrice action=fare'
+            - '+ what is the total cost of the trip action=fare requires=fare'
+            - '+ how many kilometers is the trip action=distance rateUnit=kilometer'
+            - 'how much does it cost to tile a $flatSite at $perArea action=tile'
+            - '+ how much does it cost to tile the owner:site action=tile requires=surfaceRate'
+            - '+ how much does it cost to fence the owner:site action=fence requires=perimeterRate'
+            - '+ what is the area of the owner:site action=area'
+            - '+ what is the perimeter of the owner:site action=perimeter'
+            - 'how much to fill a cube with a side of x:num at $perCube action=fill'
+            - 'how much to fill a cube with a side of x:num unit:@length_unit at $perCube action=fill'
+            - '+ how much does it cost to fill the cube action=fill requires=cubeRate'
+    resolves: {consumer: calculation, operation: measured}

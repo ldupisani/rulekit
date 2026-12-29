@@ -278,6 +278,8 @@ class _GenerateAskInput(BaseModel):
         max_length=256,
         description="Target ask id; omit to select an available ask automatically.",
     )
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256,
+                                 description="Exact form ID from the selected ask's forms.")
     seed: int | None = Field(
         default=None,
         description="Optional deterministic integer seed; random if omitted.",
@@ -290,7 +292,7 @@ class _GenerateAskInput(BaseModel):
         default="ask_only",
         description=(
             "Scenario mode: 'ask_only', 'answerable', 'missing_evidence', "
-            "or 'from_reviewed_premises'."
+            "or 'validated_premises'."
         ),
     )
     reference_year: int | None = Field(
@@ -924,6 +926,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
         input_model=_GenerateAskInput,
         handler=lambda wb, b: wb.generate_ask(
             ask_id=b.ask_id,
+            ask_form=b.ask_form,
             seed=b.seed,
             scenario_mode=b.scenario_mode,
             interpretation=b.interpretation,

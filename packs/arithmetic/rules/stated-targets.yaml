@@ -1,5 +1,40 @@
 format: rulekit/rules@1
 asks:
+  - id: ask/stated-placement
+    generation:
+      slot_categories: {item: small_container_item, who: group_participant}
+      scenario:
+        surface: true
+        domains: {who: [Mira, Cato, Dena], item: [coins, marbles, pencils, books], n: [2, 4, 6], site: [the bag, the basket, the box]}
+        variants:
+          - [{action: put, verb: put, aux: did}, {action: placed, verb: place, aux: did},
+             {action: puts, verb: put, aux: does}, {action: places, verb: place, aux: does}]
+        question: {who: '@who', item: '@item', aux: '@aux', verb: '@verb', prep: in, site: '@site'}
+        steps:
+          - rule: arithmetic/place-counted-in-container
+            slots: {who: '@who', verb: '@action', item: '@n @item', prep: in, container: '@site'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: container_placement_item, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: placement_quantity_verb, bare_form: true}
+        - {slot: prep, cat: quantity_location_preposition}
+        - {slot: site, cat: bulk_goods_container, uncounted: true, referential: true, number: singular, bare: true}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - distinct: [item, site]
+    resolves:
+      consumer: single-entity
+      entity: '{who}'
+      measure: '{item}'
+      verb: '{verb}'
+      site: '{site}'
+      evidence_temporal_perspective: '{aux.surface}'
+
   - id: ask/stated-transfer-recipient-count
     match:
       question:
@@ -25,6 +60,8 @@ asks:
     resolves: {consumer: stated-recipients, entity: '{who}', item: '{item}', verb: '{action}', people: '{people}', period: '{period}'}
 
   - id: ask/stated-goal
+    generation:
+      slot_categories: {item: [publication_product, small_container_item]}
     match:
       question:
         - {lit: how}
@@ -32,7 +69,7 @@ asks:
         - {slot: item, type: plural, bare: true}
         - {slot: aux, type: auxiliary}
         - {slot: actor, type: name}
-        - {slot: goal, cat: direct_quantity_goal_predicate, bare_form: true}
+        - {slot: goal, cat: stated_quantity_target, bare_form: true}
         - {lit: '?', consume_skipped: true}
     where: [{number_compatible: [actor, aux]}]
     resolves:

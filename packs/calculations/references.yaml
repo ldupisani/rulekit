@@ -1,0 +1,30 @@
+format: rulekit/notation@1
+terms:
+  civilPeriod: {day: 'days|day', week: 'week|weeks', month: 'month|months', year: 'year|years'}
+  monthCode: {'1': 'jan|january', '2': 'feb|february', '3': 'mar|march', '4': 'apr|april', '5': may, '6': 'jun|june', '7': 'jul|july', '8': 'aug|august', '9': 'sep|september', '10': 'oct|october', '11': 'nov|november', '12': 'dec|december'}
+  weekdayLabel: {'0': Monday, '1': Tuesday, '2': Wednesday, '3': Thursday, '4': Friday, '5': Saturday, '6': Sunday}
+  clockScale: {'60': 'hours|hour', '1': 'minutes|minute'}
+  direction: {'1': after, '-1': before}
+  meridian: {'0': AM, '12': PM}
+  coordinateQuantity: {slope: 'slope|slope of the line', distance: distance, midpoint: midpoint}
+  measurement: {mass: mass, length: 'length|distance', temperature: temperature, volume: volume, time: duration, angle: angle, speed: speed, data: file size}
+  temperatureScale: {celsius: 'degrees celsius|celsius', fahrenheit: 'degrees fahrenheit|fahrenheit', kelvin: kelvin}
+  angleScale: {degree: 'degrees|degree', radian: 'radians|radian'}
+  angleFn: {sin: sine, cos: cosine, tan: tangent}
+  coordinateName: {latitude: latitude, longitude: longitude}
+  storageStandard: {binary: 'kilobytes|megabytes|gigabytes|terabytes'}
+fragments:
+  originDate: ['start:date','the date','the start date']
+  clock: ['time:pair mer:meridian','time:pair']
+  clockArg: ['$clock','the start time']
+  offset: ['amount:integer scale:clockScale direction:direction']
+  clockRange: ['$clock and end:pair endMer:meridian', 'the event']
+  pointA: ['( x:num , y:num )']
+  pointB: ['( u:num , v:num )']
+  cartesianPair: ['first:symbol and second:symbol']
+  angleValue: ['angle:num source:angleScale', 'the angle']
+  dms: ['angle:num degrees arcmin:integer minutes arcsec:num seconds']
+  rateUnits: ['amount:num source:@length_measure per clockUnit:@time_unit']
+  rateTarget: ['target:@length_measure per perUnit:@time_unit']
+  inputUnit: ['source:@measure_unit','source:temperatureScale','source:angleScale']
+  outputUnit: ['target:@measure_unit','target:temperatureScale','target:angleScale']

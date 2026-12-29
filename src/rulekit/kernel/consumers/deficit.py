@@ -39,7 +39,7 @@ def deficit(ctx: ConsumerContext):
     target = ctx.query.get("target") or None
     goals = [
         g for g in ctx.store.by_kind(Goal)
-        if g.entity == entity
+        if g.entity == entity and not g.is_direct_preference(ctx.reg)
         and g.measure == singular
         and (not g.provenance.temporal_perspective or (
             logic_perspective(g.provenance.temporal_perspective, ctx.reg) == PRESENT

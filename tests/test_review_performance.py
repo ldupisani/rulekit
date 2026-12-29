@@ -81,14 +81,17 @@ def test_ask_catalog_cache_preserves_choices_and_invalidates(tmp_path, monkeypat
         calls.append(p.registry.fingerprint)
         return [AskAvailability("q", None, False, ("context",), ("missing_evidence",),
                                 ({"id": "a", "supported_modes": ["answerable"]},),
-                                evidence_strategy="linked premises")]
+                                evidence_strategy="linked premises",
+                                forms=({"id":"mean","contexts":[["list"]]},))]
 
     monkeypatch.setattr(generation, "_build_ask_availability", build)
     read = generation.list_ask_availability
     row, = read(project)
     row.interpretations[0]["supported_modes"].clear()
+    row.forms[0]["contexts"][0].clear()
     original = read(project)
     assert original[0].interpretations[0]["supported_modes"] == ["answerable"]
+    assert original[0].forms[0]["contexts"] == [["list"]]
     generation._ASK_AVAILABILITY_CACHE.clear()
     assert read(project) == original
     assert calls == ["catalog"]

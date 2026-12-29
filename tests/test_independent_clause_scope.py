@@ -20,11 +20,12 @@ def test_independent_clauses_preserve_both_sources(project):
     """Use real clause witnesses, including ones with required prior context."""
     coverage = AskCoverage.read(project.root)
     targets = {name for bucket in coverage.targets.values() for name in bucket}
-    examples = {}
+    examples, retired = {}, {}
     for row in read_review_history(project, 100_000):
-        if (row.get("review_kind") == "premise" and row.get("review_status") != "resolved"
-                and row["verdict"] == "valid" and not review_needs_attention(row)):
-            examples.setdefault(row["target_rule"], row)
+        if (row.get("review_kind") == "premise" and row["verdict"] == "valid"
+                and not review_needs_attention(row)):
+            pool = retired if row.get("review_status") == "resolved" else examples
+            pool.setdefault(row["target_rule"], row)
 
     def evidence(result, rule):
         return [(type(f), f.key(), f.value_part(), f.provenance.temporal_perspective,
@@ -35,7 +36,19 @@ def test_independent_clauses_preserve_both_sources(project):
         if not rule.independent_clause:
             continue
         assert rule.id in targets, rule.id
-        row = examples[rule.id]
+        row = examples.get(rule.id)
+        if row is None:
+            # An old reading may have been retired while the grammatical
+            # clause is still supported. Reuse only its surface as a stress
+            # test. Require separate proof of the new semantics from the
+            # current reader, without assigning it a human verdict.
+            row = retired[rule.id]
+            recall = next(t for t in coverage.targets["direct"][rule.id]
+                          if t.verification == "recall" and t.evidence == "proof")
+            current = solve(f"{recall.premise} {recall.question}", project.registry)
+            assert current.answer.committed and current.value == recall.expect
+            assert any(f.provenance.source == rule.id for step in current.answer.proof.steps
+                       for f in step.evidence)
         clause = row["sentence"].strip().rstrip(".;:,")
         before, after = row["context_before"], row["context_after"]
 

@@ -1,0 +1,211 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/string
+    match:
+      sentence:
+        - slot: string
+          span: true
+          syntax:
+            - 'the text|message|string is text:quoted'
+    consumes: [string]
+    emits: [{fact: declaration, kind: string}]
+  - id: calculation/sequence
+    match:
+      sentence:
+        - slot: sequence
+          span: true
+          syntax:
+            - 'the numbers|values are sequence:series'
+            - 'the list contains sequence:series'
+    consumes: [sequence]
+    emits: [{fact: declaration, kind: sequence}]
+  - id: calculation/change
+    match:
+      sentence:
+        - slot: change
+          span: true
+          syntax:
+            - 'the value changed from x:num to y:num'
+    consumes: [change]
+    emits: [{fact: declaration, kind: change}]
+  - id: calculation/scalar
+    match:
+      sentence:
+        - slot: scalar
+          span: true
+          syntax:
+            - 'the number is x:num'
+    consumes: [scalar]
+    emits: [{fact: declaration, kind: scalar}]
+  - id: calculation/pair
+    match:
+      sentence:
+        - slot: pair
+          span: true
+          syntax:
+            - 'the two numbers are x:integer and y:integer'
+    consumes: [pair]
+    emits: [{fact: declaration, kind: pair}]
+  - id: calculation/binding
+    match:
+      sentence:
+        - slot: binding
+          span: true
+          syntax:
+            - 'let label:symbol = x:num'
+            - 'let label:symbol be x:num'
+    consumes: [binding]
+    emits: [{fact: declaration, kind: binding}]
+  - id: calculation/numeral
+    match:
+      sentence:
+        - slot: numeral
+          span: true
+          syntax:
+            - 'the numeral is $numeralArg in base radix:integer'
+    consumes: [numeral]
+    emits: [{fact: declaration, kind: numeral}]
+  - id: calculation/fraction
+    match:
+      sentence:
+        - slot: fraction
+          span: true
+          syntax:
+            - 'the fraction is x:integer / y:integer'
+    consumes: [fraction]
+    emits: [{fact: declaration, kind: fraction}]
+  - id: calculation/ratio
+    match:
+      sentence:
+        - slot: ratio
+          span: true
+          syntax:
+            - 'the ratio is parts:pair'
+    consumes: [ratio]
+    emits: [{fact: declaration, kind: ratio}]
+  - id: calculation/population
+    overlapping: true
+    match:
+      sentence:
+        - slot: population
+          span: true
+          syntax:
+            - 'there are size:integer participant:occupants'
+    consumes: [population]
+    emits: [{fact: declaration, kind: population}]
+  - id: calculation/selection
+    match:
+      sentence:
+        - slot: selection
+          span: true
+          syntax:
+            - 'a selection contains pick:integer different items'
+    consumes: [selection]
+    emits: [{fact: declaration, kind: selection}]
+  - id: calculation/seating
+    match:
+      sentence:
+        - slot: seating
+          span: true
+          syntax:
+            - 'the seats are in a row layout=row'
+    consumes: [seating]
+    emits: [{fact: declaration, kind: seating}]
+
+asks:
+  - id: ask/calculation-text
+    match:
+      question:
+        - slot: text
+          span: true
+          syntax:
+            - 'how many times does needle:quoted appear|occur in $textArg action=occurrences'
+            - 'how many count:letterClass are in $textArg'
+            - 'reverse $textArg action=reverse'
+            - 'capitalize each word in $textArg action=title'
+            - 'convert $textArg to action:textTransform'
+            - 'what is the action:extreme word in $textArg'
+            - 'is $textArg a palindrome action=palindrome'
+    resolves: {consumer: calculation, operation: text}
+  - id: ask/calculation-statistics
+    match:
+      question:
+        - slot: statistics
+          span: true
+          syntax:
+            - '+ what is the action:statisticOp of $sequenceArg'
+            - '+ what is its|their action:statisticOp'
+            - 'what is the geometric mean of sequence:series action=geomean'
+            - '+ what is the percentile:integer ordinal:ordinalSuffix percentile of $sequenceArg action=percentile'
+            - 'what is the percentile:integer ordinal:ordinalSuffix percentile of sequence:series action=percentile'
+    resolves: {consumer: calculation, operation: statistics}
+  - id: ask/calculation-relative
+    match:
+      question:
+        - slot: relative
+          span: true
+          syntax:
+            - 'what is the percentage|percent change from x:num to y:num action=signed'
+            - '+ what is the percentage|percent action:relative'
+            - '+ what is the signed change in the value action=delta'
+    resolves: {consumer: calculation, operation: relative}
+  - id: ask/calculation-integer
+    match:
+      question:
+        - slot: integer
+          span: true
+          syntax:
+            - 'is $valueArg action:integerTest'
+            - 'what is the prime factorization of x:integer action=factor'
+            - 'how many divisors does $valueArg have action=divisors'
+            - '+ what is the action:integerOp of the number'
+            - '+ what is their action:pairOp'
+    resolves: {consumer: calculation, operation: integer}
+  - id: ask/calculation-arrange
+    match:
+      question:
+        - slot: arrange
+          span: true
+          syntax:
+            - 'in how many ways can size:integer $occupants be arranged|seated in a row action=permutation'
+            - 'in how many ways can size:integer distinct items be arranged action=permutation'
+            - '+ in how many ways can the participant:category be seated|arranged in a row action=permutation'
+            - '+ in how many ways can the people be seated action=permutation participant=person requires=seating'
+            - '+ how many unordered selections are possible action=select'
+            - '+ how many items remain after a selection action=remaining'
+            - '+ how many participant:category are there action=size'
+    resolves: {consumer: calculation, operation: arrange}
+  - id: ask/calculation-radix
+    match:
+      question:
+        - slot: radix
+          span: true
+          syntax:
+            - 'convert $numeralArg $radixArg to base:radix'
+            - 'convert radix:radix $numeralArg to base:radix'
+            - 'convert the radix:radix number $numeralArg to base:radix'
+            - 'convert digits:integer to base:radix'
+            - 'what is digits:integer in base:radix'
+            - '+ what is the number in base:radix'
+            - '+ what is the original base action=source'
+    resolves: {consumer: calculation, operation: radix}
+  - id: ask/calculation-rational
+    match:
+      question:
+        - slot: rational
+          span: true
+          syntax:
+            - 'what is $fractionArg as a decimal action=decimal'
+            - 'simplify $ratioArg action=reduce'
+            - '+ what is its denominator action=denominator'
+            - '+ what fraction of the total is the first part action=part'
+    resolves: {consumer: calculation, operation: rational}
+  - id: ask/calculation-expression
+    match:
+      question:
+        - slot: expression
+          span: true
+          syntax:
+            - '+ what is left:symbol action:binaryOp right:symbol'
+            - '+ what is left:symbol action=lookup'
+    resolves: {consumer: calculation, operation: expression}

@@ -560,7 +560,67 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     # +1 retired group for arithmetic/resource-accumulation-window after
     # `past` gained an adjective sense and condensed into qualified `span`.
-    assert premise_evidence["summary"]["retired_group_count"] == 12 + len(retired_totals)
+    # The former placement contract asserted an unconditional holding.
+    # Keep that judgment in the archive. The active reader supplies only an
+    # event, with its own participant and destination.
+    old_placement, = (r for r in history.values() if r.get("resolves") == "rev-02b027d7cb5b4be9")
+    assert old_placement["review_status"] == "resolved" and old_placement["verdict"] == "valid"
+    old_fact, = old_placement["premise_evidence"]["facts"]
+    assert old_fact["type"] == "Quantity" and old_fact["fields"]["verb"] == "have"
+    retired_placement, = (g for g in premise_evidence["groups"]
+                          if g["canonical_review_id"] == old_placement["id"])
+    assert retired_placement["replay_status"] == "retired"
+    assert retired_placement["target_rule"] == "arithmetic/place-counted-in-container"
+    event, = solve(old_placement["sentence"], curated.registry).facts()
+    assert (event.kind, event.entity, event.site, event.measure, event.value) == (
+        "placement", "gardener", "drum", "sweater", 5,
+    )
+    # Lexical co-readings add Quantity evidence to four kinds of statement
+    # and to the three dependent contexts which include these statements.
+    shared = {"calculation/" + k for k in (
+        "population", "profile", "journey", "magnitude", "selection", "intensity", "seating"
+    )}
+    retired_sources = [g for g in premise_evidence["groups"]
+                       if g["replay_status"] == "retired" and g["target_rule"] in shared]
+    assert len(retired_sources) == len(shared)
+    assert {g["target_rule"] for g in retired_sources} == shared
+    links = {}
+    for old in history.values():
+        if old.get("target_rule") not in shared or not old.get("resolves"):
+            continue
+        fresh = history[old["replacement_review_id"]]
+        links[old["resolves"]] = fresh["id"]
+        for key in ("target_rule", "sentence", "seed", "context_before", "context_after"):
+            assert fresh[key] == old[key]
+        saved = old["premise_evidence"]
+        current = fresh["premise_evidence"]
+        assert saved["target_bindings"] == current["target_bindings"]
+        assert any(f["type"] == "Quantity" for f in current["facts"])
+        declarations = [f for f in current["facts"] if f["type"] == "Declaration"]
+        for previous, actual in zip(saved["facts"], declarations, strict=True):
+            for field in ("type", "source", "fields", "sentence", "scope"):
+                assert previous[field] == actual[field]
+            assert actual["source_ref"]["label"] == actual["source"]
+            assert "/calculations/rules/" in actual["source_ref"]["path"]
+            assert actual["derivation"]["templates"]["kind"] == actual["fields"]["kind"]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    assert len(links) == 11
+    linked_asks = []
+    for old in history.values():
+        prior = old.get("ask_scenario") or {}
+        ids = prior.get("premise_review_ids", [])
+        if not old.get("resolves") or links.keys().isdisjoint(ids):
+            continue
+        fresh = history[old["replacement_review_id"]]
+        assert fresh["ask_scenario"] == {
+            **prior, "premise_review_ids": [links.get(k, k) for k in ids],
+        }
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+        linked_asks.append(fresh["id"])
+    assert len(set(linked_asks)) == 14
+    assert premise_evidence["summary"]["retired_group_count"] == (
+        12 + len(retired_totals) + 1 + len(retired_sources)
+    )
     # The previous queries omitted a restriction explicit in the wording.
     # Verify every replacement, including the missing-age decline.
     scoped_fields = {

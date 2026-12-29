@@ -96,7 +96,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     for reader in ("geometry-named-length", "what-is-derived-plane-length", "what-is-polygon-side-length",
                    "stated-motion-duration"):
         assert availability[f"ask/{reader}"].supported
-    assert sum(item.supported for item in availability.values()) == 874
+    assert sum(availability[a.id].supported for a in curated.registry.asks) == 904
+    assert sum(item.supported for item in availability.values()) == 904
     assert "ask/how-many-linear-units-is-entity" not in availability
     assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
@@ -132,8 +133,10 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == len(curated.registry.asks) == 893
+    assert {a.id for a in curated.registry.asks} == set(availability)
+    assert len(availability) == 924
     assert {item.id for item in availability.values() if not item.supported} == {
+        'ask/calculation-expression',
         'ask/nested-equal-distribution',
         'ask/nested-equal-distribution-pronoun',
         'ask/discourse-joint-event-count',
@@ -771,7 +774,7 @@ def test_random_answerable_mode_skips_plans_too_large_for_the_budget(
     first = "ask/projected-installment-balance"
     second = "ask/how-many-capacity"
     targets = {ask.id: ask for ask in curated.registry.asks}
-    monkeypatch.setattr(ask_generation, "_answerable_frontier", lambda ordered: [targets[first], targets[second]])
+    monkeypatch.setattr(ask_generation, "_answerable_frontier", lambda ordered, *, planned_ids: [targets[first], targets[second]])
     candidate = generate_ask_scenario(
         curated, seed=42, scenario_mode="answerable", max_search_attempts=1,
     )
@@ -1040,7 +1043,7 @@ def test_automatic_search_counts_failed_forms_and_replays_in_scope(curated, monk
     targets = {ask.id: ask for ask in curated.registry.asks}
     open_ask = targets["ask/how-much-item-cost"]
     planned = targets["ask/logic-activity-all-frequency-weekday"]
-    monkeypatch.setattr(gen, "_answerable_frontier", lambda ordered: [open_ask, planned])
+    monkeypatch.setattr(gen, "_answerable_frontier", lambda ordered, *, planned_ids: [open_ask, planned])
     spent = []
 
     def fail(*args, budget, **kwargs):

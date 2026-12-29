@@ -11,7 +11,9 @@ from ..generation import (
     GenerationError, generate_ask_scenario, generate_candidate,
     list_ask_availability, list_rule_availability,
 )
-from ..generation.ask_generation import _json_value
+from ..generation.ask_generation import _answer_json, _json_value
+from ..generation.calculations import ask_availability
+from ..generation.catalogue import Catalogue
 from ..kernel.engine import solve
 from ..kernel.patterns import interpreted_query, match_ask
 
@@ -58,12 +60,55 @@ def _confirmed_evidence(project, ask_id, interpretation, seed):
     return len(supported.premises)
 
 
+def _calculation_trials(project, item, seeds):
+    """Audit each selected production independently, without drawing from reviews."""
+    reduced = project.registry.without_ask(item.id)
+    for form in item.forms:
+        for mode in form["supported_modes"]:
+            if mode == "validated_premises":
+                continue
+            for seed in seeds:
+                row = dict(id=item.id, form=form["id"], seed=seed, strategy=form["scope"], mode=mode)
+                try:
+                    example = generate_ask_scenario(
+                        project, ask_id=item.id, ask_form=form["id"], seed=seed, scenario_mode=mode,
+                    )
+                except GenerationError as exc:
+                    yield dict(row, status="generation failed", reason=str(exc))
+                    continue
+                result, retained = _question_read(project, example)
+                answer = result.answer
+                row.update(checks=example.search_attempts, statements=len(example.premises),
+                           minimal=example.minimal, question_status=result.question_status(),
+                           assumptions=[a.id for a in answer.assumptions])
+                if (not retained or result.deficiencies()
+                        or any(example.answer.get(k) != v for k, v in _answer_json(answer)[0].items())
+                        or (mode == "answerable" and not (answer.committed and example.minimal and answer.proof))
+                        or (mode == "missing_evidence" and (answer.committed or answer.clarification))
+                        or (mode == "ask_only" and (example.premises or
+                            bool(answer.clarification) != form["clarification"]))):
+                    yield dict(row, status="replay failed")
+                    continue
+                alternate = solve(example.text, reduced, tracing=False, retain_ask=True,
+                                  reference_year=example.reference_year)
+                if alternate.answer.committed:
+                    hit = alternate.matched_ask(reduced)
+                    if (not hit or not answer.committed or alternate.value != result.value
+                            or alternate.answer.structured != answer.structured):
+                        yield dict(row, status="conflicting fallback")
+                        continue
+                    row["shared_with"] = hit[0].id
+                yield dict(row, status="clean")
+
+
 def inspect_scenarios(project: Project, seeds=SEEDS):
     """Measure fresh generation without opening reviews or asserting correctness.
 
     Report every seed, including failure reasons. Independent arithmetic,
     assumptions and scope controls live in test_scoped_ask_plans.py.
     """
+    for item in ask_availability(project):
+        yield from _calculation_trials(project, item, seeds)
     for ask in project.registry.ask_forms:
         plan = ask.generation.scenario
         if not plan:
@@ -108,11 +153,18 @@ def inspect_target(project: Project, rule, item, seeds=SEEDS):
            "reasons": list(item.blockers), "samples": 0}
     if question:
         row["modes"] = item.supported_modes
+        if item.evidence_strategy == "typed":
+            trials = list(_calculation_trials(project, item, seeds))
+            failures = [r for r in trials if r["status"] != "clean"]
+            if not trials:
+                return dict(row, status=_blocked(item.blockers))
+            return dict(row, samples=len(trials), failures=failures,
+                        status=failures[0]["status"] if failures else "clean")
         if item.contextual_forms:
             row["contextual_forms"] = item.contextual_forms
         if item.supported_modes and not item.supported:
             return dict(row, status="contextual")
-    elif item.generation != "premise":
+    elif item.generation != "premise" and item.id not in Catalogue(project.registry).declarations:
         return dict(row, status=item.generation)
     if not item.supported:
         return dict(row, status=_blocked(item.blockers))
@@ -176,7 +228,7 @@ def audit(project: Project, pack: str):
         by_id = {obj.id: obj for obj in objects}
         for item in listing(project):
             if item.id in sources and sources[item.id].path.resolve().is_relative_to(root):
-                yield inspect_target(project, by_id[item.id], item)
+                yield inspect_target(project, by_id.get(item.id), item)
 
 
 def main():
@@ -185,10 +237,21 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pack")
     mode.add_argument("--scenarios", action="store_true", help="Audit linked and question-local plans")
+    mode.add_argument("--worklist", action="store_true", help="List distinct calculation evidence drafts by batch")
     mode.add_argument("--compositions", action="store_true", help="Check reviewed combinations independently by form")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     project = load_project(args.project)
+    if args.worklist:
+        from ..generation.evidence_worklist import evidence_worklist
+
+        report = evidence_worklist(project)
+        print(json.dumps(report if args.json else dict(
+            batches=dict(Counter(row["batch"] for row in report["drafts"])),
+            paths=len(report["paths"]), reviewed=report["reviewed"],
+            verified_paths=sum(bool(p["verified_review"]) for p in report["paths"]),
+        ), indent=2))
+        return
     if args.compositions:
         from ..generation.composition import composition_coverage
 
@@ -197,6 +260,8 @@ def main():
         passed = sum(trial["answered"] for trial in trials)
         print(json.dumps(rows if args.json else dict(
             forms=len(rows), answered=passed, trials=len(trials),
+            readiness=dict(Counter(row["readiness"] for row in rows)),
+            forms_awaiting_sources=sum(row["awaiting_sources"] for row in rows),
             verified=sum(bool(t.get("verified_review")) for t in trials),
         ), indent=2))
         if not trials or passed != len(trials):

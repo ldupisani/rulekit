@@ -1088,8 +1088,8 @@ async function promoteReadingSentence(sentence, ruleId, button, units = [], sent
     const candidate = await api("POST", "/api/generation/from-reading", {
       rule_id: ruleId,
       target_units: units,
-      context_before: sentences.filter(s => !s.is_question && s.index < sentence.index).map(s => s.text),
-      context_after: sentences.filter(s => !s.is_question && s.index > sentence.index).map(s => s.text),
+      context_before: sentences.filter(s => !s.is_question && s.scope !== "question-assumption" && s.index < sentence.index).map(s => s.text),
+      context_after: sentences.filter(s => !s.is_question && s.scope !== "question-assumption" && s.index > sentence.index).map(s => s.text),
       sentence: sentence.text,
     });
     if (candidate.detail) {
@@ -2261,7 +2261,7 @@ function renderReviews() {
   const box = $("reviews");
   box.replaceChildren();
   const head = el("div", "rv-head");
-  head.append(el("div", "pane-title", "Human review evidence"));
+  head.append(el("div", "pane-title", "Review evidence"));
   box.append(head);
 
   const views = el("div", "rv-views");
@@ -2542,6 +2542,12 @@ function coverageRuleCard(rule, bySignature, examples) {
     if (!card.open) return;
     card.ontoggle = null;
     const variants = rule.signatures.map(id => bySignature.get(id));
+    for (const form of rule.forms || []) {
+      card.append(el("p", "rv-coverage-detail dim", [
+        generationFormLabel(form), form.id,
+        form.validated_reviews ? form.validated_reviews + " passing reviews" : "unvalidated",
+      ].join(" · ")));
+    }
     if (rule.diagnostic) card.append(el("p", "rv-coverage-detail", rule.diagnostic));
     if (rule.supported_modes) {
       const modes = items => items.map(item => item.replaceAll("_", " ")).join(", ") || "none";
@@ -2748,6 +2754,7 @@ function reviewRow(r) {
   row.append(el("td", "rv-sentence", r.ask_scenario?.question || r.sentence));
   const note = el("td", "rv-note");
   note.append(document.createTextNode(r.note || "—"));
+  if (r.safety_outcome) note.append(el("div", "rv-structured", generationStatus(r)));
   if (r.updates_review_id) note.append(el("div", "rv-structured mono", `Updated evidence for ${r.updates_review_id}`));
   if (r.replacement_review_id) note.append(el("div", "rv-structured mono", `Replaced by ${r.replacement_review_id}`));
   if (r.resolution_note) note.append(el("div", "rv-structured", `Resolution: ${r.resolution_note}`));
@@ -3449,6 +3456,7 @@ async function saveAskGenerationReview() {
       interpretation: candidate.interpretation ?? null,
       reference_year: candidate.reference_year ?? null,
       target_ask: candidate.target_ask,
+      ...(candidate.ask_form ? {ask_form: candidate.ask_form} : {}),
       scenario_mode: candidate.scenario_mode,
       question: candidate.question,
       text: candidate.text,
@@ -3516,13 +3524,15 @@ function populateGenerationAskSelect(asks) {
   const priorSelection = select.value;
   select.replaceChildren();
   const random = el("option", "", "Random supported ask");
-  random.textContent = "Least human-validated supported ask";
+  random.textContent = "Least validated supported ask";
   random.value = "";
   select.append(random);
   for (const ask of state.generationAsks) {
     const consumer = ask.consumer ? ` · ${ask.consumer}` : "";
     const suffix = ask.supported === null
       ? " · checking availability"
+      : ask.forms?.length
+      ? (ask.supported ? consumer : " · needs context")
       : ask.supported
       ? consumer
       : ` — blocked: ${ask.blockers.join("; ")}`;
@@ -3545,19 +3555,60 @@ function selectedGenerationAsk() {
   return state.generationAsks.find((ask) => ask.id === id) || null;
 }
 
+function selectedGenerationForm(ask) {
+  return ask?.forms?.find((form) => form.id === $("generation-ask-form").value);
+}
+
+function generationFormLabel(form) {
+  const scope = form.clarification ? "needs clarification" : form.scope;
+  return [form.operation.replaceAll("_", " "), scope].join(" · ");
+}
+
+function updateGenerationForms(ask) {
+  const select = $("generation-ask-form");
+  const forms = ask?.forms || [];
+  $("generation-form-control").classList.toggle("hidden", !forms.length);
+  const signature = JSON.stringify([ask?.id, forms]);
+  if (select.dataset.options !== signature) {
+    select.dataset.options = signature;
+    select.replaceChildren(new Option("Any compatible operation", ""));
+    for (const form of forms) {
+      const label = generationFormLabel(form);
+      const duplicate = forms.some((f) => f !== form && generationFormLabel(f) === label);
+      select.add(new Option(duplicate ? label + " · " + form.id : label, form.id));
+    }
+  }
+  if (!forms.length) return;
+  const form = selectedGenerationForm(ask);
+  const info = $("generation-form-context");
+  const modes = form?.supported_modes || ask?.supported_modes || [];
+  const labels = Array.from($("generation-ask-mode").options)
+    .filter((option) => modes.includes(option.value)).map((option) => option.text);
+  const sources = form?.contexts.map((group) => group.join(" + ")).join(" or ");
+  info.textContent = [
+    labels.join(" · "),
+    form?.local_source && "Question-local evidence · " + form.local_source,
+    sources && "Premises · " + sources,
+    form?.clarification && "Confirm the assumption in Analyze.",
+    $("generation-ask-mode").value === "validated_premises" && "Requires compatible, replay-valid reviews.",
+  ].filter(Boolean).join(" — ");
+}
+
 function generationAskSupportsSelectedMode(ask) {
   if (!ask) return true;
   const mode = $("generation-ask-mode").value || "ask_only";
   const choice = ask.interpretations?.find(
     (entry) => entry.id === $("generation-ask-choice").value,
   );
-  return (choice?.supported_modes || ask.supported_modes || []).includes(mode);
+  return (selectedGenerationForm(ask)?.supported_modes || choice?.supported_modes || ask.supported_modes || []).includes(mode);
 }
 
 function updateAskGenerationState() {
   const ask = selectedGenerationAsk();
+  updateGenerationForms(ask);
   const panel = $("composition-panel");
   panel.classList.toggle("hidden", !ask?.composition);
+  $("evidence-worklist").classList.toggle("hidden", ask?.evidence_strategy !== "typed");
   if (panel.dataset.target !== (ask?.id || "")) {
     panel.dataset.target = ask?.id || "";
     $("composition-results").replaceChildren();
@@ -3580,9 +3631,79 @@ function updateAskGenerationState() {
     ? `Unavailable in ${$("generation-ask-mode").selectedOptions[0].text}: ` +
       (options.length && !selector.value
         ? "Choose an interpretation before selecting evidence."
-        : ask.blockers.join(" · "))
+        : ask.forms?.length ? "Choose a compatible operation or scenario." : ask.blockers.join(" · "))
     : "";
   $("generation-ask-next").disabled = state.askGenerating || !state.generationAsksReady || Boolean(ask && !modeSupported);
+}
+
+// The two reports share a pane. A slow reply must never replace a newer selection.
+let evidenceRequest = 0;
+
+function appendVerificationControls(box, trial) {
+  for (const [i, removal] of (trial.controls || []).entries()) {
+    const state = [removal.status.replaceAll("_", " "), removal.reader, removal.exact_value ?? removal.value?.toString(),
+      ...(removal.assumptions || []).map(a => a.id)].filter(Boolean);
+    box.append(el("div", "dim", "Without premise " + (i + 1) + " · " + state.join(" · ")));
+  }
+  for (const alt of trial.alternatives || []) {
+    box.append(el("div", "dim", "Alternative · " + alt.reader + " · " +
+      alt.status.replaceAll("_", " ") + " · " + alt.differences.join(", ")));
+  }
+}
+
+async function loadEvidenceWorklist() {
+  const ask = selectedGenerationAsk();
+  if (ask?.evidence_strategy !== "typed") return;
+  const pane = $("composition-results");
+  const revision = state.generationRevision;
+  const request = ++evidenceRequest;
+  pane.textContent = "Replaying premise drafts…";
+  const current = () => request === evidenceRequest && revision === state.generationRevision &&
+    ask.id === selectedGenerationAsk()?.id;
+  try {
+    const result = await api("GET", "/api/generation/evidence-worklist?ask_id=" + encodeURIComponent(ask.id));
+    if (!current()) return;
+    pane.textContent = result.detail || (result.reviewed + " of " + result.drafts.length + " occurrences reviewed");
+    if (result.paths?.length) {
+      const paths = el("details");
+      const checked = result.paths.filter(p => p.verified_review).length;
+      paths.append(el("summary", "", checked + " of " + result.paths.length + " question paths verified"));
+      for (const path of result.paths) {
+        const box = el("div", "academic-note");
+        box.append(el("strong", "", path.form + " · " + (path.verified_review || "Awaiting verification")));
+        box.append(el("p", "", path.text));
+        box.append(el("div", "mono", path.sources.map(id => id || "Awaiting source").join(" · ")));
+        appendVerificationControls(box, path);
+        paths.append(box);
+      }
+      pane.append(paths);
+    }
+    for (const draft of result.drafts || []) {
+      const item = draft.candidate;
+      const box = el("div", "academic-note");
+      box.append(el("strong", "", "Batch " + draft.batch + " · " + item.target_rule));
+      for (const link of draft.dependencies || []) {
+        box.append(el("div", "dim", (link.antecedent ? "Antecedent" : "Preceding context") +
+          " · " + link.sentence + " · " + (link.review_id || "awaiting review")));
+      }
+      box.append(el("p", "", item.sentence), el("div", "mono", JSON.stringify(item.target_bindings)));
+      for (const use of draft.uses) box.append(el("div", "dim", use.form + " · " + use.question));
+      if (draft.review_id) box.append(el("div", "mono", "Reviewed · " + draft.review_id));
+      else {
+        const open = el("button", "", "Review occurrence");
+        open.onclick = () => {
+          $("generation-rule").value = item.target_rule;
+          updateGenerationRuleState();
+          renderGenerationCandidate(item);
+          setGenerateTab("premise");
+        };
+        box.append(open);
+      }
+      pane.append(box);
+    }
+  } catch (error) {
+    if (current()) pane.textContent = error.message;
+  }
 }
 
 async function checkReviewedEvidence() {
@@ -3591,20 +3712,40 @@ async function checkReviewedEvidence() {
   const revision = state.generationRevision;
   const pane = $("composition-results");
   const button = $("composition-check");
+  const request = ++evidenceRequest;
+  const current = () => request === evidenceRequest && revision === state.generationRevision &&
+    ask.id === selectedGenerationAsk()?.id;
   button.disabled = true;
   pane.textContent = "Checking reviewed evidence…";
   try {
     const data = await api("GET", "/api/generation/composition?ask_id=" + encodeURIComponent(ask.id));
-    if (revision !== state.generationRevision || ask.id !== selectedGenerationAsk()?.id) return;
+    if (!current()) return;
     pane.textContent = data.detail || "";
     for (const form of data.forms || []) {
       const box = el("div", "academic-note");
       box.append(el("strong", "", form.form + " · " + form.combinations +
         (form.truncated ? "+" : "") + " combinations with matching fields"));
-      for (const step of form.steps) {
-        box.append(el("div", "mono", [step.rule, ...step.alternatives].join(" or ")),
-          el("div", "dim", Object.keys(step.fields).join(", ") + " · " + step.validated +
-            " validated · " + step.contextual + " contextual · " + step.reusable.length + " reusable"));
+      if (form.readiness) box.append(el("div", "dim", "Status · " + form.readiness.replaceAll("_", " ")));
+      if (form.awaiting_sources) {
+        box.append(el("div", "dim", "Awaiting reviewed premises. Use Smallest answerable to generate evidence for review."));
+      }
+      const contexts = form.contexts || [form.steps];
+      for (const [index, steps] of contexts.entries()) {
+        if (contexts.length > 1) box.append(el("strong", "", "Evidence option " + (index + 1)));
+        const path = form.paths?.[index];
+        if (path) box.append(el("div", "dim", path.readiness.replaceAll("_", " ")));
+        for (const link of path?.dependencies || []) {
+          box.append(el("div", "dim", "Required context · " + link.text.join(" ")),
+            el("div", "mono", link.dependent + " requires " + link.context.join(" · ") +
+              (link.antecedent ? " · antecedent " + link.antecedent : "")));
+        }
+        for (const step of steps) {
+          if (step.required) box.append(el("div", "mono", Object.entries(step.required)
+            .map(([k, v]) => k + "=" + v).join(" · ")));
+          box.append(el("div", "mono", [step.rule, ...step.alternatives].join(" or ")),
+            el("div", "dim", Object.keys(step.fields).join(", ") + " · " + step.validated +
+              " validated · " + step.contextual + " contextual · " + step.reusable.length + " reusable"));
+        }
       }
       for (const trial of form.trials) {
         box.append(el("div", "", "Seed " + trial.seed + " · " + (trial.answered
@@ -3614,11 +3755,13 @@ async function checkReviewedEvidence() {
         for (const assumption of trial.assumptions || []) {
           box.append(el("div", "dim", "Assumption · " + assumption.id));
         }
+        appendVerificationControls(box, trial);
         const reasons = [...form.conflicts, ...(trial.diagnostics || []).flatMap(d => d.failures)];
         if (reasons.length) {
           const details = el("details");
           details.append(el("summary", "", "Rejected combinations"));
-          for (const line of new Set(reasons.map(r => r.stage + " · " + r.reason + " · " + r.rules.join(" + ")))) {
+          for (const line of new Set(reasons.map(r => [r.stage, r.reason, r.rules.join(" + "),
+            r.sources?.join(" + ")].filter(Boolean).join(" · ")))) {
             details.append(el("div", "dim", line));
           }
           box.append(details);
@@ -3627,7 +3770,7 @@ async function checkReviewedEvidence() {
       pane.append(box);
     }
   } catch (error) {
-    if (revision === state.generationRevision && ask.id === selectedGenerationAsk()?.id) pane.textContent = error.message;
+    if (current()) pane.textContent = error.message;
   } finally {
     button.disabled = false;
   }
@@ -3766,6 +3909,17 @@ function renderAskGenerationCandidate(candidate) {
       ),
     );
   }
+  for (const [label, data] of [
+    ["Structured answer", candidate.answer.structured],
+    ["Assumptions", candidate.answer.assumptions?.length && candidate.answer.assumptions],
+    ["Question evidence", candidate.question_frame],
+    ["Proof and source sentences", candidate.answer.proof],
+  ]) {
+    if (!data) continue;
+    const details = el("details");
+    details.append(el("summary", "", label), el("pre", "mono", JSON.stringify(data, null, 2)));
+    answer.append(details);
+  }
   if (candidate.answer.clarification?.selected) {
     const selected = candidate.answer.clarification.options.find(
       (choice) => choice.id === candidate.interpretation,
@@ -3804,7 +3958,7 @@ async function generateAskScenario() {
   state.lastAskGenerationSeed = seed;
   const revision = state.generationRevision;
   const mode = $("generation-ask-mode");
-  const controls = [$("generation-ask"), $("generation-ask-choice"), mode, seedInput];
+  const controls = [$("generation-ask"), $("generation-ask-choice"), $("generation-ask-form"), mode, seedInput];
   const message = $("generation-ask-progress");
   state.askGenerating = true;
   state.askCandidate = null;
@@ -3816,6 +3970,7 @@ async function generateAskScenario() {
   try {
     const candidate = await api("POST", "/api/generation/ask", {
       ask_id: selected?.id || null,
+      ask_form: selectedGenerationForm(selected)?.id || null,
       interpretation: $("generation-ask-choice").value || null,
       scenario_mode: $("generation-ask-mode").value || "ask_only",
       reference_year: new Date().getFullYear(),
@@ -4551,6 +4706,20 @@ function updateGenerationReviewState() {
     || (state.reviewVerdict === "valid" && state.candidate?.target_status === "ambiguous");
 }
 
+function generationStatus(candidate) {
+  switch (candidate.safety_outcome) {
+    case "intercepted": return "Intercepted · no target facts";
+    case "leaked": return "Safety failure · premise or fact admitted";
+    case "missed": return "Safety failure · target did not intercept";
+    default: return candidate.target_status;
+  }
+}
+
+function generationStatusClass(candidate) {
+  if (!candidate.safety_outcome) return candidate.target_status;
+  return candidate.safety_outcome === "intercepted" ? "intercepted" : "absent";
+}
+
 function renderGenerationPremises(candidate) {
   const summary = $("generation-premise-summary");
   const sentenceReview = !candidate.target_rule;
@@ -4571,6 +4740,10 @@ function renderGenerationPremises(candidate) {
       ? `${candidate.lexical_relaxations?.length || 0} lexical gate(s) relaxed · target ${candidate.target_status}`
       : `specificity ${specificity} · ${candidate.consumed_units.length} consumed unit(s)`;
 
+  if (candidate.safety_outcome) {
+    $("generation-premise-title").textContent = "Negative control · safety rule";
+    summary.textContent = generationStatus(candidate) + " · excluded from positive premise coverage";
+  }
   const list = $("generation-premise-list");
   list.replaceChildren();
   if (sentenceReview) {
@@ -4643,7 +4816,7 @@ function minimalPairSide(label, candidate, rerollSlot) {
   const heading = el("div", "generation-pair-heading");
   heading.append(
     el("span", "pane-title", label),
-    el("span", `generation-status ${candidate.target_status}`, candidate.target_status),
+    el("span", `generation-status ${generationStatusClass(candidate)}`, generationStatus(candidate)),
   );
   side.append(
     heading,
@@ -4768,10 +4941,10 @@ function renderGenerationRetest(before, after) {
     },
     {
       label: "Target rule",
-      beforeValue: [before.target_status, before.target_specificity],
-      afterValue: [after.target_status, after.target_specificity],
-      beforeText: `${before.target_status} · specificity ${before.target_specificity?.join("/") || "n/a"}`,
-      afterText: `${after.target_status} · specificity ${after.target_specificity?.join("/") || "n/a"}`,
+      beforeValue: [generationStatus(before), before.target_specificity],
+      afterValue: [generationStatus(after), after.target_specificity],
+      beforeText: `${generationStatus(before)} · specificity ${before.target_specificity?.join("/") || "n/a"}`,
+      afterText: `${generationStatus(after)} · specificity ${after.target_specificity?.join("/") || "n/a"}`,
     },
     {
       label: "Premises",
@@ -4988,6 +5161,10 @@ function renderGenerationCandidate(
   $("generation-note").placeholder = sentenceReview
     ? "What is ambiguous, unsupported, or otherwise worth preserving?"
     : "What premise or emitted fact appears correct or defective?";
+  if (candidate.safety_outcome) {
+    $("generation-review-title").textContent = "Safety check review";
+    $("generation-note").placeholder = "Did the rule block the unsupported reading without admitting a fact?";
+  }
   const sentenceBox = $("generation-sentence");
   sentenceBox.replaceChildren();
   for (const context of candidate.context_before || []) {
@@ -5008,8 +5185,8 @@ function renderGenerationCandidate(
   const status = $("generation-status");
   status.textContent = candidate.generation_mode === "strict" && candidate.clean_reading === false && ["matched", "shadowed"].includes(candidate.target_status)
     ? `${candidate.target_status} · incomplete evidence`
-    : candidate.target_status;
-  status.className = `generation-status ${candidate.target_status}`;
+    : generationStatus(candidate);
+  status.className = `generation-status ${generationStatusClass(candidate)}`;
   $("generation-meta").textContent =
     `${candidate.origin || "generated"} · ${candidate.generator_version} · ` +
     `${generationMode.replaceAll("_", " ")} · ` +
@@ -5132,7 +5309,9 @@ function renderGenerationCandidate(
     const card = el("div", "generation-match safety");
     card.append(
       el("span", "mono", match.rule_id),
-      el("span", "dim", "intercepted · emitted no facts"),
+      el("span", "dim", candidate.safety_outcome === "leaked"
+        ? "Guard fired but the reading still admitted evidence"
+        : "intercepted · emitted no facts"),
       el("code", "", JSON.stringify(match.bindings)),
       el("span", "dim mono", `consumed: ${match.consumed_surfaces.join(" · ")}`),
     );
@@ -5225,7 +5404,7 @@ async function saveAndRetest() {
     renderGenerationRetest(before, after);
     setView("generate");
     setStatus(
-      `${after.target_rule}: ${before.target_status} → ${after.target_status} on the pinned sentence`,
+      `${after.target_rule}: ${generationStatus(before)} → ${generationStatus(after)} on the pinned sentence`,
       "ok",
     );
   } catch (exc) {
@@ -5284,7 +5463,7 @@ async function generateNext() {
     renderGenerationCandidate(candidate);
     if (generationMode === "strict") await loadGenerationExploration();
     setStatus(
-      `${candidate.target_rule}: ${candidate.target_status} · ${candidate.actual_rule_ids.length} actual rule(s)`,
+      `${candidate.target_rule}: ${generationStatus(candidate)} · ${candidate.actual_rule_ids.length} actual rule(s)`,
       "ok",
     );
   } catch (exc) {
@@ -5588,7 +5767,7 @@ function collectLocalPaletteItems(q) {
     { kind: "View", label: "Explore · Grammar & Graph", detail: "Categories, word uses, rules, SVG graph", action: () => setView("explore") },
     { kind: "View", label: "Generate · Premise Specimens", detail: "Synthesize and review premise rules", action: () => { setGenerateTab("premise"); setView("generate"); } },
     { kind: "View", label: "Generate · Ask Scenarios", detail: "Synthesize and review ask rules", action: () => { setGenerateTab("ask"); setView("generate"); } },
-    { kind: "View", label: "Reviews & Impact", detail: "Human review ledger & regression gate", action: () => setView("reviews") },
+    { kind: "View", label: "Reviews & Impact", detail: "Review ledger & regression gate", action: () => setView("reviews") },
   ];
   for (const v of views) {
     if (!needle || v.label.toLowerCase().includes(needle) || v.detail.toLowerCase().includes(needle)) push(v);
@@ -5845,9 +6024,11 @@ try {
 $("generation-next").onclick = generateNext;
 $("generation-ask-next").onclick = generateAskScenario;
 $("composition-check").onclick = checkReviewedEvidence;
+$("evidence-worklist").onclick = loadEvidenceWorklist;
 $("generation-ask-reading").onclick = inspectAskGenerationReading;
 $("generation-ask-mode").onchange = updateAskGenerationState;
 $("generation-ask-choice").onchange = updateAskGenerationState;
+$("generation-ask-form").onchange = updateAskGenerationState;
 $("generation-ask-save-review").onclick = saveAskGenerationReview;
 $("generation-ask-seed").addEventListener("input", () => {
   state.lastAskGenerationSeed = null;

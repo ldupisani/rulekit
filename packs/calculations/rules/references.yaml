@@ -1,0 +1,130 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/civil
+    match:
+      sentence:
+        - slot: civil
+          span: true
+          syntax:
+            - 'the date is start:date'
+            - 'the start date is start:date'
+            - 'the year is year:integer'
+    consumes: [civil]
+    emits: [{fact: declaration, kind: civil}]
+  - id: calculation/interval
+    match:
+      sentence:
+        - slot: interval
+          span: true
+          syntax:
+            - 'the interval starts on start:date and ends on end:date'
+            - 'the interval starts on d1:integer m1:monthCode y1:integer and ends on d2:integer m2:monthCode y2:integer'
+    consumes: [interval]
+    emits: [{fact: declaration, kind: interval}]
+  - id: calculation/clock
+    match:
+      sentence:
+        - slot: clock
+          span: true
+          syntax:
+            - 'the start time is $clock'
+            - 'the event starts at $clock and ends at end:pair endMer:meridian'
+    consumes: [clock]
+    emits: [{fact: declaration, kind: clock}]
+  - id: calculation/point
+    match:
+      sentence:
+        - slot: point
+          span: true
+          syntax:
+            - 'point label:symbol is $pointA'
+    consumes: [point]
+    emits: [{fact: declaration, kind: point}]
+  - id: calculation/globe
+    match:
+      sentence:
+        - slot: globe
+          span: true
+          syntax:
+            - 'on earth , point label:symbol is at latitude x:num degrees|degree and longitude y:num degrees|degree'
+            - 'point label:symbol is at latitude x:num degree|degrees and longitude y:num degree|degrees'
+    consumes: [globe]
+    emits: [{fact: declaration, kind: globe}]
+  - id: calculation/magnitude
+    overlapping: true
+    match:
+      sentence:
+        - slot: magnitude
+          span: true
+          syntax:
+            - 'the measure:measurement is amount:num $inputUnit'
+            - 'the measure:measurement is $rateUnits'
+            - 'the angle is $dms measure=angle'
+    consumes: [magnitude]
+    emits: [{fact: declaration, kind: magnitude}]
+
+asks:
+  - id: ask/calculation-civil
+    match:
+      question:
+        - slot: civil
+          span: true
+          syntax:
+            - 'what day of the week is $originDate action=weekday'
+            - 'what date is amount:integer period:civilPeriod direction:direction $originDate action=shift'
+            - '+ what is the date amount:integer period:civilPeriod later direction=1 action=shift'
+            - 'is year:integer a leap year action=leap'
+            - '+ is it a leap year action=leap'
+            - '+ how many days are in the year action=days'
+            - '+ what is the date action=recall'
+            - '+ what is the day of the year for the date action=ordinal'
+            - '+ how many period:civilPeriod are in the interval action=elapsed'
+            - '+ when does the interval end action=end'
+    resolves: {consumer: calculation, operation: civil}
+  - id: ask/calculation-clock
+    match:
+      question:
+        - slot: clock
+          span: true
+          syntax:
+            - 'what time is $offset $clockArg action=offset'
+            - 'what time is it $offset $clockArg action=offset'
+            - '+ what time is one hour direction:direction the start time amount=1 scale=60 action=offset'
+            - 'convert $clockArg to display:integer - hour format action=format'
+            - 'what is $clockArg in display:integer - hour time|format action=format'
+            - 'how many minutes are between $clock and end:pair endMer:meridian action=minutes'
+            - 'how long is it from $clock to end:pair endMer:meridian action=duration'
+            - '+ how many minutes does the event last action=minutes'
+            - '+ how long does the event last action=duration'
+            - '+ when does the event end action=end'
+    resolves: {consumer: calculation, operation: clock}
+  - id: ask/calculation-coordinates
+    match:
+      question:
+        - slot: coordinates
+          span: true
+          syntax:
+            - '+ what is the action:coordinateQuantity through|between|of $cartesianPair'
+            - 'what is the slope of the line through $pointA and $pointB action=slope'
+            - 'what is the midpoint between|of $pointA and $pointB action=midpoint'
+            - 'what is the bearing from $pointA to $pointB on earth action=bearing'
+            - '+ what is the initial bearing from first:symbol to second:symbol action=bearing'
+            - '+ what is the action:coordinateName of first:symbol'
+    resolves: {consumer: calculation, operation: coordinates}
+  - id: ask/calculation-conversion
+    match:
+      question:
+        - slot: conversion
+          span: true
+          syntax:
+            - 'how many target:@data_storage_unit are in amount:num source:@data_storage_unit measure=data'
+            - 'convert amount:num source:@data_storage_unit to target:@data_storage_unit measure=data'
+            - 'convert $rateUnits to $rateTarget'
+            - '+ how many $rateTarget is the requested:measurement'
+            - '+ how many $outputUnit is the requested:measurement'
+            - '+ what is the requested:measurement action=recall'
+            - '+ what is the action:angleFn of the angle requested=angle'
+            - 'convert $dms to decimal degrees action=decimal'
+            - 'convert $angleValue to degrees minutes seconds action=components'
+            - '+ convert the angle to decimal degrees action=decimal'
+    resolves: {consumer: calculation, operation: conversion}

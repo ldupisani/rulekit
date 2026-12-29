@@ -51,6 +51,7 @@ Unknown fields are normally errors, not ignored configuration.
 | `rulekit/synth@1` | `rules` | Fact joins |
 | `rulekit/conversions@1` | `conversions` | Multiplicative unit factors |
 | `rulekit/affine-conversions@1` | `scales` | Offset-and-factor conversions |
+| `rulekit/notation@1` | `terms, fragments, sources, antecedents, shapes, conventions, clarifications, operation_fields, spelling, domains, generation` | [Scoped calculations](calculations.md) |
 | `rulekit/formulas@1` | `dimensions, formulas` | Dimension-bound formulas |
 | `rulekit/geometry@1` | `formulas` | Shape-bound formulas |
 | `rulekit/calendar@1` | `span_units, months` | Calendar data |

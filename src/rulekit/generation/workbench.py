@@ -19,6 +19,7 @@ from ..data.packs import PackError
 from ..data.project import Project, load_project
 from ..data.registry import CompileError
 from ..data.sources import SourceIndex
+from .catalogue import Catalogue
 from .ask_generation import generate_ask_scenario, list_ask_availability
 from .candidate import (
     AskScenarioMode,
@@ -141,6 +142,7 @@ def build_review_record_from_candidate(
             reference_year=candidate.get("reference_year"),
             interpretation=candidate.get("interpretation"),
             target_ask=candidate["target_ask"],
+            ask_form=candidate.get("ask_form"),
             scenario_mode=candidate["scenario_mode"],
             question=candidate["question"],
             text=candidate["text"],
@@ -244,8 +246,8 @@ class GenerationWorkbench:
             "project": project.doc.name,
             "packs": list(reg.pack_names),
             "registry_fingerprint": reg.fingerprint,
-            "rules_count": len(reg.rules),
-            "asks_count": len(reg.asks),
+            "rules_count": len(Catalogue(reg).premises),
+            "asks_count": len(Catalogue(reg).asks),
             "lexicon_count": len(reg.lexicon),
         }
 
@@ -461,6 +463,7 @@ class GenerationWorkbench:
         self,
         *,
         ask_id: str | None = None,
+        ask_form: str | None = None,
         seed: int | None = None,
         scenario_mode: AskScenarioMode = "ask_only",
         interpretation: str | None = None,
@@ -472,6 +475,7 @@ class GenerationWorkbench:
             candidate = generate_ask_scenario(
                 self.project,
                 ask_id=ask_id,
+                ask_form=ask_form,
                 seed=chosen_seed,
                 scenario_mode=scenario_mode,
                 interpretation=interpretation,
@@ -484,6 +488,11 @@ class GenerationWorkbench:
         from .composition import composition_coverage
 
         return composition_coverage(self.project, ask_id)
+
+    def evidence_worklist(self, ask_id: str | None = None):
+        from .evidence_worklist import evidence_worklist
+
+        return evidence_worklist(self.project, ask_id)
 
     def extract_premises(self, review_id: str):
         """Inspect drafts without recording judgments."""

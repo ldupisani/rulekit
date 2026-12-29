@@ -1,0 +1,26 @@
+format: rulekit/notation@1
+terms:
+  join: {and: and}
+  occupants: {person: people, item: 'distinct items|different objects'}
+  category: {person: people, item: items}
+  textTransform: {upper: 'uppercase|upper case', lower: 'lowercase|lower case'}
+  letterClass: {character: 'characters|letters and spaces', word: words, consonant: consonants, vowel: vowels}
+  vowels: {base: 'a|e|i|o|u'}
+  extreme: {long: longest, short: shortest}
+  statisticOp: {mean: 'mean|average', median: median, mode: mode, geomean: geometric mean, min: 'minimum|lowest value', max: 'maximum|highest value'}
+  relative: {gain: increase, loss: decrease, signed: change}
+  binaryOp: {sum: plus, difference: minus, product: times, power: to the power of, quotient: divided by}
+  integerTest: {prime: 'prime|a prime number', square: a perfect square, even: even, odd: odd}
+  integerOp: {factor: prime factorization, factorial: factorial, root: square root}
+  pairOp: {gcd: 'gcd|greatest common divisor', lcm: 'lcm|least common multiple'}
+  radix: {'2': binary, '8': octal, '10': decimal, '16': hexadecimal}
+  ordinalSuffix: {suffix: 'st|nd|rd|th'}
+fragments:
+  textArg: ['text:quoted','the string text:quoted','the text','the message']
+  sequenceArg: ['the numbers','the list','the values']
+  valueArg: ['x:integer','the number']
+  numeralArg: ['digits:integer', 'digits:formula']
+  radixArg: ['from base radix:integer', 'from radix:radix']
+  fractionArg: ['x:integer / y:integer', 'the fraction']
+  ratioArg: ['parts:pair','the ratio parts:pair','the ratio']
+  occupants: ['participant:occupants']

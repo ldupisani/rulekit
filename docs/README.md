@@ -31,6 +31,7 @@ The canonical project instructions and constitution live in
 | [Reference resolution](deixis.md) | Participant identity, deictic arbitration, item references, time, and location evidence |
 | [Arithmetic answer assumptions](assumptions.md) | Confirmation, evidence, alternatives and the review checklist |
 | [Clause scope and assumptions](complementizers.md) | Supported clause routing, comparison predicates, and question-local assumptions |
+| [Scoped calculations](calculations.md) | Literal values, independent declarations, calculation models and bounded operations |
 | [Composition](composition.md) | Typed derivations, recurring budgets, measured regions, batches, mixture ledgers, and evidence accounting |
 | [Logic and arithmetic](logic-arithmetic.md) | Exact membership, class quantities, mixed proofs, deictic constraints and the curated suite |
 | [Semantic projection](semantic-projection.md) | Semantic graph facts, graph scoring, project boundaries, and supported diagnostics |

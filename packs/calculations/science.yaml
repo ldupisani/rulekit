@@ -1,0 +1,38 @@
+format: rulekit/notation@1
+terms:
+  solid: {sphere: sphere, cube: cube, cylinder: cylinder}
+  solidProperty: {area: area, volume: volume, surface_area: surface area}
+  newton: {N: '!N|newtons|newton'}
+  massSI: {kg: 'kg|kilograms|kilogram'}
+  massSmall: {g: 'grams|gram|!g'}
+  accelSI: {SI: 'm / s ^ 2|meters per second squared'}
+  velocitySI: {SI: 'm / s|meters per second'}
+  elapsedSI: {s: 's|seconds|second'}
+  linearSI: {m: 'm|meter|meters'}
+  gramBasis: {g_per_mol: 'g / mol|grams per mole|gram per mole'}
+  molarity: {mol_per_L: 'molar|!M'}
+  volumeAmount: {L: 'liters|liter|L', mL: 'milliliters|milliliter|!mL|!ml'}
+  chemical: {water: water, salt: sodium chloride, sugar: glucose}
+  forceTarget: {force: 'force|net force', mean_force: average net force}
+  mechanics: {force: 'force|net force', mean_force: average net force, acceleration: 'acceleration|average acceleration', velocity: 'velocity|speed', mass: mass, volume: volume, density: density, kinetic_energy: kinetic energy, momentum: momentum, potential: gravitational potential energy, weight: weight}
+  circuit: {voltage: voltage, current: current, resistance: resistance}
+  engine: {power: 'average power|power', energy: work}
+  ageUnit: {years: 'years|year'}
+fragments:
+  massSubject: ['an object', 'the object', '$article owner:@vehicle']
+  motionSubject: ['it', 'the object generic=true', 'the owner:@vehicle']
+  massSI: ['mass:num kg:massSI']
+  acceleration: ['acceleration:num accelUnit:accelSI']
+  velocity: ['velocity:num velocityUnit:velocitySI']
+  motionTime: ['time:num timeUnit:elapsedSI']
+  cubic: ['volume:num cm ^ 3']
+  sampleMass: ['grams:num gramsUnit:massSmall']
+  substance: ['substance:chemical', 'formula:formula']
+  molarBasis: ['basis:num basisUnit:gramBasis']
+  solutionVolume: ['initial:num initialUnit:volumeAmount']
+  concentration: ['concentration:num strength:molarity']
+  age: ['age:integer ageUnit:ageUnit old']
+  metrics: ['weighs $massSI and is height:num heightUnit:linearSI tall']
+  force: ['force:num forceUnit:newton']
+  accelerationChange: ['from start:num to $velocity in $motionTime']
+  solution: ['the solution','a solution']

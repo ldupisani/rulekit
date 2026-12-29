@@ -9,7 +9,7 @@ from collections import Counter
 from contextvars import ContextVar
 import hashlib
 from math import isclose
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
@@ -52,10 +52,28 @@ class LocalSource(StrictModel):
     shortened: str | None = Field(default=None, max_length=8000)
 
 
+class RemovalReading(StrictModel):
+    """Effect of deleting one asserted occurrence, in source order."""
+
+    status: Literal["declined", "lost_reader", "changed_reader", "changed_query",
+                    "changed_answer", "changed_assumptions", "clarification", "unchanged"]
+    reader: str | None
+    form: str | None
+    value: Expected | None
+    exact_value: str | None
+    structured: Any = None
+    assumptions: list[dict] = Field(default_factory=list)
+    clarification: dict | None = None
+
+
 class AskVerification(StrictModel):
     source: str = Field(min_length=1, max_length=512)
     kind: Literal["example", "recall", "projection", "synthetic"]
     expected: Expected
+    expected_exact: str | None = None
+    expected_structured: dict | list | None = None
+    expected_assumptions: list[str] | None = None
+    removals: list[RemovalReading] | None = Field(default=None, max_length=8)
     local_sources: list[LocalSource] = Field(default_factory=list, max_length=8)
     premise_rule: str | None = None
     evidence: Literal["match", "fact", "proof"] | None = None
@@ -86,8 +104,11 @@ def _check_source(registry, result, check, text, context):
     rule = check.premise_rule
     if not rule:
         return
-    if not any(hit.match.rule.id == rule for hits in result.document.rule_results.values()
-               for hit in hits):
+    if not (any(hit.match.rule.id == rule for hits in result.document.rule_results.values()
+                for hit in hits) or any(
+                    (d := getattr(reading, "declaration", None)) and d.provenance.source == rule
+                    and not d.provenance.assumption for reading in result.premises
+                )):
         raise ValueError("the declared premise no longer matches")
     if check.evidence == "match":
         return
@@ -126,7 +147,7 @@ def compare_readings(primary, primary_match, alternate, alternate_match):
     changes = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
     scope = any(k != "consumer" for k in changes)
     a, b = primary.answer, alternate.answer
-    for field in ("kind", "exact_value", "assumptions", "clarification", "proof"):
+    for field in ("kind", "exact_value", "structured", "assumptions", "clarification", "proof"):
         if getattr(a, field) != getattr(b, field):
             changes.append(field)
     gaps = list(alternate.deficiencies())
@@ -147,6 +168,50 @@ def compare_readings(primary, primary_match, alternate, alternate_match):
                               value=b.value, exact_value=b.exact_value)
 
 
+def removal_readings(registry, result, scenario):
+    from .ask_generation import _answer_json
+
+    premises = scenario["premises"]
+    question = scenario["question"]
+    if not premises or " ".join([*premises, question]) != scenario["text"]:
+        raise ValueError("removal controls need exact ordered occurrences")
+    original = result.matched_ask(registry)
+    if not original:
+        raise ValueError("no selected reader for removal controls")
+    observed = []
+    for index in range(len(premises)):
+        shortened = " ".join(premises[:index] + premises[index+1:] + [question])
+        other = _control("without_occurrence", shortened, registry, tracing=False, retain_ask=True,
+                         reference_year=scenario.get("reference_year"))
+        hit = other.matched_ask(registry)
+        answer = other.answer
+        if not hit:
+            status = "lost_reader"
+        elif hit[0].id != original[0].id:
+            status = "changed_reader"
+        elif answer.clarification:
+            status = "clarification"
+        elif hit[0].question_form != original[0].question_form or hit[1] != original[1]:
+            status = "changed_query"
+        elif not answer.committed:
+            status = "declined"
+        elif (answer.value, answer.exact_value, answer.structured) != (
+                result.value, result.answer.exact_value, result.answer.structured):
+            status = "changed_answer"
+        elif [a.id for a in answer.assumptions] != [a.id for a in result.answer.assumptions]:
+            status = "changed_assumptions"
+        else:
+            status = "unchanged"
+        record = _answer_json(answer)[0]
+        observed.append(RemovalReading(
+            status=status, reader=hit[0].id if hit else None,
+            form=hit[0].question_form if hit else None,
+            value=record["value"], exact_value=answer.exact_value,
+            structured=record.get("structured"), assumptions=record["assumptions"],
+            clarification=record["clarification"]))
+    return observed
+
+
 def verify_ask(registry, result, scenario, check: AskVerification, *, alternatives=None):
     """Return the alternate reader only when it independently gives the same answer."""
     target, text = scenario["target_ask"], scenario["text"]
@@ -156,6 +221,14 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
         raise ValueError("the result does not match the independent expectation")
     if result.deficiencies():
         raise ValueError("the verified reading has unresolved obligations")
+    if check.expected_exact is not None and result.answer.exact_value != check.expected_exact:
+        raise ValueError("the exact value differs from the independent expectation")
+    if check.expected_structured is not None and result.answer.structured != check.expected_structured:
+        raise ValueError("the structured value differs from the independent expectation")
+    if check.expected_assumptions is not None and [a.id for a in result.answer.assumptions] != check.expected_assumptions:
+        raise ValueError("the answer uses different assumptions")
+    if check.removals is not None and check.removals != removal_readings(registry, result, scenario):
+        raise ValueError("the effect of removing a reviewed premise changed")
     if check.kind == "recall" and result.answer.assumptions:
         raise ValueError("direct recall cannot require an assumed interpretation")
     if context["interpretation"]:
@@ -219,6 +292,20 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
 
 def verification_changes(registry, result, scenario, *, alternatives=None):
     """The same invariant blocks stale approvals in reporting and pinned retests."""
+    if scenario.get("ask_form"):
+        hit = result.matched_ask(registry)
+        if not hit or hit[0].question_form != scenario["ask_form"]:
+            return ["the reviewed question form changed"]
+    if result.question and getattr(result.question, "calculation", None):
+        expected = scenario.get("premise_rules") or []
+        actual = [d.provenance.source for r in result.premises
+                  if (d := getattr(r, "declaration", None)) and not d.provenance.assumption]
+        if expected and actual != expected:
+            return ["the reviewed declaration sources changed"]
+        if "proof" in (scenario.get("answer") or {}):
+            from .calculations import proof_record
+            if proof_record(result.answer) != scenario["answer"]["proof"]:
+                return ["the reviewed calculation proof changed"]
     if scenario.get("question_frame") is not None:
         from .ask_generation import _json_value
         if (not result.question_frame
@@ -239,6 +326,45 @@ def verification_changes(registry, result, scenario, *, alternatives=None):
     return []
 
 
+def verified_composition_review(project, candidate, check: AskVerification):
+    """Create an unjudged verification draft with exact supplier and removal links."""
+    from .reviews import ReviewRecord, supplier_changes, ask_changes
+    from .workbench import build_review_record_from_candidate
+
+    if not candidate.premises or candidate.scenario_mode not in {"answerable", "validated_premises"} or not all(
+        row.get("validated_review_id") for row in candidate.premises
+    ):
+        raise ValueError("reviewed premise occurrences are required")
+    raw = candidate.to_json()
+    raw["scenario_mode"] = "answerable"
+    draft = build_review_record_from_candidate(raw, verdict="unclear")
+    scenario = draft.ask_scenario.model_dump()
+    registry = project.registry
+    result = solve(candidate.text, registry, retain_ask=True, reference_year=candidate.reference_year)
+    hit = result.matched_ask(registry)
+    if (not hit or hit[0].id != candidate.target_ask or hit[0].question_form != candidate.ask_form
+            or ask_changes(hit[1], result.answer, scenario)):
+        raise ValueError("the proposed composition no longer replays")
+    if issues := verification_changes(registry, result, scenario):
+        raise ValueError(issues[0])
+    if result.answer.exact_value is not None and check.expected_exact is None:
+        raise ValueError("provide an independent exact value")
+    if result.answer.structured is not None and check.expected_structured is None:
+        raise ValueError("provide an independent structured result")
+    if check.expected_assumptions is None:
+        raise ValueError("state the expected assumptions, including an empty set")
+    observed = []
+    fallback = verify_ask(registry, result, scenario, check, alternatives=observed)
+    controls = removal_readings(registry, result, scenario)
+    if any(r.status == "unchanged" for r in controls):
+        raise ValueError("a reviewed premise is unnecessary")
+    scenario["verification"] = check.model_copy(update=dict(
+        shared_with=fallback, alternatives=observed, removals=controls)).model_dump()
+    if issues := supplier_changes(project, scenario):
+        raise ValueError(issues[0])
+    return ReviewRecord.model_validate(dict(draft.model_dump(), origin="verification", ask_scenario=scenario))
+
+
 def verified_ask_review(project, target, text, question, check: AskVerification):
     """Build a draft from a synthetic contract, never a generated or human verdict."""
     from .ask_generation import _answer_json, _json_value
@@ -250,6 +376,7 @@ def verified_ask_review(project, target, text, question, check: AskVerification)
         raise ValueError("the declared ask must win on the original question")
     answer, shape = _answer_json(result.answer)
     scenario = AskScenarioReviewEvidence(
+        ask_form=selected[0].question_form if selected[0].question_form != "default" else None,
         target_ask=target, scenario_mode="answerable", question=question, text=text,
         consumer=selected[1].get("consumer"), query=_json_value(selected[1]),
         question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,

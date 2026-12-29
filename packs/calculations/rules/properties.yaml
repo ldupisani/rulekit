@@ -1,0 +1,28 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/dimensions
+    match:
+      sentence:
+        - slot: dimensions
+          span: true
+          syntax:
+            - '$shape has $axes'
+            - '+ it has $axes controller=owner link=conditional'
+            - '+ has $axes controller=owner link=relative'
+    consumes: [dimensions]
+    emits: [{fact: declaration, kind: dimensions}]
+
+asks:
+  - id: ask/calculation-geometry
+    match:
+      question:
+        - slot: geometry
+          span: true
+          syntax:
+            - '+ $geometryTarget'
+            - '+ what is the target:property of it requires=dimensions'
+            - '$geometryTarget with a dim:axis of x:num unit:@length_unit and a other:axis of y:num unit2:@length_unit'
+            - 'what is the target:axis of $shape with $axes'
+            - '+ what is the target:solidProperty of the owner:solid'
+            - '+ what is the target:axis of the owner:solid'
+    resolves: {consumer: calculation, operation: geometry}

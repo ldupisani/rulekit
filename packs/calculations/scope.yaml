@@ -1,0 +1,94 @@
+format: rulekit/notation@1
+# Each calculation reads a closed, typed context. These are statement kinds,
+# never candidate answers. Consumers still check roles, cardinality and identity.
+sources:
+  geometry: [dimensions, solid, legs, cube, cubeRate]
+  statistics: [sequence]
+  expression: [binding]
+  relative: [change]
+  arrange: [population, selection, seating]
+  integer: [scalar, pair]
+  radix: [numeral]
+  rational: [ratio, fraction]
+  text: [string]
+  civil: [civil, interval]
+  clock: [clock]
+  coordinates: [[point], [globe]]
+  conversion: [magnitude]
+  chemical: [[molecule, sample, molar], [solution, solute, dilution, ideal]]
+  mechanical: [[body, motion, gravity, contact], [work], [energy], [resistance, current]]
+  profile: [profile, estimate, intensity]
+  pace: [run]
+  finance:
+    - [trade]
+    - [growth]
+    - [payment, discountRate]
+    - [balance, deposit, interest]
+    - [loan, payments]
+    - [assetCost, salvage, lifespan]
+    - [fixed, margin, business]
+  invoice: [bill, discount, tax, tip, split, servicePlan]
+  measured: [[journey, fare], [site, surfaceRate, perimeterRate], [cube, cubeRate]]
+  scale: [[lot], [recipe]]
+  sets: [set]
+  overlap: [[classCount, overlap], [preference], [exams]]
+  logic: [logical, valuation]
+  probability: [[probability], [coin, independence], [die], [dice]]
+  frequency: [[prevalence, equilibrium, alleles], [copies, count], [parents, inheritance]]
+  groups: [[group], [permutation]]
+  topology: [topology, set]
+  algebra: [[equation], [system]]
+  calculus: [function]
+antecedents:
+  motion: body
+  contact: body
+  current: resistance
+  dilution: solution
+  ideal: solution
+  salvage: assetCost
+  lifespan: assetCost
+  payments: loan
+  intensity: estimate
+  servicePlan: bill
+  split: bill
+  independence: coin
+  count: copies
+  inheritance: parents
+  seating: population
+  selection: population
+shapes:
+  cube: [side]
+  sphere: [radius]
+  cylinder: [radius, height]
+  square: [side]
+  circle: [radius]
+  rectangle: [length, width]
+  triangle: [base, height]
+  right_triangle: [leg1, leg2]
+# Confirm each assumption on the exact source. No option is selected by default.
+clarifications:
+  profile:
+    actions: [max, target]
+    prerequisites: {max: [age], target: [age, percent]}
+    missing: intercept
+    prompt: Which age-based estimation model should be used?
+    label: Use the 220 minus age estimate
+    description: Treat the result as a model estimate and any intensity as a fraction of that estimate.
+    value: '220'
+  measured:
+    actions: [fill]
+    prerequisites: {fill: [x, rate, rateUnit]}
+    missing: unit
+    prompt: Which length unit applies to the side?
+    label: Use the length unit of the quoted rate
+    description: Measure the side in the same length unit used in the cubic price.
+    borrow: rateUnit
+conventions:
+  unit:
+    gallon:
+      id: us-liquid
+      description: Use the pack’s US liquid gallon for this conversion.
+  surface:
+    earth:
+      id: earth-gravity
+      description: Use the near-Earth gravity in the selected formula. Heights are relative to the chosen zero level.

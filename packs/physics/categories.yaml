@@ -5,10 +5,11 @@ categories:
   physics_quantity: {parent: noun}
   motion_rate_property: {parent: physics_quantity}
   moving_body: {parent: noun, includes: [vehicle]}
+  generic_moving_body: {parent: moving_body}
   distance_travel_predicate: {parent: spatial_motion_verb, surface_only: true}
 members:
   motion_rate_property: [speed]
-  moving_body: [object]
+  generic_moving_body: [object]
   distance_travel_predicate: [travel, travels, traveled]
   physics_quantity: [energy, entropy, frequency, momentum, power, speed, wavelength, weight]
   geometry_dimension: [height]

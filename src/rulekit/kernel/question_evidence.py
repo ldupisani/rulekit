@@ -220,16 +220,66 @@ def bind_attached_subject(reading, selected, reg, journal=None, *, host=None):
         reading.record("bind", head, {"obligations": links}, "attached subject", rule_id=ask.id)
 
 
+def _operand_inputs(question, ask):
+    """Preserve exact character ranges for inline data and formal notation."""
+    p = question.calculation
+    fields = dict(p.fields)
+    status = fields.get("scope", "specified")
+    return tuple(
+        Clause(
+            a,
+            b,
+            question.sentence_index,
+            ask.id,
+            p.kind,
+            "input" if status == "specified" else "condition",
+            status,
+            fields=((k, fields[k]),),
+        )
+        for k, a, b in p.spans
+        if k
+        not in (
+            "target",
+            "owner",
+            "requested",
+            "action",
+            "ref",
+            "first",
+            "second",
+            "groupRef",
+            "fn",
+            "universe",
+            "family",
+            "variable",
+            "display",
+        )
+    )
+
+
+def _operand_clause(row):
+    local = dict(row.fields)
+    link = local.get("link", "conditional")
+    role = local.get("controller")
+    return Clause(
+        row.start, row.end, row.provenance.sentence, row.provenance.source,
+        row.kind, "condition" if link == "conditional" else "input",
+        "hypothetical" if link == "conditional" else "specified",
+        connector=link, fields=row.fields,
+        borrowed=((role, local[role]),) if role else (),
+    )
+
+
 def bind_frame(source, question, selected, document):
     """Bind after the final ask selection. Structural matches have no authority."""
+    typed = question.calculation if selected else None
     local = [p for p in document.readings if p.assumption]
     ask, query, match = selected if selected else (None, {}, None)
     specs = ask.local_evidence if ask else ()
-    if not local and not specs:
+    if not local and not specs and not typed:
         return None
     core = question.text.rstrip("?. ")
     offset = source.rfind(core)
-    clauses = []
+    clauses = list(_operand_inputs(question, ask)) if typed else []
     failure = ""
     owners = []
     cursor = 0
@@ -251,6 +301,16 @@ def bind_frame(source, question, selected, document):
         hits = [h for h in document.rule_results.get(sentence, ()) if h.facts]
         facts = [f for f in document.store.facts if f.provenance.sentence == sentence
                  and f.provenance.assumption]
+        if typed and reading.declaration:
+            # Only the admitted assertion of the selected host can license
+            # this condition, never a sibling reading of the same words.
+            row = reading.declaration
+            if row not in facts or reading.question_host is not question:
+                failure = "the operand has no compatible governing ask"
+                continue
+            owners.append(row.provenance)
+            clauses.append(_operand_clause(row))
+            continue
         owners.extend(f.provenance for f in facts)
         rule = hits[0].match.rule if hits else None
         required = [h for h in hits if h.match.rule.question_consumers]
@@ -292,6 +352,14 @@ def bind_frame(source, question, selected, document):
                 failure = "two question clauses claim the same evidence"
             owned.update(clause.units)
             clauses.append(clause)
+    if typed:
+        # Typed arguments already have exact offsets. Retain the complete
+        # host for replay, including its formal operator and inline inputs.
+        arguments = {name for c in clauses if c.sentence == question.sentence_index
+                     for name, _ in c.fields}
+        return Frame(source, question.sentence_index, ask.id, question.text,
+                     tuple((k, v) for k, v in query.items() if k not in arguments),
+                     tuple(sorted(clauses, key=lambda c: c.start)), failure, owners=tuple(owners))
     if not clauses and not failure:
         return None
     fields = {name for c in clauses for name, _ in c.fields}

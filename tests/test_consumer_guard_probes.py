@@ -88,6 +88,14 @@ def call(
     ))
 
 
+def test_directional_change_requires_both_endpoints(curated):
+    result = solve("What is the percent decrease from 32 to 16?", curated, retain_ask=True)
+    ask, query, match = result.matched_ask(curated)
+    assert result.answer.committed and query["op"] == "percent_change"
+    got = call("arithmetic", curated, {**query, "y": None}, match=match, ask=ask)
+    assert got.kind == "decline" and got.reason == "missing change direction or endpoint"
+
+
 def _capacity_store(*facts):
     return FactStore(facts=list(facts))
 

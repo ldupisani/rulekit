@@ -36,6 +36,8 @@ packages = ["src/rulekit"]
 "docs/getting-started.md" = "rulekit/server/docs/getting-started.md"
 "docs/selectional-frames.md" = "rulekit/server/docs/selectional-frames.md"
 "docs/yaml-reference.md" = "rulekit/server/docs/yaml-reference.md"
+"docs/calculations.md" = "rulekit/server/docs/calculations.md"
+"docs/calculation-migration.md" = "rulekit/server/docs/calculation-migration.md"
 "docs/architecture.md" = "rulekit/server/docs/architecture.md"
 
 [tool.pytest.ini_options]

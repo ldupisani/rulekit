@@ -23,6 +23,8 @@ DOCUMENTS = {
     "getting-started": ("getting-started.md", "Getting started"),
     "selectional-frames": ("selectional-frames.md", "Selectional frames"),
     "yaml-reference": ("yaml-reference.md", "YAML reference"),
+    "calculations": ("calculations.md", "Scoped calculations"),
+    "calculation-migration": ("calculation-migration.md", "Calculation migration audit"),
     "architecture": ("architecture.md", "Architecture"),
 }
 

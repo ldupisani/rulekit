@@ -169,6 +169,24 @@ def field_evidence(result, registry=None):
                 add(periods, f, "activity-duration", f.entity, f.verb, f.measure)
                 periods[-1].update(duration=f.per_member, unit=f.attribute,
                                    surface=count_surface(f.attribute, f.per_member))
+            elif f.kind == "placement" and f.site_ref and f.site_ref.resolved:
+                event = predicates.get(f.event_position)
+                destination = f.site_ref.display()
+                add(loci, f, "placement-destination", f.entity, f"{f.verb} {f.site_relation}",
+                    destination, event)
+                loci[-1].update(reference=f.site_ref.to_dict(), measure=f.measure, value=f.value)
+                outcome = None
+                if f.key() in result.log.consumed_batch_keys:
+                    outcome = "selected"
+                elif f.key() in result.log.excluded_measurement_keys:
+                    outcome = "excluded"
+                counts.append({
+                    "sentence": f.provenance.sentence, "source": f.provenance.source, "event": event,
+                    "entity": f.entity, "verb": f.verb, "measure": f.measure, "value": f.value,
+                    "assumed": f.provenance.assumption, "segment": None,
+                    "places": [f"{f.site_relation} {destination}"], "times": [],
+                    "outcome": outcome, "reason": "Placement event",
+                })
             elif f.kind == "census-context":
                 add(loci, f, "counting-site", f.entity, f.measure, f.container)
             elif f.kind in {"bill-population", "named-cost-account"} and f.site:

@@ -768,6 +768,12 @@ GOLDEN += [
      "single-entity", "decline", None, "container zeroing does not match queried container"),
     ("curated", "Veda emptied the basket. How many marbles are in the basket?",
      "single-entity", "decline", None, "container zeroing needs prior contents and no later "),
+    ("curated", "What is 125% off $32?",
+     "discounted-total", "decline", None, "invalid adjustment (incompatible operands)"),
+    ("curated", "The numbers are 3, 5, 3, 5. What is the mode of the numbers?",
+     "calculation", "decline", None, "statistics needs unique compatible inputs (mode is n"),
+    ("curated", "What is the maximum heart rate for a person who is 45 years old?",
+     "calculation", "decline", None, "Which age-based estimation model should be used?"),
 ]
 
 
@@ -829,7 +835,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 189  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 436  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:
@@ -845,6 +851,9 @@ _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 # coverage figure honest in both directions: they are not gaps, and they are
 # not silently absent either.
 _COVERED_BY_UNIT_TEST = {
+    # The directional production requires both endpoints. Simulate a broken
+    # producer in test_directional_change_requires_both_endpoints.
+    ("arithmetic", "missing change direction or endpoint"),
     # Direct scope and dimension probes in test_generalised_compositions.
     ('capacity', 'a scoped account requires one explicit u'),
     ('measure-cost', 'costing needs a declared shape property'),

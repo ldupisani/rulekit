@@ -600,6 +600,7 @@ class MatchToken(StrictModel):
     # It contributes ZERO gate depth (see patterns._ask_rank) BY DESIGN: an
     # alternation must rank exactly as the N separate rules it replaces, or a
     # collapse stops being a provable no-op.
+    syntax: list[str] | None = Field(default=None, min_length=1, description="Complete alternatives for a bounded typed span. Shared fragments and operand types are resolved at pack compilation.")
     lit: str | list[str] | None = Field(default=None, description="Grammatical literal word (or alternation list) matched directly on folded surface text.")
     operator_spelling: str | None = Field(default=None, min_length=1, description="Full spelling paired with the abbreviated op in this ask's resolves.")
     slot: str | None = Field(default=None, description="Binding name for this matched unit, referenced in where predicates, consumes, emits, and resolves.")
@@ -734,6 +735,9 @@ class MatchToken(StrictModel):
 
     @model_validator(mode="after")
     def _one_form(self) -> "MatchToken":
+        if self.syntax is not None and (not self.span or not self.slot or
+                self.model_dump(exclude_defaults=True).keys() - {"slot", "span", "syntax"}):
+            raise ValueError("syntax requires a plain named span")
         if isinstance(self.lit, list):
             # An alternation of one is a scalar written the long way. Refusing
             # it keeps ONE spelling per meaning, which is what lets a collapse
@@ -1641,6 +1645,7 @@ class AttributionSlots(StrictModel):
 
 class FactEmit(StrictModel):
     fact: Literal[
+        "declaration",
         "batch_evidence", "cohort_discount", "activity_account_evidence", "region_evidence", "specification_evidence", "population_evidence", "mixture_evidence", "proportional_base_evidence",
         "account_entry",
         "text_value", "text_prefix_split",
@@ -2941,6 +2946,68 @@ class FormulaDef(StrictModel):
     expr: str = Field(description="Arithmetic expression over named dimensions and pi.")
 
 
+class CalculationChoice(StrictModel):
+    prerequisites: dict[str, list[str]] = Field(default_factory=dict)
+    actions: list[str]
+    missing: str
+    prompt: str
+    label: str
+    description: str
+    value: str | None = None
+    borrow: str | None = None
+
+    @model_validator(mode="after")
+    def check_origin(self):
+        if self.prerequisites.keys() - set(self.actions):
+            raise ValueError("Unknown clarification action")
+        if bool(self.value) == bool(self.borrow):
+            raise ValueError("a clarification needs one value or a bound unit")
+        return self
+
+
+class CalculationConvention(StrictModel):
+    id: str
+    description: str
+
+
+class OperandRelation(StrictModel):
+    """A comparison of two indexed, asserted operand roles before solving."""
+
+    relation: Literal["less", "at_most", "different", "same", "subset"]
+    left: str
+    right: str
+
+
+class NotationPlan(StrictModel):
+    """Slot assignments select a production. Sentences and answers are never fixtures."""
+
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+    question: dict[str, str]
+    select: list[str] = Field(default_factory=list)
+    steps: list[dict[str, dict[str, str]]] = Field(default_factory=list)
+    relations: list[OperandRelation] = Field(default_factory=list)
+    local: dict[str, dict[str, str]] | None = None
+    missing: int | None = Field(default=None, ge=0)
+    clarification: bool = False
+
+
+class NotationDoc(StrictModel):
+    """Finite productions for typed calculation operands and their owners."""
+
+    format: Literal["rulekit/notation@1"]
+    operation_fields: dict[str, list[str]] = Field(default_factory=dict)
+    spelling: dict[str, str] = Field(default_factory=dict)
+    domains: dict[str, list[str | int | float]] = Field(default_factory=dict)
+    generation: dict[str, list[NotationPlan]] = Field(default_factory=dict)
+    terms: dict[str, dict[str, str]] = Field(default_factory=dict)
+    fragments: dict[str, list[str]] = Field(default_factory=dict)
+    sources: dict[str, list[str] | list[list[str]]] = Field(default_factory=dict)
+    antecedents: dict[str, str] = Field(default_factory=dict)
+    shapes: dict[str, list[str]] = Field(default_factory=dict)
+    clarifications: dict[str, CalculationChoice] = Field(default_factory=dict)
+    conventions: dict[Literal["unit", "surface"], dict[str, CalculationConvention]] = Field(default_factory=dict)
+
+
 class GeometryDoc(StrictModel):
     """Pack geometry-formulas document."""
 
@@ -3280,6 +3347,7 @@ KIND_MODELS: dict[str, type[BaseModel]] = {
     "rulekit/lexicon@1": LexiconDoc,
     "rulekit/categories@1": CategoriesDoc,
     "rulekit/conversions@1": ConversionsDoc,
+    "rulekit/notation@1": NotationDoc,
     "rulekit/geometry@1": GeometryDoc,
     "rulekit/formulas@1": FormulasDoc,
     "rulekit/calendar@1": CalendarDoc,

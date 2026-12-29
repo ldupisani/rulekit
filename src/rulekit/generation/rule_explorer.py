@@ -23,10 +23,12 @@ from ..kernel.numbers import annotate_numbers
 from ..kernel.patterns import _slot_ok
 from ..kernel.senses import annotate_senses, noun_form_senses
 from ..kernel.tokenize import tokenize
+from .candidate import RuleAvailability
+from .catalogue import Catalogue
 from .constraints import _unbound_optional_paths
 from .fillers import _FixtureCacheKey, _Fixtures, _leaf_tokens
 
-Rule = PatternRule | AskRule
+Rule = PatternRule | AskRule | RuleAvailability
 ExploreMode = Literal["category", "word", "rule"]
 ExploreRuleKind = Literal["all", "pattern", "ask"]
 UseRoute = Literal["literal", "boundary", "category", "type", "qualifier", "span"]
@@ -282,6 +284,15 @@ class ExploreIndex:
                     self.form_positions[rule.id, ask_form, scope, path] = position
                     self.literals.update(token.lit_options)
                     rule_lits[rule.id].update(token.lit_options)
+                    if token.syntax and reg.notation:
+                        table = reg.notation.requests if scope == "question" else reg.notation.declarations
+                        roles = {(slot, kind[1:]) for group in table.values()
+                                 for p in group if p.key == token.slot
+                                 for slot, kind in p.slots.items() if kind.startswith("@")}
+                        for slot, cat in sorted(roles):
+                            use = CategoryUse(cat, slot, "syntax", self.position_source(rule, position))
+                            self.uses[cat].setdefault(rule.id, []).append(use)
+                            self.rule_categories[rule.id].add(cat)
                     for field, values in position.categories.items():
                         for cat in _as_values(values):
                             use = CategoryUse(cat, _position_label(position), field,
@@ -310,6 +321,7 @@ class ExploreIndex:
                         self.rule_categories[rule.id].add(cat)
             self.predicates[rule.id, ask_form] = predicates
         self.rule_literals = {rid: sorted(values) for rid, values in rule_lits.items()}
+        self.catalogue = Catalogue(reg)
         self.rule_ids = sorted(self.rules)
         self.surfaces = sorted(set(self.surfaces) | self.literals)
         self.categories = sorted(
@@ -555,6 +567,23 @@ class ExploreIndex:
             raise UnknownExplorationTarget("No rule with that id in the loaded project.")
         reg = self.project.registry
         index = self.project.source_index
+        details = {}
+        if identifier in self.catalogue.calculations or identifier in self.catalogue.declarations:
+            from .calculations import ask_availability, premise_availability
+            grammar = reg.notation
+            if identifier in self.catalogue.calculations:
+                availability = next(a for a in ask_availability(self.project) if a.id==identifier)
+                key = self.catalogue.calculations[identifier]
+                index_table = grammar.requests
+            else:
+                availability = next(a for a in premise_availability(self.project) if a.id == identifier)
+                key = self.catalogue.declarations[identifier]
+                index_table = grammar.declarations
+            productions = dict.fromkeys(
+                ("+ " if p.dependent else "") + " ".join(p.sequence)
+                for group in index_table.values() for p in group if p.key == key
+            )
+            details = {"productions": list(productions), "availability": availability.to_json()}
         positions = []
         for position in self.positions.get(identifier, ()):
             form_rule = self._rule_for_form(identifier, position.ask_form)
@@ -606,6 +635,7 @@ class ExploreIndex:
             "conditions": conditions,
             "categories": categories,
             "literals": list(self.rule_literals.get(identifier, ())),
+            **details,
         }
 
     @property

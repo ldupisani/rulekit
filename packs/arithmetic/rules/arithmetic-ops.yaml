@@ -19,16 +19,8 @@ format: rulekit/rules@1
 rules: []
 asks:
   # ---- RELATIVE CHANGE: "What is the percentage increase from 50 to 75?" ----
-  # ONE formula, (y-x)/x*100, signed -- so 'increase' and 'decrease' are the
-  # same opcode and differ only in the sign the answer comes out with. The
-  # direction word is NOT a semantic choice, and the consumer never sees it.
-  #
-  # ONE ASK, not four. English spells this computation four ways
-  # ('percent'/'percentage' x 'increase'/'decrease'), and the first version
-  # wrote out all four. Both word-classes are ordinary lexicon words with
-  # clean senses, so two CATEGORIES collapse them -- `percent_word` (nouns)
-  # and `change_direction` (verbs). The slots are bound but unused: the ask
-  # gates on them, the arithmetic does not depend on which member matched.
+  # Keep the direction slot on the original reader. Curated selects the
+  # magnitude for directional asks and checks agreement with the endpoints.
   - id: ask/arith-percent-change
     match:
       question:

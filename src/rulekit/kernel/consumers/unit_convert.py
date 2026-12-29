@@ -1,10 +1,4 @@
-"""`unit-convert` — Unit conversion from the conversions table.
-
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`
-becoming `ctx.` lookups. Pinned across the move by the consumer golden master
-and by all eight corpus slices being byte-neutral.
-"""
+"""Multiplicative conversion with any pack-declared unit conventions."""
 
 from __future__ import annotations
 
@@ -38,4 +32,7 @@ def unit_convert(ctx: ConsumerContext):
     result = value * factor
     if abs(result - round(result)) <= 1e-9 * max(1.0, abs(result)):
         result = float(round(result))
-    return Answer("number", float(result), f"unit-convert: {value} {src} -> {dst} = {result}")
+    from ..calculations.results import assumptions
+
+    return Answer("number", float(result), f"unit-convert: {value} {src} -> {dst} = {result}",
+                  assumptions=assumptions(ctx, "unit", src, dst))

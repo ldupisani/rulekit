@@ -1,0 +1,275 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/solid
+    match:
+      sentence:
+        - slot: solid
+          span: true
+          syntax:
+            - '$article owner:solid has $axes'
+    consumes: [solid]
+    emits: [{fact: declaration, kind: solid}]
+  - id: calculation/legs
+    match:
+      sentence:
+        - slot: legs
+          span: true
+          syntax:
+            - '$article right triangle has legs of lengths x:num and y:num owner=right_triangle dim=leg1 other=leg2'
+    consumes: [legs]
+    emits: [{fact: declaration, kind: legs}]
+  - id: calculation/body
+    match:
+      sentence:
+        - slot: body
+          span: true
+          syntax:
+            - '$massSubject has a mass of $massSI'
+            - 'an object on earth has a mass of $massSI gravity=earth'
+            - 'an object has a mass of $sampleMass and a volume of $cubic'
+            - 'a $massSI object accelerates at $acceleration'
+            - 'a $massSI object moves in a straight line straight=true'
+    consumes: [body]
+    emits: [{fact: declaration, kind: body}]
+  - id: calculation/motion
+    match:
+      sentence:
+        - slot: motion
+          span: true
+          syntax:
+            - '$motionSubject accelerates at $acceleration'
+            - '$motionSubject moves at $velocity'
+            - 'its velocity changes $accelerationChange'
+            - 'it is distance:num heightUnit:linearSI above the reference level'
+    consumes: [motion]
+    emits: [{fact: declaration, kind: motion}]
+  - id: calculation/gravity
+    match:
+      sentence:
+        - slot: gravity
+          span: true
+          syntax:
+            - 'gravitational acceleration is gravity:num accelUnit:accelSI'
+    consumes: [gravity]
+    emits: [{fact: declaration, kind: gravity}]
+  - id: calculation/work
+    match:
+      sentence:
+        - slot: work
+          span: true
+          syntax:
+            - 'a constant force of $force acts along a displacement of distance:num heightUnit:linearSI'
+    consumes: [work]
+    emits: [{fact: declaration, kind: work}]
+  - id: calculation/energy
+    match:
+      sentence:
+        - slot: energy
+          span: true
+          syntax:
+            - 'a motor does energy:num joules of work in $motionTime'
+    consumes: [energy]
+    emits: [{fact: declaration, kind: energy}]
+  - id: calculation/contact
+    match:
+      sentence:
+        - slot: contact
+          span: true
+          syntax:
+            - 'its net force is applied uniformly and normally to an area of area:num square meters'
+    consumes: [contact]
+    emits: [{fact: declaration, kind: contact}]
+  - id: calculation/resistance
+    match:
+      sentence:
+        - slot: resistance
+          span: true
+          syntax:
+            - 'a resistor has a resistance of resistance:num ohms'
+    consumes: [resistance]
+    emits: [{fact: declaration, kind: resistance}]
+  - id: calculation/current
+    match:
+      sentence:
+        - slot: current
+          span: true
+          syntax:
+            - 'a current of current:num amps flows through it'
+    consumes: [current]
+    emits: [{fact: declaration, kind: current}]
+  - id: calculation/molecule
+    match:
+      sentence:
+        - slot: molecule
+          span: true
+          syntax:
+            - 'the chemical formula of the substance is formula:formula'
+    consumes: [molecule]
+    emits: [{fact: declaration, kind: molecule}]
+  - id: calculation/sample
+    match:
+      sentence:
+        - slot: sample
+          span: true
+          syntax:
+            - '$article sample contains $sampleMass of $substance'
+    consumes: [sample]
+    emits: [{fact: declaration, kind: sample}]
+  - id: calculation/molar
+    match:
+      sentence:
+        - slot: molar
+          span: true
+          syntax:
+            - 'the molar mass of the $substance is $molarBasis'
+            - '$substance has a molar mass of $molarBasis'
+    consumes: [molar]
+    emits: [{fact: declaration, kind: molar}]
+  - id: calculation/solute
+    match:
+      sentence:
+        - slot: solute
+          span: true
+          syntax:
+            - '$solution contains moles:num moles of solute'
+    consumes: [solute]
+    emits: [{fact: declaration, kind: solute}]
+  - id: calculation/solution
+    match:
+      sentence:
+        - slot: solution
+          span: true
+          syntax:
+            - 'the volume of the solution is $solutionVolume'
+            - '$solution has a volume of $solutionVolume and a concentration of $concentration'
+            - 'the hydrogen ion concentration of the solution is $concentration ion=true'
+    consumes: [solution]
+    emits: [{fact: declaration, kind: solution}]
+  - id: calculation/dilution
+    match:
+      sentence:
+        - slot: dilution
+          span: true
+          syntax:
+            - 'it is diluted to final:num finalUnit:volumeAmount'
+    consumes: [dilution]
+    emits: [{fact: declaration, kind: dilution}]
+  - id: calculation/ideal
+    match:
+      sentence:
+        - slot: ideal
+          span: true
+          syntax:
+            - 'assume ideal behavior ideal=true'
+    consumes: [ideal]
+    emits: [{fact: declaration, kind: ideal}]
+  - id: calculation/profile
+    overlapping: true
+    match:
+      sentence:
+        - slot: profile
+          span: true
+          syntax:
+            - 'a person $metrics'
+            - 'a person is $age'
+    consumes: [profile]
+    emits: [{fact: declaration, kind: profile}]
+  - id: calculation/estimate
+    match:
+      sentence:
+        - slot: estimate
+          span: true
+          syntax:
+            - 'use the intercept:num minus age estimate for maximum heart rate'
+    consumes: [estimate]
+    emits: [{fact: declaration, kind: estimate}]
+  - id: calculation/intensity
+    match:
+      sentence:
+        - slot: intensity
+          span: true
+          syntax:
+            - 'the target is percent:num percent of that estimate'
+    consumes: [intensity]
+    emits: [{fact: declaration, kind: intensity}]
+  - id: calculation/run
+    match:
+      sentence:
+        - slot: run
+          span: true
+          syntax:
+            - 'you run distance:num km in duration:num minutes'
+    consumes: [run]
+    emits: [{fact: declaration, kind: run}]
+
+asks:
+  - id: ask/calculation-mechanical
+    match:
+      question:
+        - slot: mechanical
+          span: true
+          syntax:
+            - '+ what is its average acceleration action=acceleration'
+            - '+ what is the action:mechanics of|on the object requires=body'
+            - '+ what is the action:mechanics of|on the owner:@vehicle requires=body'
+            - 'what is the action:forceTarget on a mass of $massSI accelerating at $acceleration'
+            - 'what is the action:forceTarget on a $massSI object accelerating $accelerationChange'
+            - 'what is the pressure if a $massSI mass accelerates at $acceleration over an area of area:num square meters action=pressure scope=conditional'
+            - '+ what is the pressure on that area action=pressure'
+            - 'what is the density of an object with mass $sampleMass and volume $cubic action=density'
+            - 'how much work is done by a force of $force over a distance of distance:num heightUnit:linearSI action=work'
+            - '+ how much work does the force do action=work'
+            - '+ what is the magnitude of the force action=force'
+            - '+ what is the action:engine of the motor requires=energy'
+            - '+ how much work does the motor do action=energy'
+            - '+ what is the action:circuit across|through the resistor requires=resistance'
+    resolves: {consumer: calculation, operation: mechanical}
+  - id: ask/calculation-chemical
+    match:
+      question:
+        - slot: chemical
+          span: true
+          syntax:
+            - '+ what is its molar mass action=basis'
+            - '+ what is the molar mass of the $substance action=basis'
+            - '+ how many different elements are in the formula action=elements'
+            - 'how many moles are in $sampleMass of $substance given a molar mass of $molarBasis action=amount'
+            - '+ how many moles of $substance are in the sample action=amount'
+            - '+ how many moles are in the sample action=amount'
+            - '+ what is the mass of $substance in the sample action=grams'
+            - 'what is the molarity of moles:num moles of solute dissolved in $solutionVolume of solution action=molarity'
+            - '+ what is the molarity of the solution action=molarity'
+            - '+ how many moles of solute are in the solution action=moles'
+            - 'what is the ph of a solution with a hydrogen ion concentration of $concentration action=ph ion=true'
+            - '+ what is the ph of the solution action=ph'
+            - '+ what is the hydrogen ion concentration of the solution action=ion'
+            - 'what is the final concentration when $solutionVolume of $concentration solution is diluted to final:num finalUnit:volumeAmount action=dilution'
+            - '+ what is its final concentration action=dilution'
+            - '+ what was its initial concentration action=initial'
+    resolves: {consumer: calculation, operation: chemical}
+  - id: ask/calculation-profile
+    match:
+      question:
+        - slot: profile
+          span: true
+          syntax:
+            - 'what is the bmi of a person who $metrics action=index'
+            - '+ what is the bmi of the person action=index'
+            - '+ how tall is the person action=height'
+            - 'what is the maximum heart rate for a person who is $age action=max'
+            - 'what is the maximum heart rate for a $age action=max'
+            - 'what is the target heart rate at percent:num percent intensity for a $age action=target'
+            - '+ what is the estimated maximum heart rate action=max'
+            - '+ what is the estimated target heart rate action=target'
+            - '+ how old is the person action=age'
+    resolves: {consumer: calculation, operation: profile}
+  - id: ask/calculation-pace
+    match:
+      question:
+        - slot: pace
+          span: true
+          syntax:
+            - 'what is the pace per kilometer if you run distance:num km in duration:num minutes action=pace scope=conditional'
+            - '+ what is your pace per kilometer action=pace'
+            - '+ what is your average speed action=speed'
+    resolves: {consumer: calculation, operation: pace}

@@ -2110,6 +2110,10 @@ def run_document(
                       for uid in hit.match.consumed}
         for r in results:
             _satisfy_pattern_obligations(reading, r, reg, journal)
+            if reading.operand_span and r.match.rule.overlapping and r.match.rule.match["sentence"][0].syntax:
+                # The typed view may coexist with a lexical fact. It must
+                # not mask that fact's ordinary observation or provenance.
+                continue
             for uid in r.match.consumed:
                 unit = reading.unit(uid)
                 opaque = uid not in structured

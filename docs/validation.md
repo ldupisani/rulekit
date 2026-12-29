@@ -23,6 +23,12 @@ uv run python -m rulekit.validation.generation_coverage --project projects/scrat
 uv run pytest -q tests/test_logic_generation_scope.py tests/test_logic_scope_boundaries.py tests/test_ask_review_evidence.py -k 'logic or aligned or different_witnesses'
 ```
 
+For [calculation evidence](calculations.md#reviewing-calculation-evidence),
+use `--worklist` to list proposed declarations and `--compositions` to
+check actual generation against the project's active review ledger.
+Each form counts once per seed even when more than one path can supply it.
+Verification applies only to the exact document and linked sources.
+
 Add `--json` to the first command for individual rule IDs, blockers,
 supported question modes, sample counts and the first failing seed.
 The report distinguishes declared availability from a clean read across

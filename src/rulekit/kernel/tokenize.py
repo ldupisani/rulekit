@@ -75,8 +75,24 @@ def _token_pattern(currency_symbols: tuple[str, ...], initialisms: tuple[str, ..
         pattern = rf'(?<!\w)(?i:{declared})(?!\w)|' + pattern
     return re.compile(pattern)
 
+_QUOTATION = re.compile(r"""(?<!\w)(?:'[^'\n]*'|"[^"\n]*")(?!\w)""")
+
+
 def split_sentences(text: str, nonterminal_abbreviations=(), initialisms=()) -> list[str]:
-    parts = [p.strip() for p in _SENT_SPLIT.split(text.strip())]
+    # A sentence boundary inside a quoted operand belongs to the operand.
+    # Slice the original so whitespace and offsets inside the payload survive.
+    parts = []
+    quoted = iter(_QUOTATION.finditer(text))
+    quote = next(quoted, None)
+    start = 0
+    for boundary in _SENT_SPLIT.finditer(text):
+        while quote and quote.end() <= boundary.start():
+            quote = next(quoted, None)
+        if quote and quote.start() < boundary.start():
+            continue
+        parts.append(text[start:boundary.start()].strip())
+        start = boundary.end()
+    parts.append(text[start:].strip())
     sentences = []
     abbreviations = {word.casefold().rstrip(".") for word in nonterminal_abbreviations}
     initials = {word.casefold().rstrip(".") for word in initialisms}
