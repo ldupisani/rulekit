@@ -1004,9 +1004,15 @@ def _article_licenses_noun(
                             reading.units[previous_index - 1].features.get("lemma", ""),
                             "perception_causative_verb",
                         )
-                        and not reg.word_in_category(
-                            reading.units[previous_index - 1].features.get("lemma", ""),
-                            "object_control_nonactual_verb",
+                        and not (
+                            reg.word_in_category(
+                                reading.units[previous_index - 1].features.get("lemma", ""),
+                                "object_control_nonactual_verb",
+                            )
+                            and not reg.word_in_category(
+                                reading.units[previous_index - 1].features.get("lemma", ""),
+                                "purchase",
+                            )
                         )
                     )
                 )):
@@ -1571,6 +1577,24 @@ _NON_DIRECT_OBJECT_GOVERNORS = (
 )
 
 
+def _is_non_direct_object_governor(
+    word: str, reg: Registry, *, include_perception: bool = True
+) -> bool:
+    """Whether `word` governs a verbal/clausal complement rather than an
+    ordinary nominal direct object. Commercial `purchase` predicates that also
+    have an object-control command sense (`ordered Tom to buy` vs `ordered
+    ground beef`) still license nominal objects when not governing `to <V>`."""
+    is_purchase = reg.word_in_category(word, "purchase")
+    for c in _NON_DIRECT_OBJECT_GOVERNORS:
+        if not include_perception and c == "perception_causative_verb":
+            continue
+        if is_purchase and c in ("nonactual_infinitival_governor", "object_control_nonactual_verb"):
+            continue
+        if reg.word_in_category(word, c):
+            return True
+    return False
+
+
 def _finite_verb_licenses_nonbare_noun_object(
     reading: Reading,
     unit: Unit,
@@ -1643,7 +1667,7 @@ def _finite_verb_licenses_nonbare_noun_object(
             gov_lemma = reading.units[index - 2].features.get(
                 "lemma", reading.units[index - 2].features.get("fold", "")
             )
-            if not any(reg.word_in_category(gov_lemma, c) for c in _NON_DIRECT_OBJECT_GOVERNORS):
+            if not _is_non_direct_object_governor(gov_lemma, reg):
                 return True
     if not prev_is_verb:
         return False
@@ -1660,10 +1684,8 @@ def _finite_verb_licenses_nonbare_noun_object(
     if reg is None:
         return False
     if any(
-        reg.word_in_category(w, c)
+        _is_non_direct_object_governor(w, reg, include_perception=False)
         for w in (previous_fold, previous_lemma)
-        for c in _NON_DIRECT_OBJECT_GOVERNORS
-        if c != "perception_causative_verb"
     ):
         return False
     # A perception/causative verb ("made Tom build") takes an intervening

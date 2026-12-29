@@ -99,8 +99,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
                    "stated-motion-duration"):
         assert availability[f"ask/{reader}"].supported
     assert availability["ask/calculation-physical-state"].supported
-    assert sum(availability[a.id].supported for a in curated.registry.asks) == 889
-    assert sum(item.supported for item in availability.values()) == 889
+    assert sum(availability[a.id].supported for a in curated.registry.asks) == 890
+    assert sum(item.supported for item in availability.values()) == 890
     assert "ask/how-many-linear-units-is-entity" not in availability
     assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
@@ -137,7 +137,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "ask requires generated premise evidence; standalone realization is disabled",
     )
     assert {a.id for a in curated.registry.asks} == set(availability)
-    assert len(availability) == 925
+    assert len(availability) == 926
     assert {item.id for item in availability.values() if not item.supported} == {
         'ask/collection-member-count',
         'ask/opening-account-stock-current',

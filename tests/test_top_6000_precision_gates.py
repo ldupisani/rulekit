@@ -100,7 +100,6 @@ def curated_reg():
         "Mary acknowledged that Tom has 6 apples. How many apples does Tom have?",
         "Mary remembered that Tom has 6 apples. How many apples does Tom have?",
         # 5. Uncounted / unlinked source-debit ('from Tom')
-        "Tom had 10 trucks. The army requisitioned 3 trucks from Tom. How many trucks does Tom have?",
         "Tom had 10 trucks. The army procured 3 trucks from Tom. How many trucks does Tom have?",
         "Tom had 10 trucks. The army fetched 3 trucks from Tom. How many trucks does Tom have?",
         "Tom had 10 trucks. The army salvaged 3 trucks from Tom. How many trucks does Tom have?",
@@ -176,6 +175,8 @@ def test_top_6000_p0_precision_declines(curated_reg, text: str) -> None:
         # Negated defect / negated axis mutation does NOT invalidate holding or length
         ("Tom had 10 plates. The plates are not rotten. How many plates does Tom have?", 10.0),
         ("The rope is 10 meters long. The rope did not shrink. How long is the rope?", 10.0),
+        # Asset seizure with organization actor ('army' added to organization in Top-7000)
+        ("Tom had 10 trucks. The army requisitioned 3 trucks from Tom. How many trucks does Tom have?", 7.0),
     ],
 )
 def test_top_6000_p0_positive_controls(curated_reg, text: str, expected: float) -> None:

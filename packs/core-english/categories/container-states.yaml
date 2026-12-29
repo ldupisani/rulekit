@@ -22,11 +22,15 @@ categories:
   content_extraction_verb:
     parent: content_loss_verb
 members:
-  content_loss_verb: [abate, abated, abates, abating, dilute, diluted, dilutes, diluting, drip, dripped, dripping, 
-      drips, ebb, ebbed, ebbing, ebbs, emit, emits, emitted, emitting, evaporate, evaporated, evaporates, gush, gushed,
-    gushes, gushing, leach, leached, leaches, leaching, leak, leaked, leaks, lose, loses, lost, ooze, oozed, oozes, 
-      oozing, overflow, overflowed, overflowing, overflows, recede, receded, recedes, receding, seep, seeped, seeping, 
-      seeps, siphon, siphoned, siphoning, siphons, spread, spreading, spreads, subside, subsided, subsides, subsiding]
+  content_loss_verb: [abate, abated, abates, abating, clot, clots, clotted, clotting, congeal, congealed, congealing, 
+      congeals, dilute, diluted, dilutes, diluting, dribble, dribbled, dribbles, dribbling, drip, dripped, dripping, 
+      drips, ebb, ebbed, ebbing, ebbs, emit, emits, emitted, emitting, evaporate, evaporated, evaporates, ferment, 
+      fermented, fermenting, ferments, gush, gushed, gushes, gushing, leach, leached, leaches, leaching, leak, leaked, 
+      leaks, lose, loses, lost, ooze, oozed, oozes, oozing, overflow, overflowed, overflowing, overflows, percolate, 
+      percolated, percolates, percolating, recede, receded, recedes, receding, seep, seeped, seeping, seeps, siphon, 
+      siphoned, siphoning, siphons, slop, slopped, slopping, slops, spread, spreading, spreads, spurt, spurted, 
+      spurting, spurts, squirt, squirted, squirting, squirts, subside, subsided, subsides, subsiding, trickle, 
+      trickled, trickles, trickling]
   content_addition_verb: [pour, poured, pours]
   content_loss_result_verb: [lost, spilled]
   portable_liquid_container: [bucket, jug, bottle]

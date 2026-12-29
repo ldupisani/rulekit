@@ -49,6 +49,10 @@ scales:
   decillion: 1000000000000000000000000000000000
   undecillion: 1000000000000000000000000000000000000
   googol: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  duodecillion: 1000000000000000000000000000000000000000
+  tredecillion: 1000000000000000000000000000000000000000000
+  quattuordecillion: 1000000000000000000000000000000000000000000000
+  quindecillion: 1000000000000000000000000000000000000000000000000
 multipliers:
   once: 1
   twice: 2
@@ -62,6 +66,7 @@ multipliers:
   octuple: 8
   nonuple: 9
   decuple: 10
+  centuple: 100
 fractions:
   half: 1/2
   halves: 1/2
@@ -98,6 +103,12 @@ fractions:
   two-thirds: 2/3
   moiety: 1/2
   moieties: 1/2
+  octant: 1/8
+  octants: 1/8
+  sextant: 1/6
+  sextants: 1/6
+  tertile: 1/3
+  tertiles: 1/3
 fraction_plurals:
   halves: half
   thirds: third
@@ -110,6 +121,9 @@ fraction_plurals:
   ninths: ninth
   tenths: tenth
   moieties: moiety
+  octants: octant
+  sextants: sextant
+  tertiles: tertile
 operators:
   plus: +
   minus: '-'

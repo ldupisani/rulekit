@@ -1262,6 +1262,46 @@ targets:
         expect: 6
         variations:
           - {question: "According to Cato, how many books does Nora have?", expect: null}
+    arithmetic/attributed-event-claim:
+      - ask: ask/according-to-how-many-event
+        premise: "Mira reported that Nora bought 5 books."
+        question: "According to Mira, how many books did Nora buy?"
+        expect: 5
+        variations:
+          - {question: "According to Cato, how many books did Nora buy?", expect: null}
+          - {question: "How many books did Nora buy?", expect: null}
+    arithmetic/according-to-possession-claim:
+      - ask: ask/according-to-how-many-entity
+        premise: "According to Mira, Nora has 6 books."
+        question: "According to Mira, how many books does Nora have?"
+        expect: 6
+        variations:
+          - {question: "According to Cato, how many books does Nora have?", expect: null}
+          - {question: "How many books does Nora have?", expect: null}
+    arithmetic/according-to-event-claim:
+      - ask: ask/according-to-how-many-event
+        premise: "According to Mira, Nora bought 5 books."
+        question: "According to Mira, how many books did Nora buy?"
+        expect: 5
+        variations:
+          - {question: "According to Cato, how many books did Nora buy?", expect: null}
+          - {question: "How many books did Nora buy?", expect: null}
+    arithmetic/as-speaker-reported-possession-claim:
+      - ask: ask/according-to-how-many-entity
+        premise: "As Mira claimed, Nora has 6 books."
+        question: "According to Mira, how many books does Nora have?"
+        expect: 6
+        variations:
+          - {question: "According to Cato, how many books does Nora have?", expect: null}
+          - {premise: "As Mira alleged, Nora has 6 books.", expect: null}
+    arithmetic/as-speaker-reported-event-claim:
+      - ask: ask/according-to-how-many-event
+        premise: "As Mira reported, Nora bought 5 books."
+        question: "According to Mira, how many books did Nora buy?"
+        expect: 5
+        variations:
+          - {question: "According to Cato, how many books did Nora buy?", expect: null}
+          - {premise: "As Mira alleged, Nora bought 5 books.", expect: null}
     arithmetic/attributed-speech-claim-to-listener:
       - ask: ask/according-to-how-many-entity
         premise: "Mira told Cato that Nora has 5 books."

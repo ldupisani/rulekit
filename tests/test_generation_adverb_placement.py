@@ -391,6 +391,21 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "questionably", "quinquennially", "relentlessly", "satirically", "seasonally", "seventhly",
         "seventyfold", "singly", "sixthly", "sixtyfold", "symmetrically", "thirtyfold", "tirelessly",
         "triply", "unarguably", "unendingly", "uninterruptedly", "upfront", "whensoever",
+        "absurdly", "affectionately", "afore", "apocryphally", "arbitrarily", "arithmetically",
+        "bashfully", "bimonthly", "blandly", "callously", "capably", "capriciously", "colloquially",
+        "cubically", "daintily", "daringly", "deceptively", "doubtfully", "earnestly", "ecstatically",
+        "eighthly", "episodically", "erroneously", "exponentially", "faintly", "faithfully",
+        "fallaciously", "falsely", "fifteenfold", "flippantly", "fractionally", "fraudulently",
+        "gently", "geometrically", "gleefully", "hastily", "haughtily", "highest", "idiomatically",
+        "idly", "impatiently", "imprecisely", "inaccurately", "inconclusively", "indeterminately",
+        "jauntily", "jealously", "keenly", "kindly", "languidly", "lavishly", "lowest", "madly",
+        "manically", "millennially", "misleadingly", "mistakenly", "mockingly", "monotonically",
+        "multifold", "naively", "ninthly", "obediently", "orthogonally", "patiently", "poetically",
+        "quadratically", "quaintly", "radially", "radiantly", "sadly", "semestrally", "sixteenfold",
+        "skeptically", "spasmodically", "spuriously", "superficially", "tactfully", "tangentially",
+        "teasingly", "tenthly", "trillionfold", "unabashedly", "uncertainly", "unpredictably",
+        "unreliably", "vacantly", "verifiably", "warily", "whencesoever", "wherefrom", "whereso",
+        "whereto", "whimsically", "whithersoever", "youthfully", "zealously",
     ])
 
 
@@ -509,7 +524,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 620
+    assert len(adverbs) == 717
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

@@ -6282,6 +6282,190 @@ rules:
         temporal_perspective: "{verb.surface}"
         position: "{item.span_start}"
 
+  - id: arithmetic/attributed-event-claim
+    phase: read
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    description: >
+      "Mary claimed that Tom bought 5 books." — records a reported quantity
+      event claim attributed strictly to the speaker, without emitting an
+      unattributed global Quantity fact.
+    match:
+      sentence:
+        - {slot: speaker, type: name, at_start: true}
+        - {slot: report, cat: clausal_attitude_verb, finite_form: true, generation_forms: [claimed, reported, said]}
+        - {role: clause_link}
+        - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [bought, collected]}
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [speaker, report]
+      - bound_rejects_category: {bound: speaker, slot: report, cat: direct_listener_report}
+      - number_compatible: [holder, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: attributed-claim
+        entity: "{holder}"
+        measure: "{item}"
+        value: item
+        container: "{speaker}"
+        marker: "{report}"
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        position: "{item.span_start}"
+
+  - id: arithmetic/according-to-possession-claim
+    phase: read
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    description: >
+      "According to Mary, Tom has 6 apples." — records a speaker-attributed
+      possession claim without emitting an unattributed global Quantity fact.
+    match:
+      sentence:
+        - {slot: according, cat: evidence_attribution_preposition, at_start: true, generation_forms: [according to]}
+        - {slot: speaker, type: name}
+        - {lit: ",", consume_skipped: true}
+        - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [holder, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: attributed-claim
+        entity: "{holder}"
+        measure: "{item}"
+        value: item
+        container: "{speaker}"
+        marker: "{according}"
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        position: "{item.span_start}"
+
+  - id: arithmetic/according-to-event-claim
+    phase: read
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    description: >
+      "According to Mary, Tom bought 5 books." — records a speaker-attributed
+      quantity event claim without emitting an unattributed global Quantity fact.
+    match:
+      sentence:
+        - {slot: according, cat: evidence_attribution_preposition, at_start: true, generation_forms: [according to]}
+        - {slot: speaker, type: name}
+        - {lit: ",", consume_skipped: true}
+        - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [bought, collected]}
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [holder, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: attributed-claim
+        entity: "{holder}"
+        measure: "{item}"
+        value: item
+        container: "{speaker}"
+        marker: "{according}"
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        position: "{item.span_start}"
+
+  - id: arithmetic/as-speaker-reported-possession-claim
+    phase: read
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    description: >
+      "As Mary claimed, Tom has 6 apples." — records a speaker-reported
+      possession claim without emitting an unattributed global Quantity fact.
+    match:
+      sentence:
+        - {slot: as_marker, cat: as_attribution_subordinator, at_start: true, generation_forms: [as]}
+        - {slot: speaker, type: name}
+        - {slot: report, cat: clausal_attitude_verb, finite_form: true, generation_forms: [claimed, reported]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [speaker, report]
+      - bound_rejects_category: {bound: speaker, slot: report, cat: direct_listener_report}
+      - number_compatible: [holder, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: attributed-claim
+        entity: "{holder}"
+        measure: "{item}"
+        value: item
+        container: "{speaker}"
+        marker: "{report}"
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        position: "{item.span_start}"
+
+  - id: arithmetic/as-speaker-reported-event-claim
+    phase: read
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    description: >
+      "As Mary reported, Tom bought 5 books." — records a speaker-reported
+      quantity event claim without emitting an unattributed global Quantity fact.
+    match:
+      sentence:
+        - {slot: as_marker, cat: as_attribution_subordinator, at_start: true, generation_forms: [as]}
+        - {slot: speaker, type: name}
+        - {slot: report, cat: clausal_attitude_verb, finite_form: true, generation_forms: [claimed, reported]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [bought, collected]}
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [speaker, report]
+      - bound_rejects_category: {bound: speaker, slot: report, cat: direct_listener_report}
+      - number_compatible: [holder, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: attributed-claim
+        entity: "{holder}"
+        measure: "{item}"
+        value: item
+        container: "{speaker}"
+        marker: "{report}"
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        position: "{item.span_start}"
+
   - id: arithmetic/attributed-speech-claim-to-listener
     phase: read
     independent_clause: true
@@ -11343,6 +11527,43 @@ asks:
         - {slot: aux, type: future_modal, generation_forms: [does, did]}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, generation_names: person}
         - {slot: verb, cat: possession_state, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    resolves:
+      consumer: single-entity
+      evidence_temporal_perspective: "{aux.surface}"
+      entity: "{who}"
+      measure: "{item}"
+      verb: "{verb}"
+      attributed_speaker: "{speaker}"
+
+  - id: ask/according-to-how-many-event
+    generation:
+      slot_categories: {item: small_container_item}
+      scenario:
+        names: [source, actor]
+        domains: {amount: [3, 5, 8, 12]}
+        variants:
+          - [{objects: books}, {objects: stamps}, {objects: apples}]
+          - [{action_past: bought, action_bare: buy}, {action_past: collected, action_bare: collect}]
+        question: {according: according to, speaker: '@source', item: '@objects', aux: did, who: '@actor', verb: '@action_bare'}
+        steps:
+          - rule: arithmetic/attributed-event-claim
+            slots: {speaker: '@source', report: reported, holder: '@actor', verb: '@action_past', item: '@amount @objects'}
+    match:
+      question:
+        - {slot: according, cat: evidence_attribution_preposition, at_start: true}
+        - {slot: speaker, type: name}
+        - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural, bare: true}
+        - {slot: aux, type: future_modal, generation_forms: [does, did]}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, generation_names: person}
+        - {slot: verb, cat: quantity_event_verb, bare_form: true, generation_forms: [buy, collect]}
         - {lit: '?', consume_skipped: true}
     where:
       - number_compatible: [who, aux]

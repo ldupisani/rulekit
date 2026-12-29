@@ -798,8 +798,11 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     cursor = 0
     for m in matches:
         word = m.group("word")
-        if word is not None and not _is_conjunction_word(word, reg):
-            continue  # a plain word, not a coordinator — not a boundary
+        if word is not None and (
+            not _is_conjunction_word(word, reg)
+            or reg.word_in_category(word.lower(), "conditional_subordinator")
+        ):
+            continue  # a plain word or subordinator, not a coordinator — not a boundary
         boundary_start = m.start()
         clause_start = m.end()
         head = body[cursor:boundary_start].strip()

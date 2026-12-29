@@ -5,7 +5,7 @@ categories:
   assessed_charge: {parent: noun}
   bare_assessed_charge:
     parent: assessed_charge
-    notes: Uncountable charge nouns ('tax') licensed bare after 'for' ('for tax'), unlike singular count charges ('for 
+    notes: Uncountable charge nouns ('tax') licensed bare after 'for' ('for tax'), unlike singular count charges ('for
       processing fee').
   monetary_amount_head:
     parent: noun
@@ -38,8 +38,8 @@ categories:
     notes: Fixed-amount transaction surcharges ('fine', 'charge', 'fee', 'copay', 'toll') added to a base price total.
   financial_sponsorship_verb:
     parent: verb
-    notes: Transitive funding verbs ('sponsor', 'bankroll') transferring a stated currency amount via 'with <amount>' to
-      the object participant.
+    notes: Transitive funding verbs ('sponsor', 'bankroll') transferring a stated currency amount via 'with <amount>' 
+      to the object participant.
   verbal_item_discount_verb:
     parent: uncounted_quantity_change_verb
     notes: Transitive verbal item-discounting predicates ('discount') reducing a stated item price by a fixed amount.
@@ -86,7 +86,7 @@ categories:
   tangible_plan_member:
     parent: per_item_plan_member
     includes: [tangible_inventory_item, dispatchable_document, vehicle]
-    notes: Physical items or documents that can require physical supplies or containers (excludes abstract information 
+    notes: Physical items or documents that can require physical supplies or containers (excludes abstract information
       units).
   per_item_plan_resource: {parent: noun, includes: [inventory_item, per_document_resource]}
   document_resource_application: {parent: verb}
@@ -208,33 +208,10 @@ members:
   - coupon
   - refund
   - tip
-  monetary_transfer_head:
-  - alimony
-  - bequest
-  - bill
-  - bounty
-  - brokerage
-  - buyout
-  - deductible
-  - donation
-  - downpayment
-  - gift
-  - grant
-  - outlay
-  - overpayment
-  - paycheck
-  - payout
-  - prize
-  - ransom
-  - reimbursement
-  - remittance
-  - repayment
-  - royalty
-  - severance
-  - subsidy
-  - tariff
-  - underpayment
-  - windfall
+  monetary_transfer_head: [alimony, annuity, bequest, bill, bounty, brokerage, bursary, buyout, copayment, 
+      deductible, demurrage, donation, downpayment, emolument, endowment, excise, gift, grant, handout, outlay, 
+      overpayment, paycheck, payout, prepayment, prize, ransom, recompense, reimbursement, remittance, remuneration, 
+      repayment, restitution, royalty, severance, subsidy, subvention, tariff, tribute, underpayment, windfall]
   monetary_increase_noun:
   - boost
   - increase

@@ -5,12 +5,6 @@ entries:
   # Missing matrix forms for the first depth-1 ccomp construction.
 
   # Missing infinitival forms for the first subject-control xcomp class.
-  sneeze: {senses: [verb]}
-  rolled: {senses: [verb], verb: {lemma: roll}}
-  napped: {senses: [verb], verb: {lemma: nap}}
-  sneezed: {senses: [verb], verb: {lemma: sneeze}}
-  snoozed: {senses: [verb], verb: {lemma: snooze}}
-  snored: {senses: [verb], verb: {lemma: snore}}
   # Synthetic-only noun used to pin semantic projection rules without copying
   # a COGS sentence into the unit suite.
   zephyrstone: {senses: [noun]}

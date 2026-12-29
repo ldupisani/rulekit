@@ -101,15 +101,20 @@ members:
       designated, designates, identified, identifies, identify]
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
-  batch_produce_spoilage: [bruised, moldy, overripe, rotten, spoiled, wilted]
+  batch_produce_spoilage: [bruised, curdled, moldy, overripe, putrid, rancid, rotten, sour, soured, spoiled, wilted]
   baked_food_item: [bagel, bread, brownie, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel, 
       roll]
   food_spoilage_attribute: [stale]
-  item_defect_attribute: [blemished, broken, busted, chipped, corroded, cracked, damaged, decayed, defective, deformed,
-    dented, dilapidated, discolored, expired, faded, faulty, flawed, frayed, inoperable, jammed, lopsided, mangled, 
-      mismatched, outdated, ragged, ripped, ruined, rusty, scratched, shattered, soiled, stained, tainted, torn, 
-      unusable, warped, worn, wrinkled]
-  good_item_quality_adjective: [good, intact, unblemished, unbroken, undamaged, unharmed, unscratched, unspoiled]
+  item_defect_attribute: [bent, blemished, broken, busted, chipped, corroded, cracked, crumpled, damaged, decayed, 
+      defaced, defective, deflated, deformed, dented, dilapidated, discolored, disfigured, dismantled, distorted, 
+      expired, faded, faulty, fissured, flattened, flawed, fractured, frayed, gashed, gouged, impure, infested, 
+      inoperable, jammed, kinked, lacerated, lopsided, mangled, marred, mashed, misaligned, mismatched, misshapen, 
+      nicked, notched, outdated, overcooked, overdrawn, overheated, oxidized, perforated, punctured, ragged, ripped, 
+      ruined, ruptured, rusty, scorched, scratched, scuffed, severed, shattered, shredded, shriveled, shrunken, 
+      slashed, smashed, smudged, snagged, soiled, squashed, stained, tainted, tangled, tarnished, tattered, threadbare,
+    torn, unusable, warped, worn, wrinkled]
+  good_item_quality_adjective: [good, intact, spotless, stainless, unblemished, unbroken, undamaged, unharmed, 
+      unmarred, unscathed, unscratched, unspoiled, untarnished]
   produce_freshness_adjective: [fresh]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]

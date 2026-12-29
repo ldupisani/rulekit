@@ -81,8 +81,6 @@ entries:
   "prime factorization": {senses: [noun]}
   resistance: {senses: [noun]}
   reverse: {senses: [verb], verb: {lemma: reverse}}
-  rolled: {senses: [verb], verb: {lemma: roll}}
-  rolling: {senses: [verb], verb: {lemma: roll}}
   satisfiable: {senses: [adjective]}
   selection: {senses: [noun], plural: selections}
   sep: {senses: [noun]}

@@ -281,6 +281,15 @@ def budget(ctx):
     ), "budget")
     if not row:
         return decline("one explicitly attributed opening allocation is required")
+    if has_uncounted_entity_mutation(
+        ctx,
+        row.entity,
+        None,
+        row.provenance.sentence,
+        source_assumption=row.provenance.assumption,
+        extra_entities=(row.account,),
+    ):
+        return decline("stated budget was altered by an uncounted change")
     for allocation in ctx.store.by_kind(ResourceAllocation):
         if (allocation.provenance.sentence == row.provenance.sentence
                 and allocation.head_span == row.allocation_span and not allocation.period):
@@ -399,6 +408,66 @@ def owns_measurement(ctx, row, *, requested=None):
     heads = [o.target for unit in sentence.units if unit.sense() == "verb"
              for o in unit.obligations() if o.need == "subject" and hasattr(o.target, "features")]
     return len(heads) == 1 and constrains(reference_from_unit(requested), reference_from_unit(heads[0]))
+
+
+def has_uncounted_entity_mutation(
+    ctx: ConsumerContext,
+    entity: str,
+    entity_ref,
+    source_sentence: int,
+    *,
+    source_assumption: bool = False,
+    metric_categories: tuple[str, ...] = (),
+    extra_entities: tuple[str, ...] = (),
+) -> bool:
+    """Detect an uncounted quantity/dimension mutation on a measured entity or
+    one of its pack-declared metric nouns in another narrative sentence.
+    Question-local assumptions (split-ask hypotheticals) remain isolated from
+    unrelated document narrative."""
+    if source_assumption:
+        return False
+    from ..model import Predication, Quantity, VerbalRelation
+
+    targets = {entity, *(e for e in extra_entities if e)}
+    counted_sentences = {
+        q.provenance.sentence for q in ctx.store.by_kind(Quantity)
+        if q.entity in targets
+    }
+
+    def _is_mutation_verb(verb_name: str) -> bool:
+        return (
+            ctx.reg.word_in_category(verb_name, "uncounted_quantity_change_verb")
+            or ctx.reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
+        )
+
+    def _matches_target(name: str | None) -> bool:
+        if not name:
+            return False
+        if name in targets:
+            return True
+        return any(ctx.reg.word_in_category(name, cat) for cat in metric_categories)
+
+    return any(
+        p.polarity
+        and not p.provenance.assumption
+        and p.provenance.sentence != source_sentence
+        and p.provenance.sentence not in counted_sentences
+        and _is_mutation_verb(p.verb)
+        and (
+            _matches_target(p.subject)
+            or (entity_ref is not None and p.subject_ref == entity_ref)
+            or _matches_target(p.dobj)
+        )
+        for p in ctx.store.by_kind(Predication)
+    ) or any(
+        vr.polarity
+        and not vr.provenance.assumption
+        and vr.provenance.sentence != source_sentence
+        and vr.provenance.sentence not in counted_sentences
+        and _is_mutation_verb(vr.verb)
+        and (_matches_target(vr.entity) or _matches_target(vr.obj))
+        for vr in ctx.store.by_kind(VerbalRelation)
+    )
 
 
 def unique_motion_interval(ctx, entity):

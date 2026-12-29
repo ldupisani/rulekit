@@ -71,7 +71,7 @@ categories:
     includes:
     - organization
 members:
-  directed_attention_verb: [laugh, look, smile, wave, yell]
+  directed_attention_verb: [laugh, look, smile, snicker, wave, yell]
   attention_target_preposition: [at]
   addressee_verb: [apologize, apologized, apologizes, apologizing, nod, nodded, nodding, nods, speak, talk]
   additive_indefinite_determiner: [another]

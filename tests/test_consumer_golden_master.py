@@ -693,6 +693,8 @@ GOLDEN += [
      "single-entity", "decline", None, "an event total does not establish the requested rate"),
     ("curated", "A square has a side of 8 meters. What is the perimeter of a square?",
      "geometry", "decline", None, "the measurement does not belong to this subject and condition"[:52]),
+    ("curated", "A square has a side of 4 meters. The square shrank. What is the perimeter of the square?",
+     "geometry", "decline", None, "measured shape was altered by an uncounted change"),
     ("curated", "What is the speed of a car if a train travels 64 meters in 8 seconds?",
      "physics", "decline", None, "no unique motion interval for the requested subject"),
     ("curated", "What is the speed of a car when a train travels 64 meters in 8 seconds?",

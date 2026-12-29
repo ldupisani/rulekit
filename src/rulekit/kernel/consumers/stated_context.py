@@ -242,6 +242,24 @@ def measured_event(ctx):
     row = select(ctx, (r for r in observations if not r.measure_qualifier
                        and finite_source_agrees(ctx, r, aux.surface)),
                  "measured-event")
+    if row:
+        from .stated import has_uncounted_entity_mutation
+
+        metric_cats = {
+            "mass_unit": ("mass_metric_noun",),
+            "power_unit": ("power_metric_noun",),
+            "data_storage_unit": ("storage_metric_noun",),
+            "duration_measure": ("duration_metric_noun",),
+        }.get(family, ())
+        if has_uncounted_entity_mutation(
+            ctx,
+            row.entity,
+            row.entity_ref,
+            row.provenance.sentence,
+            source_assumption=row.provenance.assumption,
+            metric_categories=metric_cats,
+        ):
+            return decline("measured event property was altered by an uncounted change")
     return _extent(ctx, row, family, "measured-event")
 
 
@@ -255,35 +273,14 @@ def axis(ctx):
                        and r.measurement_axis == ctx.query["axis"]
                        and copula and finite_source_agrees(ctx, r, copula.surface)), "axis")
     if row:
-        counted_sentences = {
-            q.provenance.sentence for q in ctx.store.by_kind(Quantity)
-            if q.entity == row.entity
-        }
+        from .stated import has_uncounted_entity_mutation
 
-        def _is_axis_mutation_verb(verb_name: str) -> bool:
-            return (
-                ctx.reg.word_in_category(verb_name, "uncounted_quantity_change_verb")
-                or ctx.reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
-            )
-
-        if any(
-            p.polarity
-            and p.provenance.sentence != row.provenance.sentence
-            and p.provenance.sentence not in counted_sentences
-            and _is_axis_mutation_verb(p.verb)
-            and (
-                p.subject == row.entity
-                or p.subject_ref == row.entity_ref
-                or p.dobj == row.entity
-            )
-            for p in ctx.store.by_kind(Predication)
-        ) or any(
-            vr.polarity
-            and vr.provenance.sentence != row.provenance.sentence
-            and vr.provenance.sentence not in counted_sentences
-            and _is_axis_mutation_verb(vr.verb)
-            and (vr.entity == row.entity or vr.obj == row.entity)
-            for vr in ctx.store.by_kind(VerbalRelation)
+        if has_uncounted_entity_mutation(
+            ctx,
+            row.entity,
+            row.entity_ref,
+            row.provenance.sentence,
+            source_assumption=row.provenance.assumption,
         ):
             return decline("measured axis was altered by an uncounted change")
         ctx.log.consumed_component_keys.update(r.key() for r in axes)

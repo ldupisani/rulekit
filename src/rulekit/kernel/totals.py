@@ -965,7 +965,7 @@ def _entity_total(
         for p in store.by_kind(Predication)
     ):
         return None
-    from .model import Atom, Existential
+    from .model import Atom, Existential, Quantified
 
     if sole_measure_holder and any(
         p.polarity
@@ -983,6 +983,36 @@ def _entity_total(
         and ex.cls == base_measure
         and _is_defect_or_spoilage_predicate(ex.pred)
         for ex in store.by_kind(Existential)
+    ):
+        return None
+
+    def _matches_quantified_defect_target(cls_str: str) -> bool:
+        if cls_str == base_measure:
+            return sole_measure_holder
+        toks = cls_str.split()
+        if not toks:
+            return False
+        head = reg.plural_to_singular.get(toks[-1], toks[-1])
+        if head == base_measure and (sole_measure_holder or entity in toks):
+            return True
+        if (
+            sole_measure_holder
+            and len(toks) == 2
+            and reg.word_in_category(toks[0], "partitive")
+            and (
+                reg.word_in_category(toks[1], "discourse_group_pronoun")
+                or reg.word_in_category(toks[1], "third_person_object_pronoun")
+            )
+        ):
+            return True
+        return False
+
+    if any(
+        q.polarity
+        and q.provenance.sentence not in counted_sentences
+        and _is_defect_or_spoilage_predicate(q.pred)
+        and _matches_quantified_defect_target(q.cls)
+        for q in store.by_kind(Quantified)
     ):
         return None
 

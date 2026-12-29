@@ -52,7 +52,8 @@ def _restricted_recall(ctx):
             return False
         if speaker:
             return (row.container == speaker and row.measure == q["measure"]
-                    and ctx.reg.word_in_category(row.marker, "affirmative_report"))
+                    and (ctx.reg.word_in_category(row.marker, "affirmative_report")
+                         or ctx.reg.word_in_category(row.marker, "evidence_attribution_preposition")))
         return row.container == q["container"] and ctx.reg.word_in_category(row.measure, "duration_measure")
 
     row = select(ctx, filter(matches, rows), role)

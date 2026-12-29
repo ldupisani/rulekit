@@ -5,7 +5,7 @@ from dataclasses import replace
 from math import isclose, isfinite
 
 from . import ConsumerContext, consumer
-from .stated import owns_measurement, property_result, stated
+from .stated import has_uncounted_entity_mutation, owns_measurement, property_result, stated
 from ..answer import Answer
 from ..properties import Measurement, evaluate_property
 from ..evaluate import EvaluationError
@@ -77,6 +77,15 @@ def _from_measurement(ctx, shape, quantity):
     row, = rows
     if not owns_measurement(ctx, row):
         return Answer("decline", None, "the measurement does not belong to this subject and condition")
+    if has_uncounted_entity_mutation(
+        ctx,
+        row.entity,
+        row.entity_ref,
+        row.provenance.sentence,
+        source_assumption=row.provenance.assumption,
+        extra_entities=(shape,) if shape else (),
+    ):
+        return Answer("decline", None, "measured shape was altered by an uncounted change")
     ctx.log.consumed_batch_keys.add(row.key())
     if kind == "right-triangle-legs":
         if row.per_member <= 0 or row.content_count <= 0:

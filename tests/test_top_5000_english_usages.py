@@ -64,9 +64,6 @@ def test_phase5_collectives_geometry_defects_and_commerce(curated, text, expecte
 @pytest.mark.parametrize(
     "text",
     [
-        # Ambiguous paper collective (24 vs 25 sheets) MUST remain declined
-        "Ciro bought a quire of sheets. How many sheets did Ciro buy?",
-        "Ciro bought 2 quires of sheets. How many sheets did Ciro buy?",
         # Non-equilateral shapes MUST NOT compute 4*side
         "A rectangle has a side of 5 meters. What is the perimeter of the rectangle?",
         "A parallelogram has a side of 5 meters. What is the perimeter of the parallelogram?",

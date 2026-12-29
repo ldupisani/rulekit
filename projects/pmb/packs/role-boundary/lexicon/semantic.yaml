@@ -7,15 +7,9 @@ entries:
   neris: {senses: [noun]}
   sita: {senses: [noun]}
   tom: {senses: [noun]}
-  snickered: {senses: [verb], verb: {lemma: snicker}}
-  pressed: {senses: [verb], verb: {lemma: press}}
   zephyrkin: {senses: [noun]}
   jesus: {senses: [noun]}
   pua: {senses: [noun]}
-  relaxed: {senses: [verb], verb: {lemma: relax}}
-  smoked: {senses: [verb], verb: {lemma: smoke}}
-  smokes: {senses: [verb], verb: {lemma: smoke}}
   shit: {senses: [noun]}
   thomas: {senses: [noun]}
-  stinks: {senses: [verb], verb: {lemma: stink}}
   zephyred: {senses: [verb], verb: {lemma: zephyr}}

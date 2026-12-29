@@ -143,6 +143,26 @@ attrs:
   west:
     compass_axis: 2
     compass_sign: -1
+  monad:
+    member_count: 1
+  triad:
+    member_count: 3
+  pentad:
+    member_count: 5
+  hexad:
+    member_count: 6
+  heptad:
+    member_count: 7
+  ennead:
+    member_count: 9
+  twosome:
+    member_count: 2
+  threesome:
+    member_count: 3
+  foursome:
+    member_count: 4
+  quire:
+    member_count: 24
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:

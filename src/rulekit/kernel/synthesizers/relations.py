@@ -390,6 +390,14 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         legacy flat projections may omit a correctly preserved owner/label."""
         return (
             not rel.standard_measure and reg.word_in_category(rel.standard, "noun")
+            # Declared name/noun homographs ('Iris', 'Lily', 'Henry', ...)
+            # in an unqualified relation ("Nora wrote 5x as many books as Iris")
+            # are proper-name holders, never same-holder subtype measures.
+            and not (
+                (entry := reg.lexicon.get(rel.standard)) is not None
+                and "name" in entry.senses
+                and not rel.standard_qualifier
+            )
             # A common noun with its own matching count is already a
             # participant. Inverting the equation must not count that noun.
             and not any(q.measure.partition("[")[0] == rel.measure
