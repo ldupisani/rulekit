@@ -69,11 +69,8 @@ def test_it_never_binds_to_a_person_noun(reg):
     assert any("refers" in d for d in r.deficiencies())
 
 
-def test_a_name_still_wins_when_one_exists(reg):
-    """The fallback is ZERO-NAME ONLY. With any name present the candidate
-    set is non-empty and this path never runs — which is the whole safety
-    argument, since adding candidates to a non-empty set could turn a
-    working unique binding into an ambiguous one."""
+def test_a_lone_name_still_wins(reg):
+    """A name without a competing participant supplies a unique identity."""
     r = solve("Ana made 5 cakes. She sold 2 cakes.", reg)
     # both sentences resolved to 'ana' — assert on the FACT SET, not a dict
     # keyed by (entity, measure): the two facts share that key and differ

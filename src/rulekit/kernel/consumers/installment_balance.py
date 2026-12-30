@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from math import isfinite, isclose
 
 from . import consumer
-from ..answer import Answer, AnswerAssumption
+from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 from ..model import BatchEvidence, PurchaseEndpoint
 from ..evaluate import evaluate
 from ..numeric_evidence import audit_numeric_mentions
@@ -54,7 +54,8 @@ def consume(ctx):
             for v in [quote.value, rate.value, share.value, *[r.value for r in extras]]
         )
         or share.value > 1
-        or any(r.entity != quote.entity for r in extras)
+        or any(r.entity != quote.entity or (r.provenance.assumption and not ctx.owns_local(r.provenance))
+               for r in extras)
     ):
         return decline(
             "price, payment policy and any additional deposit must identify the same purchase"
@@ -70,7 +71,10 @@ def consume(ctx):
         or not referenced_forms_agree((*ctx.premises, ctx.question), owner, ctx.reg)
     ):
         return decline("the projected balance must belong to the quoted buyer")
-    elapsed = float(ctx.query["elapsed"])
+    horizon = ctx.local("payment-horizon", "input")
+    if horizon is None or any(horizon.get(k) != ctx.query[k] for k in ("elapsed", "period")):
+        return decline("the payment horizon must belong to this projection")
+    elapsed = float(horizon["elapsed"])
     periods = convert_duration(
         elapsed,
         ctx.query["period"],
@@ -144,10 +148,27 @@ def consume(ctx):
         return decline("the stated payments exceed the purchase balance")
     ctx.log.consumed_earnings_account_keys.add(quote.key())
     ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    target = SemanticNode("projection", (
+        ("ask", ctx.ask.id), ("buyer", owner.display()), ("item", quote.item),
+        ("elapsed", elapsed), ("period", horizon["period"]), ("question", ctx.question.sentence_index),
+    ))
+    steps = (
+        ProofStep("initial-payment", SemanticNode("deposit", (
+            ("price", quote.value), ("share", share.value), ("value", initial),
+        )), (quote, share)),
+        ProofStep("scheduled-payment-total", SemanticNode("installments", (
+            ("rate", payments), ("period", rate.marker), ("periods", periods), ("value", recurring),
+        )), (rate,)),
+        ProofStep("installment-balance", SemanticNode("balance", (
+            ("initial", initial), ("additional", sum(additional)), ("payments", recurring),
+            ("measure", quote.measure), ("value", value),
+        )), (quote, rate, share, *extras)),
+    )
     return Answer(
         "number",
         value,
         "project the quoted balance after the percentage deposit, additional deposit and complete installment periods",
+        proof=AnswerProof(target, steps),
         assumptions=(AnswerAssumption("closed-finance-charges",
             "The balance includes only the stated purchase price and payments, with no unlisted interest or fees.",
             (quote.provenance.sentence, rate.provenance.sentence)),),

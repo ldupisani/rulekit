@@ -1445,12 +1445,43 @@ def solve(
         proposed = Answer("decline", None, f"[{veto.guard}] {veto.reason}")
     if matched_ask is not None:
         proposed = apply_policy(proposed, matched_ask, premises, question, doc.store, reg, choice, doc.log)
+    if proposed.committed and matched_ask is not None:
+        _record_question_roles(question, matched_ask)
     result = Result(proposed, premises, question, doc.store, doc.log, veto)
     result._reader = bound.selected[0].id if bound.selected else None
     if retain_ask:  # The ordinary result must not keep a registry alive.
         result._bound_ask = bound
     result.document = doc
     return result
+
+
+def _record_question_roles(question, selected):
+    """An established answer role can remove the need for discourse binding.
+
+    Only a winning, guarded answer may license the match's projection.
+    Keep the ordinary reference unset so no other reader can use the link.
+    """
+    from ..data.schemas import declared_match_tokens
+
+    ask, _, match = selected
+    for name, projected in match.slots.items():
+        if not isinstance(projected, Unit) or not projected.features.get("actor_options"):
+            continue
+        token = declared_match_tokens(ask.match).get(name)
+        if not token or not token.open_actor_of:
+            continue
+        original = question.unit(projected.uid)
+        if original is projected or not original.features.get("actor_options"):
+            continue
+        target = next((o.target for o in projected.obligations()
+                       if o.need == "refers" and isinstance(o.target, Unit)), None)
+        if target is None or not any(u is target for _, u in original.features["actor_options"]):
+            continue
+        obligations = [Obligation(o.role, o.need, optional=True)
+                       if o.need == "refers" and not o.met else o for o in original.obligations()]
+        question.record("question-role", original,
+                        {"obligations": obligations, "question_actor": target.surface},
+                        f"{ask.id} identifies {target.surface} for this question only", rule_id=ask.id)
 
 
 def diagnose(result: Result) -> dict:

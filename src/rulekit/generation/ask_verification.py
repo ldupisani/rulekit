@@ -15,6 +15,7 @@ from pydantic import Field, model_validator
 
 from ..data.schemas import StrictModel
 from ..kernel.engine import solve
+from .candidate import canonical_ask_form
 from .ask_coverage import Expected
 
 
@@ -292,20 +293,19 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
 
 def verification_changes(registry, result, scenario, *, alternatives=None):
     """The same invariant blocks stale approvals in reporting and pinned retests."""
-    if scenario.get("ask_form"):
-        hit = result.matched_ask(registry)
-        if not hit or hit[0].question_form != scenario["ask_form"]:
-            return ["the reviewed question form changed"]
+    hit = result.matched_ask(registry)
+    if not hit or hit[0].question_form != canonical_ask_form(scenario.get("ask_form")):
+        return ["the reviewed question form changed"]
     if result.question and getattr(result.question, "calculation", None):
         expected = scenario.get("premise_rules") or []
         actual = [d.provenance.source for r in result.premises
                   if (d := getattr(r, "declaration", None)) and not d.provenance.assumption]
         if expected and actual != expected:
             return ["the reviewed declaration sources changed"]
-        if "proof" in (scenario.get("answer") or {}):
-            from .calculations import proof_record
-            if proof_record(result.answer) != scenario["answer"]["proof"]:
-                return ["the reviewed calculation proof changed"]
+    if "proof" in (scenario.get("answer") or {}):
+        from .calculations import proof_record
+        if proof_record(result.answer) != scenario["answer"]["proof"]:
+            return ["the reviewed calculation proof changed"]
     if scenario.get("question_frame") is not None:
         from .ask_generation import _json_value
         if (not result.question_frame
@@ -342,7 +342,7 @@ def verified_composition_review(project, candidate, check: AskVerification):
     registry = project.registry
     result = solve(candidate.text, registry, retain_ask=True, reference_year=candidate.reference_year)
     hit = result.matched_ask(registry)
-    if (not hit or hit[0].id != candidate.target_ask or hit[0].question_form != candidate.ask_form
+    if (not hit or hit[0].id != candidate.target_ask or hit[0].question_form != canonical_ask_form(candidate.ask_form)
             or ask_changes(hit[1], result.answer, scenario)):
         raise ValueError("the proposed composition no longer replays")
     if issues := verification_changes(registry, result, scenario):
@@ -355,6 +355,9 @@ def verified_composition_review(project, candidate, check: AskVerification):
         raise ValueError("state the expected assumptions, including an empty set")
     observed = []
     fallback = verify_ask(registry, result, scenario, check, alternatives=observed)
+    if result.answer.proof:
+        from .calculations import proof_record
+        scenario["answer"]["proof"] = proof_record(result.answer)
     controls = removal_readings(registry, result, scenario)
     if any(r.status == "unchanged" for r in controls):
         raise ValueError("a reviewed premise is unnecessary")
@@ -376,7 +379,7 @@ def verified_ask_review(project, target, text, question, check: AskVerification)
         raise ValueError("the declared ask must win on the original question")
     answer, shape = _answer_json(result.answer)
     scenario = AskScenarioReviewEvidence(
-        ask_form=selected[0].question_form if selected[0].question_form != "default" else None,
+        ask_form=selected[0].question_form,
         target_ask=target, scenario_mode="answerable", question=question, text=text,
         consumer=selected[1].get("consumer"), query=_json_value(selected[1]),
         question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,

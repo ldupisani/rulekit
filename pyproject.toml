@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.7",
     "ruamel.yaml>=0.18",
+    "sympy==1.14.0",
 ]
 
 [project.optional-dependencies]

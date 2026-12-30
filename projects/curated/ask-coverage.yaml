@@ -3433,14 +3433,14 @@ targets:
         question: "How many situps would Nora have to do on Wednesday to meet her minimum goal and make up for the ones she didn't do?"
         expect: 44
         verification: projection
-        assumptions: ["daily-goal-with-carryover"]
+        assumptions: []
     arithmetic/rear-limited-performance: &arithmetic-rear-limited-performance
       - ask: ask/minimum-goal-with-carried-shortfall
         premise: "Nora's daily goal is 20 situps. On Monday, Nora was able to do 7 situps, so she decided that she would make up for the rest on Tuesday. However, she was able to do 9 situps on Tuesday."
         question: "How many situps would Nora have to do on Wednesday to meet her minimum goal and make up for the ones she didn't do?"
         expect: 44
         verification: projection
-        assumptions: ["daily-goal-with-carryover"]
+        assumptions: []
     arithmetic/fronted-performance-with-make-up-plan: *arithmetic-rear-limited-performance
     arithmetic/fronted-completed-performance:
       - ask: ask/compare-performance-days
@@ -3456,7 +3456,7 @@ targets:
         question: "How many pages would Nora have to do on Wednesday to meet her goal?"
         expect: 44
         verification: projection
-        assumptions: ["daily-goal-with-carryover"]
+        assumptions: ["shortfall-carryover"]
     arithmetic/rear-completed-performance: *arithmetic-owned-performance-goal
     arithmetic/sold-value-of-items:
       - &arithmetic-sold-value-of-items

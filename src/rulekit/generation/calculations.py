@@ -19,6 +19,7 @@ from .candidate import (
     RuleAvailability,
 )
 from .catalogue import Catalogue
+from .diversity import ranked, source_ids
 from .sample import GENERATOR_VERSION, GenerationError, _fact_json, _match_summaries
 
 
@@ -110,6 +111,16 @@ def _term(grammar, category, value):
     raise GenerationError(f"Unknown {category} role {value!r}")
 
 
+def _unit_label(grammar, category, value):
+    """Prefer a declared plural name when describing an axis without a count."""
+    unit = grammar.units.get(grammar.unit_symbols[category].get(value))
+    if unit:
+        for name in reversed(unit.names):
+            if grammar.terms[category].get(tuple(name.split())) == value:
+                return name
+    return _term(grammar, category, value)
+
+
 def _measurement(unit, scalar, style):
     """Select a spelling only after fixing the magnitude, scale and dimension."""
     symbol = unit.symbols[0]
@@ -184,6 +195,12 @@ def _render(reg, part, rng, bindings):
             if category.startswith("unit.") and i and sequence[i - 1].endswith(":scalar"):
                 style = style or rng.choice(("words", "unicode", "latex"))
                 tokens[-1] = _measurement(grammar.units[value], tokens[-1], style)
+            elif (
+                category in grammar.unit_symbols
+                and i
+                and not sequence[i - 1].endswith((":num", ":integer", ":unsigned", ":scalar"))
+            ):
+                tokens.append(_unit_label(grammar, category, value))
             elif category.startswith("unit.") and slot == "output" and grammar.units[value].names:
                 tokens.append(grammar.units[value].names[-1])
             else:
@@ -522,7 +539,21 @@ def reviewed_sources(catalogue, candidates, attempts):
     return available
 
 
-def composition_rows(project, target):
+def _reviewed_questions(registry, plan, bindings):
+    """Enumerate free question and local operands once, preserving shared values."""
+    domains = {}
+    for part in (plan.question, *plan.locals):
+        for value in part.fields.values():
+            for name, domain in VARIABLE.findall(value):
+                if name not in bindings:
+                    domains.setdefault(name, registry.notation.domains[domain or name])
+    for choice in product(*domains.values()):
+        drawn = {**bindings, **dict(zip(domains, choice, strict=True))}
+        # All inputs are bound. Use one deterministic spelling for measurement styles.
+        yield _question(registry, plan, random.Random(0), drawn)
+
+
+def composition_rows(project, target, *, exhaustive=False):
     """On-demand preview. Never inferred from source counts alone."""
     from itertools import islice
 
@@ -541,11 +572,20 @@ def composition_rows(project, target):
                 form=plan.form,
                 steps=[],
                 contexts=[],
+                eligible_sources=[],
                 paths=[],
                 combinations=0,
                 truncated=False,
                 conflicts=[],
             ),
+        )
+        # A plan with no sampled roles cannot gain another input from
+        # different seeds. Multiple contexts can still provide variation.
+        report["fixed_inputs"] = not report["paths"] and not any(
+            any(VARIABLE.search(v) for v in part.fields.values())
+            or any(t in reg.notation.roles and reg.notation.roles[t].personal
+                   for t in part.production.sequence)
+            for part in (*plan.steps, *plan.locals, plan.question)
         )
         steps = []
         for step in plan.steps:
@@ -564,8 +604,12 @@ def composition_rows(project, target):
                 )
             )
         conflicts = []
-        options = list(islice(_joins(reg, plan, pool, conflicts), 65))
-        compatible = sum(option is not None for option in options[:64])
+        joins = _joins(reg, plan, pool, conflicts)
+        options = list(joins if exhaustive else islice(joins, 65))
+        limited = not exhaustive and len(options) > 64
+        if limited:
+            options.pop()
+        compatible = sum(option is not None for option in options)
         for s in steps:
             if not s["reusable"]:
                 conflicts.append(
@@ -578,10 +622,15 @@ def composition_rows(project, target):
                     )
                 )
         dependencies = {}
-        for option in options[:64]:
+        for option in options:
             if option is None:
                 continue
-            parts, _ = option
+            parts, bindings = option
+            if exhaustive:
+                from .composition_audit import collect_questions
+
+                collect_questions(report, parts, _reviewed_questions(reg, plan, bindings))
+            report["eligible_sources"].append(source_ids(parts))
             for i, part in enumerate(parts):
                 before = part.get("context_before")
                 if before:
@@ -605,7 +654,7 @@ def composition_rows(project, target):
         report["paths"].append(
             dict(
                 combinations=compatible,
-                truncated=len(options) > 64,
+                truncated=limited,
                 conflicts=conflicts,
                 dependencies=list(dependencies.values()),
             )
@@ -613,7 +662,7 @@ def composition_rows(project, target):
         report["contexts"].append(steps)
         report["steps"].extend(steps)
         report["combinations"] += compatible
-        report["truncated"] |= len(options) > 64
+        report["truncated"] |= limited
         report["conflicts"].extend(conflicts)
     yield from reports.values()
 
@@ -681,6 +730,14 @@ def _verified(project, target, plan, parts, result):
     facts = _facts(result)
     if [(f.provenance.source, f.provenance.assumption) for f in facts] != expected:
         return None
+    # A matching reader alone cannot license a new owner or a newly
+    # resolved operand. Keep the reviewed occurrence at its asserted step.
+    for index, row in enumerate(parts):
+        if row.get("validated_review_id") and (
+            facts[index].provenance.sentence != index
+            or dict(facts[index].fields) != row["target_bindings"]
+        ):
+            return None
     if result.answer.committed:
         proof = result.answer.proof
         if not proof or not all(any(f in s.evidence for s in proof.steps) for f in facts):
@@ -704,7 +761,7 @@ def proof_record(answer):
     ]
 
 
-def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *, path=None):
+def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *, path=None, diversity=None, contrast=None):
     from .ask_generation import ASK_GENERATOR_VERSION, _answer_json, _commitment, _json_value
 
     reg = project.registry
@@ -720,6 +777,10 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
     rng.shuffle(plans)
     if selected is not None:
         plans = [selected]
+    if contrast is not None:
+        if selected is None or mode != "answerable" or contrast not in dict(selected.contrasts):
+            raise GenerationError("A contrast requires its original fresh generation path")
+        plans = [replace(selected, steps=dict(selected.contrasts)[contrast])]
     pool = _reviewed(project, plans) if mode == "validated_premises" else None
 
     def read(parts, question):
@@ -727,13 +788,32 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
             budget.spend()
         return _read(project, parts, question, year)
 
-    for attempt, (plan, option) in enumerate(_options(plans, pool, reg, rng, mode, locks), 1):
+    options = _options(plans, pool, reg, rng, mode, locks)
+    if pool is not None:
+        from itertools import islice
+
+        options = ranked((pair for pair in islice(options, attempts) if pair[1] is not None),
+                         lambda pair: pair[1][0], rng, diversity, attempts)
+        question_state = rng.getstate()
+    for attempt, (plan, option) in enumerate(options, 1):
         if attempt > attempts:
             break
         if option is None:
             continue
         parts, bindings = option
-        question = _question(reg, plan, rng, bindings)
+        if pool is not None:
+            rng.setstate(question_state)
+        if diversity:
+            diversity.attempt(parts)
+
+            def render():
+                drawn = bindings.copy()
+                question = _question(reg, plan, rng, drawn)
+                return question, None, {k: v for k, v in drawn.items() if k not in bindings}
+
+            question, _ = diversity.choose_question(render)
+        else:
+            question = _question(reg, plan, rng, bindings)
         text, result = read(parts, question)
         query = _verified(project, target, plan, parts, result)
         if plan.relations and mode != "ask_only" and query is not None:
@@ -742,11 +822,17 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
             ):
                 continue
         if query is None or any(query.get(k) != v for k, v in locks.items()):
+            if diversity:
+                diversity.reject(parts, "reader, provenance or requested bindings changed")
             continue
         if bool(result.answer.clarification) != plan.clarification:
+            if diversity:
+                diversity.reject(parts, "clarification requirements changed")
             continue
         if mode != "ask_only":
             if not result.answer.committed:
+                if diversity:
+                    diversity.reject(parts, result.answer.reason)
                 continue
             # Only a decline by the same reader on the same question is
             # evidence of a missing operand. A lost antecedent is not enough.
@@ -766,6 +852,8 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
                     _commitment(project, read(parts[:i] + parts[i + 1 :], question)[1]) == contract
                     for i in range(len(parts))
                 ):
+                    if diversity:
+                        diversity.reject(parts, "a supporting step was dispensable")
                     continue
         if mode == "answerable":
             for i, row in enumerate(parts):

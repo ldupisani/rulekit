@@ -478,7 +478,7 @@ templates:
     parameters:
       named_plan:
         <<: &terms
-          domains: {price: [400, 500, 600], payment: [20, 25, 30], deposit: [10, 15, 20], months: [2, 3, 4]}
+          domains: {price: [400, 500, 600], payment: [20, 25, 30], deposit: [10, 15, 20], duration: ['1 month', '2 months', '3 months', '4 months']}
           review_bindings: {buyer: [buyer, mention]}
           steps:
             - rule: arithmetic/planned-priced-purchase-for-price
@@ -495,7 +495,7 @@ templates:
         surface: true
         names: [buyer]
         owner_links: {balance: [0, who]}
-        question: {<<: &named_roles {will: will, balance: "@buyer's balance", be: be, elapsed: '@months months'}, pay: paying}
+        question: {<<: &named_roles {will: will, balance: "@buyer's balance", be: be, elapsed: '@duration'}, pay: paying}
         include: [for]
       opener:
       - lit: how
@@ -626,7 +626,7 @@ ask_variants:
     review_pronouns: {buyer: [owner]}
     variants:
       - [{buyer: Sam, owner: his}, {buyer: Alex, owner: her}]
-    question: {<<: &payment_roles {owner: '@owner', will: will, balance: balance, be: be, elapsed: '@months months'}, pay: paying}
+    question: {<<: &payment_roles {owner: '@owner', will: will, balance: balance, be: be, elapsed: '@duration'}, pay: paying}
     include: [for]
   template: projected-payment-balance
 - id: ask/projected-installment-balance-what

@@ -23,7 +23,8 @@ const cards = vm.runInNewContext(helpers + renderer + "\ndata.map(renderResoluti
 const text = card => card.nodes().map(n => n.textContent).join(" ");
 assert.match(text(cards[0]), /must differ from/);
 assert.match(text(cards[0]), /no compatible assignment/);
-assert.match(text(cards[1]), /equally eligible candidates/);
+assert.match(text(cards[1]), /equally near candidates/);
+assert.match(text(cards[1]), /subject · clause · is/);
 assert.match(text(cards[2]), /must refer to/);
 assert.match(text(cards[3]), /incompatible reference forms/);
 assert.match(text(cards[0]), /No joint assignment/);
@@ -33,6 +34,8 @@ assert.match(text(cards[4]), /After propagation/);
 assert.match(text(cards[4]), /Proven possible omar/);
 assert.match(text(cards[5]), /Joint search incomplete/);
 assert.match(text(cards[5]), /Limit reached branches \(0\)/);
+assert.match(text(cards[6]), /unlicensed-person-role/);
+assert.match(text(cards[6]), /possible participant/);
 assert.doesNotMatch(text(cards[5]), /every candidate removed/);
 for (const field of ["predicate", "peer"]) {
   const link = data[0].constraints[0];

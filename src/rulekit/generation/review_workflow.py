@@ -136,7 +136,8 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
         scenario = dict(review["ask_scenario"])
         result, matched = _read_reviewed_ask(project, review)
         answer, shape = _answer_json(result.answer)
-        if result.question and getattr(result.question,"calculation",None) and result.answer.proof:
+        if result.answer.proof and ("proof" in (scenario.get("answer") or {})
+                                    or getattr(result.question, "calculation", None)):
             from .calculations import proof_record
             answer["proof"] = proof_record(result.answer)
         query = _jsonable(matched[1]) if matched else {}

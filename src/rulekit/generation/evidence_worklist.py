@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
+from itertools import product
 
 from .ask_generation import _SearchBudget
 from .calculations import ask_availability, scenario
+from .diversity import SEEDS
 from .reviews import validated_premise_candidates
 
 
@@ -27,11 +29,12 @@ def occurrence_key(row):
     )
 
 
-def evidence_worklist(project, ask_id=None, *, seeds=(17, 29, 43)):
+def evidence_worklist(project, ask_id=None, *, seeds=SEEDS):
     """Keep alternative complete paths, deduplicate occurrences and preserve every use."""
     from .catalogue import Catalogue
     from .composition import composition_verifier
 
+    seeds = tuple(dict.fromkeys(seeds))
     if not seeds:
         raise ValueError("Specify at least one seed")
     catalogue = Catalogue(project.registry)
@@ -65,67 +68,73 @@ def evidence_worklist(project, ask_id=None, *, seeds=(17, 29, 43)):
                 continue
             index = counts[plan.form]
             counts[plan.form] += 1
-            seed = seeds[index % len(seeds)]
-            # Preserve the ordinary seed mapping for alternative paths sharing a form.
-            case = scenario(
-                project,
-                family.id,
-                plan.form,
-                "answerable",
-                seed,
-                None,
-                {},
-                64,
-                _SearchBudget(48),
-                path=index,
-            )
-            contextual = any(p["context_before"] for p in case.premises)
-            batch = len(case.premises) + (2 if contextual else 0)
-            use = dict(
-                ask=family.id, form=plan.form, seed=seed, batch=batch, question=case.question
-            )
-            ids = []
-            for part in case.premises:
-                key = occurrence_key(part)
-                candidate = dict(
-                    part,
-                    text=" ".join(
-                        (*part["context_before"], part["sentence"], *part["context_after"])
-                    ),
+            for contrast, seed in product([None, *dict(plan.contrasts)], seeds):
+                case = scenario(
+                    project,
+                    family.id,
+                    plan.form,
+                    "answerable",
+                    seed,
+                    None,
+                    {},
+                    64,
+                    _SearchBudget(48),
+                    path=index, contrast=contrast,
                 )
-                row = drafts.setdefault(
-                    key, dict(candidate=candidate, batch=batch, review_id=by_key.get(key), uses=[])
+                contextual = any(p["context_before"] for p in case.premises)
+                batch = len(case.premises) + (2 if contextual else 0)
+                use = dict(
+                    ask=family.id, form=plan.form, path=index, seed=seed, contrast=contrast,
+                    batch=batch, question=case.question
                 )
-                row["batch"] = min(row["batch"], batch)
-                row["uses"].append(use)
-                context = part.get("context_before", ())
-                if context:
-                    prefix = case.premises[len(ids) - len(context) : len(ids)]
-                    if tuple(context) != tuple(p["sentence"] for p in prefix):
-                        raise ValueError("The draft lost its original context")
-                    parent = project.registry.notation.antecedents[
-                        catalogue.declarations[part["target_rule"]]
-                    ]
-                    row["dependencies"] = [
-                        dict(
-                            rule=p["target_rule"],
-                            sentence=p["sentence"],
-                            draft_id=ident,
-                            antecedent=p["target_rule"] == project.registry.notation.suppliers[parent],
-                            review_id=by_key.get(occurrence_key(p)),
-                        )
-                        for p, ident in zip(prefix, ids[-len(context) :], strict=True)
-                    ]
-                ids.append(row["candidate"]["id"])
-            links = [by_key.get(occurrence_key(part)) for part in case.premises]
-            paths.append(
-                dict(
-                    use,
-                    occurrences=ids,
-                    text=case.text,
-                    sources=links,
-                    **verify(family.id, plan.form, case.text, links),
+                ids = []
+                for part in case.premises:
+                    key = occurrence_key(part)
+                    candidate = dict(
+                        part,
+                        text=" ".join(
+                            (*part["context_before"], part["sentence"], *part["context_after"])
+                        ),
+                    )
+                    row = drafts.setdefault(
+                        key, dict(candidate=candidate, batch=batch, review_id=by_key.get(key), uses=[])
+                    )
+                    row["batch"] = min(row["batch"], batch)
+                    row["uses"].append(use)
+                    context = part.get("context_before", ())
+                    if context:
+                        prefix = case.premises[len(ids) - len(context) : len(ids)]
+                        if tuple(context) != tuple(p["sentence"] for p in prefix):
+                            raise ValueError("The draft lost its original context")
+                        parent = project.registry.notation.antecedents[
+                            catalogue.declarations[part["target_rule"]]
+                        ]
+                        row["dependencies"] = [
+                            dict(
+                                rule=p["target_rule"],
+                                sentence=p["sentence"],
+                                draft_id=ident,
+                                antecedent=p["target_rule"] == project.registry.notation.suppliers[parent],
+                                review_id=by_key.get(occurrence_key(p)),
+                            )
+                            for p, ident in zip(prefix, ids[-len(context) :], strict=True)
+                        ]
+                    ids.append(row["candidate"]["id"])
+                links = [by_key.get(occurrence_key(part)) for part in case.premises]
+                paths.append(
+                    dict(
+                        use,
+                        occurrences=ids,
+                        text=case.text,
+                        sources=links,
+                        **verify(family.id, plan.form, case.text, links),
+                    )
                 )
-            )
-    rows = sorted(drafts.values(), key=lambda r: (r["batch"], occurrence_key(r["candidate"])))
+    for draft in drafts.values():
+        # Repetition of a draw is not a new use. Count each question form once.
+        draft["form_count"] = len({(u["ask"], u["form"]) for u in draft["uses"]})
+    rows = sorted(drafts.values(), key=lambda r: (
+        bool(r["review_id"]), bool(r.get("dependencies")), -r["form_count"], r["batch"],
+        occurrence_key(r["candidate"]),
+    ))
     return dict(drafts=rows, paths=paths, reviewed=sum(bool(r["review_id"]) for r in rows))

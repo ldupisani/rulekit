@@ -4,13 +4,15 @@ from __future__ import annotations
 from itertools import islice
 
 from .ask_generation import _SearchBudget, generate_ask_scenario
+from .candidate import canonical_ask_form
 from .catalogue import Catalogue
+from .diversity import Diversity, source_ids
 from .fillers import GenerationError
 from .reviews import (
     PASSING_REPLAYS, _is_clean_valid_review, _is_resolved_review, _live_ask_reviews,
     replay_ask_review, review_replay, validated_premise_candidates,
 )
-from .scenario import _joined_reviews, _review_values
+from .scenario import _joined_reviews, _review_values, reviewed_questions
 
 
 def _readiness(steps, report):
@@ -28,37 +30,68 @@ def _readiness(steps, report):
     return "incompatible_context"
 
 
-def composition_verifier(project):
-    """Look up exact ordered suppliers. A verified path cannot certify a sibling."""
-    reviewed = {}
-    for row in _live_ask_reviews(project):
-        scenario = row["ask_scenario"]
-        if (row.get("replacement_review_id") or not _is_clean_valid_review(row)
-                or not scenario.get("verification")):
-            continue
-        key = (scenario["target_ask"], scenario["text"], tuple(scenario.get("premise_review_ids") or ()))
-        # History is newest first. Never let an older record hide a failing update.
-        reviewed.setdefault(key, row)
+class CompositionIndex:
+    """Snapshot of independent judgments. Sampling history never enters the key."""
 
-    def lookup(ask, form, text, links):
-        row = reviewed.get((ask, text, tuple(links)))
-        absent = dict(verified_review=None, controls=None, alternatives=None)
-        if not row or not all(links):
-            return absent
+    def __init__(self, project):
+        self.project = project
+        self.documents = {}
+        for row in _live_ask_reviews(project):
+            scenario = row["ask_scenario"]
+            links = tuple(scenario.get("premise_review_ids") or ())
+            check = scenario.get("verification") or {}
+            if (row.get("replacement_review_id") or not links or not all(links)
+                    or check.get("removals") is None):
+                continue
+            key = (scenario["target_ask"], canonical_ask_form(scenario.get("ask_form")), links,
+                   scenario.get("reference_year"), scenario.get("interpretation"))
+            # Newest first. A failing update must not reveal an older approval.
+            self.documents.setdefault(key, {}).setdefault(scenario["text"], row)
+
+    def _passes(self, row):
         scenario = row["ask_scenario"]
-        if scenario.get("ask_form") and scenario["ask_form"] != form:
-            return absent
-        if review_replay(project, row)["status"] not in PASSING_REPLAYS:
-            return absent
-        check = scenario["verification"]
-        return dict(verified_review=row["id"], controls=check.get("removals"),
+        check, answer = scenario["verification"], scenario["answer"]
+        count = len(scenario["premise_review_ids"])
+        if (not _is_clean_valid_review(row) or not scenario.get("minimal")
+                or check.get("expected_assumptions") is None or check.get("alternatives") is None
+                or check.get("expected_exact") != answer.get("exact_value")
+                or check.get("expected_structured") != answer.get("structured")
+                or len(check["removals"]) != count
+                or any(r["status"] == "unchanged" for r in check["removals"])):
+            return False
+        if proof := answer.get("proof"):
+            cited = {i for step in proof for i in step["sources"]}
+            if not set(range(count)) <= cited:
+                return False
+        return review_replay(self.project, row)["status"] in PASSING_REPLAYS
+
+    def inspect(self, ask, form, text, links, *, year=None, interpretation=None):
+        key = (ask, canonical_ask_form(form), tuple(links), year, interpretation)
+        siblings = self.documents.get(key, {})
+        row = siblings.get(text)
+        if not row:
+            has_verified_input = any(self._passes(other) for other in siblings.values())
+            return ("unexplored_inputs" if has_verified_input else "awaiting_verification"), None
+        return ("verified" if self._passes(row) else "unresolved"), row
+
+    def __call__(self, ask, form, text, links, **context):
+        status, row = self.inspect(ask, form, text, links, **context)
+        if status != "verified":
+            return dict(verified_review=None, controls=None, alternatives=None)
+        check = row["ask_scenario"]["verification"]
+        return dict(verified_review=row["id"], controls=check["removals"],
                     alternatives=check.get("alternatives"))
 
-    return lookup
+
+def composition_verifier(project):
+    return CompositionIndex(project)
 
 
-def composition_coverage(project, ask_id=None, *, seeds=(17,)):
+def composition_coverage(project, ask_id=None, *, seeds=(17,), exhaustive=False):
     """Keep source validation, field agreement, solving and exact verification separate."""
+    seeds = tuple(seeds)
+    if not seeds:
+        raise ValueError("Specify at least one seed")
     forms = [a for a in project.registry.ask_forms
              if (ask_id is None or a.id == ask_id) and a.generation.scenario
              and any(s.review_fields for s in a.generation.scenario.steps)]
@@ -81,14 +114,24 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,)):
                 reusable=[r["validated_review_id"] for r in rows if _review_values(step, r)],
             ))
         budget = _SearchBudget(48)
-        pairs = list(islice(_joined_reviews(plan, pool, project.registry, budget), 65))
+        joins = _joined_reviews(plan, pool, project.registry, budget)
+        pairs = list(joins if exhaustive else islice(joins, 65))
+        limited = not exhaustive and len(pairs) > 64
+        if limited:
+            pairs.pop()
         report.append(dict(ask=form.id, form=form.question_form, steps=steps,
-                           combinations=min(len(pairs), 64), truncated=len(pairs) > 64,
+                           eligible_sources=[source_ids(parts) for _, parts in pairs],
+                           combinations=len(pairs), truncated=limited,
                            conflicts=budget.report(form)["failures"]))
+        if exhaustive:
+            from .composition_audit import collect_questions
+
+            for joined, parts in pairs:
+                collect_questions(report[-1], parts, reviewed_questions(project, form, joined, parts))
     if typed:
         from .calculations import composition_rows
         for target in typed:
-            report.extend(composition_rows(project, target))
+            report.extend(composition_rows(project, target, exhaustive=exhaustive))
     for row in report:
         # A missing source in every permissible context is a validation gap.
         # Having sources still does not establish compatibility or a solution.
@@ -101,18 +144,23 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,)):
                   "missing_variation", "missing_source")
         status = min((p["readiness"] for p in paths), key=states.index)
         row["awaiting_sources"] = status not in ("ready", "search_limited")
+        diversity = Diversity()
         trials = row["trials"] = []
         for seed in seeds:
             try:
                 sample = generate_ask_scenario(project, ask_id=row["ask"], ask_form=row["form"],
-                                               scenario_mode="validated_premises", seed=seed)
+                                               scenario_mode="validated_premises", seed=seed,
+                                               _diversity=diversity)
             except GenerationError as exc:
                 trials.append(dict(seed=seed, answered=False, reason=str(exc), diagnostics=exc.diagnostics))
                 continue
+            diversity.record(sample)
             links = [r["validated_review_id"] for r in sample.premises]
             trials.append(dict(seed=seed, answered=True, text=sample.text, checks=sample.search_attempts,
+                               question_draw=diversity.question_draw,
                                sources=links, assumptions=sample.answer["assumptions"],
-                               **verify(row["ask"], row["form"], sample.text, links)))
+                               **verify(row["ask"], row["form"], sample.text, links,
+                                        year=sample.reference_year, interpretation=sample.interpretation)))
         for trial in trials:
             if trial["answered"]:
                 trial["readiness"] = "verified" if trial["verified_review"] else "answerable"
@@ -120,12 +168,17 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,)):
                 trial["readiness"] = "search_limited"
             else:
                 trial["readiness"] = "solver_declined" if status == "ready" else status
+        diversity.report(row)
         outcomes = {t["readiness"] for t in trials}
         if outcomes <= {"answerable", "verified"} and outcomes:
             row["awaiting_sources"] = False
             row["readiness"] = "answerable" if "answerable" in outcomes else "verified"
         else:
             row["readiness"] = ("partial" if len(outcomes)>1 else next(iter(outcomes),status))
+    if exhaustive:
+        from .composition_audit import verify_combinations
+
+        verify_combinations(verify, report, ask_id)
     return report
 
 
@@ -152,7 +205,7 @@ def extract_premises(project, review_id):
     """Re-read the saved story. Offer drafts only for independently stable occurrences."""
     from .explain import _bindings
     from .review_workflow import saved_review
-    from .reviews import _read_reviewed_ask, _reviewed_facts_match
+    from .reviews import _read_reviewed_ask, _reviewed_facts_match, occurrence_facts
     from .sample import _fact_json, _premise_match_results, promote_reading_candidate, review_occurrences
 
     review = saved_review(project, review_id)
@@ -209,7 +262,12 @@ def extract_premises(project, review_id):
             except GenerationError as exc:
                 row["reason"] = str(exc)
                 continue
-            expected = [dict(_fact_json(f, project), sentence=0) for f in facts]
+            try:
+                expected = occurrence_facts([_fact_json(f, project) for f in facts], reading,
+                                            source=i, destination=0)
+            except ValueError as exc:
+                row["reason"] = str(exc)
+                continue
             if (not candidate.clean_reading or candidate.target_status != "matched"
                     or candidate.target_bindings != _bindings(occurrence)
                     or not _reviewed_facts_match(list(candidate.facts), expected)):

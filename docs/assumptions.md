@@ -106,10 +106,11 @@ ordinary reading reproduces the declared result.
 | Money | `purchase-total-includes-continuation` | Check whether the total extends to a later lot. An exhausted total cannot establish a free lot. |
 | Money | `regular-price-for-unspecified-members` | Check each member’s eligibility. Unspecified eligibility can change the price, even if a single regular price is quoted. |
 | Money | `single-purchase-cash-difference` | Use the existing bounded purchase policy as a reference. Keep explicit allocation, accepted interpretation and unresolved expenses distinct. |
-| Money | `single-purchase-tender` | Change requires a compatible purchase and tender. Change the paid item, date, recipient or site independently. |
+| Money | `single-purchase-tender` | Change requires a compatible purchase and tender. A question pronoun open between payer and payment recipient can designate the payer only within this settlement. Vary the paid item, date, recipient or site independently. |
 | Money | `unchanged-expense-amount` | Match the expense bundle and both periods. A shared label alone gives no equality of amounts. |
 | Money | `uniform-lot-price` | One lot cost determines an average. Ask whether each item actually costs that amount. |
 | Participants | `equal-member-contributions` | Establish whether groups or individuals are sharing the cost. Equal group sizes can hide different interpretations. |
+| Participants | `same-giver-continuation` | For one stock account, check that a comparison continues the same giver’s earlier transfer to the referenced recipient. The opening participant must be a supported actor. Each rival must already be a recipient in that account. A competing giver, missing standard or conflicting stock blocks the calculation. Confirmation leaves the original pronouns open. |
 | Participants | `individual-competition-goal` | Keep a team goal separate from individual goals. Resolve the participant set before computing remaining rates. |
 | Participants | `name-component-layout` | Treat the name layout as a declared naming convention. Allow a supplied surname boundary to take precedence. |
 | Participants | `occupied-places-belong-to-group` | Ask whether the occupied places all belong to this group. Check outside attendees and empty reserved seats separately. |
@@ -122,7 +123,8 @@ ordinary reading reproduces the declared result.
 | Time | `activity-enclosing-cycle` | Determine how often the named activity occurs in the larger cycle. Check partial cycles and seasonal gaps. |
 | Time | `annual-daily-earnings` | Bind each person to a work calendar. Separate workdays, paid days, the year and any leap day. |
 | Time | `constant-stated-output-rate` | Keep an ability separate from the observed rate. Apply the rate only to supported active intervals for this worker and task. |
-| Time | `daily-goal-with-carryover` | Identify the reporting day and whether shortfalls carry into later periods. A fresh daily target gives a different result. |
+| Time | `daily-goal-recurrence` | A named-day schedule can suggest that an unqualified target applies each day. Both a daily descriptor and an explicit per-day period establish the cadence directly. |
+| Time | `shortfall-carryover`, `fresh-daily-target` | Without an explicit make-up policy or applicable intention, distinguish rolling the deficit forward from starting a fresh day. When the amounts differ, ordinary reading offers both options. Word-problem reading discloses carryover by default. |
 | Time | `equal-return-leg-distance` | Identify the outbound and return route, endpoints and mode. A detour or a different route blocks reuse of the distance. |
 | Time | `equal-return-leg-duration` | Bind symmetry to each traveler, route, mode and period. Reuse an outbound time only when justified or explicitly accepted. |
 | Time | `extent-reporting-period` | Identify which work amounts fall inside the reporting period. A question naming a week cannot by itself date an unmarked event. |

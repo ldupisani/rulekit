@@ -29,6 +29,11 @@ YAML authoring reference: `docs/yaml-reference.md`. Measurement discipline:
 4. **Precision before coverage.** A confident-wrong is worse than a decline. New capability may
    only move an item declined → {correct | declined}, never → wrong.
 
+When reporting DEV-train results, follow the
+[benchmark reporting requirements](docs/methodology.md#reporting-benchmark-disagreements).
+Give raw benchmark disagreements, approved discrepancies and unresolved
+incorrect answers separately, including zeros.
+
 ## Question implementation — user-selected questions
 
 When the user asks to implement a specific question or a supplied list of

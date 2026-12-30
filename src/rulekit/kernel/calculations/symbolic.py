@@ -1,16 +1,17 @@
-"""Small exact polynomial algebra. Source is never executed or passed to a CAS."""
+"""Scoped polynomial algebra. Only validated trees cross the symbolic boundary."""
 
 from fractions import Fraction as F
-from math import factorial, isqrt, sin, cos, exp
+from math import factorial, sin, cos, exp
 import re
 
-from ...data.notation import TOKEN
 from .values import require
-from .results import Computed
+from ..formal import expression, tokens as formal_tokens
+from .adapter import compute
+from .results import Computed, Derivation, Scalar
 
 
 def tokens(raw):
-    values = TOKEN.findall(raw)
+    values = [t.group() for t in formal_tokens(raw)]
     require(0 < len(values) <= 60)
     return values
 
@@ -103,18 +104,6 @@ def at(p, x):
     return sum((c * x ** len(key) for key, c in p.items()), F(0))
 
 
-def roots(a, b, c):
-    if not a:
-        require(b, "no unique solution")
-        return [-c / b]
-    delta = b * b - 4 * a * c
-    require(delta >= 0, "no real roots")
-    n, m = isqrt(delta.numerator), isqrt(delta.denominator)
-    if F(n * n, m * m) != delta:
-        return f"({-b} ± √({delta})) / ({2 * a})"
-    return sorted({(-b + s * F(n, m)) / (2 * a) for s in (-1, 1)})
-
-
 def equation(left, right):
     p = polynomial(left)
     for key, n in polynomial(right).items():
@@ -126,37 +115,50 @@ def algebra(ctx, d):
     if d["action"] == "system":
         rows = []
         current = []
-        for t in tokens(d["equations"]):
+        sequence = formal_tokens(d["equations"])
+        require(0 < len(sequence) <= 60)
+        for part in sequence:
+            t = part.group()
             if (t.casefold(),) in ctx.reg.notation.terms["join"]:
+                require(
+                    not getattr(part, "math", False), "a mathematical symbol cannot join clauses"
+                )
                 rows.append(" ".join(current))
                 current = []
             else:
                 current.append(t)
         rows.append(" ".join(current))
         require(1 <= len(rows) <= 6 and all(r.count("=") == 1 for r in rows))
-        ps = [equation(*r.split("=")) for r in rows]
-        require(all(len(k) <= 1 for p in ps for k in p))
-        names = sorted({v for p in ps for k in p for v in k})
-        require(len(names) == len(ps))
-        matrix = [[p.get((x,), F(0)) for x in names] + [-p.get((), F(0))] for p in ps]
-        for i in range(len(ps)):
-            pivots = [j for j in range(i, len(ps)) if matrix[j][i]]
-            require(pivots, "system has no unique solution")
-            j = pivots[0]
-            matrix[i], matrix[j] = matrix[j], matrix[i]
-            matrix[i] = [x / matrix[i][i] for x in matrix[i]]
-            for k, row in enumerate(matrix):
-                if k != i:
-                    matrix[k] = [x - row[i] * y for x, y in zip(row, matrix[i])]
-        result = {x: r[-1] for x, r in zip(names, matrix)}
-        require(all(sum(p.get((x,), 0) * result[x] for x in names) == -p.get((), 0) for p in ps))
-        if "variable" in d:
-            return result[d["variable"]]
+        names = sorted({v for r in rows for v in tokens(r) if v.isalpha()})
+        trees = [expression(tokens(r), names) for r in rows]
+        verified = compute("system", trees, names)["bindings"]
+        result = {x: Scalar(**verified[x]) for x in names}
+        var = d.get("variable")
+        proof = Derivation(
+            d["equations"],
+            var or "system",
+            (result[var],) if var else (),
+            bindings=tuple(result.items()),
+        )
+        if var:
+            return Computed(result[var].number(), symbolic=proof)
+        bindings = {x: s.exact for x, s in result.items()}
         return Computed(
-            ", ".join(f"{k} = {v}" for k, v in result.items()),
-            structured={"kind": "solution", "bindings": {k: str(v) for k, v in result.items()}},
+            ", ".join(f"{k} = {v}" for k, v in bindings.items()),
+            structured={"kind": "solution", "bindings": bindings},
+            symbolic=proof,
         )
     x = d["variable"]
+    source = f"{d['lhs']} = {d['rhs']}"
+    seq = tokens(source)
+    if all(t == x or not t.isalpha() for t in seq):
+        result = compute("solve", [expression(seq, {x})], [x], target=x)
+        values = tuple(Scalar(**s) for s in result["roots"])
+        conditions = tuple(f"{v} != 0" for v in result["exclusions"]) + tuple(result["rejected"])
+        proof = Derivation(source, x, values, restrictions=conditions)
+        return Computed(", ".join(f"{x} = {v.exact}" for v in values), symbolic=proof)
+    # Parameter-dependent discriminants are conditional expressions, never
+    # verified numerical roots. Keep the existing exact polynomial renderer.
     p = equation(d["lhs"], d["rhs"])
     a, b = p.pop((x, x), F(0)), p.pop((x,), F(0))
     require(all(x not in k for k in p))
@@ -168,11 +170,7 @@ def algebra(ctx, d):
         disc[()] = disc.get((), 0) + b * b
         expr = render(disc)
         return f"{x} = ({-b} ± √({expr})) / ({2 * a}), {expr} ≥ 0"
-    solutions = roots(a, b, p.get((), F(0)))
-    if isinstance(solutions, str):
-        return f"{x} = {solutions}"
-    require(all(at(equation(d["lhs"], d["rhs"]), v) == 0 for v in solutions))
-    return ", ".join(f"{x} = {v}" for v in solutions)
+    raise ValueError("extraneous symbol in equation")
 
 
 def calculus(ctx, d):
@@ -217,23 +215,38 @@ def calculus(ctx, d):
         return max(map(len, p))
     if op in ("value", "limit"):
         return at(p, F(d["point"]))
-    if op in ("integral", "definite"):
-        require(names or "variable" in d)
-        var = d.get("variable") or min(names)
-        antiderivative = {key + (var,): v / (len(key) + 1) for key, v in p.items()}
-        if op == "integral":
-            return render(antiderivative) + " + C"
-        return Computed(
-            at(antiderivative, F(d["upper"])) - at(antiderivative, F(d["lower"])),
-            (("antiderivative", render(antiderivative)),),
-        )
-    dp = p
-    for _ in range(2 if op == "second" else 1):
-        dp = {key[1:]: v * len(key) for key, v in dp.items() if key}
+    if not names and "variable" not in d:
+        require(op in ("derivative", "second"))
+        return "0"
+    var = d.get("variable") or min(names)
+    operation = "integral" if op == "definite" else op
+    result = compute(operation, [expression(seq, {var})], [var], target=var)
     if op == "critical":
-        require(max(map(len, dp)) <= 2)
-        coeffs = {len(k): v for k, v in dp.items()}
-        points = roots(*(coeffs.get(i, F(0)) for i in (2, 1, 0)))
-        require(isinstance(points, list))
-        return ", ".join(f"({x}, {at(p, x)})" for x in points)
-    return render(dp)
+        points = result["points"]
+        labels = [f"({pt['x']['exact']}, {pt['y']['exact']})" for pt in points]
+        return Computed(
+            ", ".join(labels),
+            steps=tuple(("stationary", label) for label in labels),
+            structured={"kind": "stationary-points", "points": points},
+            symbolic=Derivation(d["expr"], var, (), model=op, expression=result["equation"]),
+        )
+    dp = {(var,) * int(i): F(c) for i, c in result["coefficients"].items()}
+    formula = render(dp)
+    if op == "definite":
+        lower, upper = F(d["lower"]), F(d["upper"])
+        value = at(dp, upper) - at(dp, lower)
+        return Computed(
+            value,
+            (("antiderivative", formula),),
+            symbolic=Derivation(
+                d["expr"],
+                "integral",
+                (Scalar.fraction(value),),
+                restrictions=(f"bounds {lower} to {upper}",),
+                model=op,
+                expression=formula,
+            ),
+        )
+    if op == "integral":
+        formula += " + C"
+    return Computed(formula, symbolic=Derivation(d["expr"], var, (), model=op, expression=formula))

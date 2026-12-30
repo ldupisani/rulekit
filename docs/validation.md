@@ -29,6 +29,30 @@ check actual generation against the project's active review ledger.
 Each form counts once per seed even when more than one path can supply it.
 Verification applies only to the exact document and linked sources.
 
+To enforce the reviewed diversity baseline locally, run
+
+```sh
+uv run python -m rulekit.validation.generation_coverage --project projects/curated --compositions --require-diversity
+```
+
+This checks independent verification for each seed and compares every
+recorded form with [its reviewed minimums](../projects/curated/generation/diversity.json).
+Each row follows the file's `axes` order. The counts cover documents,
+ordered sources, premise readings, combined premise and question inputs,
+and answers. The project also sets overall thresholds. Investigate a loss
+with `--json` before changing any minimum. Check the actual readings,
+source replacements, unused combinations and declined attempts. Change
+the baseline explicitly when the reviewed inventory changes intentionally.
+Neither generation nor the solver reads these thresholds.
+
+Add `--exhaustive` for the [full verification audit](methodology.md#verifying-every-reviewed-combination).
+It checks each eligible combination and finite question input independently
+of seed selection. The summary counts verified answers, checked declines,
+unknown inputs and conflicts separately. Use `--json` to inspect individual
+documents, suppliers, assumptions and removal controls. Missing judgments,
+incomplete enumeration and stale controls fail the gate. The normal preview
+keeps its search limit.
+
 Add `--json` to the first command for individual rule IDs, blockers,
 supported question modes, sample counts and the first failing seed.
 The report distinguishes declared availability from a clean read across
@@ -139,15 +163,13 @@ premises. Asks and non-generative readers need their own coverage evidence.
 
 ## Run records and caches
 
-For `dev-train`, read the three counts together in the benchmark summary,
-Designer impact result and validation run's `dev-train.json` counts.
-`wrong` counts every mismatch against the published answer.
-`approved_discrepancies` counts exact matches to the [project's review
-register](corpora.md#approved-dev-gold-exceptions). `unresolved_wrong` counts
-the remaining items that need investigation. An approved mismatch still
-affects raw precision and the benchmark exit code. The comparison gates
-continue to use the original per-item snapshots. Approval details stay
-within the inspectable training slice.
+For the [DEV-train reporting breakdown](methodology.md#reporting-benchmark-disagreements),
+use the benchmark summary, Designer impact aggregates or the validation
+run's `dev-train.json` → `counts`. In Python, pass the actual slice name to
+`report.with_dev_review(project.doc, split).reviewed_counts`.
+[BenchReport](../src/rulekit/harness/bench.py) keeps
+`report.counts` and `to_snapshot()` raw even after review. The
+[approval tests](../tests/test_dev_gold_approvals.py) exercise both paths.
 
 The coordinator serializes its runs in `.rulekit-cache/runs`. Each directory
 records the file manifest, base, revision, command, timings, exit status and
@@ -231,6 +253,8 @@ compares curated answers, evidence, availability and fixed generation probes in
 primed, warm and uncached processes. It runs optional-branch tests, a rotating
 seed per supported curated premise and every active optional combination through
 the ordinary generator. Descendants of omitted groups are inactive. Contradictory
-branch requests are counted separately. Failures are reported for review.
+branch requests are counted separately. The final step checks reviewed
+composition diversity at the fixed seeds and runs the exhaustive verification
+audit. Failures are reported for review.
 Elapsed times are recorded for each stage. The workflow needs no benchmark data.
 It does not replace a required local gate.

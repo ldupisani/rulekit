@@ -80,7 +80,10 @@ SHORT_FORMS = {
     "sections-without-repeated-holder": (sections(), "Nora sorts hats from a box.", "Nora sorts hats.", 13),
     "stock-at-the-start": (sections(), "when Nora started", "at the start", 13),
     "plan-without-purpose": (recipe(), " for a party.", ".", 6),
-    "direct-ratio-observation": (recipe(), "She knows her mom drinks", "Her mom drinks", 6),
+    "direct-ratio-observation": (
+        recipe().replace("She will use", "Mira will use").replace("does she need", "does Mira need"),
+        "She knows her mom drinks", "Her mom drinks", 6,
+    ),
     "population-without-there": (recipe(), "people there", "people", 6),
     "adoption-without-repeated-scope": (recipe(), "the same ratio for the party", "the same ratio", 6),
     "attendance-without-venue": (attendance(), " at the park", "", 60),
@@ -153,3 +156,11 @@ def test_undated_month_pair_keeps_its_calendar_assumption(reg):
     assert result.value == 59
     assert "non-leap" in result.answer.reason
     assert [a.id for a in result.answer.assumptions] == ["non-leap-calendar"]
+
+
+def test_detaching_the_observation_introduces_an_independent_subject(reg):
+    direct = recipe().replace("She knows her mom drinks", "Her mom drinks")
+    result = solve(direct, reg, tracing=True)
+    assert not result.answer.committed
+    assert any(obs.dimension == "person" and obs.reason == "tie" and obs.origo.sentence == 2
+               for obs in result.log.journal.observations)

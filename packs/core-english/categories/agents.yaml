@@ -39,9 +39,30 @@ categories:
     parent: quantity_event_participant
     includes:
     - animate
-    notes: "Person-denoting nouns reuse the existing, vetted personal-reference inventory. Extension packs can also classify
-      people here without granting animate's stricter personal-pronoun eligibility. Neither route needs separate earning,
-      production, or student-holder lists.\n"
+    notes: >
+      A possible participant can prevent a personal reference from being unique.
+      Membership alone never licenses a binding.
+  personal_reference_noun:
+    parent: person
+    notes: >
+      Explicitly introduced individuals eligible for personal reference in
+      addition to animate. This grants neither a bare reading nor eligibility
+      for constructions that require animate. Agreement still applies.
+  personal_relation_participant:
+    parent: personal_reference_noun
+    notes: Interpersonal descriptions, without inferring the other party or a shared owner.
+  personal_occupation_participant:
+    parent: personal_reference_noun
+    notes: Individual occupations, without inferring an employer, activity or location.
+  personal_individual_participant:
+    parent: personal_reference_noun
+    notes: Individual participants, without inferring group membership or a quantity.
+  contextual_person_role:
+    parent: person
+    notes: >
+      Institutional, collective, name-like or polysemous roles. Ordinary
+      reference needs independent evidence of a personal reading. Additional
+      person nouns default to the same restriction.
   organization:
     parent: quantity_holder
     notes: "Collective institutions capable of explicitly stated economic or productive activity. Membership is not personal-pronoun
@@ -147,15 +168,20 @@ members:
   - pump
   - robot
   - scanner
-  person: [accountant, adult, ally, ambassador, ancestor, applicant, architect, astronomer, attendee, attorney, auditor, 
-      biologist, bishop, boss, broker, camper, chemist, clown, coach, colleague, commander, commuter, companion, 
-      composer, conductor, consultant, contractor, courier, creditor, debtor, delegate, dentist, detective, diplomat, 
-      economist, editor, electrician, geologist, governor, grandchild, heir, helper, historian, husband, immigrant, 
-      inspector, investor, janitor, journalist, judge, landlord, mathematician, mayor, mechanic, member, merchant, 
-      minister, musician, nephew, nerd, nominee, opponent, passenger, pharmacist, photographer, physician, physicist, 
-      pilot, plumber, poet, porter, priest, principal, psychologist, publisher, refugee, resident, sailor, scholar, 
-      sculptor, senator, shareholder, sibling, singer, spouse, surgeon, teammate, technician, tenant, therapist, tourist, trader,
-    traveler, typist, vendor, visitor, waiter, warden]
+  personal_relation_participant: [ancestor, colleague, grandchild, husband, nephew, sibling, spouse,
+      teammate]
+  personal_occupation_participant: [accountant, ambassador, architect, astronomer, attorney, biologist,
+      butcher, cashier, chemist, clown, composer, dentist, detective, diplomat, economist, electrician,
+      geologist, historian, janitor, journalist, mathematician, mechanic, musician, pharmacist,
+      photographer, physician, physicist, plumber, poet, priest, psychologist, sailor, scholar,
+      sculptor, senator, singer, surgeon, technician, therapist, typist, waiter]
+  personal_individual_participant: [adult, attendee, commuter, immigrant, nerd, passenger, refugee,
+      tourist, traveler]
+  contextual_person_role: [ally, applicant, auditor, bishop, boss, broker, camper, client, coach,
+      commander, companion, conductor, consultant, contractor, courier, creditor, debtor, delegate,
+      editor, governor, heir, helper, inspector, investor, judge, king, landlord, mayor, member,
+      merchant, minister, nominee, opponent, owner, pilot, porter, principal, publisher, resident,
+      shareholder, supplier, tenant, trader, vendor, visitor, warden]
   named_city:
   - chicago
   situated_role:

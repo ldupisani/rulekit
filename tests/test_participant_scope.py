@@ -181,6 +181,7 @@ def test_designer_shows_why_the_binding_failed_and_links_both_tokens(reg, monkey
     monkeypatch.setattr(assignment, "DEFAULT_LIMITS", assignment.AssignmentLimits(branches=0))
     limited = solve("Mira is a teacher. Nora is a doctor. She helped him and she thanked him.", reg)
     rows.append(observations(limited, 2)[0])
+    rows.append(observations(solve("The supplier has 6 pens. She has 5 books.", reg))[0])
     subprocess.run(["node", Path(__file__).with_name("designer_participant_scope.cjs")],
                    input=json.dumps(rows), text=True, check=True)
 
@@ -357,3 +358,157 @@ def test_a_new_nominal_holder_retains_its_own_scope(reg):
         assert people(sentence) == [owner]
         bag = next(u for u in sentence.units if "owner_ref_uid" in u.features)
         assert reference_from_unit(bag).owner.head == owner
+
+
+@pytest.mark.parametrize("story,answer", [
+    ("The sibling has 6 books. How many books does she have?", 6),
+    ("The sibling has 6 books. He gave 2 books away. How many books does he have left?", 4),
+    ("A sibling has 6 books. The sibling has 8 pens. How many books does she have?", 6),
+    ("The sibling has 6 books. He has 5 pens. How many books does she have?", None),
+    ("The sibling has 6 books. How many books do I have?", None),
+    ("The shop has 6 books. How many books does she have?", None),
+])
+def test_personal_reference_requires_compatible_individual(reg, story, answer):
+    for tracing in (True, False):
+        assert solve(story, reg, tracing=tracing).value == answer
+
+
+@pytest.mark.parametrize("first,second", [
+    ("The sibling", "The teacher"), ("The sibling", "Mira"),
+    ("Mira", "The sibling"), ("The sibling", "The accountant"),
+    ("The sibling", "The player"), ("A sibling", "A sibling"),
+    ("A teacher", "A teacher"),
+])
+def test_other_participant_blocks_even_when_only_one_has_books(reg, first, second):
+    story = f"{first} has 6 books. {second} has 8 pens. How many books does she have?"
+    result = solve(story, reg, tracing=True)
+    assert result.value is None
+    assert solve(story, reg, tracing=False).value is None
+    obs = observations(result, sentence=2)[-1]
+    assert obs["reason"] == "tie"
+    assert len({c["key"] for c in obs["candidates"]}) == 2
+
+
+@pytest.mark.parametrize("possessive", ["his", "her"])
+def test_finance_requires_a_resolved_person_before_computing(reg, possessive):
+    plan = ("The sibling planned to order the beef that costs 9 pounds sterling. "
+            "The company accepted payment in instalments of 2 pounds sterling per month "
+            "with a four sevenths deposit. ")
+    ask = f"How much will {possessive} balance be after paying for 1 month?"
+    result = solve(plan + ask, reg, retain_ask=True)
+    assert result.value == pytest.approx(13 / 7)
+    assert result.matched_ask(reg)[1]["entity"] == "sibling"
+    assert solve("Mira has 2 pens. " + plan + ask, reg).value is None
+    assert solve(plan + ask.replace("1 month", "2 months"), reg).value is None
+
+
+def test_explicit_person_roles_are_audited_without_expanding_animate(reg):
+    def members(category):
+        return {w for w in reg.lexicon if w not in reg.plural_to_singular and reg.word_in_category(w, category)}
+
+    vetted, contextual = members("personal_reference_noun"), members("contextual_person_role")
+    assert vetted.isdisjoint(contextual)
+    assert vetted | contextual == members("person") - members("animate")
+    assert {"sibling", "accountant", "traveler"} <= vetted
+    assert {"player", "cook", "king"}.isdisjoint(vetted | members("animate"))
+
+
+@pytest.mark.parametrize("role", ["supplier", "player", "principal"])
+def test_contextual_role_competes_but_cannot_license_a_binding(reg, role):
+    premise = f"The {role} has 6 books. "
+    ask = "How many books does she have?"
+    out = solve(premise + ask, reg, tracing=True)
+    assert out.value is None
+    obs = observations(out)[-1]
+    assert obs["reason"] == "unlicensed-person-role"
+    assert obs["candidates"][0]["binding_block"] == obs["reason"]
+    assert obs["candidates"][0]["eliminated_by"] is None
+    tie = solve(premise + "Mira has 3 books. " + ask, reg)
+    assert observations(tie, 2)[-1]["reason"] == "tie"
+    assert tie.value is None
+
+
+@pytest.mark.parametrize("intro", ["Each sibling", "Every sibling", "Each teacher"])
+def test_quantified_role_cannot_supply_one_free_antecedent(reg, intro):
+    out = solve(f"{intro} has 6 books. How many books does she have?", reg)
+    assert out.question_status()["unresolved_references"] == ["she"]
+
+
+@pytest.mark.parametrize("role,pronoun,answer", [
+    ("accountant", "she", 6), ("traveler", "he", 6),
+    ("nephew", "she", None), ("nephew", "he", 6),
+])
+def test_explicit_roles_respect_ordinary_form_constraints(reg, role, pronoun, answer):
+    text = f"The {role} has 6 books. How many books does {pronoun} have?"
+    assert solve(text, reg).value == answer
+
+
+def test_predicative_description_and_argument_are_different(reg):
+    unique = solve("Mira is a teacher. She has 3 pens.", reg)
+    assert people(unique.premises[1]) == ["mira"]
+    for phrase in ("a sibling", "her sibling"):
+        rival = solve(f"Mira helped {phrase}. She has 3 pens.", reg)
+        assert people(rival.premises[1]) == [None]
+        assert observations(rival)[-1]["reason"] == "tie"
+
+
+def test_unlicensed_nearest_candidate_cannot_promote_a_runner_up():
+    from rulekit.kernel import deixis
+
+    candidates = [deixis.Referent(deixis.PERSON, "old", sentence=0),
+                  deixis.Referent(deixis.PERSON, "new", sentence=1, binding_block="unlicensed-person-role")]
+    journal = deixis.Journal()
+    for trace in (None, journal):
+        assert deixis.resolve(candidates, deixis.Origo(2), deixis.sentence_distance, journal=trace) is None
+    assert journal.observations[-1].reason == "unlicensed-person-role"
+
+
+def test_explicit_owner_does_not_erase_a_compatible_relative(reg):
+    text = ("Mark has 8 erasers. His brother has 5 erasers. He bought 3 erasers. "
+            "How many erasers does Mark have?")
+    for tracing in (False, True):
+        out = solve(text, reg, tracing=tracing)
+        assert people(out.premises[1]) == ["mark"]
+        assert people(out.premises[2]) == [None]
+        assert out.value is None
+        if tracing:
+            assert observations(out, 2)[-1]["reason"] == "tie"
+
+
+def test_dependent_recipient_and_independent_participant(reg):
+    opening = "Mira has 10 pens. She gives 3 pens to a friend. "
+    out = solve(opening + "She buys 2 pens.", reg)
+    assert people(out.premises[2]) == ["mira"]
+    rival = solve(opening + "The friend has 2 books. She buys 2 pens.", reg)
+    assert people(rival.premises[3]) == [None]
+
+
+def test_coordinated_individuals_cannot_supply_a_singular_owner(reg):
+    out = solve("The sibling and the teacher have 8 books. How many books does she have?", reg)
+    assert out.value is None
+    assert observations(out)[-1]["reason"] == "tie"
+
+
+def test_new_individual_cannot_inherit_the_previous_individuals_paradigm(reg):
+    out = solve("A sibling has 6 pens. He has 3 books. A sibling has 2 pens. "
+                "Mira has 6 books. How many books does she have?", reg)
+    assert out.value is None
+    assert observations(out, 4)[-1]["reason"] == "tie"
+
+
+def test_new_indefinite_in_a_coordinated_clause_also_competes(reg):
+    out = solve("A sibling has 6 pens. A sibling has 4 books and she bought 2 pens.", reg)
+    assert people(out.premises[1]) == [None]
+    assert observations(out)[-1]["reason"] == "tie"
+
+
+def test_an_observed_actor_remains_in_the_observation(reg):
+    from rulekit.kernel.model import SpecificationEvidence
+
+    statement = "Mira knows the worker makes a 10-gram cup of clay and needs 2 grams of clay."
+    result = solve(statement + " She has 4 books.", reg)
+    observation, = result.store.by_kind(SpecificationEvidence)
+    assert (observation.entity, observation.actor) == ("mira", "worker")
+    assert people(result.premises[1]) == ["mira"]
+    rival = solve(statement + " The worker has 3 pens. She has 4 books.", reg)
+    assert people(rival.premises[2]) == [None]

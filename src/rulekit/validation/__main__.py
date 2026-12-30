@@ -120,6 +120,8 @@ def execute(run, args):
                 "tests/test_generation_unbound_optional_slots.py",
             ])
             run.step("rotation", GO + ["--rotation", args.rotation])
+            run.step("diversity", [PYTHON, "-m", "rulekit.validation.generation_coverage",
+                                   "--project", "projects/curated", "--compositions", "--require-diversity", "--exhaustive"])
             return
 
         # Check Python even when the impact plan selects only changed tests.

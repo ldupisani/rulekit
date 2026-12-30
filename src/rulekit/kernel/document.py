@@ -15,7 +15,7 @@ may establish one strictly nearer compatible antecedent; ties stay unmet.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..data.registry import Registry
 from .evaluate import ArithmeticLog
@@ -40,6 +40,7 @@ from .model import (
     GroupTotal,
     Quantity,
     RegionEvidence,
+    SpecificationEvidence,
     Relation,
     LocationConstraint,
     LocationConstraintViolation,
@@ -54,8 +55,8 @@ from .model import (
 from .patterns import RuleMatchResult, is_referential_entity, run_rules
 from .saturate import saturate
 from .reference_identity import ReferenceIdentity, reference_from_unit
-from .participant_scope import Pending, reflexive_link, resolve_participants, visible_person_readings
-from .reference_bindings import compatible_mentions, personal_form
+from .participant_scope import Pending, participant_links, reflexive_link, resolve_participants, visible_person_readings
+from .reference_bindings import compatible_mentions, personal_antecedent, personal_form
 
 MAX_ROUNDS = 6
 
@@ -88,8 +89,7 @@ class Document:
 
     def competing_person(self, actor, pronoun, sentence, reg):
         """An embedded personal subject can refer beyond its local clause."""
-        candidates = _discourse_candidates(self.readings, sentence, reg)
-        candidates.update(_animate_candidates(self.readings, sentence, reg, pronoun))
+        candidates = _discourse_candidates(self.readings, sentence, reg, pronoun)
         return any(ref != actor and not _only_geographic_location_mentions(
             ref, self.readings, sentence, reg) for ref in candidates)
 
@@ -145,6 +145,16 @@ def _satisfy_pattern_obligations(
     ) and not liability.features.get("liability_reference"):
         reading.record("account-reference", liability, {"liability_reference": True},
                        "requires an account antecedent", rule_id=rule.id)
+    # An observed specification can distinguish the observer from the
+    # actor supplying its reference quantities. Only that occurrence is
+    # subordinate. Retain the actor in the fact and in independent clauses.
+    actor = result.match.slots.get("actor")
+    if isinstance(actor, Unit) and actor.sense() == "noun" and any(
+        isinstance(f, SpecificationEvidence) and f.entity and f.actor == reference_from_unit(actor).head
+        and f.entity != f.actor for f in result.facts
+    ):
+        reading.record("observed-participant", actor, {"observation_actor": True},
+                       "actor belongs to the reported observation", rule_id=rule.id)
     for inquiry in (f for f in result.facts if isinstance(f, BoundedActivityInquiry)):
         if inquiry.actor_ref != inquiry.seeker_ref:
             # Both people are foregrounded. A personal pronoun cannot
@@ -364,9 +374,9 @@ def collect_gaps(readings: list[Reading]) -> list[Gap]:
 
 
 def _discourse_candidates(
-    readings: list[Reading], upto: int, reg: Registry | None
+    readings: list[Reading], upto: int, reg: Registry | None, pronoun: Unit | None = None,
 ) -> dict[ReferenceIdentity, tuple[int, Unit]]:
-    """Names and explicit competing participants before `upto`, keyed by full identity.
+    """Names and competing participants before `upto`, keyed by full identity.
 
     Carries each candidate's sentence index alongside the unit: a Unit knows its span
     but not which sentence it is in, and the PERSON axis needs both to be locatable.
@@ -377,6 +387,8 @@ def _discourse_candidates(
             continue
         subjects = {id(ob.target) for verb in reading.units if verb.sense() == "verb"
                     for ob in verb.obligations() if ob.need == "subject" and ob.met}
+        if reg is not None and pronoun is not None and personal_form(pronoun, reg):
+            _collect_person_mentions(out, reading, reg, pronoun)
         for index, unit in enumerate(reading.units):
             if unit.features.get("local_binder") or unit.features.get("class_location"):
                 continue
@@ -439,9 +451,9 @@ def _only_geographic_location_mentions(identity, readings, upto, reg):
 
 
 def _intra_sentence_clause_candidates(
-    reading: Reading, pronoun: Unit, reg: Registry | None
+    reading: Reading, pronoun: Unit, reg: Registry | None, *, prior=(),
 ) -> dict[ReferenceIdentity, tuple[int, Unit]]:
-    """Named participants in an earlier coordinated/subordinated clause of
+    """Participants in an earlier coordinated/subordinated clause of
     the same sentence ("Tom bought 10 apples, but he lost 3 apples",
     "Tom lost 3 apples, so he bought 5 more apples",
     "Mary said that she has 6 apples").
@@ -504,6 +516,8 @@ def _intra_sentence_clause_candidates(
     if not any(u.sense() == "verb" for u in units[:conj_idx]):
         return {}
     out: dict[ReferenceIdentity, tuple[int, Unit]] = {}
+    if reg is not None and personal_form(pronoun, reg):
+        _collect_person_mentions(out, reading, reg, pronoun, before=conj_idx, prior=prior)
     for u in units[:conj_idx]:
         if u.features.get("local_binder") or u.features.get("class_location"):
             continue
@@ -655,31 +669,91 @@ def _named_possessor_candidates(
     return out if foreground_owner else {}
 
 
-def _animate_candidates(
-    readings: list[Reading], upto: int, reg: Registry, pronoun: Unit
-) -> dict[ReferenceIdentity, tuple[int, Unit]]:
-    """`animate`-category common nouns before `upto` — the FALLBACK
-    candidate set, consulted only when there is no name at all.
+def _possible_person(unit, reg):
+    return any(reg.unit_in_category(unit, category)
+               for category in ("person", "animate", "potential_person_role"))
 
-    "Baker made 157 cakes. He sold 158 cakes." has NO name unit: 'baker' is
-    lexically a common noun, so the pronoun found no antecedent and the item
-    declined — while the same story with 'Ana' reads, because an unknown
-    word defaults to NAME. That asymmetry is an artifact of the lexicon, not
-    of the English. Category membership and declared referent-number agreement
-    determine eligibility; neither chooses between competing people."""
-    out: dict[ReferenceIdentity, tuple[int, Unit]] = {}
-    form = getattr(reg.lexicon.get(pronoun.surface.casefold()), "anaphoric_form", None)
-    for reading in readings:
-        if reading.sentence_index >= upto:
+
+def _binding_block(identity, target, reg):
+    if target.sense() != "noun":
+        return None
+    if isinstance(identity, ReferenceIdentity) and identity.utterance_anchor is not None:
+        # A fresh introduction may compete but its facts do not carry the
+        # occurrence key. Never bind it back to the first person's facts.
+        return "repeated-introduction"
+    if not personal_antecedent(target, reg):
+        return "unlicensed-person-role"
+    return None
+
+
+def _participant_arguments(units, reg):
+    """Recover coordinated subjects when only the final head carries the link."""
+    participants = set()
+    owned = {u.features["owner_ref_uid"]: u for u in units if "owner_ref_uid" in u.features}
+    for verb in units:
+        if verb.sense() != "verb":
             continue
-        for unit in reading.units:
-            if unit.sense() != "noun" or unit.features.get("local_binder"):
+        for ob in verb.obligations():
+            if not isinstance(ob.target, Unit) or ob.target not in units:
                 continue
-            lemma = unit.features.get("lemma", unit.features["fold"])
-            if (reg.word_in_category(lemma, "animate")
-                    and (form is None or unit.features.get("number") in form.referent_numbers)):
-                out[reference_from_unit(unit)] = (reading.sentence_index, unit)
-    return out
+            if ob.need == "dobj" and not reg.unit_in_category(verb, "copula"):
+                # The nearest nominal can be the possessive determiner.
+                # The object participant is its explicitly attached head.
+                participants.add(owned.get(ob.target.uid, ob.target))
+            if ob.need != "subject":
+                continue
+            participants.add(ob.target)
+            index = units.index(ob.target)
+            while index:
+                head = units[index]
+                if units[index - 1].sense() == "article" or head.features.get("owner_ref_uid") == units[index - 1].uid:
+                    index -= 1
+                if index < 2 or not reg.unit_in_category(units[index - 1], "holder_list_conjunction"):
+                    break
+                index -= 2
+                if units[index].sense() not in {"name", "noun"}:
+                    break
+                participants.add(units[index])
+    return participants
+
+
+def _collect_person_mentions(out, reading, reg, pronoun, *, before=None, prior=()):
+    """Discover possible individuals independently of permission to bind.
+
+    A subject or core object introduces a participant. A predicative role
+    describes its subject. A dependent role inside a prepositional phrase
+    or distribution list does not by itself establish an independent actor.
+    A matched construction can still mark an explicit discourse participant.
+    """
+    form = getattr(reg.lexicon.get(pronoun.surface.casefold()), "anaphoric_form", None)
+    units = reading.units[:before]
+    participants = _participant_arguments(units, reg)
+    # Explicitly established participants can also occur outside the
+    # subject/object links, e.g. a comparison standard in a transfer.
+    # An unlicensed prepositional phrase alone still introduces no actor.
+    participants.update(u for u in units if u.features.get("event_roles"))
+    if any(u.sense() == "preposition" and reg.unit_in_category(u, "recipient_receipt_preposition")
+           for u in units):
+        participants.update(link.dependent for link in participant_links(reading, reg)
+                            if link.role == "recipient" and link.predicate in units)
+    for index, unit in enumerate(units):
+        if (unit.sense() != "noun" or unit not in participants or unit.features.get("observation_actor")
+                or unit.features.get("local_binder") or unit.features.get("class_location")
+                or (form and unit.features.get("number") not in form.referent_numbers)):
+            continue
+        if index and units[index - 1].sense() == "quantifier":
+            continue
+        if not _possible_person(unit, reg):
+            continue
+        if not is_referential_entity(reading, unit, reg, bare_reference_category="animate"):
+            continue
+        identity = reference_from_unit(unit)
+        # Occurrence keys belong only to this candidate pool. They neither
+        # change the nominal facts nor prove distinctness for joint roles.
+        if ((identity in out or identity in prior) and index
+                and reg.unit_in_category(units[index - 1], "indefinite_article")):
+            identity = replace(identity, utterance_anchor=(reading.sentence_index, unit.uid))
+        out[identity] = (reading.sentence_index, unit)
 
 
 def _stated_subject_candidates(readings, reading, reg, pronoun):
@@ -1084,15 +1158,12 @@ def _local_possessive_subject_candidates(
             # (I/we/you).
             if target.features.get("origo_role") is not None:
                 continue
-            lemma = target.features.get(
-                "lemma", target.features.get("fold", "")
-            )
             # Local binding must respect the same pack-owned person eligibility
             # as ordinary singular personal reference. A local common noun is
             # not automatically a person; nonpersonal possessives are separate.
             if (target.sense() == "noun"
                     and reg.word_in_category(determiner_lemma, "third_person_animate_possessive_determiner")
-                    and not reg.word_in_category(lemma, "animate")):
+                    and not _possible_person(target, reg)):
                 continue
             # A pending subject supplies a pool for joint resolution. Keep
             # that local evidence ahead of a previous owner of the same noun.
@@ -1611,15 +1682,12 @@ def _bind_discourse(
     group_scopes: tuple = (),
     allowed_origo_roles: frozenset[str] | None = None,
 ) -> set[int]:
-    """Bind unmet pronoun `refers` obligations to a unique prior name, or —
-    inside a question-local assumption context — to one strictly nearest name.
-    When the text contains no name, singular reference applies the established
-    `animate` fallback; question-local plural reference may instead construct
-    one exact group from prior entity-bearing facts and their referential
-    mentions. Returns the sentence indexes that gained a binding.
+    """Resolve accessible participants jointly, preserving explicit local owners.
 
-    `reg` is optional so the name-only path stays callable without a
-    registry; the zero-name fallback simply does not run without one."""
+    Ordinary names and nominal participants compete without a recency preference.
+    Question assumptions can supply a nearer antecedent. Group and utterance
+    references keep their own evidence paths. Return changed sentence indexes.
+    """
     changed: set[int] = set()
     for reading in readings:
         owner_bound = False
@@ -1890,14 +1958,15 @@ def _bind_discourse(
                     candidates = location_candidates
                     dimension = deixis.PLACE
                 else:
-                    prior_discourse = _discourse_candidates(readings, reading.sentence_index, reg)
+                    visible = visible_person_readings(readings, reading)
+                    prior_discourse = _discourse_candidates(visible, reading.sentence_index, reg, unit)
                     if reading.question_host is not None:
                         # A postposed condition can refer to names in its host.
                         # They are real mentions, never the syntax probe's stand-ins.
                         host = reading.question_host
                         # Use the same discourse coordinate as the condition,
                         # regardless of the storage order of premise readings.
-                        mentions = _discourse_candidates([host], host.sentence_index + 1, reg)
+                        mentions = _discourse_candidates([host], host.sentence_index + 1, reg, unit)
                         prior_discourse.update({key: (reading.sentence_index, target)
                                                 for key, (_, target) in mentions.items()})
                     local_subjects = _local_possessive_subject_candidates(
@@ -1909,47 +1978,27 @@ def _bind_discourse(
                            for key, (_, target) in local_subjects.items()):
                         continue
                     prior_owner = _prior_possessive_owner_candidates(
-                        readings, reading, unit, reg, local_subjects
+                        visible, reading, unit, reg, local_subjects
                     )
                     if prior_owner is None:
                         continue
-                    # Same-sentence clause fallback: runs only when no prior-sentence
-                    # name candidate exists, preserving every existing multi-sentence
-                    # binding while resolving single-sentence coordinated clauses
-                    # ("Tom bought 10 apples, but he lost 3 apples").
-                    candidates = (
-                        local_subjects
-                        or prior_owner
-                        or prior_discourse
-                        or _intra_sentence_clause_candidates(reading, unit, reg)
-                    )
-                # THE ZERO-NAME FALLBACK. Common nouns are considered ONLY
-                # when no name candidate exists, which is provably
-                # byte-identical wherever any name is in play. That ordering
-                # IS the safety argument: `deixis.resolve` under the constant
-                # metric needs a UNIQUE winner, so adding candidates to a
-                # non-empty set could silently UNBIND a working binding —
-                # this shape never runs against a non-empty set.
-                if not candidates and reg is not None and any(reg.word_in_category(
-                    unit.features.get("lemma", unit.features["fold"]), category)
-                    for category in ("animate_pronoun", "animate_object_pronoun",
-                                     "third_person_animate_possessive_determiner",
-                                     "standalone_possessive_pronoun")):
-                    candidates = _animate_candidates(
-                        readings, reading.sentence_index, reg, unit
-                    )
+                    candidates = local_subjects or prior_owner
                     if not candidates:
-                        candidates = _measured_actor_candidates(readings, reading, reg, unit)
-                        measured_actor = bool(candidates)
-                    # Do not preempt a construction-local link or choose
-                    # among current participants. Possessive determiners
-                    # retain their established explicit-owner path.
-                    if (not candidates
+                        candidates = prior_discourse
+                        candidates.update(_intra_sentence_clause_candidates(reading, unit, reg, prior=candidates))
+                        # Measurement can independently license a contextual
+                        # subject, but it must never bypass a competing person.
+                        if (reg is not None and personal_form(unit, reg)
+                                and not any(personal_antecedent(u, reg) for _, u in candidates.values())):
+                            measured = _measured_actor_candidates(visible, reading, reg, unit)
+                            if measured and (not candidates or measured.keys() == candidates.keys()):
+                                candidates = measured
+                                measured_actor = True
+                    # A named owner may be hidden in a condensed noun.
+                    if (not candidates and reg is not None and personal_form(unit, reg)
                             and not reg.word_in_category(lemma, "possessive_determiner")
                             and not any(u.sense() == "name" for u in reading.units)):
-                        candidates = _named_possessor_candidates(
-                            readings, reading.sentence_index
-                        )
+                        candidates = _named_possessor_candidates(visible, reading.sentence_index)
                 # Only a declared geographic name used exclusively as a
                 # locative object can be removed from personal antecedents.
                 # An independent subject mention remains a live competitor.
@@ -1986,12 +2035,16 @@ def _bind_discourse(
                 referents = [
                     deixis.Referent(
                         dimension=dimension,
-                        key=reference_from_unit(target).binding_key(),
+                        key=(identity if isinstance(identity, ReferenceIdentity)
+                             else reference_from_unit(target)).binding_key(),
                         payload=target,
                         sentence=sentence,
                         span=target.span,
+                        binding_block=(_binding_block(identity, target, reg)
+                                       if dimension == deixis.PERSON and reg is not None
+                                       and personal_form(unit, reg) and not measured_actor else None),
                     )
-                    for lemma, (sentence, target) in candidates.items()
+                    for identity, (sentence, target) in candidates.items()
                 ]
                 assumption_sentences = {
                     candidate.sentence_index
@@ -2039,7 +2092,10 @@ def _bind_discourse(
                     )
                     changed.add(reading.sentence_index)
         if pending or reflexives:
+            before = len(reading.decisions)
             winners = resolve_participants(readings, reading, pending, reflexives, reg, journal)
+            if len(reading.decisions) != before:
+                changed.add(reading.sentence_index)
             for unit, target in winners.items():
                 _commit_reference(reading, unit, target,
                                   reflexive=any(link.dependent is unit for link in reflexives))
@@ -2176,6 +2232,21 @@ def run_document(
             if verb.sense() == "verb" and bool(verb.features.get("phrase_description")) != affirmative:
                 reading.record("phrase-description", verb, {"phrase_description": affirmative},
                                "check independent arguments of an affirmative predicate")
+        # Rebuild on every rematch. No role survives the loss of its construction.
+        roles = {}
+        for hit in results:
+            for predicate, participants in hit.match.rule.event_roles.items():
+                verb = hit.match.slots.get(predicate)
+                if not hit.facts or verb is None:
+                    continue
+                for role, name in participants.items():
+                    if (unit := hit.match.slots.get(name)) is not None:
+                        roles.setdefault(unit, {})[role, verb.uid] = None
+        for unit in reading.units:
+            current = tuple(roles.get(unit, ()))
+            if unit.features.get("event_roles", ()) != current:
+                reading.record("event-roles", unit, {"event_roles": current},
+                               "roles in the matched predicate and comparison")
         structured = {uid for hit in results if not hit.match.phrase_assertion()
                       for uid in hit.match.consumed}
         for r in results:

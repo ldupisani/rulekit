@@ -2497,7 +2497,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         spec = predicate.preceding_verb_category
         if spec is None:
             return
-        if set(spec) != {"slot", "cat"} or spec.get("slot") not in slots:
+        if (set(spec) - {"subject"} != {"slot", "cat"} or spec.get("slot") not in slots
+                or ("subject" in spec and (spec["subject"] != "shared" or not slots[spec["slot"]].finite_form))):
             raise CompileError(f"rule {rule_id!r}: preceding verb gate needs a declared slot and category")
         if spec["cat"] not in valid_gates or _category_chain(spec["cat"])[-1] != "verb":
             raise CompileError(f"rule {rule_id!r}: preceding verb gate needs a verb category")

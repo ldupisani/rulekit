@@ -68,6 +68,11 @@ statement, a controlled subject and a formula parameter have different
 roles. A missing supplier, conflicting values or repeated definitions can
 block the calculation even if one candidate seems plausible.
 
+Use `num` for a potentially signed decimal and `unsigned` when the
+grammar requires an unmarked magnitude. Both accept zero. An explicit
+plus or minus sign needs a production that can interpret the sign.
+Check physical bounds and reference axes in the consumer.
+
 Use a declaration for evidence that could stand alone. For example,
 “You run 6 km in 30 minutes” supplies the same distance and duration before
 a question, after a conditional marker, or before a comma and the host.
@@ -235,6 +240,79 @@ and phase symbols. Mechanical pressure uses a separate body and contact
 reading. The short construction records uniform normal application as an
 assumption. Explicit contact evidence supplies it directly.
 
+## Symbolic calculations
+
+The reader establishes the subject, reference time, units, requested quantity
+and licensed model before invoking [the algebra adapter](../src/rulekit/kernel/calculations/adapter.py).
+A formula does not authorize a join between two samples. The same mathematical
+symbol in another declaration has no persistent binding.
+
+| Evidence | Question | Result |
+| --- | --- | --- |
+| A car has a mass of 4 kg. Its kinetic energy is 0.05 kJ. | What is its speed? | 5 m/s |
+| The same statements | What is the velocity of the car? | Decline. Energy leaves the direction unknown. |
+| The height of the stone in meters after u seconds is 16u − 4u². | When is the stone 12 meters high? | 1 s and 3 s |
+| The same statement | When is it descending through 12 meters? | 3 s |
+| The same statement | When is it 12 meters high after 1 second? | 3 s |
+
+The [kinetic relationship](../packs/calculations/measurements.yaml) uses
+positive mass, nonnegative kinetic energy and speed. It applies to one
+translational state. The consumer converts compatible measurements to the
+declared canonical units, isolates the requested variable and checks the
+rearrangement against the verified roots. Zero energy gives zero speed for
+positive mass. Zero speed and zero energy leave the mass undetermined.
+
+In a motion declaration, “It moves at 8 m/s” supplies a speed for one
+earlier body. The unsigned magnitude supports kinetic energy. It leaves
+the direction of velocity and momentum unknown. “Its velocity along the
+y axis is −8 m/s” supplies a signed component. An axis in the question
+must match the stated axis and cannot fill a missing one. A component
+alone leaves transverse motion open, so it answers only a question about
+that component. “It moves at −8 m/s along the y-axis”
+also identifies the path, so the speed is 8 m/s. A change in velocity
+over an interval does not select an instantaneous state.
+
+Height questions require an explicit function in meters over elapsed seconds.
+A launch can establish an antecedent but supplies no trajectory, gravitational
+constant or initial speed. A possessive pronoun needs a unique earlier body,
+including when a conditional statement is written inside the question.
+Elapsed time starts at zero. “After” is strict. Rising and falling require
+a positive and negative derivative respectively. At a turning point neither
+direction applies. The reader retains every admissible time unless a
+qualifier selects a subset.
+
+Generation uses the unit names declared for the axes, as in “in meters
+after t seconds”, and keeps numerical measurements such as “8 m/s”
+compact. The reader also accepts “in m after t s”. The same reviewed
+height law can supply an unrestricted, first or descending crossing.
+Each question retains its own selection criteria and verification.
+
+The [worker](../src/rulekit/kernel/calculations/_worker.py) constructs SymPy
+objects from validated arithmetic trees, declared single-letter symbols and
+exact integer pairs. It receives no source prose, Python expressions or raw
+LaTeX. Operations cover finite real linear and quadratic solutions, square
+linear systems of up to six variables and polynomial calculus through degree
+12. A rational equation must reduce to a supported numerator. Every candidate
+is checked against the original equation and all original denominator
+restrictions. Inconsistent systems, free variables in numerical results,
+unverified branches and exceeded budgets produce a decline. Parameterized
+polynomial rearrangements and the existing elementary series and limits keep
+their dedicated readers.
+
+Each uncached request runs in an isolated Python process with a 12-second
+wall deadline, a four-second CPU limit where available and a 512 MiB address
+space limit on Linux. A bounded cache holds pure mathematical results.
+Subject resolution, question ownership and proof sources are rebuilt for
+each reading. Only the adapter invokes SymPy.
+
+Designer shows the exact result alongside a finite approximation when
+needed. The API keeps scalar `value` and `exact_value` separate. A radical
+such as `10*sqrt(3)/3` is an exact spelling. The optional `answer.symbolic`
+record preserves the full solution list, units, substitutions, restrictions
+and simultaneous bindings. The expanded proof links these steps to the
+terminal calculation's evidence. Reviews pin the evidence chain and compare
+the symbolic record independently when it was present at review time.
+
 ## Operations and boundaries
 
 | Family | Supported scope and limits |
@@ -330,6 +408,25 @@ Shared variables must agree even when embedded in a formula.
 These checks prune generation candidates. The ordinary consumer still
 decides whether the resulting document supports the request.
 
+Use `contrasts` for deliberate variations within a single evidence path.
+Each entry changes a sampled field of an asserted step by its zero-based
+index. For a change from one value to another, the two endpoints can share
+one draw to demonstrate a zero difference.
+
+```yaml
+- question: {action: delta}
+  steps: [{change: {x: '@high', y: '@amount'}}]
+  contrasts:
+    unchanged: {0.y: '@high'}
+    decrease: {0.x: '@amount', 0.y: '@high'}
+```
+
+The same productions, existing shared roles, question, local clauses and
+relations must survive compilation. The worklist samples the ordinary path
+and each contrast at every requested seed. Each resulting document still
+has to pass the ordinary reader and the removal checks. A contrast label
+does not provide an answer, a new reading or permission to reuse a review.
+
 Reviewed generation uses exact, replay-valid premise occurrences. The
 compatibility report is computed on demand. A dependent step retains its
 original antecedent and an independent extraction must replay on its own.
@@ -359,9 +456,10 @@ uv run python -m rulekit.validation.generation_coverage --project projects/curat
 
 The worklist is read-only. Its unit is one declaration with its rule,
 spelling, bound roles and exact surrounding context. It keeps the links to
-every question that uses the declaration. Review single statements first,
-then pairs and triples of independent statements, then pairs and triples
-with dependencies. A standalone statement may still impose constraints
+every question that uses the declaration. Start with unreviewed,
+independent statements supporting the most distinct forms. Repeated seeds
+do not add forms. Review the original context before its dependents, then
+verify complete documents independently. A standalone statement may still impose constraints
 such as a rate basis, date, named object or unit when combined.
 
 Check each draft against the asserted facts. Require separate reviews for

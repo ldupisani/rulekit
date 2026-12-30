@@ -118,7 +118,9 @@ def test_sharing_verbs_keep_their_base_verb_accounting_boundary(registry, action
 @pytest.mark.parametrize("name", ["Mark", "Robin", "Jay", "Lily", "Daisy", "Basil", "Baker", "Cash", "Hunter",
                                    "Lake", "Mason", "Myrtle", "Olive", "Penny", "River", "Scout", "Star", "Eve", "Herb", "Caesar"])
 def test_declared_name_homographs_keep_sentence_initial_personal_references(registry, name):
-    result = solve(f"{name} has 8 erasers. His brother has 5 erasers. He bought 3 erasers. "
+    # The introduced person cannot also be the subject of the last clause.
+    # The name itself supplies no gender information.
+    result = solve(f"{name} has 8 erasers. His sister has 5 erasers. He bought 3 erasers. "
                    f"How many erasers does {name} have?", registry)
     assert result.value == 11, result.answer
     assert result.deficiencies() == []

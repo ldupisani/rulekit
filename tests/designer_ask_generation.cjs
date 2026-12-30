@@ -103,15 +103,21 @@ vm.runInNewContext(
   assert.equal(form.value, "");
   context.api = (method, path) => {
     assert.equal(method, "GET");
-    assert.equal(path, "/api/generation/composition?ask_id=ask%2Fdemo");
+    assert.equal(path, "/api/generation/composition?ask_id=ask%2Fdemo" +
+      ($("composition-audit").disabled ? "&exhaustive=true" : ""));
     return new Promise(resolve => { reply = resolve; });
   };
   const forms = [{
     form: "default", combinations: 1, conflicts: [],
+    diversity_status: "varied_question_only", distinct_documents: 2, distinct_bindings: 1,
+    distinct_question_inputs: 2, distinct_answers: 2, attempted_combinations: 1,
+    distinct_quantities: 2, distinct_participants: 1, distinct_times: 0, distinct_places: 0,
+    distinct_reasoning: 1, untried_combinations: 0, untried_sources: [], rejections: [],
     steps: [{rule: "demo/source", alternatives: [], validated: 2, contextual: 1, reusable: ["one"],
              fields: {participant: ["evidence", "entity"]}}],
-    trials: [{seed: 17, answered: true, text: "An example.", sources: ["one"],
-              verified_review: "rev-demo", assumptions: [{id: "example-policy"}]}],
+    trials: [{seed: 17, question_draw: 0, answered: true, text: "An example.", sources: ["one"],
+              verified_review: "rev-demo", assumptions: [{id: "example-policy"}]},
+             {seed: 29, question_draw: 1, answered: true, text: "A variation.", sources: ["one"]}],
   }];
   const old = context.checkReviewedEvidence();
   $("generation-ask").value = "";
@@ -126,7 +132,27 @@ vm.runInNewContext(
   const rendered = JSON.stringify($("composition-results").lastChild);
   assert.match(rendered, /verified rev-demo/);
   assert.match(rendered, /example-policy/);
+  assert.match(rendered, /varied question only · 2 distinct documents/);
+  assert.match(rendered, /Seed 29 · question draw 2 · answered · awaiting independent verification/);
+  assert.doesNotMatch(rendered, /undefined|NaN/);
   assert.equal($("composition-check").disabled, false);
+  const audit = context.checkReviewedEvidence(true);
+  assert.match($("composition-results").textContent, /all reviewed combinations/);
+  reply({forms: [{...forms[0], verification: {
+    combinations: {verified: 1}, documents: {verified: 1, verified_decline: 1},
+    groups: [{sources: ["one"], sampled: false, status: "verified", errors: [], documents: [
+      {text: "A verified answer.", status: "verified", review: "rev-audit", expected: 0.5, exact: "1/2", assumptions: ["closed-policy"]},
+      {text: "Whose balance?", status: "verified_decline", reason: "unknown owner", unresolved_references: ["her"]},
+    ]}],
+  }}]});
+  await audit;
+  const exhaustive = JSON.stringify($("composition-results").lastChild);
+  assert.match(exhaustive, /Outside sample · verified · 2 documents/);
+  assert.match(exhaustive, /verified decline · unknown owner/);
+  assert.match(exhaustive, /Unresolved references · her/);
+  assert.match(exhaustive, /Assumption · closed-policy/);
+  assert.match(exhaustive, /Expected · 1\/2/);
+  assert.equal($("composition-audit").disabled, false);
   const pendingSources = context.checkReviewedEvidence();
   reply({forms: [{...forms[0], awaiting_sources: true, contexts: [[], []], trials: []}]});
   await pendingSources;
@@ -143,7 +169,7 @@ vm.runInNewContext(
   context.api = async (method, path) => {
     assert.equal(method, "GET");
     assert.equal(path, "/api/generation/evidence-worklist?ask_id=ask%2Fdemo");
-    return {reviewed: 0, drafts: [{batch: 4, candidate: draft, uses: [],
+    return {reviewed: 0, drafts: [{batch: 4, candidate: draft, form_count: 1, uses: [],
       dependencies: [{sentence: "A cart.", antecedent: true, review_id: "rev-cart"}]}]};
   };
   await context.loadEvidenceWorklist();
@@ -159,13 +185,17 @@ vm.runInNewContext(
   assert.equal(opened, draft);
   assert.equal(opened.verdict, undefined);
 
-  context.api = async () => ({reviewed: 1, drafts: [], paths: [{
+  const path = {
     sources: ["rev-cart"], text: "A cart. It moves. How far?", form: "distance",
     verified_review: "rev-distance", controls: [{status: "changed_answer", value: 0}],
     alternatives: [{reader: "other", status: "scope_changed", differences: ["entity"]}],
-  }]});
+  };
+  context.api = async () => ({reviewed: 1, drafts: [], paths: [
+    {...path, seed: 17}, {...path, seed: 29, contrast: "short-distance"},
+  ]});
   await context.loadEvidenceWorklist();
   const checked = JSON.stringify($("composition-results").lastChild);
-  assert.match(checked, /1 of 1 question paths verified/);
+  assert.match(checked, /Verified trials · 2 of 2 · Distinct documents · 1/);
+  assert.match(checked, /seed 29 · short-distance/);
   assert.match(checked, /rev-distance.*rev-cart.*changed answer · 0.*scope changed.*entity/);
 })().catch(error => { console.error(error); process.exitCode = 1; });

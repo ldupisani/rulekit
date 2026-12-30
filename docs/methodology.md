@@ -9,7 +9,7 @@ selected by the user; corpus diagnostics measure a change's effects.
 | Outcome | Meaning |
 | --- | --- |
 | Correct | The committed answer matches the corpus's judging contract |
-| Wrong | The engine committed an unsupported or incorrect answer |
+| Wrong | The committed answer disagrees with the benchmark under its judging contract |
 | Declined | The engine did not commit; this is not a correct answer |
 | Errored | Execution failed; this is not evidence of safe reasoning |
 
@@ -26,6 +26,36 @@ commitment. A diagnostic ceiling is not a forecast of correct answers.
 Implementation: [bench and judging](../src/rulekit/harness/bench.py),
 [diagnosis](../src/rulekit/cli.py), and
 [projection scoring](../src/rulekit/harness/projection.py).
+
+## Reporting benchmark disagreements
+
+In progress updates, validation reports and final summaries, name the
+project and slice. Whenever you report `dev-train` results, give all three
+counts together, including zeros.
+
+| Report label | Field | Meaning |
+| --- | --- | --- |
+| Raw benchmark disagreements | `wrong` | All answers the benchmark scored as wrong, including approved discrepancies |
+| Approved discrepancies | `approved_discrepancies` | Raw disagreements that exactly match an owner approval for this run |
+| Unresolved incorrect answers | `unresolved_wrong` | Remaining disagreements that need investigation |
+
+Check that `wrong = approved_discrepancies + unresolved_wrong`. Only the
+unresolved count describes outstanding work on incorrect answers. Report
+declines and execution errors separately.
+
+> Example — GSM8K DEV-train had 1 raw benchmark disagreement, 1 approved
+> discrepancy and 0 unresolved incorrect answers.
+
+Use the [reviewed counts for the same run](validation.md#run-records-and-caches).
+Raw snapshots omit the assumptions and scope needed to verify an approval.
+If only a snapshot is available, label the two review counts **unavailable**
+until verified. Never infer them from a previous run or the size of the
+approval register. For slices outside `dev-train`, report raw outcomes only.
+In a shared table, mark the review columns **not applicable** for those slices.
+
+Approvals leave raw precision, benchmark exit status, snapshots and regression
+gates unchanged. Report new regressions separately from the three counts.
+An unchanged total can hide a newly incorrect answer on a different item.
 
 ## Synthetic acceptance evidence
 
@@ -206,8 +236,8 @@ replacement withdraws the earlier occurrence from both generation pools,
 even when it had a higher naturalness rating.
 
 In Ask Scenarios, choose a specific supported rule and select **Check reviewed
-evidence**. The on-demand report shows the requirements, conflicts and a
-fixed-seed trial for each form. Use the
+evidence**. The on-demand report shows the requirements, conflicts and
+three fixed-seed trials for each form. Use the
 [reviewed composition tests](../tests/test_reviewed_composition.py) for
 isolated replays with independently calculated answers. A new combination
 requires its own verification even if the same rule and amount appeared in
@@ -216,11 +246,82 @@ restriction, remove each premise separately and disable the selected reader.
 Record the independent expectation and exact premise review IDs together.
 Keep semantic plausibility and human naturalness judgments separate.
 
+A verification covers one reader, one question form, the exact document
+and its ordered premise review IDs. A missing form in the archive means
+`default`. A named-owner form needs its own review. Replay the recorded
+assumptions, question-local evidence and proof sources even when the
+numeric answer has stayed the same. When a review is superseded, check
+the replacement and link it before closing the old judgment.
+
 Run the live ledger audit with
 `uv run python -m rulekit.validation.generation_coverage --project projects/curated --compositions --json`.
 The audit fails for unanswered trials and reports which exact combinations
 also have independent verification. A fixed-seed trial is one measurement.
-Different seeds can reproduce the same document.
+Different seeds can reproduce the same document. Compare the counts of
+distinct documents and ordered premise combinations with the trial count.
+For a meaningful variation, change a supplier or a question input and
+calculate the expected answer independently. A failed supplier must leave
+the requested question inputs intact for the next attempt.
+
+Within one audit, prefer unused complete combinations and different
+readings of the premises. Keep the order of roles and each dependent
+statement's original context. Try fresh question inputs separately from
+the choice of suppliers. When a source fails, retry with the same question
+draws. A short payment horizon that succeeds cannot certify a longer one.
+Reproduce a particular trial with its form, seed, ordered review IDs and
+question draw using `replay_trial` in
+[diversity.py](../src/rulekit/generation/diversity.py). These choices
+belong to authoring and never establish facts for a reader.
+
+Compare distinct documents with distinct resolved inputs. For example,
+writing a unit in full may change a document without changing a measurement.
+Conversely, two distinct die faces have the same probability. Record
+variation in answers separately. Preserve the actor, temporal and spatial
+restrictions, local policies and event links when comparing readings.
+“Untried” counts combinations the current sample never attempted. A
+previous independent verification can cover such a combination. A fixed
+plan can legitimately produce one document on every seed.
+
+### Verifying every reviewed combination
+
+Use **Verify all reviewed combinations** in Designer or add `--exhaustive`
+to the composition audit. This separate pass enumerates eligible ordered
+occurrences across all paths, including those beyond the preview limit.
+For each combination it projects reviewed roles before enumerating the free
+question variables. Preserve correlated pronouns, dependent declarations
+and repeated variable bindings. Include local operands. A spelling change
+alone, such as rendering the same unit symbolically, adds no input. Use one
+deterministic spelling for that variation and check its exact document.
+
+A group can await verification, have verified examples with unexplored
+inputs, contain a failed or conflicting reading, or be complete. Every
+complete group requires a current judgment for each document. The audit
+shows groups consisting entirely of checked declines separately. Inspect
+the document counts for mixed groups. Only positive verifications can
+satisfy the answerable sample. Keep the reference year and explicit
+interpretation in the key.
+
+Derive expectations independently before recording a verdict. For example,
+evaluate expressions as exact fractions in question order, enumerate all
+ordered tuples or truth assignments, and check calendar additions across
+month and year boundaries. For end-of-month savings, apply interest before
+each contribution. Recalculate from zero when deleting the opening amount
+activates the explicit `initial-zero` assumption. Record the changed result
+and the assumption. A coincidentally correct number cannot establish scope.
+Replay the proof when supplied, the local evidence, each single-premise
+removal and competing readers. A reader without a proof trace must still
+pass the other checks. Report the missing trace separately.
+
+Record an independently justified refusal in the project's
+`generation/composition-declines.jsonl`. Each line is a
+[DeclineControl](../src/rulekit/generation/composition_audit.py) with
+the exact question and story, ordered review IDs, reader, form, query,
+local clauses, unresolved references, reason and independent rationale.
+Recheck the ordinary outcome and disable the winning ask to test for a
+fallback commitment. A missing supplier, changed reason, conflict with a
+positive judgment or new answer needs investigation. Scope controls never
+enter the solver, the source pool or the positive review count. The audit
+does not write judgments.
 
 ### Checking scenario plans
 
@@ -705,6 +806,28 @@ Run with and without tracing. Repeat with another round of discourse
 resolution to check that an earlier commitment cannot manufacture a new
 identity requirement for a possessor.
 
+When extending personal reference, audit both the new eligible individuals
+and the competing roles that still need context. Compare a name with a role,
+two roles, a predicate description, an embedded recipient, a repeated
+indefinite introduction and a definite continuation. Keep independent tests
+of name recognition free of accidental rival antecedents and retain the
+ambiguous version as a decline control. Check agreement separately from the
+identity recovered by ordinary reading. In reviewed generation, compare
+the projected source with the resolved question link and keep ambiguous
+surfaces visible in exhaustive verification. Recheck the answer or decline
+independently after a reference is resolved.
+
+For unresolved attribution, replace each ambiguous participant with each
+eligible identity in invented examples. Compare the event, operation,
+object, quantity, timing and source coverage before comparing results.
+Equal numbers alone do not prove the same event. Keep actor-specific
+questions unresolved when attribution is open. Contrast genuine subject
+omission with an explicit ambiguous subject in each supported word order.
+Inspect the matched rule IDs as well as the emitted facts. For a conditional
+transfer, test an alternative giver, a missing or repeated earlier recipient,
+reversed names and a changed question after confirmation. The original
+discourse must never acquire the conditional identity.
+
 For joint reference, distinguish required identity, required distinction
 and permission to share. Preserve all mandatory evidence regardless of
 discovery order. Compare the supported identities for each mention with
@@ -837,8 +960,8 @@ Where the change's reach warrants corpus comparisons:
 3. Compare stable item identities and outcomes, not just aggregate scores.
 4. Require **0 BROKE, 0 DECL→WRONG**: no correct answer becomes a decline or
    wrong answer, and no previously declined item becomes wrong.
-5. Validate on DEV holdout with **zero new wrongs**. Existing wrongs remain
-   defects; their absolute count cannot conceal a new failure.
+5. Validate on DEV holdout with **zero new wrongs**. Compare individual
+   outcomes even when the raw disagreement count stays the same.
 6. Review newly committed outcomes and expand synthetic boundaries as needed.
 
 A comparison is meaningful only when corpus, slice, judging contract, and
@@ -848,9 +971,8 @@ full-suite pass; report the actual checks performed.
 
 Record owner-approved numeric discrepancies in the project's
 `approved_dev_discrepancies` register with the evidence and approval date.
-See the [corpus reference](corpora.md#approved-dev-gold-exceptions). Keep their raw
-outcomes visible alongside the approval; they do not silently become passing
-scores or relax the gate for unrelated items.
+Apply the [exact approval criteria](corpora.md#approved-dev-gold-exceptions)
+to each run and follow the [reporting requirements](#reporting-benchmark-disagreements).
 
 When the interpretation depends on a recurring quantity, test the same
 evidence with a per-period ask, a complete span and a selected subset.

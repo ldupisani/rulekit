@@ -103,7 +103,8 @@ def participant_links(reading: Reading, reg: Registry) -> list[ParticipantLink]:
             continue
         direct = _target(verb, "dobj")
         prep = None
-        for unit in reading.units[i + 1:]:
+        for index in range(i + 1, len(reading.units)):
+            unit = reading.units[index]
             if (unit.sense() in ("verb", "complementizer", "conjunction", "punct")
                     or reg.unit_in_category(unit, "comparison_standard_marker")):
                 break
@@ -113,7 +114,13 @@ def participant_links(reading: Reading, reg: Registry) -> list[ParticipantLink]:
             if unit.uid in owners:
                 links.append(ParticipantLink(verb, subject, unit, "possessor", "permitted"))
                 continue
-            if unit.sense() != "name" and not (
+            # A definite individual in an attached recipient phrase
+            # competes like a named recipient, even before the giver binds.
+            definite_recipient = (prep is not None and unit.sense() == "noun"
+                                  and reg.unit_in_category(reading.units[index - 1], "definite_article")
+                                  and reg.unit_in_category(unit, "person")
+                                  and reg.unit_in_category(verb, "transfer_out"))
+            if not definite_recipient and unit.sense() != "name" and not (
                     unit.sense() == "pronoun" and reg.unit_in_category(unit, "animate_object_pronoun")):
                 continue
             if prep is None and direct is unit:
@@ -123,6 +130,55 @@ def participant_links(reading: Reading, reg: Registry) -> list[ParticipantLink]:
                   and anchor in (verb, direct) and _recipient(verb, prep, reg)):
                 links.append(ParticipantLink(verb, subject, unit, "recipient", "distinct"))
     return links
+
+
+def _descriptive_relative(reading, subject, verb, reg):
+    """A supplementary state describes its head. A new action still has an actor."""
+    if not reg.unit_in_category(verb, "copula") or subject.sense() not in ("noun", "name"):
+        return False
+    start = reading.units.index(subject)
+    gap = reading.units[start + 1:reading.units.index(verb)]
+    return (len(gap) == 2 and gap[0].surface == ","
+            and reg.unit_in_category(gap[1], "personal_relative_subject_marker"))
+
+
+def participant_roles(reading, reg):
+    """Index actual arguments by occurrence, independent of the person's spelling.
+
+    Keep the grammatical links as well as links established by a construction.
+    The governing predicate identifies the event within its sentence.
+    """
+    roles = {}
+
+    def add(unit, predicate, role, scope):
+        if unit is not None:
+            item = deixis.ParticipantRole(role, reading.sentence_index, unit.uid,
+                                          predicate.uid, predicate.surface, scope)
+            roles.setdefault(unit, {})[item] = None
+
+    for verb in reading.units:
+        if verb.sense() != "verb":
+            continue
+        subject = _target(verb, "subject")
+        if subject is not None:
+            if subject.features.get("observation_actor"):
+                add(subject, verb, "actor", "reported")
+            elif _descriptive_relative(reading, subject, verb, reg):
+                add(subject, verb, "subject", "supplementary")
+            else:
+                add(subject, verb, "subject", "clause")
+        direct = _target(verb, "dobj")
+        if (direct in reading.units and not reg.unit_in_category(verb, "copula")
+                and not direct.features.get("event_roles")
+                and not any(u.sense() in {"preposition", "verb", "conjunction", "complementizer"}
+                            for u in reading.units[reading.units.index(verb) + 1:reading.units.index(direct)])):
+            add(direct, verb, "object", "clause")
+    for link in participant_links(reading, reg):
+        add(link.dependent, link.predicate, link.role, "dependent")
+    for unit in reading.units:
+        for role, predicate_uid in unit.features.get("event_roles", ()):
+            add(unit, reading.unit(predicate_uid), role, "event")
+    return {unit: tuple(items) for unit, items in roles.items()}
 
 
 @dataclass
@@ -206,6 +262,21 @@ def resolve_participants(readings, reading, pending, reflexives, reg, journal):
         pending[link.dependent] = Pending(candidates, deixis.constant)
 
     visible = visible_person_readings(readings, reading)
+    roles = {r: participant_roles(r, reg) for r in visible} if journal is not None else {}
+    if roles:
+        for unit, request in pending.items():
+            for i, candidate in enumerate(request.candidates):
+                # A later mention must never erase an earlier independent
+                # role or supply a role beyond the current reference point.
+                occurrences = tuple(
+                    item for r, index in roles.items() for mention, items in index.items()
+                    if (r is not reading or mention.span[0] < unit.span[0])
+                    and (mention is candidate.payload or (
+                        mention.sense() in ("name", "pronoun") and
+                        reference_from_unit(mention).binding_key() == candidate.key))
+                    for item in items
+                )
+                request.candidates[i] = replace(candidate, roles=occurrences)
     domains = {}
     identities = {}
     excluded = {}
@@ -218,8 +289,11 @@ def resolve_participants(readings, reading, pending, reflexives, reg, journal):
             if unit in reflexive_units and not _compatible_reflexive(unit, candidate.payload, reg):
                 excluded[unit][candidate.key] = "reflexive-anchor"
             elif known_form and not compatible_mentions(
-                    candidate.payload, forms, reg, visible, personal=True,
-                    measured_actor=request.measured_actor):
+                    candidate.payload, forms, reg,
+                    () if candidate.binding_block == "repeated-introduction" else visible,
+                    personal=True, contextual_role=request.measured_actor or (
+                        bool(candidate.binding_block) and reg.unit_in_category(
+                            candidate.payload, "potential_person_role"))):
                 excluded[unit][candidate.key] = "reference-form"
             else:
                 allowed.add(candidate.key)
@@ -263,6 +337,7 @@ def resolve_participants(readings, reading, pending, reflexives, reg, journal):
     proofs = {} if journal is not None else None
     support, deferred = _supported(domains, dependencies, identities, evidence=proofs)
     winners = {}
+    subjects = {_local_subject(reading, v) for v in reading.units if v.sense() == "verb"}
     for unit, request in pending.items():
         allowed = support[unit]
         for key in domains[unit] - allowed:
@@ -279,4 +354,16 @@ def resolve_participants(readings, reading, pending, reflexives, reg, journal):
         )
         if winner is not None:
             winners[unit] = winner.payload
+        # Retain a proved, finite tie separately from a missing antecedent,
+        # an exhausted search or a blocked identity. Never satisfy "refers".
+        options = ()
+        if (winner is None and unit in subjects and len(allowed) > 1 and not deferred.get(unit)
+                and request.metric is deixis.constant and unit not in reflexive_units
+                and not any(unit in (a, b) for a, b, _ in dependencies)
+                and not any(c.binding_block for c in request.candidates if c.key in allowed)):
+            options = tuple((identities[c.key], c.payload)
+                            for c in request.candidates if c.key in allowed)
+        if options != unit.features.get("actor_options", ()):
+            reading.record("actor-alternatives", unit, {"actor_options": options},
+                           "supported subject identities before any projection")
     return winners

@@ -362,7 +362,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "sevenfold", "shortly", "sideways", "silently", "sixfold", "steadily", "subsequently",
         "successively", "sufficiently", "surely", "technically", "therein", "thereof", "thereupon",
         "thoroughly", "thousandfold", "thru", "tightly", "underground", "underwater", "undoubtedly",
-        "unquestionably", "upward", "utterly", "vastly", "violently", "warmly", "wholly",
+        "unquestionably", "upward", "upwards", "utterly", "vastly", "violently", "warmly", "wholly",
         "afresh", "anecdotally", "anew", "apiece", "astray", "asunder", "athwart", "awry",
         "belatedly", "bitterly", "blatantly", "bravely", "candidly", "carelessly", "ceaselessly",
         "chronically", "cleanly", "coincidentally", "competently", "concisely", "conclusively",

@@ -7,6 +7,7 @@ were masked, a requested binding changed, or a step was dispensable.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from itertools import permutations, product
 import re
 
 from ..data.schemas import ScenarioPlan, declared_match_tokens
@@ -66,15 +67,8 @@ def _reviewed_surfaces(plan, joined, rows, reg):
     return values, antecedents, readings
 
 
-def _assign(plan, fixtures, rng, locks, *, joined=None, reg=None, rows=()):
-    projected, antecedents, readings = (_reviewed_surfaces(plan, joined, rows, reg)
-                                        if joined else ({}, {}, ()))
-    names = [name for name in plan.names if name not in projected]
-    if len(fixtures.names) < len(names):
-        raise GenerationError("not enough distinct project names for the scenario")
-    values = dict(zip(names, rng.sample(fixtures.names, len(names)), strict=True))
-    for key, domain in plan.domains.items():
-        values[key] = str(rng.choice(domain))
+def _variant_options(plan, locks, projected, antecedents, readings, joined, reg, rows):
+    """Sampling and exhaustive authoring use the same agreement and reference constraints."""
     for variants in plan.variants:
         options = [{**v, **{k: projected[k] for k in v.keys() & projected.keys()}} for v in variants]
         compatible = [variant for variant in options if all(
@@ -90,8 +84,9 @@ def _assign(plan, fixtures, rng, locks, *, joined=None, reg=None, rows=()):
                         antecedents[name], [v[key] for key in pronouns], reg, readings, personal=True)]
                     if not compatible:
                         raise GenerationError(f"no agreeing pronoun forms for {name}")
-                    # Choose among already licensed forms. Do not infer a paradigm
-                    # from a name or use an old scenario to resolve a new pronoun.
+                    # Agreement only proposes a surface. Keep ambiguous forms
+                    # visible to the exhaustive audit. The ordinary document
+                    # reader must independently recover the intended identity.
                     target = antecedents[name]
                     ref = reference_from_unit(target)
                     prior = [form for row in rows for form in (row.get("extracted_from") or {}).get(
@@ -100,6 +95,47 @@ def _assign(plan, fixtures, rng, locks, *, joined=None, reg=None, rows=()):
                         preferred = [v for v in compatible if anaphoric_forms_agree(
                             prior + [v[k] for k in pronouns], referent_number(target), reg)]
                         compatible = preferred or compatible
+        yield compatible
+
+
+def _question_variables(plan):
+    return {k for expr in plan.question.values() for k in re.findall(r"@(\w+)", expr)}
+
+
+def reviewed_questions(project, ask, joined, rows):
+    """Vary only roles that actually reach this question. Keep correlated choices together."""
+    plan = ask.generation.scenario
+    reg = project.registry
+    projected, antecedents, readings = _reviewed_surfaces(plan, joined, rows, reg)
+    used = _question_variables(plan) - projected.keys()
+    names = [k for k in plan.names if k in used]
+    fields = [k for k in plan.domains if k in used]
+    variants = list(_variant_options(plan, {}, projected, antecedents, readings, joined, reg, rows))
+    groups = [options for options in variants if used.intersection(options[0])]
+    reserved = [projected[n] for n in plan.names if n in projected]
+    for people in permutations(_load_fixtures(project.root).names if names else (), len(names)):
+        if len({v.casefold() for v in (*people, *reserved)}) != len(people) + len(reserved):
+            continue
+        for values in product(*(plan.domains[k] for k in fields)):
+            for choices in product(*groups):
+                assignment = dict(zip(names, people, strict=True))
+                assignment.update(zip(fields, map(str, values), strict=True))
+                for option in choices:
+                    assignment.update(option)
+                assignment.update(projected)
+                yield question_surface(ask, plan, assignment, reg)[0]
+
+
+def _assign(plan, fixtures, rng, locks, *, joined=None, reg=None, rows=()):
+    projected, antecedents, readings = (_reviewed_surfaces(plan, joined, rows, reg)
+                                        if joined else ({}, {}, ()))
+    names = [name for name in plan.names if name not in projected]
+    if len(fixtures.names) < len(names):
+        raise GenerationError("not enough distinct project names for the scenario")
+    values = dict(zip(names, rng.sample(fixtures.names, len(names)), strict=True))
+    for key, domain in plan.domains.items():
+        values[key] = str(rng.choice(domain))
+    for compatible in _variant_options(plan, locks, projected, antecedents, readings, joined, reg, rows):
         values.update(rng.choice(compatible))
     values.update(projected)
     # A user lock on a shared role must reach every occurrence.
@@ -291,6 +327,34 @@ def _check_sources(project, rules, rows, result):
     return bindings
 
 
+def _check_reviewed_pronouns(plan, match, joined):
+    """An agreeing pronoun can still bind to a different participant."""
+    for variable, pronouns in plan.review_pronouns.items():
+        role, _ = plan.review_bindings[variable]
+        expected = joined.get(role + ".reference") or ReferenceIdentity(joined[role].casefold())
+        for slot, expression in plan.question.items():
+            if not expression.startswith("@") or expression[1:] not in pronouns:
+                continue
+            actual = match.slots.get(slot)
+            if not isinstance(actual, Unit) or reference_from_unit(actual) != expected:
+                raise GenerationError(f"question reference {slot} did not resolve to reviewed {role}")
+
+
+def _unresolved_reason(result):
+    """Use the last observed decision for each still-open question mention."""
+    question = result.question
+    if question is None:
+        return None
+    missing = {u.span: u.written for u in question.units if any(o.need == "refers" for o in u.unmet())}
+    if not missing:
+        return None
+    journal = result.log.journal
+    reasons = {o.origo.span: o.reason for o in journal.observations
+               if o.origo.sentence == question.sentence_index and o.origo.span in missing
+               and o.source in {"bind-discourse", "bind-reflexive"} and o.reason} if journal else {}
+    return ", ".join(f"{word!r} ({reasons.get(span, 'unresolved')})" for span, word in missing.items())
+
+
 def _check_owner_links(plan, match, question, sources):
     for name, (index, slot) in plan.owner_links.items():
         head = match.slots[name]
@@ -344,7 +408,7 @@ def _review_values(step, row):
 
 
 def _joined_reviews(plan, pool, reg, budget):
-    """Join in source order. A missing compatible row costs no speculative solves."""
+    """Vary candidates within each step while retaining the declared step order."""
     from ..kernel.dimensions import conversion_factor
 
     by_rule = defaultdict(list)
@@ -373,7 +437,9 @@ def _joined_reviews(plan, pool, reg, budget):
 
     def walk(index, values, rows, used):
         if index == len(tables):
-            yield values, rows
+            # Source checks annotate the candidate. A failed combination
+            # must leave the shared prefix intact for the next attempt.
+            yield values, [dict(row) for row in rows]
             return
         step = plan.steps[index]
         for row, fields in tables[index]:
@@ -394,7 +460,7 @@ def _joined_reviews(plan, pool, reg, budget):
 
 
 def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference_year, interpretation,
-                       *, reviewed_pool=None):
+                       *, reviewed_pool=None, diversity=None):
     from .ask_generation import (
         _json_value, _premise_set_is_minimal, _try_solve_text,
     )
@@ -405,7 +471,13 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
     last = "insufficient budget for a complete plan"
     reviewed = reviewed_pool is not None
     if reviewed:
-        joins = _joined_reviews(plan, reviewed_pool, project.registry, budget)
+        # Selecting suppliers must not consume the draws used for the question.
+        # Coverage enumerates the same join without sampling.
+        from .diversity import ranked
+
+        joins = ranked(_joined_reviews(plan, reviewed_pool, project.registry, budget),
+                       lambda pair: pair[1], rng, diversity, max_attempts)
+        question_state = rng.getstate()
     cost = 1 if reviewed else max(1, len(plan.steps))
     for attempt in range(1, min(max_attempts, budget.limit // cost) + 1):
         joined = None
@@ -415,12 +487,29 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
                 last = "no further compatible reviewed premises"
                 break
             joined, rows = pair
+            if diversity:
+                diversity.attempt(rows)
+            # Retrying a different supplier must not silently shorten the
+            # requested horizon or change other sampled question inputs.
+            rng.setstate(question_state)
         for _ in range(cost):
             budget.spend()
         stage = "question"
         try:
-            values = _assign(plan, fixtures, rng, locks, joined=joined, reg=project.registry, rows=rows if reviewed else ())
-            question, requested = question_surface(ask, plan, values, project.registry)
+            if diversity:
+                free = (_question_variables(plan) & plan.domains.keys()) - plan.review_bindings.keys()
+
+                def render():
+                    assignment = _assign(plan, fixtures, rng, locks, joined=joined, reg=project.registry, rows=rows)
+                    text, slots = question_surface(ask, plan, assignment, project.registry)
+                    # Vary the requested inputs before changing a reference to the same participant.
+                    return text, slots, {k: assignment[k] for k in free} or slots
+
+                question, requested = diversity.choose_question(render)
+            else:
+                values = _assign(plan, fixtures, rng, locks, joined=joined, reg=project.registry,
+                                 rows=rows if reviewed else ())
+                question, requested = question_surface(ask, plan, values, project.registry)
             if reviewed and any(requested.get(k, "").casefold() != v.casefold() for k, v in locks.items()):
                 raise GenerationError("locked question conflicts with reviewed evidence")
             stage = "realization"
@@ -435,11 +524,16 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             if not solved:
                 raise GenerationError("no stable reading")
             text, result = solved
+            if reason := _unresolved_reason(result):
+                stage = "unresolved reference"
+                raise GenerationError(f"unresolved question reference {reason}")
             hit = result.matched_ask(project.registry)
             if not hit or (hit[0].id, hit[0].question_form) != (ask.id, ask.question_form):
                 stage = "masking" if hit else "unresolved ask"
                 raise GenerationError(f"target masked or missing, winner {hit[0].id if hit else None}")
             stage = "alignment"
+            if reviewed:
+                _check_reviewed_pronouns(plan, hit[2], joined)
             actual = _bound_surfaces(project, requested, hit[2], result.question)
             if any(actual.get(k, "").casefold() != v.casefold()
                    and (not reviewed or _binding_key(actual.get(k, ""), project.registry)
@@ -453,17 +547,19 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             if result.store.collisions or result.store.quarantined:
                 raise GenerationError("colliding or quarantined evidence")
             if not result.answer.committed or result.deficiencies():
-                if result.question_status()["unresolved_references"]:
-                    stage = "unresolved reference"
                 raise GenerationError(str(result.deficiencies()[:1] or result.answer.reason))
             stage = "source"
             recorded = [row["facts"] for row in rows] if reviewed else []
             sources = _check_sources(project, rules, rows, result)
             if reviewed:
-                from .reviews import _reviewed_facts_match
+                from .reviews import _reviewed_facts_match, occurrence_facts
 
                 for index, (row, facts) in enumerate(zip(rows, recorded, strict=True)):
-                    if not _reviewed_facts_match(row["facts"], [dict(f, sentence=index) for f in facts]):
+                    try:
+                        expected = occurrence_facts(facts, result.premises[index], source=0, destination=index)
+                    except ValueError as exc:
+                        raise GenerationError(str(exc)) from exc
+                    if not _reviewed_facts_match(row["facts"], expected):
                         raise GenerationError("reviewed evidence changed in the joined document")
             _check_owner_links(plan, hit[2], result.question, sources)
             # Remove each source independently, retaining all other attachments.
@@ -479,6 +575,8 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             return question, requested, actual, _json_value(hit[1]), attempt, rows, result, text, budget.used
         except GenerationError as exc:
             last = str(exc)
+            if diversity:
+                diversity.reject(rows, last)
             budget.reject(stage, last, [r["target_rule"] for r in rows] if reviewed
                           else [step.rule or "fold" for step in plan.steps])
     if reviewed:

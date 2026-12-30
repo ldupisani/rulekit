@@ -31,8 +31,8 @@ The judging and split enforcement live in
 
 These are explicit, item-specific exceptions approved by the project owner.
 The corpus gold, raw scores, snapshot outcomes and `diff` exit status remain
-unchanged. Report the disagreement and its approval separately; an exception
-does not waive regressions or new wrong answers on other items.
+unchanged. Use the [benchmark reporting requirements](methodology.md#reporting-benchmark-disagreements)
+when summarizing results. An exception applies only to the approved item.
 
 The [GSM8K project register](../projects/gsm8k/project.yaml) records the
 owner's approval for `fe6df6166d8c`. The benchmark and Designer separate

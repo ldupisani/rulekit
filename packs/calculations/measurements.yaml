@@ -12,3 +12,12 @@ physical_units:
   second: {dimension: time, symbols: [s], names: [second, seconds]}
   gram_per_mole: {dimension: molar_mass, symbols: [g/mol], names: [gram per mole, grams per mole], scale: '1/1000'}
   mole_per_liter: {dimension: molarity, symbols: [M], names: [molar], scale: '1000'}
+  joule: {dimension: energy, symbols: [J], names: [joule, joules]}
+  kilojoule: {dimension: energy, symbols: [kJ], names: [kilojoule, kilojoules], scale: '1000'}
+relations:
+  translational_kinetic:
+    equation: 2 E = m v^2
+    variables: {E: energy, m: mass, v: speed}
+    constants: {}
+    units: {mass: kilogram, speed: meter_per_second, energy: joule}
+    domains: {mass: positive, speed: nonnegative, energy: nonnegative}

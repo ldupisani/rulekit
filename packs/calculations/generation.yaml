@@ -4,6 +4,8 @@ operation_fields: {geometry: [target], text: [action, count]}
 spelling: {ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
 domains:
   small: [3, 4, 5, 6]
+  projectile: [ball, stone, rocket]
+  crossingRate: [18, 20, 22, 24]
   high: [9, 10, 12, 15]
   amount: [30, 40, 50, 60]
   large: [180, 210, 270, 360]
@@ -14,6 +16,8 @@ domains:
   numerator: [2, 4, 8]
   denominator: [10, 16, 20]
   day: ['2028-03-04', '2033-05-15', '2027-10-20']
+  yearEnd: ['2027-12-31', '2031-12-30']
+  leapEve: ['2028-02-28', '2032-02-28']
   time: ['8:30', '9:15', '10:25']
   mass: [55, 62, 71, 75]
   height: [1.62, 1.7, 1.75, 1.81]
@@ -47,15 +51,22 @@ generation:
   statistics:
     - question: {action: geomean, sequence: '@small, @high, @amount'}
     - question: {action: mean}
+      contrasts: &distributions
+        odd-repeated-low: {0.sequence: '@small, @amount, @small'}
+        descending-repeated-high: {0.sequence: '@amount, @amount, @high, @small'}
       steps: &list [{sequence: {sequence: '@small, @high, @amount, @high'}}]
     - question: {action: median}
       steps: *list
+      contrasts: *distributions
     - question: {action: mode}
       steps: *list
+      contrasts: *distributions
     - question: {action: min}
       steps: *list
+      contrasts: *distributions
     - question: {action: max}
       steps: *list
+      contrasts: *distributions
   relative:
     - question: {action: signed, x: '@amount', y: '@high'}
     - question: {action: gain}
@@ -67,6 +78,9 @@ generation:
         - {relation: less, left: 0.y, right: 0.x}
       steps: [{change: {x: '@amount', y: '@high'}}]
     - question: {action: delta}
+      contrasts:
+        unchanged: {0.y: '@high'}
+        decrease: {0.x: '@amount', 0.y: '@high'}
       steps: *changed
   integer:
     - question: {action: prime, x: '@high'}
@@ -184,12 +198,16 @@ generation:
   civil:
     - question: {action: weekday, start: '@day'}
     - question: {action: shift, amount: '@small', period: day, direction: 1}
+      contrasts: &calendar
+        year-boundary: {0.start: '@yearEnd'}
+        leap-boundary: {0.start: '@leapEve'}
       steps: &date [{civil: {start: '@day'}}]
       missing: 0
     - question: {action: elapsed, period: day}
       steps: [{interval: {start: '@day', end: '2034-01-15'}}]
     - question: {action: weekday}
       steps: *date
+      contrasts: *calendar
       missing: 0
   clock:
     - question: {action: offset, amount: '@amount', scale: 1, direction: 1, time: '@time', mer: 0}
@@ -228,6 +246,19 @@ generation:
       steps: [{work: {force: '@amount', forceUnit: N, distance: '@small', heightUnit: m}}]
     - question: {action: power}
       steps: [{energy: {energy: '@large', time: '@small', timeUnit: s}}]
+    - question: {action: speed, requires: body}
+      select: [of]
+      steps: [{body: {mass: '@small', kg: kg, property: kinetic_energy, kinetic: '@amount', kineticUnit: joule}}]
+    - question: {action: kinetic_energy, requires: body}
+      select: [of]
+      steps: [{body: {mass: '@small', kg: kg}}, {motion: {speed: '@high', speedUnit: SI}}]
+      missing: 1
+    - question: {action: crossing, owner: '@projectile', level: '@high', levelUnit: m, requires: body}
+      steps: &trajectory [{body: {owner: '@projectile', axisUnit: m, variable: t, elapsedUnit: s, expr: '@crossingRate·t − 5·t²'}}]
+    - question: {action: crossing, owner: '@projectile', level: '@high', levelUnit: m, requires: body, direction: decreasing}
+      steps: *trajectory
+    - question: {action: crossing, owner: '@projectile', level: '@high', levelUnit: m, requires: body, order: first}
+      steps: *trajectory
     - question: {action: voltage}
       steps: [{resistance: {resistance: '@high'}}, {current: {current: '@small'}}]
       missing: 1
@@ -392,6 +423,8 @@ generation:
       missing: 0
     - question: {action: tautology}
       steps: *logical
+      contrasts:
+        excluded-middle: {0.proposition: '@first or not @first'}
       missing: 0
   frequency:
     - question: {action: fraction, count: '@high', total: '@amount'}

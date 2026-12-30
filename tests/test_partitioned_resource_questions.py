@@ -467,18 +467,18 @@ def test_declared_ordinals_do_not_turn_partitive_fractions_into_indices(registry
 
 @pytest.mark.parametrize("form", ["she", "her", "he", "his", "him"])
 def test_common_noun_antecedents_respect_reference_number(registry, form):
-    from rulekit.kernel.document import _animate_candidates
+    from rulekit.kernel.document import _discourse_candidates
     readings = [analyze("A teacher surveyed 48 workers.", registry, 0)]
     pronoun = analyze(form, registry).units[0]
-    candidates = _animate_candidates(readings, 1, registry, pronoun)
+    candidates = _discourse_candidates(readings, 1, registry, pronoun)
     assert {ref.head for ref in candidates} == {"teacher"}
 
 
 def test_common_noun_antecedents_do_not_choose_between_two_singular_people(registry):
-    from rulekit.kernel.document import _animate_candidates
+    from rulekit.kernel.document import _discourse_candidates
     readings = [analyze("A teacher has a friend.", registry, 0)]
     pronoun = analyze("she", registry).units[0]
-    assert len(_animate_candidates(readings, 1, registry, pronoun)) == 2
+    assert len(_discourse_candidates(readings, 1, registry, pronoun)) == 2
 
 
 def test_counted_modifiers_keep_their_declared_position_and_numeric_binding(project, registry):

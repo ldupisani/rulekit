@@ -95,7 +95,6 @@ def _assumptions(kind, text):
     return {
         "evaporation": ["aqueous-component-retention"],
         "payment-horizon": ["closed-finance-charges"],
-        "carry-shortfall": ["daily-goal-with-carryover"],
     }.get(kind, [])
 
 

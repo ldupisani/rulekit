@@ -9,6 +9,11 @@ if TYPE_CHECKING:
     from ..kernel.model import Reading
 
 
+def canonical_ask_form(form: str | None) -> str:
+    """Only a missing recorded form means the primary surface, never any sibling."""
+    return "default" if form is None else form
+
+
 GenerationMode = Literal["strict", "lexical_boundary", "safety_boundary"]
 GenerationObjective = Literal[
     "least_attempted_rule",

@@ -68,6 +68,31 @@ def _compatible(ctx, payment, lines, *, conditional_tender=False):
     return True
 
 
+def change_payer(store, reg, options):
+    """Project the payer role only for the two sides of one explicit payment.
+
+    No prices or arithmetic are consulted. Ordinary settlement checks still
+    have to establish the purchase, its scope and the amount of change.
+    """
+    if store is None or len(options) != 2:
+        return None
+    events = [q for q in store.by_kind(Quantity) if not q.is_state
+              and reg.word_in_category(q.verb, "tender_verb")
+              and reg.word_in_category(q.measure, "currency")]
+    if len(events) != 1:
+        return None
+    payment, = events
+    event = payment.provenance.attribution
+    if (not event or not event.recipient or not event.actor or event.actor != payment.entity_ref
+            or not reg.word_in_category(event.recipient.head, "payment_recipient")
+            or {event.actor, event.recipient} != {ref for ref, _ in options}):
+        return None
+    lines = [q for q in store.by_kind(Quantity) if reg.word_in_category(q.verb, "purchase")]
+    if not lines or any(q.entity_ref != event.actor for q in lines):
+        return None
+    return dict(options)[event.actor]
+
+
 def change_link(ctx, tender):
     """A target overrides any inference from having just one buyer and one bill."""
     lines = purchases(ctx)

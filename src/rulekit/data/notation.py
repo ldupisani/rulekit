@@ -15,6 +15,7 @@ TOKEN = re.compile(
 )
 ATOMS = {
     "num",
+    "unsigned",
     "quoted",
     "date",
     "pair",
@@ -178,6 +179,7 @@ class Notation:
     term_categories: dict
     gate_examples: dict
     units: dict
+    unit_symbols: dict
     models: dict
     formal_terms: frozenset
     coordinations: frozenset[tuple[str, ...]]
@@ -689,6 +691,7 @@ def compile_notation(
         term_categories,
         gate_examples,
         units,
+        unit_symbols,
         models,
         frozenset(formal_terms),
         coordinations,

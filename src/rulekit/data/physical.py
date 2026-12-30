@@ -5,20 +5,24 @@ from fractions import Fraction
 
 from .notation import TOKEN
 from .schemas import PhysicalRelation
-from ..kernel.formal import expression
+from ..kernel.formal import Expression, expression
 
 
 @dataclass(frozen=True)
 class Relationship:
     definition: PhysicalRelation
     powers: dict[str, int]
+    factor: Fraction
+    tree: Expression
 
     def recognizes(self, words):
         equation = expression(words, self.powers)
         if equation.op != "=":
             return False
         factor, powers = equation.monomial(self.powers)
-        return factor == 1 and powers in (self.powers, {k: -v for k, v in self.powers.items()})
+        return (factor == self.factor and powers == self.powers) or (
+            factor * self.factor == 1 and powers == {k: -v for k, v in self.powers.items()}
+        )
 
 
 def scientific_terms(physics, chemistry, affine, terms, symbols):
@@ -62,7 +66,9 @@ def scientific_terms(physics, chemistry, affine, terms, symbols):
             names = variables.keys() | definition.constants.keys()
             if (
                 key in models
-                or definition.phase not in phases.values()
+                or (definition.phase is not None and definition.phase not in phases.values())
+                or (definition.domains.keys() - definition.units.keys())
+                or len(names) > 8
                 or variables.keys() & definition.constants.keys()
                 or set(variables.values()) != definition.units.keys()
                 or len(variables) != len(definition.units)
@@ -82,10 +88,10 @@ def scientific_terms(physics, chemistry, affine, terms, symbols):
             factor, powers = equation.monomial(names)
             if (
                 equation.op != "="
-                or factor != 1
+                or factor <= 0
                 or powers.keys() != names
-                or any(abs(v) != 1 for v in powers.values())
+                or any(abs(v) not in (1, 2) for v in powers.values())
             ):
-                raise ValueError(f"{key} must be uniquely invertible")
-            models[key] = Relationship(definition, powers)
+                raise ValueError(f"{key} requires a bounded monomial equation")
+            models[key] = Relationship(definition, powers, factor, equation)
     return units, models

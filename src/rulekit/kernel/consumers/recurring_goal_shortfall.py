@@ -1,10 +1,12 @@
 """Compute a period's shortfall, or carry daily minimums forward."""
 
 from collections import Counter, defaultdict
+from dataclasses import replace
 from math import isfinite
 
 from . import consumer
-from ..answer import Answer, AnswerAssumption
+from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
+from ..assumptions import alternatives
 from ..evaluate import evaluate
 from ..model import BatchEvidence
 from ..numeric_evidence import audit_numeric_mentions
@@ -205,7 +207,8 @@ def consume(ctx):
     indices = [
         ctx.reg.attrs.get(row.marker, {}).get("weekday_index") for row in history
     ]
-    asked = ctx.reg.attrs.get(ctx.query["day"], {}).get("weekday_index")
+    requested_day = ctx.query.get("day")
+    asked = ctx.reg.attrs.get(requested_day, {}).get("weekday_index")
     if (
         not cycle
         or calendar_indices != set(range(cycle))
@@ -221,6 +224,7 @@ def consume(ctx):
         return decline(
             "daily observations must be consecutive and end immediately before the requested day"
         )
+    due = set()
     for plan in plans:
         actual = [
             row
@@ -235,6 +239,8 @@ def consume(ctx):
             == 0
         ):
             return decline("a make-up intention must identify a later named day")
+        if plan.marker == requested_day:
+            due.add(actual[0].provenance.sentence)
     expected = defaultdict(Counter)
     expected[goal.provenance.sentence][goal.value] += 1
     for row in history:
@@ -248,34 +254,82 @@ def consume(ctx):
         duplicate="duplicate",
     ):
         return decline("every target, observation and make-up condition must be read")
+    ctx.log.consumed_batch_keys.update(row.key() for row in rows)
+    return _daily_projection(ctx, goal, history, plans, daily, carry is not None, due)
+
+
+def _daily_projection(ctx, goal, history, plans, daily, explicit, due):
+    """Compute the schedule separately from the decision to apply its arrears."""
+    # An intention covers its own observation and deadline. A question asking
+    # for all missed work already includes it. Never charge the same loss twice.
+    scheduled = bool(due) and not explicit
+    balances = []
     arrears = 0
     for row in history:
-        arrears = max(
-            0,
-            resource_residual(
-                [arrears, goal.value],
-                [row.value],
-                ctx.log,
-                source="carried-minimum-shortfall",
-            ),
-        )
+        applicable = not scheduled or row.provenance.sentence in due
+        if applicable:
+            arrears = max(0, resource_residual(
+                [arrears, goal.value], [row.value], ctx.log, source="carried-minimum-shortfall",
+            ))
+        balances.append((row, applicable, arrears))
+    return _select_daily_policy(ctx, goal, balances, plans, daily, explicit, scheduled)
+
+
+def _select_daily_policy(ctx, goal, balances, plans, daily, explicit, scheduled):
+    arrears = balances[-1][2]
+    assumptions = []
+    request = None
+    policy = "question" if explicit else "intention" if scheduled else "independent"
+    if not daily:
+        assumptions.append(AnswerAssumption(
+            "daily-goal-recurrence", "The target applies separately to each named day.",
+            (goal.provenance.sentence,),
+        ))
+    if not explicit and not scheduled and arrears:
+        request = alternatives(ctx, "How should the daily target treat missed work?", [
+            ("shortfall-carryover", "Carry missed work forward",
+             "Apply the target each day and add the outstanding shortfall to the requested day."),
+            ("fresh-daily-target", "Start a fresh day",
+             "Apply the daily target to the requested day independently of earlier shortfalls."),
+        ])
+        if not request.selected and (ctx.reg.assumption_reading == "ordinary" or ctx.interpretation):
+            return Answer("decline", None, request.prompt, clarification=request)
+        option = next((o for o in request.options if o.id == request.selected), request.options[0])
+        policy = option.id.partition("/")[0]
+        if policy == "fresh-daily-target":
+            arrears = 0
+        sentences = dict.fromkeys([goal.provenance.sentence, *(r.provenance.sentence for r, _, _ in balances)])
+        assumptions.append(AnswerAssumption(policy, option.description, tuple(sentences)))
+        if request.selected:
+            # Both alternatives explicitly include the daily interpretation.
+            assumptions = [replace(item, origin="confirmed") for item in assumptions]
+        else:
+            request = None
+    elif ctx.interpretation and ctx.interpretation.startswith(("shortfall-carryover/", "fresh-daily-target/")):
+        return Answer("decline", None, "the selected daily policy no longer applies")
     value = evaluate(
-        "minimum + arrears",
-        {"minimum": goal.value, "arrears": arrears},
-        ctx.log,
+        "minimum + arrears", {"minimum": goal.value, "arrears": arrears}, ctx.log,
         source="next-day-minimum-with-make-up",
     )
-    ctx.log.consumed_batch_keys.update(row.key() for row in rows)
-    reason = (
-        "carry unmet daily minimums forward, then add the requested day’s own minimum"
-    )
-    if not goal.marker:
-        reason += "; interpreting the target as applying to each named day in the make-up schedule"
-    return Answer("number", value, reason, assumptions=() if goal.marker else (
-        AnswerAssumption("daily-goal-with-carryover",
-            "The unqualified target is a daily minimum, with missed amounts carried forward.",
-            (goal.provenance.sentence,)),
+    reason = "apply the requested day's minimum and its applicable shortfall"
+    target = SemanticNode("projection", (
+        ("ask", ctx.ask.id), ("entity", goal.entity), ("measure", goal.measure),
+        ("day", ctx.query["day"]), ("question", ctx.question.sentence_index),
     ))
+    steps = []
+    for row, applicable, balance in balances:
+        if applicable and policy != "fresh-daily-target":
+            steps.append(ProofStep("daily-shortfall", SemanticNode("outstanding", (
+                ("day", row.marker), ("minimum", goal.value), ("completed", row.value),
+                ("value", balance),
+            )), (goal, row)))
+    evidence = (goal, *(r for r, _, _ in balances), *plans)
+    steps.append(ProofStep("recurring-goal-shortfall", SemanticNode("required", (
+        ("day", ctx.query["day"]), ("minimum", goal.value), ("policy", policy),
+        ("shortfall", arrears), ("value", value),
+    )), evidence, reason))
+    return Answer("number", value, reason, proof=AnswerProof(target, tuple(steps)),
+                  clarification=request, assumptions=tuple(assumptions))
 
 
 def _period_position(reference, cadence, reg):

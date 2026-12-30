@@ -1,6 +1,8 @@
 format: rulekit/notation@1
 preferred_gates: {person_measurement_property: tall}
 terms:
+  crossingOrder: {first: first, last: last}
+  crossingDirection: {increasing: 'ascending|rising', decreasing: 'descending|falling'}
   solid: {sphere: sphere, cube: cube, cylinder: cylinder}
   solidProperty: {area: area, volume: volume, surface_area: surface area}
   newton: {N: '!N|newtons|newton'}
@@ -15,7 +17,9 @@ terms:
   volumeAmount: {L: 'liters|liter|!L|!l', mL: 'milliliters|milliliter|!mL|!ml'}
   chemical: {water: water, salt: sodium chloride, sugar: glucose}
   forceTarget: {force: 'force|net force', mean_force: average net force}
-  mechanics: {force: 'force|net force', mean_force: average net force, acceleration: 'acceleration|average acceleration', velocity: 'velocity|speed', mass: mass, volume: volume, density: density, kinetic_energy: kinetic energy, momentum: momentum, potential: gravitational potential energy, weight: weight}
+  motionTarget: {speed: speed, velocity: velocity, kinetic_energy: kinetic energy}
+  kineticProperty: {kinetic_energy: kinetic energy}
+  mechanics: {force: 'force|net force', mean_force: average net force, acceleration: 'acceleration|average acceleration', velocity: velocity, speed: speed, mass: mass, volume: volume, density: density, kinetic_energy: kinetic energy, momentum: momentum, potential: gravitational potential energy, weight: weight}
   circuit: {voltage: voltage, current: current, resistance: resistance}
   engine: {power: 'average power|power', energy: work}
   ageUnit: {years: 'years|year'}
@@ -31,6 +35,8 @@ unit_symbols:
   molarity: {mol_per_L: mole_per_liter}
   volumeAmount: {L: liter, mL: milliliter}
 term_categories:
+  crossingOrder: crossing_order
+  crossingDirection: crossing_direction
   solid: spatial_figure
   solidProperty: solid_measurement
   newton: force_unit_label
@@ -45,15 +51,24 @@ term_categories:
   volumeAmount: liquid_volume_label
   chemical: chemical_name
   forceTarget: force_measurement
+  motionTarget: mechanical_property
+  kineticProperty: mechanical_property
   mechanics: mechanical_property
   circuit: circuit_property
   engine: engine_property
   ageUnit: age_duration
 fragments:
+  heightLaw: ['in axisUnit:linearSI after variable:symbol elapsedUnit:elapsedSI is expr:span']
+  crossingSubject: ['^reference.body owner:@trajectory_body', '^marker.source_reference reference=body']
+  elevation: ['level:num levelUnit:linearSI above ^definite @ground_datum', 'level:num levelUnit:linearSI @elevation_property']
+  crossing: ['when is $crossingSubject $elevation', 'when is $crossingSubject direction:crossingDirection through level:num levelUnit:linearSI']
+  kineticMeasure: ['property:kineticProperty of kinetic:num kineticUnit:unit.energy']
   massSubject: ['^indefinite @generic_moving_body', '^definite @generic_moving_body', '$article owner:@vehicle']
   motionSubject: ['^marker.source_reference', '^definite @generic_moving_body generic=true', '^definite owner:@vehicle']
   massSI: ['mass:num kg:massSI']
   acceleration: ['acceleration:num accelUnit:accelSI']
+  speed: ['speed:unsigned speedUnit:velocitySI']
+  motionAxis: ['axis:symbol @motion_axis', 'axis:symbol - @motion_axis']
   velocity: ['velocity:num velocityUnit:velocitySI']
   motionTime: ['time:num timeUnit:elapsedSI']
   cubic: ['volume:num volumeUnit:unit.volume volumeBasis=cubic_centimeter']

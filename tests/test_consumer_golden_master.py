@@ -837,7 +837,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 436  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 438  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:
@@ -853,6 +853,10 @@ _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 # coverage figure honest in both directions: they are not gaps, and they are
 # not silently absent either.
 _COVERED_BY_UNIT_TEST = {
+    # A previously selected option cannot be supplied in plain text.
+    # test_cadence_never_supplies_a_make_up_instruction replays both options
+    # after the question itself has supplied a make-up policy.
+    ("recurring-goal-shortfall", "the selected daily policy no longer appl"),
     # The directional production requires both endpoints. Simulate a broken
     # producer in test_directional_change_requires_both_endpoints.
     ("arithmetic", "missing change direction or endpoint"),

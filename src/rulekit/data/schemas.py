@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Annotated, Literal
 import math
+import re
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationInfo, model_validator
 
@@ -663,6 +664,7 @@ class MatchToken(StrictModel):
     article_on_qualifier: bool = Field(default=False, description="Permit an article before a modifier preceding the count (e.g., 'an additional 6 cents').")
     generation_bare_reference: bool = Field(default=False, description="Generation-only: omit an extra determiner on a referential slot when a preceding rule literal already supplies one.")
     determined_plural: bool = Field(default=False, description="Require an identified plural group, rather than a bare class, in a referential slot.")
+    open_actor_of: str | None = Field(default=None, min_length=1, description="Predicate governing a supported but unresolved participant in an independent effect, conditional transfer or payer query.")
     resolved_subject: bool = Field(default=False, description="Allow a singular subject reference whose nominal antecedent satisfies this slot.")
     bare_reference_category: str | None = Field(default=None, description="Opt-in exception to referential: nouns in this category may occur bare without a determiner (e.g., 'by day', 'at night').")
     determinerless_category: str | None = Field(default=None, description="Nouns in this category must appear without an article or possessive determiner at this slot (e.g., 'in April').")
@@ -1539,7 +1541,7 @@ class WherePredicate(StrictModel):
     unmarked_present: UnmarkedPresentPredicate | None = Field(
         default=None, description="Select or exclude a simple present with no overt time anchor in its complement.",
     )
-    preceding_verb_category: dict[str, str] | None = Field(default=None, description="Require the nearest preceding verb before a slot to belong to the declared verb category.")
+    preceding_verb_category: dict[str, str] | None = Field(default=None, description="Require a preceding verb category. Optional subject=shared requires a coordinated predicate with no overt subject.")
     same_surface: list[str] | None = Field(default=None, description="Require all named single-unit slots to share the exact same case-insensitive written surface.")
     text_prefix_split: TextPrefixSplitPredicate | None = Field(default=None, description="Validate a text slot's spelling against an explicit prefix/layout split.")
     same_number: list[str] | None = Field(default=None, description="Require all named slots to carry explicit, identical singular/plural grammatical number.")
@@ -1964,6 +1966,8 @@ class PatternRule(StrictModel):
     consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")
     satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this construction ({slot: [need, ...]}).")
     bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Explicit grammatical role links between matched slots ({source_slot: {need: target_slot}}).")
+    event_roles: dict[str, dict[Literal["actor", "recipient", "comparison-actor", "comparison-recipient"], str]] = Field(
+        default_factory=dict, description="Participant slots per predicate occurrence, including embedded comparisons.")
     group_subjects: list[str] = Field(default_factory=list, description="Distinct named subjects of a shared, individually applicable copular property.")
     local_binders: dict[str, list[str]] = Field(
         default_factory=dict,
@@ -2007,6 +2011,40 @@ class PatternRule(StrictModel):
             raise ValueError("complete_comparison requires a read-phase sentence emitting a relation")
         _validate_sense_selection(self.disambiguates, declared_match_tokens(self.match))
         declared = declared_match_tokens(self.match)
+        open_actors = {name: t.open_actor_of for name, t in declared.items() if t.open_actor_of}
+        if open_actors:
+            if (self.phase != "read" or self.references or len(self.emits) != 1
+                    or any(declared[name].type != "entity" or not declared[name].referential
+                           or not declared[name].common_noun_cat or predicate not in declared
+                           for name, predicate in open_actors.items())):
+                raise ValueError("open_actor_of requires typed participants and their predicates")
+            effect = self.emits[0]
+            if effect.fact == "measured_content_change":
+                name, predicate = next(iter(open_actors.items()))
+                if (len(open_actors) != 1 or not declared[predicate].finite_form
+                        or any(re.search(rf"\b{re.escape(name)}\b", str(v)) for v in effect.fields.values())):
+                    raise ValueError("open actor cannot supply a measured effect field")
+            elif effect.fact == "batch_evidence" and effect.fields.get("kind") == "recipient-relation":
+                required = {role: (name, verb) for verb, row in self.event_roles.items()
+                            for role, name in row.items()}
+                if (not {"actor", "comparison-actor", "comparison-recipient", "recipient"} <= required.keys()
+                        or open_actors != dict(required[role] for role in ("actor", "comparison-actor"))
+                        or len(open_actors) != 2 or not effect.attribution
+                        or effect.attribution.actor != required["actor"][0]
+                        or effect.attribution.predicate != required["actor"][1]
+                        or any(effect.fields.get(field) != "{" + required[role][0] + "}"
+                               for field, role in (("entity", "actor"), ("container", "recipient"),
+                                                   ("acquisition", "comparison-recipient")))
+                        or not any(set(p.same_lemma or ()) == open_actors.keys() for p in self.where)):
+                    raise ValueError("open transfer requires both comparison roles and actor agreement")
+            else:
+                raise ValueError("open_actor_of requires an independent effect or a conditional comparison")
+        for predicate, participants in self.event_roles.items():
+            if (predicate not in declared or not participants
+                    or not (declared[predicate].finite_form or declared[predicate].past_participle)
+                    or any(name not in declared or declared[name].type not in {"name", "entity", "proper_name"}
+                           for name in participants.values())):
+                raise ValueError("event_roles requires predicate and participant slots from the same construction")
         for token in declared.values():
             if token.generation_name_tail:
                 splits = [p.text_prefix_split for p in self.where if p.text_prefix_split
@@ -2471,6 +2509,15 @@ class AskRule(StrictModel):
         """
         owned = set()
         slots = declared_match_tokens(self.match)
+        open_actors = [(name, t) for name, t in slots.items() if t.open_actor_of]
+        if open_actors:
+            name, subject = open_actors[0]
+            predicate = slots.get(subject.open_actor_of)
+            if (len(open_actors) != 1 or subject.type != "entity" or not subject.referential
+                    or not subject.common_noun_cat or not predicate or predicate.cat != "change_receipt_verb"
+                    or not predicate.bare_form or self.resolves != {"consumer": "change", "entity": "{" + name + "}"}
+                    or self.local_evidence or self.interpretations):
+                raise ValueError("open_actor_of on a question requires a change receipt by the payer")
         if self.question_subject is not None:
             subject = slots.get(self.question_subject)
             if subject is None or not subject.cat or subject.span:
@@ -2951,7 +2998,8 @@ class PhysicalRelation(StrictModel):
     variables: dict[str, str]
     constants: dict[str, str]
     units: dict[str, str]
-    phase: str
+    phase: str | None = None
+    domains: dict[str, Literal["positive", "nonnegative", "real"]] = Field(default_factory=dict)
 
 
 class FormulasDoc(StrictModel):
@@ -3050,6 +3098,8 @@ class NotationPlan(StrictModel):
     select: list[str] = Field(default_factory=list)
     steps: list[dict[str, dict[str, str]]] = Field(default_factory=list)
     relations: list[OperandRelation] = Field(default_factory=list)
+    # Alternative sampled operand templates for the same reviewed question.
+    contrasts: dict[str, dict[str, str]] = Field(default_factory=dict)
     local: dict[str, dict[str, str]] | list[dict[str, dict[str, str]]] | None = None
     missing: int | None = Field(default=None, ge=0)
     clarification: bool = False

@@ -750,7 +750,13 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             # anything that can HOLD a quantity: a name, a common noun
             # ("the factory"), or a resolved pronoun
             if sense == "pronoun":
-                return any(ob.need == "refers" and ob.met for ob in unit.obligations())
+                if any(ob.need == "refers" and ob.met for ob in unit.obligations()):
+                    return True
+                options = unit.features.get("actor_options", ())
+                return bool(token.open_actor_of and len(options) > 1 and all(
+                    ref.resolved and (target.sense() == "name" or reg.unit_in_category(target, token.common_noun_cat))
+                    for ref, target in options
+                ))
             return sense in ("name", "noun")
         if t == "possessed":
             # a noun merged from "OWNER 's NOUN" (condense.py merge-
@@ -2448,6 +2454,18 @@ def _check_where(
             verb = next((u for u in reversed(preceding) if "verb" in u.senses()), None)
             if verb is None or not _unit_in_category(verb, spec["cat"], reg):
                 return False
+            if spec.get("subject") == "shared":
+                # A floating match may start at the verb, past a written
+                # subject. Inspect the actual coordination boundary.
+                between = preceding[preceding.index(verb) + 1:]
+                while between and reg.unit_in_category(between[-1], "narration_sequence_adverb"):
+                    between.pop()
+                if not between or not (between[-1].surface == "," or
+                                       reg.unit_in_category(between[-1], "holder_list_conjunction")):
+                    return False
+                if not any(o.need == "subject" and isinstance(o.target, Unit)
+                           and reference_from_unit(o.target).resolved for o in verb.obligations()):
+                    return False
         if pred.slot_not_category is not None:
             # A TIME PERIOD IS NOT A HOLDER. "he made three fewer tables
             # than this month" bound `std` to 'month' and minted a Relation
@@ -3785,6 +3803,49 @@ def _licensed_object(link, slots, reading, reg, document, log):
     ) is not None
 
 
+def _actor_support(rule, slots, reading, reg):
+    """Check the original guards under each jointly admissible actor.
+
+    Evaluated before emission, without an ask, account balance or answer.
+    A projection never binds the source units. Coupled, unproved and blocked
+    alternatives are withheld by the participant resolver.
+    """
+    declared = declared_match_tokens(rule.match)
+    participants = [(name, slots.get(t.open_actor_of)) for name, t in declared.items() if t.open_actor_of]
+    if not participants:
+        return None
+    unresolved = {}
+    fixed = set()
+    for name, verb in participants:
+        actor = slots.get(name)
+        if actor is None or verb is None or not any(
+                o.need == "subject" and o.target is actor for o in verb.obligations()):
+            return None
+        if options := actor.features.get("actor_options"):
+            unresolved[name] = dict(options)
+        else:
+            fixed.add(reference_from_unit(actor))
+    if not unresolved:
+        return None
+    first = next(iter(unresolved))
+    common = []
+    for identity, target in unresolved[first].items():
+        if (fixed - {identity}) or not all(identity in options for options in unresolved.values()):
+            continue
+        projections = project_references(
+            {name: "@" for name in unresolved}, {**slots, "@": target}, reg,
+            sentence_index=reading.sentence_index)
+        if projections and _check_where(rule, projections, reading, reg):
+            common.append(identity)
+    if not common:
+        return None
+    # Attribution-only effects must be the same for ALL supported actors.
+    # Comparisons instead record a pending relation for a scoped consumer.
+    if rule.emits[0].fact == "measured_content_change" and len(common) != len(unresolved[first]):
+        return None
+    return slots[first], slots[declared[first].open_actor_of], tuple(common)
+
+
 def run_rules(
     reading: Reading,
     reg: Registry,
@@ -3808,8 +3869,25 @@ def run_rules(
             effective_slots = project_references(
                 construction_references(rule, m.slots), m.slots, reg, sentence_index=reading.sentence_index
             )
-            if effective_slots is None or not _check_where(rule, effective_slots, reading, reg):
+            if effective_slots is None:
                 continue
+            open_actor = None
+            if any(isinstance(u, Unit) and u.features.get("actor_options")
+                   and (token := declared_match_tokens(rule.match).get(name)) and token.open_actor_of
+                   for name, u in effective_slots.items()):
+                open_actor = _actor_support(rule, effective_slots, reading, reg)
+                if open_actor is None:
+                    continue
+            elif not _check_where(rule, effective_slots, reading, reg):
+                continue
+            elif rule.event_roles:
+                # A common head alone cannot equate two differently owned
+                # or qualified givers in an otherwise grounded comparison.
+                actors = [reference_from_unit(effective_slots[name])
+                          for roles in rule.event_roles.values() for role, name in roles.items()
+                          if role in ("actor", "comparison-actor") and name in effective_slots]
+                if len(actors) > 1 and (not all(a.resolved for a in actors) or len(set(actors)) != 1):
+                    continue
             if rule.object_from_rate and not _licensed_object(
                 rule.object_from_rate, effective_slots, reading, reg, document, log
             ):
@@ -3875,6 +3953,15 @@ def run_rules(
                     container_count=e.container_count,
                     attribution=_event_attribution(e.attribution, effective_slots, reading, reg) if e.attribution else None,
                 )
+                if open_actor:
+                    actor, verb, alternatives = open_actor
+                    attribution = emit_provenance.attribution or EventAttribution(
+                        predicate=_lemma_of(verb), position=verb.span[0])
+                    stated = attribution.actor if attribution.actor and attribution.actor.resolved else None
+                    attribution = replace(attribution, actor=stated, reason_actor=None,
+                                          actor_span=attribution.actor_span if stated else actor.span,
+                                          possible_actors=alternatives)
+                    emit_provenance = replace(emit_provenance, attribution=attribution)
                 if e.options_from is not None:
                     # Stage 9h: whole-list emission (schemas.FactEmit
                     # .options_from) — ONE EnumeratedDisjunction over every
@@ -3954,6 +4041,12 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if open_actor and isinstance(fact, BatchEvidence):
+                    # Only the comparison and its possible actors are stated.
+                    # No account owns this event before a scoped interpretation.
+                    event = replace(fact.provenance.attribution, recipient=fact.container_ref)
+                    fact = replace(fact, kind="pending-recipient-relation", entity="", entity_ref=None,
+                                   provenance=replace(fact.provenance, attribution=event))
                 if (isinstance(fact, BoundedActivityInquiry) and document
                         and any(document.competing_person(fact.actor_ref, m.slots[name],
                                                           reading.sentence_index, reg)
@@ -4075,6 +4168,28 @@ def bound_selection(reading, registry, store, bound: BoundAsk | None):
     if bound is not None and not exhaustive.get() and bound.current(reading, registry, store):
         return bound.selected
     return match_ask(reading, registry, store=store)
+
+
+def _change_roles(ask, slots, store, reading, reg):
+    """Project a supported payer on this match only, preserving the source tie."""
+    from .settlement import change_payer
+
+    for name, token in declared_match_tokens(ask.match).items():
+        subject = slots.get(name)
+        if not token.open_actor_of or not subject or not (options := subject.features.get("actor_options")):
+            continue
+        verb = slots.get(token.open_actor_of)
+        if not verb or not any(o.need == "subject" and o.target is subject for o in verb.obligations()):
+            return None
+        payer = change_payer(store, reg, options)
+        if payer is None:
+            return None
+        projected = project_references({name: "@"}, {**slots, "@": payer}, reg,
+                                       sentence_index=reading.sentence_index)
+        if projected is None:
+            return None
+        return {**slots, name: projected[name]}
+    return slots
 
 
 def match_ask(
@@ -4227,6 +4342,11 @@ def match_ask(
         # matching attaches its PatternRule.  Ask-level structural obligation
         # satisfaction uses this shared match contract after discourse binding.
         m.rule = ask  # type: ignore[assignment]
+        if ask.resolves.get("consumer") == "change":
+            projected = _change_roles(ask, m.slots, store, reading, reg)
+            if projected is None:
+                continue
+            m.slots = projected
         if not _check_where(ask, m.slots, reading, reg):
             continue
         narrowings = _consistent_sub_senses(ask, m.slots, reg)

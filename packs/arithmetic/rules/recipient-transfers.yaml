@@ -50,6 +50,8 @@ rules:
   - holder
   - item
 - id: arithmetic/stated-recipient-transfer
+  event_roles:
+    give: {actor: who, recipient: recipient}
   phase: read
   match:
     sentence:
@@ -109,6 +111,9 @@ rules:
   - give
   - item
 - id: arithmetic/relative-recipient-transfer
+  event_roles: &compared_roles
+    give: {actor: who, recipient: recipient}
+    given: {comparison-actor: standard_actor, comparison-recipient: standard}
   phase: read
   generation: contextual
   generation_context:
@@ -135,6 +140,7 @@ rules:
       opt: *transfer_delay
     - generation_names: person
       slot: who
+      open_actor_of: give
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -153,6 +159,7 @@ rules:
       consume_skipped: true
     - generation_names: person
       slot: standard_actor
+      open_actor_of: given
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -209,6 +216,7 @@ rules:
   - give
   - given
 - id: arithmetic/affine-recipient-transfer
+  event_roles: *compared_roles
   phase: read
   generation: contextual
   generation_context:
@@ -235,6 +243,7 @@ rules:
       opt: *transfer_delay
     - generation_names: person
       slot: who
+      open_actor_of: give
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -269,6 +278,7 @@ rules:
       consume_skipped: true
     - generation_names: person
       slot: standard_actor
+      open_actor_of: given
       type: entity
       common_noun_cat: intentional_agent
       referential: true

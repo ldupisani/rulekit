@@ -1,9 +1,19 @@
 format: rulekit/categories@1
 categories:
+  trajectory_body: {parent: noun}
+  trajectory_quantity: {parent: noun}
+  vertical_launch: {parent: verb, surface_only: true}
+  vertical_path: {parent: adverb}
+  ground_datum: {parent: noun}
+  elevation_property: {parent: adjective}
+  crossing_order: {parent: adverb}
+  crossing_direction: {parent: verb, surface_only: true}
+  level_crossing: {parent: verb, surface_only: true}
   right_triangle_legs: {parent: noun}
   linear_dimensions: {parent: noun}
   motion_present: {parent: verb, surface_only: true}
   rectilinear: {parent: adjective}
+  motion_axis: {parent: noun}
   motion_velocity: {parent: noun}
   quantity_transition: {parent: verb, surface_only: true}
   datum_reference: {parent: noun}
@@ -76,10 +86,20 @@ categories:
   engine_property: {parent: noun}
   age_duration: {parent: noun}
 members:
+  trajectory_body: [ball, stone, rocket, projectile]
+  trajectory_quantity: [height]
+  vertical_launch: [thrown, launched]
+  vertical_path: [vertically, "vertically upwards", "vertically upward"]
+  ground_datum: [ground]
+  elevation_property: [high]
+  crossing_order: [first, last]
+  crossing_direction: [ascending, rising, descending, falling]
+  level_crossing: [reach]
   right_triangle_legs: [legs]
   linear_dimensions: [lengths]
   motion_present: [moves]
   rectilinear: [straight]
+  motion_axis: [axis]
   motion_velocity: [velocity]
   quantity_transition: [changes]
   datum_reference: [reference]

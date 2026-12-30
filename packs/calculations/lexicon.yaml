@@ -1,5 +1,8 @@
 format: rulekit/lexicon@1
 entries:
+  axis: {senses: [noun]}
+  projectile: {senses: [noun], plural: projectiles}
+  upwards: {senses: [adverb]}
   net: {senses: [adjective]}
   exerted: {senses: [verb], verb: {lemma: exert}}
   exert: {senses: [verb], verb: {lemma: exert, number: plural}}

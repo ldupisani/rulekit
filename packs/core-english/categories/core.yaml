@@ -73,11 +73,9 @@ categories:
   animate:
     parent: quantity_event_participant
     notes: >
-      PERSON-DENOTING common nouns — the antecedent-eligibility signal for
-      a singular personal pronoun, and the ONLY thing separating "The baker
-      made 157 cakes. He sold 158." (bindable) from "The basket has 7
-      peaches. He ..." (must stay unbound). Read ONLY by document.py's
-      zero-name coreference fallback.
+      Vetted personal common nouns including bare actors. Also used by
+      grammar and generation. For explicitly introduced individual roles
+      use personal_reference_noun without expanding these constructions.
 
       MEMBERSHIP IS A SOUNDNESS CLAIM, not a vocabulary list: a member
       asserts a singular personal pronoun MAY corefer with this noun, so

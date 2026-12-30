@@ -2,11 +2,110 @@
 
 from fractions import Fraction as F
 from math import log10
-from .results import Computed, conventions as model_conventions
+from .results import Computed, Derivation, Scalar, conventions as model_conventions
 from .values import require
-from .states import convert
+from .states import convert, project
+from .adapter import compute
+from ..formal import expression, tokens, Expression
 from ..evaluate import evaluate
 from ..consumers.molar_mass import _PART
+
+
+def kinetic(ctx, d):
+    """One instantaneous state. A scalar energy cannot determine a signed velocity."""
+    grammar = ctx.reg.notation
+    model_id = "translational_kinetic"
+    model = grammar.models[model_id]
+    target = {"kinetic_energy": "energy", "speed": "speed", "mass": "mass"}[d["action"]]
+    require(
+        not {"acceleration", "distance", "time", "area", "gravity", "force", "launch"}.intersection(
+            d
+        ),
+        "competing measurements need a single instantaneous state",
+    )
+    values = {}
+    if "mass" in d:
+        require(d["kg"] == grammar.units[model.definition.units["mass"]].symbols[0])
+        values["mass"] = F(d["mass"])
+    if "speed" in d:
+        require(d["speedUnit"] == "SI" and F(d["speed"]) >= 0)
+        values["speed"] = F(d["speed"])
+    if "velocity" in d:
+        require(
+            "axis" in d
+            and d["velocityUnit"] == "SI"
+            and "start" not in d
+            and d.get("path") == "axial",
+            "a component or an interval alone does not establish the speed",
+        )
+        values["speed"] = abs(F(d["velocity"]))
+    if "kinetic" in d:
+        unit = d["kineticUnit"]
+        require(grammar.units[unit].dimension == "energy")
+        values["energy"] = convert(ctx.reg, unit, F(d["kinetic"]))
+        require(values["energy"] >= 0)
+    unit = grammar.units[model.definition.units[target]].symbols[0]
+    if target in values:
+        require(len(values) < 3, "redundant state needs independent consistency checking")
+        return Computed(values[target], unit=unit)
+    scalar, bound, restrictions, isolated = project(model, values, target)
+    proof = Derivation(
+        model.definition.equation,
+        target,
+        (scalar,),
+        unit,
+        restrictions,
+        model_id,
+        expression=isolated,
+        substitution=bound,
+    )
+    return Computed(scalar.number(), tuple(values.items()), unit=unit, symbolic=proof)
+
+
+def crossing(d):
+    """Solve a stated height function only on its own elapsed-time axis."""
+    variable = d["variable"]
+    require(F(d["level"]) >= 0, "a height above the datum must be nonnegative")
+    require(
+        d["axisUnit"] == d["levelUnit"] and d["elapsedUnit"] == d.get("lowerUnit", d["elapsedUnit"])
+    )
+    require(
+        not {
+            "mass",
+            "kinetic",
+            "speed",
+            "velocity",
+            "gravity",
+            "acceleration",
+            "force",
+        }.intersection(d),
+        "competing motion evidence",
+    )
+    curve = expression([m.group() for m in tokens(d["expr"])], {variable})
+    equation = Expression("=", (curve, Expression(d["level"])))
+    options = dict(domain="nonnegative", polynomial=True)
+    restrictions = [f"{variable} >= 0"]
+    if "lower" in d:
+        lower = F(d["lower"])
+        require(lower >= 0)
+        options["after"] = [lower.numerator, lower.denominator]
+        restrictions.append(f"{variable} > {lower}")
+    for key in ("direction", "order"):
+        if key in d:
+            options[key] = d[key]
+            restrictions.append(d[key])
+    result = compute("solve", [equation], [variable], target=variable, **options)
+    solutions = tuple(Scalar(**s) for s in result["roots"])
+    proof = Derivation(
+        result["equation"],
+        variable,
+        solutions,
+        d["elapsedUnit"],
+        tuple(restrictions + result["rejected"]),
+        "height",
+    )
+    value = solutions[0].number() if len(solutions) == 1 else ", ".join(x.exact for x in solutions)
+    return Computed(value, unit=proof.unit, symbolic=proof)
 
 
 def mechanical(ctx, d):
@@ -18,9 +117,38 @@ def mechanical(ctx, d):
     for key in ("mass", "time", "area", "volume", "grams", "distance", "resistance"):
         if key in d:
             require(n(key) > 0)
+    if op == "crossing":
+        return crossing(d)
+    require("expr" not in d, "unconsumed motion relationship")
+    require(not ("speed" in d and "velocity" in d), "competing motion measurements")
+    if op in ("velocity", "momentum"):
+        require(
+            "axis" in d and "velocity" in d and "start" not in d,
+            "a signed component needs a velocity along a stated reference axis",
+        )
+        if "requestedAxis" in d:
+            require(d["axis"] == d["requestedAxis"], "the velocity is on a different axis")
+        else:
+            require(d.get("path") == "axial", "a component alone leaves transverse motion open")
+        require(
+            not {"kinetic", "acceleration", "distance", "time", "area"}.intersection(d)
+            and d["velocityUnit"] == "SI",
+            "competing or incompatible measurements",
+        )
+        if op == "velocity":
+            grammar = ctx.reg.notation
+            unit = grammar.units[grammar.unit_symbols["velocitySI"][d["velocityUnit"]]].symbols[0]
+            return Computed(
+                n("velocity"),
+                steps=(("axis", d["axis"]),),
+                unit=unit,
+                structured={"kind": "velocity-component", "axis": d["axis"], "unit": unit},
+            )
+    if "kinetic" in d or op in ("speed", "kinetic_energy"):
+        return kinetic(ctx, d)
     if op == "mass" and "grams" in d:
         return Computed(n("grams"), unit="g")
-    if op in ("mass", "volume", "velocity", "energy", "current", "resistance"):
+    if op in ("mass", "volume", "energy", "current", "resistance"):
         return n(op)
     steps = []
     conventions = []
@@ -69,7 +197,6 @@ def mechanical(ctx, d):
         conventions.extend(model_conventions(ctx.reg, "surface", d["gravity"]))
     keys = {
         "weight": ["mass"],
-        "kinetic_energy": ["mass", "velocity"],
         "momentum": ["mass", "velocity"],
         "power": ["energy", "time"],
         "voltage": ["resistance", "current"],
@@ -79,6 +206,7 @@ def mechanical(ctx, d):
     return Computed(
         evaluate(expr, {k: float(n(k)) for k in keys}, ctx.log, source="physical-property"),
         conventions=tuple(conventions),
+        structured={"kind": "momentum", "axis": d["axis"]} if op == "momentum" else None,
     )
 
 

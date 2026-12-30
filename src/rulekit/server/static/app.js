@@ -789,6 +789,14 @@ function formatAnswerValue(answer, measureSurface = "") {
       .map((row) => `${titleAnswerEntity(row?.entity)}: ${row?.status || "unknown"}`)
       .join("; ");
   }
+  const math = answer.symbolic;
+  if (math?.solutions?.length) {
+    return math.solutions.map(({exact, approximate, rational}) => {
+      const label = answer.kind === "text" && !math.unit ? math.target + " = " : "";
+      const decimal = !rational || exact.includes("/") ? " (≈ " + formatAnswerNumber(approximate) + ")" : "";
+      return label + exact + decimal + (math.unit ? " " + math.unit : "");
+    }).join(", ");
+  }
   if (answer.exact_value?.includes("/")) {
     return `${answer.exact_value} (≈ ${formatAnswerNumber(answer.value)})`;
   }
@@ -1536,6 +1544,14 @@ function crossLink(node, dataUid) {
   return node;
 }
 
+function participantDetails(pill, candidate) {
+  for (const r of candidate.roles || []) {
+    const label = `${r.role} · ${r.scope} · ${r.predicate} (s${r.sentence})`;
+    pill.append(crossLink(el("span", "cand-meta", label), `${r.sentence}:${r.predicate_uid}`));
+  }
+  if (candidate.attribution) pill.append(el("span", "cand-meta", candidate.attribution));
+}
+
 function renderResolution(obs) {
   const card = el("div", `res ${obs.outcome}`);
 
@@ -1617,6 +1633,10 @@ function renderResolution(obs) {
       pill.append(el("span", "cand-meta mono", `d=${c.distance ?? "—"}`));
       if (maxD > 0) pill.style.marginLeft = `${(c.distance / maxD) * 60}%`;
     }
+    participantDetails(pill, c);
+    if (c.binding_block) {
+      pill.append(el("span", "cand-meta", DECLINE_GLOSS[c.binding_block] || c.binding_block));
+    }
     if (c.span === null) {
       // A bare measure/entity string. It has no position in the text, and we refuse to
       // invent one — the site that produced it threw the position away (or never had it).
@@ -1631,7 +1651,7 @@ function renderResolution(obs) {
 
   if (flat) {
     card.append(el("div", "flat-note",
-      `${survivors.length} equally eligible candidates. The evidence does not select one.`));
+      `${survivors.length} equally near candidates. The evidence does not select one.`));
   }
 
   const out = el("div", "res-out");
@@ -1660,6 +1680,8 @@ const FILTER_GLOSS = {
 };
 
 const DECLINE_GLOSS = {
+  "repeated-introduction": "another individual was introduced with the same description",
+  "unlicensed-person-role": "possible participant · this role alone cannot establish a personal reference",
   "assignment-limit": "the search stopped before this identity could be established",
   "tie": "two or more candidates, none strictly nearer — ambiguity declines",
   "no-candidates": "nothing in scope to bind to",
@@ -1775,9 +1797,10 @@ function renderField(t) {
     const pill = el("span", "cand d-person");
     pill.append(el("span", "cand-key", c.surface));
     pill.append(el("span", "cand-meta mono", `s${c.sentence}·t${c.span[0]}`));
+    participantDetails(pill, c);
     prow.append(crossLink(pill, c.data_uid));
   }
-  if (!f.person.candidates.length) prow.append(el("span", "dim", "no name units"));
+  if (!f.person.candidates.length) prow.append(el("span", "dim", "no personal mentions"));
   person.append(prow);
   box.append(person);
 
@@ -3667,10 +3690,13 @@ async function loadEvidenceWorklist() {
     if (result.paths?.length) {
       const paths = el("details");
       const checked = result.paths.filter(p => p.verified_review).length;
-      paths.append(el("summary", "", checked + " of " + result.paths.length + " question paths verified"));
+      const documents = new Set(result.paths.map(p => p.text)).size;
+      paths.append(el("summary", "", "Verified trials · " + checked + " of " + result.paths.length +
+        " · Distinct documents · " + documents));
       for (const path of result.paths) {
         const box = el("div", "academic-note");
-        box.append(el("strong", "", path.form + " · " + (path.verified_review || "Awaiting verification")));
+        box.append(el("strong", "", path.form + " · seed " + path.seed +
+          (path.contrast ? " · " + path.contrast : "") + " · " + (path.verified_review || "Awaiting verification")));
         box.append(el("p", "", path.text));
         box.append(el("div", "mono", path.sources.map(id => id || "Awaiting source").join(" · ")));
         appendVerificationControls(box, path);
@@ -3681,13 +3707,16 @@ async function loadEvidenceWorklist() {
     for (const draft of result.drafts || []) {
       const item = draft.candidate;
       const box = el("div", "academic-note");
-      box.append(el("strong", "", "Batch " + draft.batch + " · " + item.target_rule));
+      box.append(el("strong", "", "Batch " + draft.batch + " · " + item.target_rule +
+        " · Distinct forms · " + draft.form_count));
       for (const link of draft.dependencies || []) {
         box.append(el("div", "dim", (link.antecedent ? "Antecedent" : "Preceding context") +
           " · " + link.sentence + " · " + (link.review_id || "awaiting review")));
       }
       box.append(el("p", "", item.sentence), el("div", "mono", JSON.stringify(item.target_bindings)));
-      for (const use of draft.uses) box.append(el("div", "dim", use.form + " · " + use.question));
+      for (const line of new Set(draft.uses.map(use => use.form + " · " + use.question))) {
+        box.append(el("div", "dim", line));
+      }
       if (draft.review_id) box.append(el("div", "mono", "Reviewed · " + draft.review_id));
       else {
         const open = el("button", "", "Review occurrence");
@@ -3706,26 +3735,84 @@ async function loadEvidenceWorklist() {
   }
 }
 
-async function checkReviewedEvidence() {
+function showCompositionAudit(box, verification) {
+  const describe = counts => Object.entries(counts)
+    .map(([label, count]) => count + " " + label.replaceAll("_", " ")).join(" · ");
+  box.append(el("p", "", "All combinations · " + (describe(verification.combinations) || "None")));
+  box.append(el("div", "", "Exact documents · " + (describe(verification.documents) || "None")));
+  for (const group of verification.groups) {
+    const details = el("details");
+    details.append(el("summary", "", (group.sampled ? "Tried in sample" : "Outside sample") +
+      " · " + group.status.replaceAll("_", " ") + " · " + group.documents.length + " documents"));
+    details.append(el("div", "mono", group.sources.join(" · ")));
+    for (const error of group.errors) details.append(el("div", "", error));
+    for (const doc of group.documents) {
+      details.append(el("p", "", doc.text));
+      details.append(el("div", "mono", [doc.status.replaceAll("_", " "), doc.review, doc.reason]
+        .filter(Boolean).join(" · ")));
+      if (doc.expected != null) details.append(el("div", "mono", "Expected · " + (doc.exact ?? doc.expected)));
+      if (doc.structured) details.append(el("div", "mono", JSON.stringify(doc.structured)));
+      if (doc.query) details.append(el("div", "mono", JSON.stringify(doc.query)));
+      if (doc.basis) details.append(el("div", "dim", doc.basis));
+      if (doc.unresolved_references?.length) details.append(el("div", "dim",
+        "Unresolved references · " + doc.unresolved_references.join(", ")));
+      if (doc.proof === false) details.append(el("div", "dim", "Reader supplies no proof trace"));
+      for (const id of doc.assumptions || []) details.append(el("div", "dim", "Assumption · " + id));
+      appendVerificationControls(details, doc);
+    }
+    box.append(details);
+  }
+}
+
+async function checkReviewedEvidence(exhaustive = false) {
   const ask = selectedGenerationAsk();
   if (!ask?.composition) return;
   const revision = state.generationRevision;
   const pane = $("composition-results");
-  const button = $("composition-check");
+  const button = $(exhaustive ? "composition-audit" : "composition-check");
   const request = ++evidenceRequest;
   const current = () => request === evidenceRequest && revision === state.generationRevision &&
     ask.id === selectedGenerationAsk()?.id;
   button.disabled = true;
-  pane.textContent = "Checking reviewed evidence…";
+  pane.textContent = exhaustive ? "Replaying all reviewed combinations and question inputs…" :
+    "Checking reviewed evidence…";
   try {
-    const data = await api("GET", "/api/generation/composition?ask_id=" + encodeURIComponent(ask.id));
+    const data = await api("GET", "/api/generation/composition?ask_id=" + encodeURIComponent(ask.id) +
+      (exhaustive ? "&exhaustive=true" : ""));
     if (!current()) return;
     pane.textContent = data.detail || "";
+    const totals = data.summary;
+    if (totals) pane.append(el("p", "", totals.verified + " of " + totals.trials +
+      " trials verified · " + totals.distinct_documents + " distinct documents · " +
+      totals.distinct_source_sets + " ordered premise combinations"));
+    if (totals?.verification) {
+      const audit = totals.verification;
+      pane.append(el("p", "", audit.combinations + " compatible combinations · " + audit.documents +
+        " documents · " + audit.reference_declines + " declines with unresolved references"));
+    }
     for (const form of data.forms || []) {
       const box = el("div", "academic-note");
       box.append(el("strong", "", form.form + " · " + form.combinations +
         (form.truncated ? "+" : "") + " combinations with matching fields"));
       if (form.readiness) box.append(el("div", "dim", "Status · " + form.readiness.replaceAll("_", " ")));
+      if (form.verification) showCompositionAudit(box, form.verification);
+      if (form.diversity_status) {
+        box.append(el("div", "", form.diversity_status.replaceAll("_", " ") + " · " +
+          form.distinct_documents + " distinct documents · " + form.distinct_bindings +
+          " premise readings · " + form.distinct_question_inputs + " question inputs · " +
+          form.distinct_answers + " answers"));
+        const counts = el("details");
+        counts.append(el("summary", "", form.attempted_combinations + " combinations tried · " +
+          form.untried_combinations + " untried within the search limit · " +
+          form.rejections.length + " rejected attempts"));
+        counts.append(el("div", "dim", "Distinct combinations by dimension · " +
+          ["quantities", "participants", "times", "places", "reasoning"].map(
+            name => name + " " + form["distinct_" + name]).join(" · ")));
+        for (const ids of form.untried_sources) counts.append(el("div", "mono", "Untried · " + ids.join(" · ")));
+        for (const item of form.rejections) counts.append(el("div", "mono",
+          item.reason + " · " + item.sources.join(" · ")));
+        box.append(counts);
+      }
       if (form.awaiting_sources) {
         box.append(el("div", "dim", "Awaiting reviewed premises. Use Smallest answerable to generate evidence for review."));
       }
@@ -3748,7 +3835,8 @@ async function checkReviewedEvidence() {
         }
       }
       for (const trial of form.trials) {
-        box.append(el("div", "", "Seed " + trial.seed + " · " + (trial.answered
+        box.append(el("div", "", "Seed " + trial.seed +
+          (trial.answered ? " · question draw " + (1 + trial.question_draw) : "") + " · " + (trial.answered
           ? "answered · " + (trial.verified_review ? "verified " + trial.verified_review : "awaiting independent verification")
           : trial.reason)));
         if (trial.answered) box.append(el("div", "", trial.text), el("div", "mono", trial.sources.join(" · ")));
@@ -3903,13 +3991,14 @@ function renderAskGenerationCandidate(candidate) {
       el(
         "div",
         "ask-generation-answer-value mono",
-        candidate.answer.exact_value
+        candidate.answer.exact_value || candidate.answer.symbolic
           ? formatAnswerValue(candidate.answer)
           : JSON.stringify(candidate.answer.value),
       ),
     );
   }
   for (const [label, data] of [
+    ["Symbolic calculation", candidate.answer.symbolic],
     ["Structured answer", candidate.answer.structured],
     ["Assumptions", candidate.answer.assumptions?.length && candidate.answer.assumptions],
     ["Question evidence", candidate.question_frame],
@@ -6023,7 +6112,8 @@ try {
 } catch {}
 $("generation-next").onclick = generateNext;
 $("generation-ask-next").onclick = generateAskScenario;
-$("composition-check").onclick = checkReviewedEvidence;
+$("composition-check").onclick = () => checkReviewedEvidence();
+$("composition-audit").onclick = () => checkReviewedEvidence(true);
 $("evidence-worklist").onclick = loadEvidenceWorklist;
 $("generation-ask-reading").onclick = inspectAskGenerationReading;
 $("generation-ask-mode").onchange = updateAskGenerationState;

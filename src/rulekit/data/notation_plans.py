@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from functools import cached_property
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .notation import Production
 
@@ -31,6 +31,7 @@ class Plan:
     missing: int | None
     clarification: bool
     relations: tuple = ()
+    contrasts: tuple = ()
 
     @property
     def local(self):
@@ -205,5 +206,32 @@ def compile_plans(grammar, declarations):
                 raise ValueError(f"Invalid clarification for {family}")
             if "@" in plan.form:
                 raise ValueError(f"Operation cannot vary by seed for {family}")
-            plans.append(plan)
+            contrasts = []
+            for label, overrides in spec.contrasts.items():
+                if not label.strip() or not overrides:
+                    raise ValueError(f"Empty contrast in {family}")
+                changed = [{key: dict(fields) for key, fields in step.items()} for step in spec.steps]
+                for role, value in overrides.items():
+                    i, _, name = role.partition(".")
+                    if not i.isdecimal() or int(i) >= len(changed):
+                        raise ValueError(f"Unknown contrast role {role} in {family}")
+                    fields = next(iter(changed[int(i)].values()))
+                    if not VARIABLE.search(fields.get(name, "")) or not VARIABLE.search(value):
+                        raise ValueError(f"Contrast needs a sampled operand at {role}")
+                    # A variable still shared elsewhere may have disappeared
+                    # from this particular role, or swapped with another one.
+                    def linked(template):
+                        return [v for v, _ in VARIABLE.findall(template) if v in plan.shared_variables]
+
+                    if linked(fields[name]) != linked(value):
+                        raise ValueError(f"Contrast changes linked roles at {role} in {family}")
+                    fields[name] = value
+                # Compile the variant through the same domain, context and relation checks.
+                variant = spec.model_copy(update={"steps": changed, "contrasts": {}})
+                other, = dict(compile_plans(grammar, {family: [variant]}))[family]
+                if (other.form != plan.form or not plan.shared_variables <= other.shared_variables
+                        or any(a.production != b.production for a, b in zip(steps, other.steps, strict=True))):
+                    raise ValueError(f"Contrast changes production or linked roles in {family}")
+                contrasts.append((label, other.steps))
+            plans.append(replace(plan, contrasts=tuple(contrasts)))
         yield family, tuple(plans)

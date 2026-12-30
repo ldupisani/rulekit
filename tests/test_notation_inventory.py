@@ -18,6 +18,7 @@ def reg():
 # Atom witnesses exercise syntax only. Semantic and scope tests use complete stories.
 ATOMS = dict(
     num="5",
+    unsigned="5",
     integer="3",
     ordinal="21st",
     symbol="A",

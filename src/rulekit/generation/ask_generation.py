@@ -60,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g16-standalone-surfaces"
+    f"{GENERATOR_VERSION}+g18-reviewed-diversity"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -1022,6 +1022,7 @@ def _answer_json(answer) -> tuple[dict[str, Any], str]:
             "kind": answer.kind,
             "value": _json_value(answer.value),
             **({"exact_value": answer.exact_value} if answer.exact_value else {}),
+            **({"symbolic": answer.symbolic.public()} if answer.symbolic else {}),
             **({"structured": _json_value(answer.structured)} if answer.structured is not None else {}),
             "reason": answer.reason,
             "committed": answer.committed,
@@ -1513,7 +1514,7 @@ def _commitment(project, result):
     assumptions = [(a.id, a.origin, a.policy, local(a.sentences, "sentences"),
                     local(a.scope.model_dump()) if a.scope else None) for a in answer.assumptions]
     return (ask.id, ask.question_form, _json_value(query), refs, answer.kind,
-            answer.value, answer.exact_value, answer.structured, answer.clarification, assumptions)
+            answer.value, answer.exact_value, answer.structured, answer.symbolic, answer.clarification, assumptions)
 
 
 def _keeps_target(project, ask, result):
@@ -2376,6 +2377,7 @@ def generate_ask_scenario(
     max_attempts: int = 64,
     max_search_attempts: int = 48,
     ask_form: str | None = None,
+    _diversity=None,
 ) -> AskScenarioCandidate:
     """Generate one exact ask and optionally its smallest found evidence set."""
 
@@ -2399,7 +2401,7 @@ def generate_ask_scenario(
         if interpretation:
             raise GenerationError("Confirm calculation assumptions on the exact generated document.")
         return scenario(project, ask_id, ask_form, scenario_mode, seed, reference_year, locks,
-                        max_attempts, _SearchBudget(max_search_attempts))
+                        max_attempts, _SearchBudget(max_search_attempts), diversity=_diversity)
     asks = {ask.id: ask for ask in project.registry.asks if not ask.match["question"][0].syntax}
     if ask_id is not None:
         ask = asks.get(ask_id)
@@ -2534,7 +2536,7 @@ def generate_ask_scenario(
                 (question, requested, actual, query, attempts, premises,
                  result, text, search_attempts) = construct_scenario(
                     project, ask, locks, rng, max_attempts, budget, reference_year, interpretation,
-                    reviewed_pool=validated_pool if joined else None,
+                    reviewed_pool=validated_pool if joined else None, diversity=_diversity,
                 )
             elif aligned:
                 (question, requested, actual, query, attempts, premises,
@@ -2685,7 +2687,7 @@ def generate_ask_scenario(
             reference_year=reference_year,
             target_ask=ask.id,
             interpretation=interpretation,
-            ask_form=ask.question_form if asks[ask.id].alternate_forms else None,
+            ask_form=ask.question_form,
             consumer=(
                 str(query.get("consumer"))
                 if query.get("consumer") is not None

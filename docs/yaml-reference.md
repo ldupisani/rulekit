@@ -901,6 +901,45 @@ Special emission metadata includes `temporal_perspective`,
 `distributive` (quantity/rate), and `container_count` (quantity).
 `attribution` attaches stated roles to the fact's provenance. It names the
 `predicate` slot and can name `actor`, `subject` and `recipient` slots.
+
+`event_roles` associates participant slots with each predicate occurrence.
+For example, a transfer comparison can declare the following roles.
+
+```yaml
+event_roles:
+  give: {actor: who, recipient: recipient}
+  given: {comparison-actor: standard_actor, comparison-recipient: standard}
+```
+
+The two verb slots retain separate coordinates. The roles explain which
+mention supplies the comparison and which supplies the current event.
+They do not by themselves establish a common actor.
+
+`open_actor_of: verb` on a referential entity slot names the predicate
+governing that subject. Two forms of premise can use this declaration.
+A measured change must be independent of the actor in every effect field
+and pass the ordinary guards for every supported alternative. A comparative
+recipient transfer must declare both pairs of roles and require actor
+agreement. The unresolved form emits a pending comparison. Only a scoped
+interpretation of the stock account can assign that transfer to a giver.
+Neither form licenses a missing, incompatible or blocked participant.
+
+An ask can use the same declaration only for the payer in a change receipt
+question. The subject must govern the declared change query and be the
+grammatical subject of a bare `change_receipt_verb`. A copy of the match
+can select the established buyer when the alternatives are exactly the
+payer and the payment recipient of one tender. The original question keeps
+both alternatives. Only a committed answer records the question role and
+makes ordinary discourse binding optional for that occurrence. The ordinary
+settlement checks still apply. Generation draws on the established category
+of shoppers, buyers and customers without narrowing the reader to them.
+
+When marking genuine subject omission, use
+`preceding_verb_category: {slot: verb, cat: measurement_placement_verb, subject: shared}`.
+The finite predicate must follow a coordination boundary with no intervening
+written subject. A simple preceding category check alone can match a suffix
+of a clause that contains its own subject.
+
 On a transfer, give both ledger entries the same attribution. The recipient's
 reference and source span let the reader distinguish transfers to different
 people. A question naming a recipient requires evidence for that person.

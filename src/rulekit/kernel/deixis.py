@@ -87,6 +87,18 @@ class Origo:
 
 
 @dataclass(frozen=True)
+class ParticipantRole:
+    """One occurrence in its governing clause. A role never ranks identities."""
+
+    role: str
+    sentence: int
+    uid: int
+    predicate_uid: int
+    predicate: str
+    scope: str
+
+
+@dataclass(frozen=True)
 class Referent:
     """A candidate the origo can measure a distance to.
 
@@ -100,6 +112,10 @@ class Referent:
     payload: Any = None
     sentence: int | None = None
     span: tuple[int, int] | None = None
+    # A possible referent can prevent uniqueness without licensing a binding.
+    # This veto is evaluated only after competition, never as a filter.
+    binding_block: str | None = None
+    roles: tuple[ParticipantRole, ...] = ()
 
 
 # ---------------------------------------------------------------------------
@@ -186,6 +202,8 @@ class CandidateRecord:
     distance: Any = None
     # None => survived. Otherwise "dimension" or "filter:<name>".
     eliminated_by: str | None = None
+    binding_block: str | None = None
+    roles: tuple[ParticipantRole, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -238,7 +256,7 @@ class Observation:
     outcome: str  # "bound" | "declined"
     winner: str | None
     arbitration: str | None  # "unique" | "dominant" | None
-    reason: str | None  # "no-candidates" | "dimension-mismatch" | "filtered-out" | "tie" | "assignment-limit"
+    reason: str | None  # Arbitration, filter, assignment or binding failure
     round: int = 0
     attempts: int = 1
     constraints: tuple[ParticipantConstraint, ...] = ()
@@ -256,7 +274,7 @@ class Observation:
             self.dimension,
             self.origo.sentence,
             self.origo.span,
-            tuple((c.key, c.eliminated_by) for c in self.candidates),
+            tuple((c.key, c.eliminated_by, c.binding_block, c.roles) for c in self.candidates),
             self.outcome,
             self.winner,
             self.reason,
@@ -296,6 +314,13 @@ class Journal:
         return obs
 
 
+def _accept(candidate: Referent, arbitration: str) -> tuple[Referent | None, str | None, str | None]:
+    """Never promote a runner-up when the best candidate lacks a binding license."""
+    if candidate.binding_block:
+        return None, None, candidate.binding_block
+    return candidate, arbitration, None
+
+
 def _arbitrate(
     survivors: list[Referent], origo: Origo, distance: Distance
 ) -> tuple[Referent | None, str | None, str | None]:
@@ -314,13 +339,13 @@ def _arbitrate(
     if not survivors:
         return None, None, None  # the caller knows WHY the set is empty; it says so
     if len(survivors) == 1:
-        return survivors[0], "unique", None
+        return _accept(survivors[0], "unique")
 
     # Deterministic order first — the store's iteration order must never decide a
     # binding. Sort by (distance, then a stable tiebreak) exactly as obligations.py does.
     survivors.sort(key=lambda c: (distance(c, origo), _stable(c)))
     if distance(survivors[0], origo) < distance(survivors[1], origo):
-        return survivors[0], "dominant", None
+        return _accept(survivors[0], "dominant")
     # Strictly-equal nearest candidates: ambiguous. DECLINE.
     #
     # This is the one genuinely new precision surface in the design (deixis.md §6), and
@@ -345,14 +370,14 @@ def resolve(
 
     1. Keep only candidates of the requested `dimension` (if given). A typed candidate
        set is what stops a TIME word competing to be a PERSON antecedent.
-    2. Apply `filters`. Filters are PRECISION-ONLY: they may only shrink the candidate
-       set, never add to it, so no filter can turn a decline into a commit.
+    2. Apply `filters` to remove incompatible candidates. A filter can break a tie,
+       so a candidate that can compete but cannot bind needs a binding block instead.
     3. Rank by `distance` and apply STRICT DOMINANCE: the nearest wins iff it is
        strictly nearer than every other survivor. A tie is ambiguity, and ambiguity
-       declines.
+       declines. A candidate with a binding block can compete but cannot win.
 
-    With `distance=constant` (the default) step 3 reduces to "exactly one survivor, or
-    decline" — the behaviour every migrating site already has.
+    With `distance=constant` (the default) a commitment needs exactly one
+    survivor and that survivor must be eligible to bind.
 
     `journal` is OBSERVATIONAL ONLY and cannot change the return value: it is what the
     designer renders (a decline mutates nothing, so it is invisible to the Decision
@@ -413,7 +438,7 @@ def resolve(
             # deixis.md §4 documents and nothing in the engine can currently observe.
             causes = set(eliminated.values())
             reason = "dimension-mismatch" if causes == {"dimension"} else "filtered-out"
-        # else: reason is already "tie" from _arbitrate.
+        # Otherwise retain the tie or binding veto from _arbitrate.
 
     survivor_ids = {id(c) for c in survivors}
     journal.record(
@@ -438,6 +463,7 @@ def resolve(
                         distance(cand, origo) if id(cand) in survivor_ids else None
                     ),
                     eliminated_by=eliminated.get(id(cand)),
+                    binding_block=cand.binding_block, roles=cand.roles,
                 )
                 for cand in pool
             ),

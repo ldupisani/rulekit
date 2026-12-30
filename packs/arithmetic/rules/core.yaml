@@ -13953,7 +13953,7 @@ asks:
         - {lit: much}
         - {lit: change}
         - {slot: aux, type: future_modal}
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, open_actor_of: verb}
         - {slot: verb, cat: change_receipt_verb, bare_form: true}
         - opt:
             - {lit: back}
@@ -13962,6 +13962,8 @@ asks:
     resolves:
       consumer: change
       entity: "{who}"
+    generation:
+      slot_categories: {who: promotion_recipient}
 
   - id: ask/how-much-item-cost
     # "how much do/does/did ITEM cost" — the item-SUBJECT cost ask (mining

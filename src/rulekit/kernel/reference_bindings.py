@@ -67,6 +67,13 @@ def anaphoric_forms_agree(
     return True
 
 
+def personal_antecedent(unit: Unit, reg: Registry) -> bool:
+    """Only a vetted common noun licenses ordinary personal reference on its own."""
+    return unit.sense() == "name" or (unit.sense() == "noun" and (
+        reg.unit_in_category(unit, "animate") or reg.unit_in_category(unit, "personal_reference_noun")
+    ))
+
+
 def personal_form(unit: Unit, reg: Registry) -> bool:
     return any(reg.unit_in_category(unit, cat) for cat in (
         "animate_pronoun", "singular_animate_object_pronoun",
@@ -112,7 +119,7 @@ def referent_number(unit: Unit) -> str | None:
 
 
 def compatible_mentions(target: Unit, surfaces, reg: Registry, readings=(), *,
-                        personal=False, measured_actor=False) -> bool:
+                        personal=False, contextual_role=False) -> bool:
     """Check a proposed link against its antecedent and already established forms.
 
     The caller supplies only visible readings. A proper name contributes number,
@@ -125,7 +132,7 @@ def compatible_mentions(target: Unit, surfaces, reg: Registry, readings=(), *,
     # An already resolved pronoun carries the form licensed at its own
     # mention, which can include a role established only in that clause.
     contextual = target.sense() == "pronoun" or (
-        measured_actor and not reg.unit_in_category(target, "animate"))
+        contextual_role and not personal_antecedent(target, reg))
     return referenced_forms_agree(
         readings, identity, reg, number, additional=surfaces, personal=personal,
         antecedent=None if contextual else target,

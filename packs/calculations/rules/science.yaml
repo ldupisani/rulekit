@@ -24,9 +24,13 @@ rules:
         - slot: body
           span: true
           syntax:
+            - '^indefinite owner:@trajectory_body is @vertical_launch ~vertical_path launch=vertical'
+            - '^definite @trajectory_quantity of ^definite owner:@trajectory_body $heightLaw'
             - '$massSubject @singular_present_possession ^indefinite @individual_mass_property of $massSI'
             - '^indefinite @generic_moving_body on ~terrestrial_reference @singular_present_possession ^indefinite @individual_mass_property of $massSI gravity=earth'
             - '^indefinite @generic_moving_body @singular_present_possession ^indefinite @individual_mass_property of $sampleMass and ^indefinite @volume_quantity_attribute of $cubic'
+            - '$massSubject @singular_present_possession ^indefinite @individual_mass_property of $massSI and ^indefinite $kineticMeasure'
+            - '$massSubject @singular_present_possession ^indefinite $kineticMeasure'
             - '$acceleratingBody'
             - '$acceleratingBody over $contactArea application=implicit'
             - '^indefinite $massSI ~generic_moving_body ~motion_present in ^indefinite ~rectilinear ~geometric_line straight=true'
@@ -38,8 +42,12 @@ rules:
         - slot: motion
           span: true
           syntax:
+            - '^marker.source_possessive @trajectory_quantity $heightLaw'
+            - '^marker.source_possessive property:kineticProperty is kinetic:num kineticUnit:unit.energy'
             - '$motionSubject @accelerating_predicate at $acceleration'
-            - '$motionSubject ~motion_present at $velocity'
+            - '$motionSubject ~motion_present at $speed'
+            - '$motionSubject ~motion_present at $velocity along ^definite $motionAxis path=axial'
+            - '^marker.source_possessive ~motion_velocity along ^definite $motionAxis is $velocity'
             - '^marker.source_possessive ~motion_velocity ~quantity_transition $accelerationChange'
             - '^marker.source_reference is distance:num heightUnit:linearSI above ^definite ~datum_reference ~elevation_level'
     consumes: [motion]
@@ -210,6 +218,11 @@ asks:
         - slot: mechanical
           span: true
           syntax:
+            - '+ $crossing requires=body action=crossing'
+            - '+ $crossing after lower:num lowerUnit:elapsedSI requires=body action=crossing'
+            - '+ when does $crossingSubject order:crossingOrder @level_crossing level:num levelUnit:linearSI requires=body action=crossing'
+            - '+ what is ^marker.source_possessive ~motion_velocity along ^definite $motionAxis requires=body reference=body action=velocity'
+            - '+ what is ^marker.source_possessive action:motionTarget requires=body reference=body'
             - '+ what is ^marker.source_possessive ~mean_aggregate ~motion_acceleration action=acceleration'
             - '+ what is ^definite action:mechanics of|on ^definite ~generic_moving_body requires=body'
             - '+ what is ^definite action:mechanics of|on ^reference.body owner:@vehicle requires=body'

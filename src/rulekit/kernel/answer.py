@@ -17,6 +17,7 @@ from ..numeric import exact_value
 from ..data.registry import Registry
 from ..data.schemas import AssumptionScope
 from . import deixis
+from .calculations.results import Derivation
 from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
@@ -72,6 +73,22 @@ class AnswerProof:
 
     query: SemanticNode
     steps: tuple[ProofStep, ...] = ()
+    symbolic: Derivation | None = None
+
+    def inspection_steps(self):
+        """Expand the terminal calculation without changing the evidence chain."""
+        if not self.steps or not self.symbolic:
+            yield from self.steps
+            return
+        yield from self.steps[:-1]
+        final = self.steps[-1]
+        for label, value in self.symbolic.steps():
+            yield ProofStep(
+                "calculation/" + label,
+                SemanticNode(label, (("value", value),)),
+                final.evidence,
+            )
+        yield final
 
 
 @dataclass(frozen=True)
@@ -122,8 +139,14 @@ class Answer:
     structured: dict | None = None
 
     @property
+    def symbolic(self) -> Derivation | None:
+        return self.proof.symbolic if self.proof else None
+
+    @property
     def exact_value(self) -> str | None:
-        """Reduced rational spelling when the computation has an exact result."""
+        """Exact scalar spelling, including radicals verified by the algebra worker."""
+        if self.kind == "number" and self.symbolic and len(self.symbolic.solutions) == 1:
+            return self.symbolic.solutions[0].exact
         return exact_value(self.value)
 
     @property

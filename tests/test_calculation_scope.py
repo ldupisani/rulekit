@@ -482,3 +482,77 @@ def test_quoted_sentence_boundary_and_typed_budget(reg):
     assert not solve(
         "The numbers are " + "1, " * 98 + "2. What is their mean?", reg
     ).answer.committed
+
+
+@pytest.mark.parametrize("op,forward,reverse", [
+    ("plus", "20", "20"), ("times", "91", "91"),
+    ("minus", "6", "-6"), ("divided by", "13/7", "7/13"),
+])
+def test_exact_labelled_operands_follow_question_order(reg, op, forward, reverse):
+    left, right = "Let u = 13. ", "Let v = 7. "
+    question = f"What is u {op} v?"
+    assert solve(right + left + question, reg).answer.exact_value == forward
+    assert solve(left + right + f"What is v {op} u?", reg).answer.exact_value == reverse
+    for incomplete in (left, right, left + left + right, left + right + "Let v = 12. "):
+        assert not solve(incomplete + question, reg).answer.committed
+    if op == "divided by":
+        assert not solve(left + "Let v = 0. " + question, reg).answer.committed
+
+
+def test_product_preserves_tuple_roles_and_unique_declarations(reg):
+    from itertools import product
+
+    story = "Let A = {2, 7}. Let B = {3, 7}. "
+    for order, first, second in [("A and B", "27", "37"), ("B and A", "37", "27")]:
+        question = f"What is the Cartesian product of {order}?"
+        result = solve(story + question, reg).answer
+        assert result.structured == dict(kind="set", members=[
+            dict(kind="tuple", items=list(pair)) for pair in product(first, second)])
+        assert not solve(story + "Let A = {5}. " + question, reg).answer.committed
+        assert not solve(story + question.replace("B", "C"), reg).answer.committed
+
+
+@pytest.mark.parametrize("expression,rendered,truth", [
+    ("u or not u", "¬(u ∨ ¬u)", "yes"), ("u and v", "¬(u ∧ v)", "no"),
+])
+def test_whole_formula_has_one_referent(reg, expression, rendered, truth):
+    story = f"The formula is ({expression}). "
+    for ask, expected in [("What is the negation of the formula?", rendered),
+                          ("Is the formula a tautology?", truth)]:
+        assert solve(story + ask, reg).value == expected
+        assert not solve("The formula is (q and r). " + story + ask, reg).answer.committed
+
+
+def test_savings_recurrence_distinguishes_missing_opening_from_missing_rate(reg):
+    from fractions import Fraction
+
+    opening = "I start with $350. "
+    deposits = "I save $120 at the end of each month for 3 years. "
+    rate = "The nominal annual interest rate is 6%, compounded monthly. "
+    ask = "How much will I have after 3 years?"
+    for principal, prefix in [(350, opening), (0, "")]:
+        value = Fraction(principal)
+        for _ in range(36):
+            value += value * Fraction(6, 1200)
+            value += 120
+        answer = solve(prefix + deposits + rate + ask, reg).answer
+        assert answer.exact_value == str(value)
+        assert [a.id for a in answer.assumptions] == ([] if prefix else ["initial-zero"])
+    for story in (opening + deposits, opening + rate, opening + deposits.replace("I save", "You save") + rate,
+                  opening + deposits + rate.replace("monthly", "annually"), opening * 2 + deposits + rate):
+        assert not solve(story + ask, reg).answer.committed
+    full = opening + deposits + rate
+    for changed in (ask.replace("will I", "will you"), ask.replace("3 years", "4 years")):
+        assert not solve(full + changed, reg).answer.committed
+
+
+@pytest.mark.parametrize("start", ["2031-12-30", "2032-02-28", "2033-02-28"])
+def test_calendar_input_belongs_to_the_current_question(reg, start):
+    from datetime import date, timedelta
+
+    for offset in (3, 4, 5, 6):
+        question = f"What date is {offset} days after the date?"
+        text = f"The date is {start}. " + question
+        assert solve(text, reg).value == str(date.fromisoformat(start) + timedelta(days=offset))
+        assert not solve("The date is 2029-07-08. " + text, reg).answer.committed
+        assert not solve(question, reg).answer.committed

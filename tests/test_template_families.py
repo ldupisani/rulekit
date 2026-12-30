@@ -89,7 +89,7 @@ def test_measurement_templates_preserve_operation_and_context_boundaries(rules, 
     assert direct.where == preposed.where
     assert gapped.generation == "contextual"
     guard, = gapped.where
-    assert guard.preceding_verb_category == {"slot": "verb", "cat": "measurement_placement_verb"}
+    assert guard.preceding_verb_category == {"slot": "verb", "cat": "measurement_placement_verb", "subject": "shared"}
     measured = generate_candidate(project, rule_id=gapped.id, seed=17)
     assert measured.target_status == "matched" and measured.clean_reading
     placement, = [f["fields"] for f in measured.facts if f["type"] == "SpatialPlacement"]

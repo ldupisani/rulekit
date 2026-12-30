@@ -17,6 +17,7 @@ from rulekit.validation.generation_coverage import SEEDS
 
 ROOT = Path("projects/curated")
 GOAL = "ask/minimum-goal-with-carried-shortfall-must"
+GOALS = (GOAL, GOAL.removesuffix("-must"), GOAL.removesuffix("-must") + "-need")
 RATE = "ask/elected-adjusted-hourly-rate"
 SHARE = "ask/nested-equal-distribution"
 BALANCE = "ask/projected-installment-balance"
@@ -25,7 +26,7 @@ PAYMENTS = (
     BALANCE, BALANCE + "-what", "ask/projected-payment-balance-after-periods-amount",
     "ask/projected-payment-balance-after-periods-what",
 )
-TARGETS = (RATE, GOAL, SHARE, SHARE + "-pronoun", *PAYMENTS, SAVINGS)
+TARGETS = (RATE, *GOALS, SHARE, SHARE + "-pronoun", *PAYMENTS, SAVINGS)
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +155,7 @@ def test_compositions_have_independent_answers_and_no_fallback(isolated):
     assert report["trials"][0]["answered"] and report["trials"][0]["verified_review"] is None
     trials = cuts = 0
     forms = [a for a in isolated.registry.ask_forms if a.id in TARGETS]
-    assert len(forms) == 13
+    assert len(forms) == 15
     for form in forms:
         reduced = isolated.registry.without_ask(form.id)
         for seed in SEEDS:
@@ -165,7 +166,7 @@ def test_compositions_have_independent_answers_and_no_fallback(isolated):
             if form.id == RATE:
                 assert "Nora" in ex.question and "she" in ex.question
                 expected = (48 + 12) / (6 + 2)
-            elif form.id == GOAL:
+            elif form.id in GOALS:
                 assert "Wednesday" in ex.question and "Nora" in ex.question
                 expected = 20 + (20 - 9)
             elif form.id == SAVINGS:
@@ -175,7 +176,7 @@ def test_compositions_have_independent_answers_and_no_fallback(isolated):
                 assert "Paige" in items[0]
                 if form.question_form == "named-owner":
                     assert "Paige's" in ex.question
-                months, = [n for n in (2, 3, 4) if f"{n} months" in ex.question]
+                months, = [n for n in range(1, 5) if f"{n} month" in ex.question]
                 expected = 400 - 60 - 25 * months
             else:
                 clause, = ex.question_frame["clauses"]
@@ -190,4 +191,335 @@ def test_compositions_have_independent_answers_and_no_fallback(isolated):
                 shorter = " ".join(items[:i] + items[i+1:] + [ex.question])
                 assert not solve(shorter, isolated.registry, tracing=False).answer.committed
                 cuts += 1
-    assert (trials, cuts) == (39, 81)
+    assert (trials, cuts) == (45, 93)
+
+
+def test_default_form_replay_never_licenses_a_sibling(isolated):
+    from rulekit.generation.ask_verification import verified_composition_review
+    from rulekit.generation.reviews import ask_review_signature, review_replay
+
+    record(isolated, "planned-priced-purchase-for-price", "Lena planned to buy a desk for $300.")
+    record(isolated, "installment-payment-policy-if",
+           "A store accepts payment of $30 per month if a 10% down payment is made.")
+    contract = AskVerification(
+        kind="projection", premise_rule="arithmetic/installment-payment-policy-if", evidence="proof",
+        source="300 less a tenth and three payments of 30", expected=180,
+        expected_assumptions=["closed-finance-charges"],
+    )
+    default = generate(isolated, BALANCE, locked_bindings={"elapsed": "3 months"})
+    assert default.ask_form == "default"
+    draft = verified_composition_review(isolated, replace(default, ask_form=None), contract)
+    original = draft.model_dump(mode="json")
+    explicit = draft.model_dump(mode="json")
+    explicit["ask_scenario"]["ask_form"] = "default"
+    assert ask_review_signature(original) == ask_review_signature(explicit)
+    assert review_replay(isolated, original)["status"] == "current"
+    named = generate(isolated, BALANCE, "named-owner", locked_bindings={"elapsed": "3 months"})
+    with pytest.raises(ValueError, match="no longer replays"):
+        verified_composition_review(isolated, replace(named, ask_form=None), contract)
+    pinned = verified_composition_review(isolated, named, contract).model_dump(mode="json")
+    assert ask_review_signature(pinned) != ask_review_signature(original)
+    pinned["ask_scenario"]["ask_form"] = None
+    assert review_replay(isolated, pinned)["status"] == "regressed"
+    explicit["ask_scenario"]["answer"]["proof"][-1]["sources"] = [0]
+    assert review_replay(isolated, explicit)["status"] == "regressed"
+
+
+def test_reviewed_join_varies_suppliers_and_preserves_locks(isolated):
+    people = {"Lena": (15, 6, "Saturday", "Sunday", "laps"),
+              "Nora": (12, 8, "Sunday", "Monday", "pages")}
+    links = {}
+    for name, (goal, done, day, _, item) in people.items():
+        links[name] = [
+            record(isolated, "owned-performance-goal", f"{name}'s daily goal is {goal} {item}."),
+            record(isolated, "rear-completed-performance", f"{name} did {done} {item} on {day}."),
+        ]
+    for target in GOALS:
+        seen = set()
+        for seed in range(6):
+            case = generate(isolated, target, seed=seed)
+            assert generate(isolated, target, seed=seed).text == case.text
+            name, = [person for person in people if person in case.question]
+            goal, done, _, day, item = people[name]
+            assert day in case.question and item in case.question
+            assert case.answer["value"] == goal + (goal - done)
+            assert not case.answer["assumptions"]
+            assert [p["validated_review_id"] for p in case.premises] == links[name]
+            seen.add(name)
+        assert seen == set(people)
+        fixed = generate(isolated, target, locked_bindings={"who": "Nora"})
+        assert fixed.answer["value"] == 16 and "Monday" in fixed.question
+    report, = composition_coverage(isolated, GOAL, seeds=range(6))
+    assert report["distinct_source_sets"] == 2
+    assert report["distinct_documents"] == len({t["text"] for t in report["trials"]})
+
+
+def test_reviewed_event_moves_with_its_predicate_and_keeps_its_day(isolated):
+    from rulekit.generation.reviews import occurrence_facts
+    from rulekit.generation.sample import _fact_json
+
+    story = "On Sunday, Fia was able to do 3 laps."
+    record(isolated, "owned-performance-goal", "Fia's daily goal is 8 laps.")
+    record(isolated, "fronted-limited-performance", story)
+    sample = generate(isolated, GOAL)
+    assert sample.answer["value"] == 13 and "Monday" in sample.question
+    result = solve(sample.text, isolated.registry)
+    facts = [_fact_json(f, isolated) for f in result.facts() if f.provenance.sentence == 1]
+    relation, = [f for f in facts if f["type"] == "VerbalRelation"]
+    before = relation["fields"]["event"]
+    moved, = occurrence_facts([relation], result.premises[1], source=1, destination=0)
+    assert moved["fields"]["event"] == before.replace("s1:", "s0:")
+    assert moved["fields"]["obj"] == "sunday"
+    assert relation["fields"]["event"] == before
+    for event in ("s1:u999", "s0:u4"):
+        altered = dict(relation, fields=dict(relation["fields"], event=event))
+        with pytest.raises(ValueError):
+            occurrence_facts([altered], result.premises[1], source=1, destination=0)
+
+
+def test_rejected_join_cannot_consume_the_next_attempts_evidence(isolated, monkeypatch):
+    from rulekit.generation import reviews
+
+    record(isolated, "planned-priced-purchase-for-price", "Lena planned to buy a desk for $300.")
+    for payment in (15, 30):
+        record(isolated, "installment-payment-policy-if",
+               f"A store accepts payment of ${payment} per month if a 10% down payment is made.")
+    first = generate(isolated, BALANCE)
+    match = reviews._reviewed_facts_match
+    failures = []
+
+    def reject_first_policy(actual, expected):
+        if not failures and actual and actual[0]["sentence"] == 1:
+            failures.append(actual)
+            return False
+        return match(actual, expected)
+
+    monkeypatch.setattr(reviews, "_reviewed_facts_match", reject_first_policy)
+    second = generate(isolated, BALANCE)
+    assert failures and second.search_attempts == 2
+    assert first.question == second.question
+    assert first.premises[0]["validated_review_id"] == second.premises[0]["validated_review_id"]
+    assert first.premises[1]["validated_review_id"] != second.premises[1]["validated_review_id"]
+    assert {first.answer["value"], second.answer["value"]} == {180, 225}
+
+
+def test_deictic_variants_retain_their_own_scope(curated):
+    for who, container, amount in (("Mira", "basket", 6), ("Dena", "box", 9)):
+        story = f"{who} put {amount} notebooks in the {container}. "
+        question = f"How many notebooks did {who} put in the {container}?"
+        assert solve(story + question, curated.registry).value == amount
+        for changed in (question.replace(who, "Nora"), question.replace(container, "bowl"),
+                        question.replace("?", " yesterday?")):
+            assert not solve(story + changed, curated.registry).answer.committed
+
+
+def test_diversity_gate_detects_losses_hidden_by_another_form():
+    from rulekit.validation.generation_coverage import diversity_regressions
+
+    def row(form, count):
+        return dict(
+            ask=GOAL, form=form, readiness="verified", diversity_status="varied_evidence",
+            awaiting_sources=False, distinct_documents=count, distinct_bindings=count,
+            trials=[dict(seed=s, text=f"{form} {i % count}", sources=[str(i % count)],
+                         answered=True, verified_review=f"approval-{form}-{i % count}")
+                    for i, s in enumerate(SEEDS)],
+        )
+
+    target = dict(seeds=list(SEEDS), minimum=dict(distinct_documents=5), max_single_document_forms=0,
+                  axes=["distinct_bindings"], forms={GOAL: {"first": [3], "second": [2]}})
+    rows = [row("first", 3), row("second", 2)]
+    assert not list(diversity_regressions(rows, target))
+    errors = list(diversity_regressions([row("first", 2), row("second", 3)], target))
+    assert len(errors) == 1 and "first distinct_bindings" in errors[0]
+    rows[0]["trials"][2]["verified_review"] = None
+    assert "lacks a verified trial" in next(diversity_regressions(rows, target))
+    assert any("disappeared" in message for message in diversity_regressions(rows[1:], target))
+
+
+def test_diversity_counts_resolved_roles_and_preserves_event_links():
+    from types import SimpleNamespace
+    from rulekit.generation.diversity import Diversity, axes
+
+    def sample(word, offset, owner="Fia", time="Sunday", place="garden", second=False):
+        event = f"s0:u{offset}"
+        other = f"s0:u{offset + 1}"
+        facts = [
+            {"type": "VerbalRelation", "fields": {"event": event, "subject": "Fia", "place": place}},
+            {"type": "VerbalRelation", "fields": {"event": other, "subject": "Nora", "place": place}},
+            {"type": "EventTime", "fields": {"event": other if second else event, "day": time}},
+        ]
+        role = {"owner": dict(surface=word, units=[offset], references=[owner])}
+        return SimpleNamespace(
+            premises=[dict(facts=facts, validated_review_id="source", target_rule="relation")],
+            query={}, consumer="consumer", text=word, question=word, answer={},
+            question_frame={"clauses": [dict(status="hypothetical", bindings=role)]},
+        )
+
+    tracker = Diversity()
+    tracker.inputs = {}
+    tracker.record(sample("her", 1))
+    tracker.record(sample("Fia's", 2))
+    report = dict(eligible_sources=[["source"]], truncated=False, trials=[{"readiness": "answerable"}] * 2)
+    tracker.report(report)
+    assert report["distinct_documents"] == 2
+    assert report["diversity_status"] == "wording_only"
+    original = axes(sample("her", 1))
+    for axis, changes in (
+        ("participants", dict(owner="Nora")), ("places", dict(place="shop")),
+        ("times", dict(time="Monday")), ("bindings", dict(second=True)),
+    ):
+        changed = axes(sample("her", 1, **changes))
+        assert changed[axis] != original[axis]
+        assert changed["combined_inputs"] != original["combined_inputs"]
+
+
+def test_composition_index_pins_every_coordinate_and_requires_current_controls(isolated):
+    from rulekit.generation.ask_verification import verified_composition_review
+    from rulekit.generation.composition import composition_verifier
+
+    links = [
+        record(isolated, "planned-priced-purchase-for-price", "Lena planned to buy a desk for $300."),
+        record(isolated, "installment-payment-policy-if",
+               "A store accepts payment of $30 per month if a 10% down payment is made."),
+    ]
+    case = generate(isolated, BALANCE, locked_bindings={"elapsed": "1 month"})
+    draft = verified_composition_review(isolated, case, AskVerification(
+        kind="synthetic", source="300 less 30 down and one payment of 30",
+        expected=240, expected_assumptions=["closed-finance-charges"]))
+    approved = append_review(isolated, draft.model_copy(update={"verdict": "valid"}))
+    index = composition_verifier(isolated)
+    assert index(BALANCE, None, case.text, links, year=2026)["verified_review"] == approved["id"]
+    for form, suppliers, context in [
+        ("named-owner", links, {}), ("default", links[::-1], {}),
+        ("default", links, {"interpretation": "alternative"}), ("default", links, {"year": 2027}),
+    ]:
+        assert index(BALANCE, form, case.text, suppliers, **{"year": 2026, **context})["verified_review"] is None
+    assert index.inspect(BALANCE, None, case.text.replace("1 month", "2 months"),
+                         links, year=2026)[0] == "unexplored_inputs"
+    assert index.inspect(BALANCE, None, case.text, links)[0] == "awaiting_verification"
+    broken = draft.model_copy(deep=True, update={"verdict": "valid"})
+    for step in broken.ask_scenario.answer["proof"]:
+        step["sources"] = [i for i in step["sources"] if i != 0]
+    append_review(isolated, broken)
+    latest = composition_verifier(isolated)
+    assert latest.inspect(BALANCE, None, case.text, links, year=2026)[0] == "unresolved"
+    assert latest.inspect(BALANCE, None, case.text.replace("1 month", "2 months"),
+                          links, year=2026)[0] == "awaiting_verification"
+
+
+@pytest.mark.parametrize("ask", PAYMENTS)
+@pytest.mark.parametrize("form", ["default", "named-owner"])
+def test_installment_horizon_is_a_complete_local_period(isolated, ask, form):
+    record(isolated, "planned-priced-purchase-for-price", "The classmate planned to buy the cutlery for $60.")
+    record(isolated, "installment-payment-policy-if",
+           "A store accepts payment of $30 per month if a 10% down payment is made.")
+    case = generate(isolated, ask, form, locked_bindings={"elapsed": "1 month"})
+    assert case.answer["value"] == 60 - 6 - 30
+    assert [a["id"] for a in case.answer["assumptions"]] == ["closed-finance-charges"]
+    clause, = case.question_frame["clauses"]
+    assert (clause["text"], clause["kind"], clause["role"]) == ("1 month", "payment-horizon", "input")
+    for n in (2, 3, 4):
+        with pytest.raises(GenerationError):
+            generate(isolated, ask, form, locked_bindings={"elapsed": f"{n} months"})
+        result = solve(case.text.replace("1 month", f"{n} months"), isolated.registry, retain_ask=True)
+        assert result.matched_ask(isolated.registry)[0].id == ask
+        assert not result.answer.committed and "exceed" in result.answer.reason
+    assert solve(case.text.replace("$60", "$100").replace("1 month", "3 months"), isolated.registry).value == 0
+
+
+def test_exhaustive_inputs_distinguish_approval_unseen_and_decline(isolated):
+    from rulekit.generation.ask_verification import verified_composition_review
+    from rulekit.generation.composition_audit import DeclineControl, audit_failures, audit_summary
+
+    ids = [record(isolated, "planned-priced-purchase-for-price", "Lena planned to buy a desk for $60."),
+           record(isolated, "installment-payment-policy-if",
+                  "A shop accepts payment of $25 per month if a 15% down payment is made.")]
+    case = generate_ask_scenario(isolated, ask_id=BALANCE, ask_form="named-owner", seed=17,
+                                 scenario_mode="validated_premises", locked_bindings={"elapsed": "1 month"})
+    draft = verified_composition_review(isolated, case, AskVerification(
+        kind="synthetic", expected=26, expected_assumptions=["closed-finance-charges"],
+        source="60 less 9 down and one payment of 25"))
+    append_review(isolated, draft.model_copy(update={"verdict": "valid"}))
+    decline = DeclineControl(
+        ask=BALANCE, form="named-owner", sources=ids, text=case.text.replace("1 month", "3 months"),
+        query=dict(consumer="installment-balance", entity="lena", elapsed="3.0", period="month"),
+        local=[dict(reader=BALANCE, kind="payment-horizon", role="input", status="specified", text="3 months")],
+        reason="the stated payments exceed the purchase balance", unresolved=[],
+        basis="Three payments of 25 exceed the remaining 51.")
+    path = isolated.root / "generation" / "composition-declines.jsonl"
+    path.write_text(decline.model_dump_json() + "\n")
+    assert decline.replay(isolated.registry) is None
+    for change in (dict(text=case.text), dict(form="default"), dict(local=[]),
+                   dict(reason="another reason"), dict(query=case.query), dict(unresolved=["her"])):
+        assert decline.model_copy(update=change).replay(isolated.registry)
+    rows = composition_coverage(isolated, BALANCE, seeds=(17,), exhaustive=True)
+    named, = [row for row in rows if row["form"] == "named-owner"]
+    group, = named["verification"]["groups"]
+    assert group["sources"] == tuple(ids)
+    assert [doc["status"] for doc in group["documents"]] == [
+        "verified", "unexplored_inputs", "verified_decline", "unresolved"]
+    assert group["status"] == "unresolved"
+    assert audit_summary(rows)["by_document"]["verified"] == 1
+    assert list(audit_failures(rows))
+    assert all("verification" not in row for row in composition_coverage(isolated, BALANCE))
+    path.write_text(decline.model_copy(update={"sources": ids[::-1]}).model_dump_json())
+    with pytest.raises(ValueError, match="lost their exact suppliers"):
+        composition_coverage(isolated, BALANCE, exhaustive=True)
+
+
+def test_question_draw_prefers_an_unused_duration_over_possessive_variation(isolated):
+    from rulekit.generation.diversity import replay_trial
+
+    record(isolated, "planned-priced-purchase-for-price", "Lena planned to buy a desk for $300.")
+    record(isolated, "installment-payment-policy-if",
+           "A store accepts payment of $30 per month if a 10% down payment is made.")
+    report, = [row for row in composition_coverage(isolated, BALANCE, seeds=SEEDS)
+               if row["form"] == "default"]
+    cases = [replay_trial(isolated, report, trial) for trial in report["trials"]]
+    assert len({case.query["elapsed"] for case in cases}) == len(SEEDS)
+    assert report["distinct_answers"] == len(SEEDS)
+
+
+def test_exhaustive_enumeration_reaches_beyond_preview(isolated, monkeypatch):
+    from rulekit.generation import composition
+
+    record(isolated, "owned-performance-goal", "Lena's daily goal is 15 laps.")
+    record(isolated, "rear-completed-performance", "Lena did 6 laps on Saturday.")
+    joins = composition._joined_reviews
+
+    def many(*args):
+        fields, rows = next(joins(*args))
+        for index in range(66):
+            yield fields, [rows[0], dict(rows[1], validated_review_id=str(index))]
+
+    monkeypatch.setattr(composition, "_joined_reviews", many)
+    preview, = composition_coverage(isolated, GOAL)
+    assert preview["truncated"] and preview["combinations"] == 64
+    full, = composition_coverage(isolated, GOAL, exhaustive=True)
+    assert not full["truncated"] and full["combinations"] == 66
+    assert len(full["verification"]["groups"]) == 66
+    assert {g["sources"][-1] for g in full["verification"]["groups"]} == set(map(str, range(66)))
+
+
+@pytest.mark.parametrize("buyer", ["sibling", "supplier"])
+def test_reviewed_possessive_requires_actual_personal_binding(isolated, buyer):
+    record(isolated, "planned-priced-purchase-for-price", f"The {buyer} planned to buy a desk for $300.")
+    record(isolated, "installment-payment-policy-if",
+           "A store accepts payment of $30 per month if a 10% down payment is made.")
+    locks = {"elapsed": "1 month"}
+    explicit = generate(isolated, BALANCE, form="named-owner", locked_bindings=locks)
+    assert explicit.answer["value"] == 240
+    if buyer == "sibling":
+        case = generate(isolated, BALANCE, locked_bindings=locks)
+        assert case.query == explicit.query
+        assert case.answer["value"] == explicit.answer["value"]
+    else:
+        with pytest.raises(GenerationError, match="unlicensed-person-role"):
+            generate(isolated, BALANCE, locked_bindings=locks)
+        # A sampling failure must stay visible in the finite audit.
+        rows = composition_coverage(isolated, BALANCE, seeds=(17,), exhaustive=True)
+        default, = (row for row in rows if row["form"] == "default")
+        documents = default["verification"]["groups"][0]["documents"]
+        assert len(documents) == 8
+        assert all("unlicensed-person-role" in doc["reason"] for doc in documents)
+        assert {doc["status"] for doc in documents} == {"unresolved"}

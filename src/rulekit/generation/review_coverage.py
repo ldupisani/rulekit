@@ -12,6 +12,7 @@ from typing import Any
 
 from .catalog_cache import with_catalogue
 from ..data.project import Project
+from .candidate import canonical_ask_form
 from .ask_generation import list_ask_availability
 from .constraints import list_rule_availability
 from .fillers import _leaf_tokens, _load_fixtures
@@ -203,7 +204,7 @@ def _ask_coverage(project, groups, reviews, available):
         )
         if item.forms:
             counts = Counter(
-                by_id[key]["ask_scenario"].get("ask_form")
+                canonical_ask_form(by_id[key]["ask_scenario"].get("ask_form"))
                 for group in variants for key, status in group["review_statuses"].items()
                 if status in PASSING_REPLAYS
             )

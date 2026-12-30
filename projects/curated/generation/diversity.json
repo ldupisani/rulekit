@@ -1,0 +1,236 @@
+{
+  "seeds": [17, 29, 43],
+  "minimum": {"distinct_documents": 350, "distinct_source_sets": 200},
+  "max_single_document_forms": 10,
+  "axes": ["distinct_documents", "distinct_source_sets", "distinct_bindings", "distinct_combined_inputs", "distinct_answers"],
+  "forms": {
+    "ask/calculation-algebra": {
+      "solve.6b241e7f8a5d": [3, 3, 3, 3, 3],
+      "system.578f781948c8": [2, 2, 2, 2, 2],
+      "system.7196029170dd": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-arrange": {
+      "permutation.1496aa3a16b4": [2, 2, 2, 2, 2],
+      "permutation.528c15fe36ed": [3, 3, 3, 3, 3],
+      "select.faea8da2b721": [2, 2, 2, 2, 2],
+      "size.2422e62cd921": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-calculus": {
+      "derivative.80810c1cf6d8": [2, 2, 2, 2, 1],
+      "value.8efcc0477972": [3, 2, 2, 3, 3]
+    },
+    "ask/calculation-chemical": {
+      "amount.e52b8f9d8bba": [2, 2, 2, 2, 2],
+      "basis.d6dd91254eb9": [2, 2, 2, 2, 2],
+      "dilution.60e02fbbdc1c": [3, 3, 3, 3, 3],
+      "elements.a2f3e431afd4": [2, 2, 2, 2, 1],
+      "molarity.88efc190e6b5": [2, 2, 2, 2, 2],
+      "ph.5c1cad0e3ca4": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-civil": {
+      "elapsed.1477b3655c81": [2, 2, 2, 2, 2],
+      "shift.d37202ad6c63": [3, 3, 3, 3, 3],
+      "weekday.8536760619b2": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-clock": {
+      "format.e760f35226a5": [2, 2, 2, 2, 2],
+      "minutes.7ed3727f2000": [2, 2, 2, 2, 2],
+      "offset.f162eb87a6c2": [3, 2, 2, 3, 3]
+    },
+    "ask/calculation-conversion": {
+      "conversion.1fdb1df2f9cc": [2, 2, 2, 2, 2],
+      "recall.6c29628e7d18": [2, 2, 2, 2, 2],
+      "sin.5406c63f9856": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-coordinates": {
+      "bearing.134851a13895": [3, 3, 3, 3, 3],
+      "distance.9827537580ae": [3, 3, 3, 3, 3],
+      "midpoint.9827537580ae": [3, 3, 3, 3, 3],
+      "slope.9827537580ae": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-expression": {
+      "difference.93eca7416882": [3, 3, 3, 3, 3],
+      "product.93eca7416882": [3, 3, 3, 3, 2],
+      "quotient.93eca7416882": [3, 3, 3, 3, 3],
+      "sum.93eca7416882": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-finance": {
+      "break_even.a38b85e74ed2": [3, 3, 3, 3, 3],
+      "depreciate.fee00122b24b": [3, 3, 3, 3, 3],
+      "growth.4bfc56e0bf7f": [3, 3, 3, 3, 3],
+      "margin.f5434547a46c": [3, 3, 3, 3, 2],
+      "present.0534d4cbedb5": [3, 3, 3, 3, 3],
+      "repay.a7b5ebf861a2": [3, 3, 3, 3, 3],
+      "return.9b824bb3f996": [2, 2, 2, 2, 2],
+      "return.9d65b780529c": [3, 3, 3, 3, 2],
+      "savings.80171435d4c7": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-frequency": {
+      "child.fedbc8d9725b": [1, 1, 1, 1, 1],
+      "equilibrium.4db0c7491d67": [2, 2, 2, 2, 2],
+      "fraction.047ba298c605": [2, 2, 2, 2, 2],
+      "rest.2cea18acef94": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-geometry": {
+      "area.494f031367ac": [2, 2, 2, 2, 2],
+      "diagonal.494f031367ac": [2, 2, 2, 2, 2],
+      "hypotenuse.494f031367ac": [2, 2, 2, 2, 2],
+      "volume.8204f370f062": [3, 3, 3, 3, 3],
+      "width.4366bf33a27b": [2, 2, 2, 2, 1]
+    },
+    "ask/calculation-groups": {
+      "generators.a02eb9dcfdf3": [2, 2, 2, 2, 2],
+      "image.2cb4365de366": [2, 2, 2, 2, 1],
+      "size.e65be412a1d4": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-integer": {
+      "divisors.51c9cbc2e522": [2, 2, 2, 2, 2],
+      "factorial.4b1600e8b95c": [2, 2, 2, 2, 2],
+      "gcd.8038a2472bb9": [2, 2, 2, 2, 2],
+      "lcm.8038a2472bb9": [2, 2, 2, 2, 2],
+      "prime.8d633a6a105d": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-invoice": {
+      "share.6635f97b406c": [2, 2, 2, 2, 2],
+      "tax.16b4264c0057": [2, 2, 2, 2, 2],
+      "tip.16b4264c0057": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-logic": {
+      "evaluate.a6225d3be3a7": [3, 3, 3, 3, 1],
+      "negation.e747932a5a59": [3, 3, 3, 3, 3],
+      "tautology.7dcb7d2dd34f": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-measured": {
+      "distance.78ef0f18e24c": [2, 2, 2, 2, 2],
+      "fare.b646f964d609": [2, 2, 2, 2, 2],
+      "fence.76c0763a5c12": [3, 3, 3, 3, 3],
+      "fill.74587f692fb4": [3, 3, 3, 3, 3],
+      "tile.fd9032ffaa38": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-mechanical": {
+      "crossing.3d171c69e059": [3, 3, 3, 3, 3],
+      "crossing.c6d742b3c80b": [3, 3, 3, 3, 3],
+      "crossing.e44ae3c08a1e": [3, 3, 3, 3, 3],
+      "force.8da3a331cd31": [2, 2, 2, 2, 2],
+      "kinetic_energy.8da3a331cd31": [2, 2, 2, 2, 2],
+      "mass.8da3a331cd31": [2, 2, 2, 2, 2],
+      "power.2bcb21714b6a": [2, 2, 2, 2, 2],
+      "pressure.745f7eec425c": [3, 3, 2, 2, 2],
+      "speed.8da3a331cd31": [2, 2, 2, 2, 2],
+      "voltage.5a3387e4fc10": [2, 2, 2, 2, 2],
+      "weight.8da3a331cd31": [2, 2, 2, 2, 2],
+      "work.96a7314e0191": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-overlap": {
+      "neither.1ce5b0185a9b": [3, 3, 3, 3, 3],
+      "neither.7fa7e152bf8d": [3, 3, 3, 3, 3],
+      "union.b9c3930d4d7b": [3, 3, 3, 3, 3],
+      "union.f87bf608b683": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-pace": {
+      "pace.0177b79df375": [2, 2, 2, 2, 2],
+      "speed.de6bf10c3777": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-physical-state": {
+      "amount.7204b02703d3": [3, 3, 3, 3, 3],
+      "amount.7d7a139492b0": [3, 3, 3, 3, 2],
+      "pressure.3fcbf8482c39": [3, 3, 3, 3, 3],
+      "pressure.486122e660da": [3, 3, 3, 3, 3],
+      "temperature.3b7991025558": [3, 3, 3, 3, 3],
+      "temperature.7204b02703d3": [3, 3, 3, 3, 3],
+      "volume.7204b02703d3": [3, 3, 3, 3, 3],
+      "volume.9a320988dc60": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-probability": {
+      "complement.82f137ee4396": [2, 2, 2, 2, 2],
+      "event.d6820e2ffe76": [2, 2, 2, 2, 2],
+      "face.a9c411545bf2": [3, 1, 1, 3, 1],
+      "one.e254426ffbca": [1, 1, 1, 1, 1],
+      "sum.0e5e1117b901": [3, 1, 1, 3, 3]
+    },
+    "ask/calculation-profile": {
+      "height.9be62c65f6db": [2, 2, 2, 2, 1],
+      "index.7366b2eb2cd0": [2, 2, 2, 2, 2],
+      "target.2e878feeebae": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-radix": {
+      "radix.c9435f315a19": [2, 2, 2, 2, 2],
+      "source.2ad7aa2c440a": [2, 2, 2, 2, 1]
+    },
+    "ask/calculation-rational": {
+      "decimal.4608e00289f1": [3, 3, 3, 3, 3],
+      "denominator.1f3da4bed86a": [3, 3, 3, 3, 2],
+      "reduce.6edf26c93c57": [3, 3, 3, 3, 3]
+    },
+    "ask/calculation-relative": {
+      "delta.dbd5470c6159": [3, 3, 3, 3, 3],
+      "gain.d8dc054ae9d3": [2, 2, 2, 2, 2],
+      "loss.d8dc054ae9d3": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-scale": {
+      "lot.f6525de7e465": [3, 2, 2, 3, 3],
+      "recipe.6cb4a30ae094": [3, 2, 2, 3, 3]
+    },
+    "ask/calculation-sets": {
+      "member.52680fd76332": [3, 3, 3, 3, 1],
+      "powerset.e15a2af57ce9": [3, 3, 3, 3, 3],
+      "product.fbedc268278f": [3, 3, 3, 3, 3],
+      "size.e15a2af57ce9": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-statistics": {
+      "max.fc84e9017490": [3, 3, 3, 3, 2],
+      "mean.fc84e9017490": [3, 3, 3, 3, 3],
+      "median.fc84e9017490": [3, 3, 3, 3, 2],
+      "min.fc84e9017490": [3, 3, 3, 3, 3],
+      "mode.fc84e9017490": [3, 3, 3, 3, 2]
+    },
+    "ask/calculation-text": {
+      "character.cf1cc6667d94": [2, 2, 2, 2, 1],
+      "reverse.216b9d25bf0d": [2, 2, 2, 2, 2],
+      "upper.21f9bbc66abc": [2, 2, 2, 2, 2],
+      "vowel.cf1cc6667d94": [2, 2, 2, 2, 2]
+    },
+    "ask/calculation-topology": {
+      "closure.ce57e630f5b1": [2, 2, 2, 2, 1],
+      "interior.ce57e630f5b1": [2, 2, 2, 2, 1],
+      "open.2a012a5375ae": [2, 2, 2, 2, 1]
+    },
+    "ask/elected-adjusted-hourly-rate": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/minimum-goal-with-carried-shortfall": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/minimum-goal-with-carried-shortfall-must": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/minimum-goal-with-carried-shortfall-need": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/nested-equal-distribution": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/nested-equal-distribution-pronoun": {
+      "default": [2, 2, 2, 2, 2]
+    },
+    "ask/projected-installment-balance": {
+      "default": [3, 3, 3, 3, 3],
+      "named-owner": [3, 3, 3, 3, 3]
+    },
+    "ask/projected-installment-balance-what": {
+      "default": [3, 3, 3, 3, 3],
+      "named-owner": [3, 3, 3, 3, 3]
+    },
+    "ask/projected-payment-balance-after-periods-amount": {
+      "default": [3, 3, 3, 3, 3],
+      "named-owner": [3, 3, 3, 3, 3]
+    },
+    "ask/projected-payment-balance-after-periods-what": {
+      "default": [3, 3, 3, 3, 3],
+      "named-owner": [3, 3, 3, 3, 3]
+    },
+    "ask/projected-savings-purchase-balance": {
+      "default": [2, 2, 2, 2, 2]
+    }
+  }
+}

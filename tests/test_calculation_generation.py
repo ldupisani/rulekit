@@ -230,8 +230,16 @@ def test_ordinary_routes_and_explore(curated):
         **form(curated, "statistics", "mode", "declared"), scenario_mode="answerable", seed=12
     )
     drafts = endpoints["/api/generation/evidence-worklist"](ask_id=req.ask_id)
-    assert len(drafts["drafts"]) == 1
+    assert len(drafts["drafts"]) == 8
+    assert all(d["form_count"] == 5 for d in drafts["drafts"])
     assert all(path["ask"] == req.ask_id for path in drafts["paths"])
+    coverage = endpoints["/api/generation/composition"](ask_id=req.ask_id)
+    assert coverage["summary"]["trials"] == 15
+    assert "verification" not in coverage["summary"]
+    exhaustive = endpoints["/api/generation/composition"](ask_id=req.ask_id, exhaustive=True)
+    assert exhaustive["summary"]["verification"]["documents"] > 0
+    assert all("verification" in row for row in exhaustive["forms"])
+    assert all([t["seed"] for t in r["trials"]] == [17, 29, 43] for r in coverage["forms"])
     row = endpoints["/api/generation/ask"](req)
     assert row["ask_form"] == req.ask_form and row["answer"]["committed"]
     assert row == endpoints["/api/generation/ask"](req)
@@ -283,7 +291,40 @@ def test_all_reviewable_forms_can_reuse_their_verified_suppliers(curated, tmp_pa
             reviewed = generate_ask_scenario(project, scenario_mode="validated_premises", **args)
             assert reviewed.answer["committed"] and reviewed.minimal
             assert {r["validated_review_id"]: r["sentence"] for r in reviewed.premises} == originals
-    assert count == 124
+    assert count == 129
+
+
+def test_mechanics_reviews_keep_scalar_motion_and_reuse_one_height_law(project):
+    row = next(a for a in ask_availability(project) if a.id == "ask/calculation-mechanical")
+    forms = [f for f in row.forms if f["operation"] in {"crossing", "speed", "kinetic_energy"}]
+    assert Counter(f["operation"] for f in forms) == {
+        "crossing": 3,
+        "speed": 1,
+        "kinetic_energy": 1,
+    }
+    sources = {}
+    laws = set()
+    for surface in forms:
+        args = dict(ask_id=row.id, ask_form=surface["id"], seed=17)
+        draft = generate_ask_scenario(project, scenario_mode="answerable", **args)
+        for premise in draft.premises:
+            if premise["text"] not in sources:
+                sources[premise["text"]] = approved(project, premise)["id"]
+        sample = generate_ask_scenario(project, scenario_mode="validated_premises", **args)
+        assert sample.answer["committed"] and sample.minimal
+        assert [p["validated_review_id"] for p in sample.premises] == [
+            sources[p["text"]] for p in draft.premises
+        ]
+        if surface["operation"] == "crossing":
+            (law,) = sample.premises
+            assert "in meters after t seconds" in law["sentence"]
+            assert "·t²" in law["sentence"]
+            laws.add(law["validated_review_id"])
+        elif surface["operation"] == "kinetic_energy":
+            body, motion = sample.premises
+            assert list(motion["context_before"]) == [body["sentence"]]
+            assert set(motion["target_bindings"]) == {"speed", "speedUnit"}
+    assert len(laws) == 1
 
 
 def test_analyze_extraction_and_retest_respect_scope(project):
@@ -434,12 +475,19 @@ def test_evidence_drafts_preserve_variants_and_do_not_write_reviews(project):
 
     work = evidence_worklist(project)
     assert not review_path(project).exists() and not work["reviewed"]
-    assert len(work["paths"]) == 125
-    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 124
-    assert Counter(r["batch"] for r in work["drafts"]) == {1: 49, 2: 24, 3: 18, 4: 24, 5: 12}
-    assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 19
+    assert len(work["paths"]) == 441
+    assert Counter(r["seed"] for r in work["paths"]) == {17: 147, 29: 147, 43: 147}
+    assert len({(r["ask"], r["form"], r["path"]) for r in work["paths"]}) == 130
+    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 129
+    assert Counter(r["contrast"] for r in work["paths"] if r["contrast"]) == {
+        "odd-repeated-low": 15, "descending-repeated-high": 15,
+        "year-boundary": 6, "leap-boundary": 6, "excluded-middle": 3,
+        "unchanged": 3, "decrease": 3,
+    }
+    assert Counter(r["batch"] for r in work["drafts"]) == {1: 128, 2: 46, 3: 32, 4: 49, 5: 26}
+    assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 44
     ids = {r["candidate"]["id"] for r in work["drafts"]}
-    assert len(ids) == 127
+    assert len(ids) == 281
     for row in work["paths"]:
         assert set(row["occurrences"]) <= ids
     for d in work["drafts"]:
@@ -447,16 +495,19 @@ def test_evidence_drafts_preserve_variants_and_do_not_write_reviews(project):
         if d.get("dependencies"):
             assert sum(s["antecedent"] for s in d["dependencies"]) == 1
             assert all(s["draft_id"] in ids for s in d["dependencies"])
-    first = next(
-        d
-        for d in work["drafts"]
-        if d["candidate"]["target_rule"] == "calculation/body" and d["batch"] == 1
+    # Multiple bodies and motion predicates are possible. Follow the reviewed
+    # occurrence's dependency edge, independent of worklist order.
+    dependent = next(
+        d for d in work["drafts"] if d["candidate"]["target_rule"] == "calculation/motion"
     )
+    dependency = next(s for s in dependent["dependencies"] if s["antecedent"])
+    first = next(d for d in work["drafts"] if d["candidate"]["id"] == dependency["draft_id"])
+    assert first["candidate"]["target_rule"] == "calculation/body" and first["batch"] == 1
     parent = approved(project, first["candidate"])
     replay = evidence_worklist(project, "ask/calculation-mechanical")
     assert replay["reviewed"] == 1
     motion = next(
-        r for r in replay["drafts"] if r["candidate"]["target_rule"] == "calculation/motion"
+        r for r in replay["drafts"] if r["candidate"]["id"] == dependent["candidate"]["id"]
     )
     assert motion["dependencies"][0]["review_id"] == parent["id"]
     assert motion["candidate"]["text"] == parent["sentence"] + " " + motion["candidate"]["sentence"]
@@ -697,3 +748,127 @@ def test_operand_grammar_rejects_disguised_duplicate_and_missing_category():
         compile_notation([doc], [first, second], [ask], {})
     with pytest.raises(ValueError, match="unknown operand category"):
         compile_notation([doc], [first, rule("two", "subject:@missing")], [ask], {})
+
+
+def test_reviewed_choices_are_scoped_and_replay_their_own_draw(project):
+    from rulekit.generation.composition import composition_coverage
+    from rulekit.generation.diversity import replay_trial
+
+    # Multiple questions can share the evidence. Vary the ordered pair
+    # independently of the fresh question inputs.
+    first = generate(project, "expression", "difference", seed=17)
+    for part in first.premises:
+        approved(project, part)
+    rows = composition_coverage(project, first.target_ask, seeds=(17, 17, 17))
+    row, = (r for r in rows if r["form"] == first.ask_form)
+    assert row["distinct_documents"] == row["distinct_source_sets"] == 2
+    assert row["distinct_answers"] == row["distinct_bindings"] == 2
+    assert row["distinct_quantities"] == 2 and row["diversity_status"] == "varied_evidence"
+    assert row["untried_combinations"] == 0
+    assert row["trials"][0]["sources"] == row["trials"][1]["sources"][::-1]
+    for trial in row["trials"]:
+        case = replay_trial(project, row, trial)
+        assert case.text == trial["text"]
+        assert [p["validated_review_id"] for p in case.premises] == trial["sources"]
+        assert not trial["verified_review"]
+
+    date = generate(project, "civil", "shift", seed=17)
+    approved(project, date.premises[0])
+    row, = [r for r in composition_coverage(project, date.target_ask, seeds=(29, 29, 29))
+            if r["form"] == date.ask_form]
+    assert row["distinct_source_sets"] == 1 and row["distinct_question_inputs"] == 3
+    assert row["diversity_status"] == "varied_question_only"
+    with pytest.raises(ValueError, match="outside the generation budget"):
+        replay_trial(project, row, dict(row["trials"][0], question_draw=-1))
+    with pytest.raises(GenerationError):
+        replay_trial(project, row, dict(row["trials"][0], sources=["missing"]))
+    for trial in row["trials"]:
+        assert replay_trial(project, row, trial).text == trial["text"]
+
+
+def test_scoped_replay_rejects_changed_declaration_roles(project):
+    from rulekit.generation.calculations import _verified
+    from rulekit.generation.catalogue import Catalogue
+
+    case = generate(project, "mechanical", "force")
+    for part in case.premises:
+        approved(project, part)
+    example = generate(project, "mechanical", "force", mode="validated_premises")
+    target = example.target_ask
+    family = Catalogue(project.registry).calculations[target]
+    plan, = [p for p in project.registry.notation.generation[family] if p.form == example.ask_form]
+    result = solve(example.text, project.registry, retain_ask=True)
+    assert _verified(project, target, plan, example.premises, result)
+    body, dependent = example.premises
+    other = dict(body, target_bindings=dict(body["target_bindings"], mass="999"))
+    assert not _verified(project, target, plan, [other, dependent], result)
+    competing = "An object has a mass of 7 kg. " + example.text
+    assert not solve(competing, project.registry).answer.committed
+
+
+def test_contrasts_must_preserve_each_link_and_its_scope(curated):
+    from rulekit.data.notation_plans import compile_plans
+    from rulekit.data.schemas import NotationPlan
+
+    for role, template, error in (
+        ("3.label", "@first", "Unknown contrast role"),
+        ("1.truth", "@first", "sampled operand"),
+        ("0.proposition", "fixed", "sampled operand"),
+        ("0.proposition", "@second and @first", "changes linked roles"),
+        ("0.proposition", "@first and @second and @unknown", "Invalid operand domain"),
+    ):
+        plan = NotationPlan(
+            question={"action": "evaluate"},
+            steps=[
+                {"logical": {"proposition": "@first and @second"}},
+                {"valuation": {"label": "@first", "truth": "yes"}},
+                {"valuation": {"label": "@second", "truth": "no"}},
+            ],
+            contrasts={"boundary": {role: template}},
+        )
+        with pytest.raises(ValueError, match=error):
+            dict(compile_plans(curated.registry.notation, {"logic": [plan]}))
+
+
+def test_diversity_distinguishes_a_fixed_plan_from_a_missing_review(project):
+    from rulekit.generation.composition import composition_coverage
+
+    family = "ask/calculation-probability"
+    case = generate(project, "probability", "one")
+    for part in case.premises:
+        approved(project, part)
+    rows = composition_coverage(project, family, seeds=iter((17, 29, 43)))
+    fixed, = (r for r in rows if r["form"] == case.ask_form)
+    assert fixed["diversity_status"] == "fixed_plan"
+    assert fixed["distinct_documents"] == fixed["distinct_combined_inputs"] == 1
+    assert all(len(r["trials"]) == 3 for r in rows)
+    assert all(r["diversity_status"] == "no_answerable_sample"
+               for r in rows if r["awaiting_sources"])
+    with pytest.raises(ValueError, match="at least one seed"):
+        composition_coverage(project, family, seeds=[])
+
+
+def test_exhaustive_shift_visits_all_question_inputs_without_approving_siblings(project):
+    from datetime import date, timedelta
+
+    from rulekit.generation.ask_verification import AskVerification, verified_composition_review
+    from rulekit.generation.composition import composition_coverage
+
+    sample = generate(project, "civil", "shift")
+    approved(project, sample.premises[0])
+    case = generate(project, "civil", "shift", mode="validated_premises")
+    start = date.fromisoformat(case.premises[0]["target_bindings"]["start"])
+    expected = str(start + timedelta(days=int(case.query["amount"])))
+    review = verified_composition_review(project, case, AskVerification(
+        source="Calendar addition from the sole date", kind="synthetic", expected=expected,
+        expected_assumptions=[]))
+    append_review(project, review.model_copy(update={"verdict": "valid"}))
+    for seed in (11, 29):
+        row, = [r for r in composition_coverage(project, case.target_ask, seeds=(seed,), exhaustive=True)
+                if r["form"] == case.ask_form]
+        group, = row["verification"]["groups"]
+        assert row["distinct_documents"] == 1
+        assert group["status"] == "unexplored_inputs"
+        assert {d["text"] for d in group["documents"]} == {
+            f"The date is {start}. What date is {n} days after the date?" for n in (3, 4, 5, 6)}
+        assert [d["text"] for d in group["documents"] if d["status"] == "verified"] == [case.text]

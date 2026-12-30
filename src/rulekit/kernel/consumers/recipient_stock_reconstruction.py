@@ -1,13 +1,39 @@
 """Recover an opening stock from recipient outcomes and a closing remainder."""
 
+from dataclasses import replace
 from math import isfinite
 from . import consumer
 from ..composition_evidence import closed_evidence, finish_batch_answer
-from ..answer import Answer
+from ..answer import Answer, AnswerAssumption
 from ..model import BatchEvidence, Quantity
 from ..reference_identity import ReferenceIdentity, constrains
 from ..affine_graph import AffineGraph, AffineError
 from ..resource_equations import resource_residual
+
+
+def _continuation(start, outcomes, comparisons):
+    """A conditional, one-account reading. Never write it back into discourse."""
+    actor = start.entity_ref
+    if not actor or not actor.resolved:
+        return None
+    for row in comparisons:
+        event = row.provenance.attribution
+        earlier = [o for o in outcomes if o.source_position < row.source_position]
+        standard = [o for o in earlier if o.container_ref == row.acquisition_ref]
+        if (not event or not event.possible_actors or actor not in event.possible_actors
+                or not row.acquisition_ref or not row.acquisition_ref.resolved
+                or not row.container_ref or not row.container_ref.resolved
+                or len(standard) != 1 or standard[0].entity_ref != actor
+                or any(o.entity_ref != actor for o in earlier)
+                or any(other != actor and other not in {o.container_ref for o in earlier}
+                       for other in event.possible_actors)):
+            return None
+    return AnswerAssumption(
+        "same-giver-continuation",
+        f"The same giver ({actor.display()}) made the transfers in the comparisons. "
+        "Each comparison refers to that giver’s earlier transfer to the stated recipient.",
+        tuple(sorted({r.provenance.sentence for r in [start, *outcomes, *comparisons]})),
+    )
 
 
 @consumer(
@@ -24,11 +50,12 @@ def consume(ctx):
     starts = [r for r in rows if r.kind == "transfer-opening"]
     ends = [r for r in rows if r.kind == "transfer-closing"]
     outcomes = [r for r in rows if r.kind in {"recipient-amount", "recipient-relation"}]
+    comparisons = [r for r in rows if r.kind == "pending-recipient-relation"]
     if (
         len(starts) != 1
         or len(ends) != 1
         or not (outcomes or quantities)
-        or len(rows) != 2 + len(outcomes)
+        or len(rows) != 2 + len(outcomes) + len(comparisons)
     ):
         return Answer(
             "decline",
@@ -105,6 +132,16 @@ def consume(ctx):
         )
         pending.remove(sender)
         pending.remove(receiver)
+    assumptions = ()
+    if comparisons:
+        convention = _continuation(start, outcomes, comparisons)
+        if not convention:
+            return Answer("decline", None, "comparison needs a unique earlier transfer and a compatible giver")
+        assumptions = (convention,)
+        # Reconstruct on local copies. Accounting and the proof use the
+        # untouched evidence, including the unresolved source occurrences.
+        outcomes.extend(replace(r, kind="recipient-relation", entity=start.entity,
+                                entity_ref=start.entity_ref) for r in comparisons)
     asked = (
         ReferenceIdentity.from_dict(ctx.query["evidence_entity_reference"])
         if ctx.query.get("evidence_entity_reference")
@@ -114,7 +151,7 @@ def consume(ctx):
         not constrains(asked, start.entity_ref)
         or start.measure != ctx.query["measure"]
         or end.measure != start.measure
-        or any(r.entity_ref != start.entity_ref for r in rows)
+        or any(r.entity_ref != start.entity_ref for r in [end, *outcomes])
         or any(r.provenance.assumption for r in rows if r is not end)
         or any(r.measure and r.measure != start.measure for r in outcomes)
         or len({r.container_ref for r in outcomes}) != len(outcomes)
@@ -176,4 +213,5 @@ def consume(ctx):
         facts,
         total,
         "opening stock = all recipient transfers + the closing remainder",
+        assumptions=assumptions,
     )

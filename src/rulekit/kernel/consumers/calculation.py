@@ -148,9 +148,12 @@ def _identify(ctx, rows, inputs, data):
         if not selected:
             raise ValueError("no unique figure for this description")
     for marker, start, end in parsed.components:
-        if not marker.startswith(("^reference.", "^backref.")):
+        if marker.startswith(("^reference.", "^backref.")):
+            kind = marker.partition(".")[2]
+        elif marker.startswith("^marker.") and "reference" in data:
+            kind = data["reference"]
+        else:
             continue
-        kind = marker.partition(".")[2]
         candidates = [
             deixis.Referent(
                 deixis.DISCOURSE, (kind, row.provenance.sentence), fields, row.provenance.sentence
@@ -160,6 +163,12 @@ def _identify(ctx, rows, inputs, data):
         ]
 
         def compatible(ref, origin):
+            if marker.startswith("^marker.") and ctx.premises[ref.sentence].assumption:
+                # Local declarations are evaluated first even when written later.
+                # A pronoun still requires an earlier textual antecedent.
+                antecedent = ctx.premises[ref.sentence].operand_span
+                if not antecedent or antecedent.end > start:
+                    return False
             if marker.startswith("^backref."):
                 antecedent = ctx.premises[ref.sentence].operand_span
                 cues = (
@@ -191,6 +200,8 @@ def _identify(ctx, rows, inputs, data):
         )
         if selected is None:
             raise ValueError("no unique compatible referent for " + kind)
+        if data.get("reference") == kind and "owner" in selected.payload:
+            data["owner"] = selected.payload["owner"]
 
 
 def operands(ctx):
@@ -241,6 +252,12 @@ def operands(ctx):
     owner = data.get("owner")
     if any(row.provenance.assumption and not ctx.owns_local(row.provenance) for row in rows):
         raise ValueError("condition belongs to a different question")
+    if ctx.query["operation"] == "mechanical" and "body" in kinds:
+        if "axis" in data:
+            # A question can select an axis, but only a declaration can supply one.
+            data["requestedAxis"] = data.pop("axis")
+        if sum(kind == "body" for kind, _ in inputs) != 1:
+            raise ValueError("identify one body before combining measurements")
     if ctx.query["operation"] == "physicalState":
         states.check_scope(data, inputs)
     _identify(ctx, rows, inputs, data)
@@ -259,7 +276,7 @@ def operands(ctx):
                 raise ValueError("condition belongs to a different participant")
             continue
         if kind == data.get("requires") and ("owner" in data or "owner" in supplied):
-            if supplied.get("owner") != owner and ctx.query["operation"] == "mechanical":
+            if supplied.get("owner") != data.get("owner") and ctx.query["operation"] == "mechanical":
                 raise ValueError("the requested measurement belongs to a different subject")
         seen.append(kind)
         if kind == "function":
@@ -380,7 +397,7 @@ def calculate(ctx):
             kind,
             value,
             f"{op} = {value} {output.unit}".rstrip(),
-            AnswerProof(query, (*steps, step)),
+            AnswerProof(query, (*steps, step), symbolic=output.symbolic),
             clarification=clarification,
             assumptions=assumptions,
             structured=output.structured,

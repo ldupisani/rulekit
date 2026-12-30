@@ -723,7 +723,7 @@ def _semantic_json(
     proof = None
     if answer_proof is not None:
         steps = []
-        for i, step in enumerate(answer_proof.steps):
+        for i, step in enumerate(answer_proof.inspection_steps()):
             evidence = []
             for fact in step.evidence:
                 fact_id = fact_ids.get(id(fact))
@@ -832,6 +832,8 @@ def _observation_json(obs) -> dict[str, Any]:
                 ),
                 "distance": c.distance,
                 "eliminated_by": c.eliminated_by,
+                **({"binding_block": c.binding_block} if c.binding_block else {}),
+                **({"roles": [asdict(role) for role in c.roles]} if c.roles else {}),
             }
             for c in obs.candidates
         ],
@@ -857,9 +859,28 @@ def _field_json(result, registry=None) -> dict[str, Any]:
     ]
     before = [f for f in result.store.facts if type(f).__name__ == "Before"]
 
-    # PERSON — the only axis with true positional coordinates. This is also where the
-    # capitalisation heuristic dumps any capitalised mid-sentence word that is not
-    # timeperiod-exempt, so a month can appear here as a rival person (deixis.md §4).
+    from ..kernel.participant_scope import participant_roles
+    from ..kernel.model import MeasuredContentChange
+    roles = {u: items for r in readings for u, items in participant_roles(r, registry).items()} if registry else {}
+    candidates = {(c.sentence, c.uid) for obs in (result.log.journal.observations if result.log.journal else ())
+                  if obs.dimension == "person" for c in obs.candidates}
+    effects = {(f.provenance.sentence, event.actor_span)
+               for f in result.store.by_kind(MeasuredContentChange)
+               if (event := f.provenance.attribution) and event.possible_actors}
+    continuation = any(a.id == "same-giver-continuation" for a in result.answer.assumptions)
+
+    def attribution(reading, unit):
+        if not unit.features.get("actor_options"):
+            return None
+        if reading is result.question and (actor := unit.features.get("question_actor")):
+            return f"Payer identified for this change question only ({actor})"
+        if (reading.sentence_index, unit.span) in effects:
+            return "Measurement established independently of the actor"
+        if any(role in ("actor", "comparison-actor") for role, _ in unit.features.get("event_roles", ())):
+            return ("Giver assumed for this question only" if continuation else
+                    "Transfer requires a supported giver")
+        return "Actor unresolved"
+
     person = [
         {
             "key": u.features.get("lemma", u.features.get("fold")),
@@ -868,10 +889,13 @@ def _field_json(result, registry=None) -> dict[str, Any]:
             "sentence": r.sentence_index,
             "span": list(u.span),
             "data_uid": f"{r.sentence_index}:{u.uid}",
+            "roles": [asdict(item) for item in roles.get(u, ())],
+            "attribution": attribution(r, u),
         }
         for r in readings
         for u in r.units
-        if u.sense() == "name" and not u.features.get("class_location") and not u.features.get("local_binder")
+        if (u.sense() == "name" or (r.sentence_index, u.uid) in candidates or u.features.get("actor_options"))
+        and not u.features.get("class_location") and not u.features.get("local_binder")
     ]
 
     # DISCOURSE — measures and entities are bare strings. Their ONLY coordinate is the
@@ -1068,6 +1092,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             **({"exact_value": result.answer.exact_value} if result.answer.exact_value else {}),
             "reason": result.answer.reason,
             "committed": result.answer.committed,
+            **({"symbolic": result.answer.symbolic.public()} if result.answer.symbolic else {}),
             **({"structured": result.answer.structured} if result.answer.structured else {}),
             "clarification": _clarification_json(result.answer.clarification),
             "assumptions": assumption_records(result.answer),
@@ -1723,8 +1748,19 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @read_route("/generation/composition", review_reads)
-    def generation_composition(ask_id: str):
-        return {"forms": composition_coverage(state.project, ask_id)}
+    def generation_composition(ask_id: str, exhaustive: bool = False):
+        from ..generation.diversity import SEEDS, summary
+
+        try:
+            rows = composition_coverage(state.project, ask_id, seeds=SEEDS, exhaustive=exhaustive)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        totals = summary(rows)
+        if exhaustive:
+            from ..generation.composition_audit import audit_summary
+
+            totals["verification"] = audit_summary(rows)
+        return {"forms": rows, "summary": totals}
 
     @router.post("/generation/ask")
     def generation_ask(body: AskGenerationBody):

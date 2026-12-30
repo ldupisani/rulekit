@@ -1,5 +1,8 @@
 format: rulekit/categories@1
 categories:
+  personal_relative_subject_marker:
+    parent: interrogative
+    notes: Introduces a personal relative clause after its antecedent in a statement.
   question_assumption_introducer:
     parent: verb
     notes: Participial introductions of a question-local assumed clause.
@@ -29,6 +32,7 @@ categories:
     notes: Temporal subordinating conjunctions ('after', 'before', 'until', 'till', 'notwithstanding') that take a 
       finite clause as conjunction and a nominal/gerund/time object as preposition.
 members:
+  personal_relative_subject_marker: [who]
   question_assumption_introducer: [assuming, given that]
   clause_marker: [when]
   clause_marker_prep: [after]

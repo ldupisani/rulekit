@@ -166,12 +166,14 @@ def _atoms(kind, pos, tokens, folded, source, reg):
             and not getattr(tokens[pos + 1], "math", False)
         ):
             yield pos + 2, raw
-    elif kind in ("num", "integer"):
+    elif kind in ("num", "integer", "unsigned"):
+        if kind == "unsigned" and raw in ("-", "+", "−"):
+            return
         start = pos + int(raw in ("-", "+", "−"))
         if start < len(tokens):
             digits = tokens[start].group()
             if re.fullmatch(r"[0-9]{1,32}(?:\.[0-9]{1,20})?", digits) and (
-                kind == "num" or "." not in digits
+                kind != "integer" or "." not in digits
             ):
                 yield start + 1, ("-" if raw in ("-", "−") else "") + digits
     elif kind == "indexed" and re.fullmatch(r"[A-Z]_[0-9]{1,3}", raw):

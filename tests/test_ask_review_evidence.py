@@ -188,6 +188,40 @@ def test_reviewed_combined_count_needs_both_premises(curated, curated_review_row
     assert solve(changed, curated.registry).value == 12
 
 
+def _check_form_verifications(curated, by_original):
+    """A replacement independently verifies the original document under its actual form."""
+    from collections import Counter
+
+    forms = {}
+    for old in by_original.values():
+        before = old.get("ask_scenario")
+        if not before or before.get("ask_form") is not None or not old.get("replacement_review_id"):
+            continue
+        fresh = by_original[old["replacement_review_id"]]
+        after = fresh["ask_scenario"]
+        if fresh.get("origin") != "verification" or not after.get("ask_form"):
+            continue
+        assert old["review_status"] == "resolved" and not fresh.get("updates_review_id")
+        for key in ("target_ask", "text", "query", "premise_review_ids"):
+            assert before[key] == after[key]
+        check = after["verification"]
+        assert check["expected"] == before["answer"]["value"] == after["answer"]["value"]
+        assert set(before["verification"]["declines"]) <= set(check["declines"])
+        assert check["shared_with"] is None and not check["alternatives"]
+        if after["consumer"] in {"recurring-goal-shortfall", "installment-balance"}:
+            assert after["answer"]["proof"][-1]["sources"]
+            assert check["expected_assumptions"] == [a["id"] for a in after["answer"]["assumptions"]]
+        if after["premise_review_ids"]:
+            assert len(check["removals"]) == len(after["premise_review_ids"])
+            assert all(control["value"] is None for control in check["removals"])
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+        forms[old["id"]] = after["ask_form"]
+    assert Counter(forms.values()) == {
+        "default": 9, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
+    }
+    return forms
+
+
 def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     evidence = ask_review_evidence(curated)
     history = {r["id"]: r for r in read_review_history(curated, limit=10000)}
@@ -642,7 +676,13 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         # Actor is an observed binding. The requested fields and fact types
         # are unchanged, so both readings belong to one coverage group.
         group, = (g for g in premise_evidence["groups"] if old["id"] in g["review_statuses"])
-        assert group["canonical_review_id"] == fresh["id"]
+        # A newer variation can represent the group. The explicit replacement
+        # must still pass in its own right, including its original operands.
+        assert group["review_statuses"][fresh["id"]] in {"current", "machine_reconfirmed"}
+        representative = history[group["canonical_review_id"]]
+        assert group["review_statuses"][representative["id"]] in {"current", "machine_reconfirmed"}
+        assert representative["target_rule"] == fresh["target_rule"]
+        assert representative["premise_evidence"]["target_bindings"]["actor"] == personal_sources[old["target_rule"]]
         assert group["review_statuses"][old["id"]] == "retired"
         assert group["replay_status"] in {"current", "machine_reconfirmed"}
     assert len(personal_links) == 4
@@ -808,7 +848,8 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     assert len(suppliers) == 2
     assert len(migrated) == 17
 
-    renewed = [g for g in replacements if g is not modal
+    checked_forms = _check_form_verifications(curated, by_original)
+    renewed = [g for g in replacements if g is not modal and g["canonical_review_id"] not in checked_forms
                and not g["target_ask"].startswith("ask/calculation-")]
     assert len(renewed) == 5
     for group in renewed:

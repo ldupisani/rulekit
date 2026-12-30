@@ -238,6 +238,22 @@ and reflexive of an equal-sharing policy require that same unique source.
 The object can refer separately to the goods. Two matching populations
 remain ambiguous. The proposed distribution never enters the story.
 
+### Daily goals and missed work
+
+“Lena's daily goal is 12 laps” and “Lena's goal is 12 laps per day”
+establish the same cadence. If Lena did four laps on Sunday, Monday's
+target is twelve on a fresh day and twenty if she makes up the eight
+missed laps. A goal without a stated period needs a separate interpretation
+to apply it daily.
+
+An instruction in the question to make up missed work applies to that
+question alone. A stated intention covers the particular observation
+and deadline it names. When both apply, count the deficit once. Without
+either, ordinary reading asks which policy applies when it affects the
+answer. Word-problem reading records carryover as an assumption. A change
+of participant, quantity or day invalidates the previous choice.
+See the [projection controls](../tests/test_goal_and_payment_projection.py).
+
 ### Reusing a reviewed occurrence
 
 Reconstruct the reference in the new document, including its determiner,
@@ -248,11 +264,28 @@ authoring workbench may propose forms from a source question only after
 checking agreement with the new document. The ordinary reader has no
 access to those historical links.
 
+Moving a reviewed sentence changes its document position. Rebuild an
+event reference only for the same consumed predicate at that position.
+Recheck all the facts, including the actor and weekday, against the new
+reading. An unresolved event or a different predicate blocks reuse.
+
 An extra deposit specified in an “if” clause belongs to that projection.
 A $400 quote, 15% deposit and three $25 payments leave $265 under the
 closed-finance assumption. An additional $10 deposit gives $255 in its
 own scope. Reusing the quote and policy preserves neither the conditional
 debit nor the earlier answer. Check the new amount independently.
+The question supplies the elapsed interval. Check the named or pronominal
+buyer, currency and number of complete installments before projecting
+the balance. A different interval needs its own confirmation of any
+assumption about finance charges.
+
+A $60 purchase with 10% down leaves $54 to finance. One monthly payment
+of $30 leaves $24. Two would exceed the balance. Decline that projection
+unless the terms establish how to treat the excess. The same price with
+15% down and two $25 payments leaves $1. Recheck the policy, purchaser and
+question-local interval together. If a possessive fails to resolve, retain
+that failure separately from overpayment. A named owner's answer supplies
+no evidence for a different possessive.
 
 ### Repeated expenditure
 
@@ -390,6 +423,68 @@ The [participant resolver](../src/rulekit/kernel/participant_scope.py) collects
 the accessible candidates for each mention before recording any of the links.
 Explicitly linked forms constrain a candidate within the visible discourse.
 Only a question-local assumption can license a nearer personal antecedent.
+
+Names and independently introduced nominal participants compete in one
+pool. A predicate description in “Nora is a teacher” describes Nora. A
+recipient in a dependent phrase or distribution list does not by itself
+become an independent actor. A subject, core object or participant marked
+by a construction can do so. For an observed input/output ratio, the actor
+inside the observation supplies the reference quantities. The observer
+remains the plan participant. A separate statement about that actor can
+introduce a competing participant.
+
+The PERSON field records each occurrence against the governing verb. A
+supplementary description in “Mira sent a letter to her sister, who was
+away at school” belongs to the sister. The description does not establish
+who performed the next action. “Her sister placed the box on a scale”
+adds an independent occurrence. Both roles remain visible. Naming someone
+in a comparison as the earlier recipient also leaves open whether that
+person later initiated a transfer. A definite individual in an attached
+transfer recipient phrase, such as “to the teacher”, can compete in the
+same way as a name. A dependent indefinite such as “to a friend” still
+needs an independent mention or an explicit construction role.
+
+A supported tie can preserve an event without settling personal identity.
+For example, Mira and Nora are present and “she added two kilograms of
+sugar” continues one measured container. Both readings give the same
+operation, content, quantity and target. A measurement may use that change.
+The pronoun stays unresolved, so the change cannot establish who added the
+sugar. A missing antecedent, an unresolved search, a role that cannot bind
+or a competing container cannot justify this projection.
+
+A payment has two participants. In “Mira gave $10 to the cashier” both
+individuals can remain candidates for “she”. A question asking how much
+change she received can refer to the payer in one supported purchase and
+payment. This projection requires exactly those two candidates, the
+identified payment recipient and an independently established buyer.
+The settlement still needs its usual evidence and assumption. It cannot
+settle the subject of “She bought two pens”.
+
+A giver changes whose stock a transfer consumes. In that case the reader
+keeps the comparison pending, with its possible actors. The stock calculation
+can use the [same-giver assumption](assumptions.md) only for an independently
+anchored comparison within one complete account. This never supplies a
+personal link for a later sentence. See the
+[open attribution tests](../tests/test_open_actor_scope.py).
+
+“A sibling has six books. The sibling has two pens” can continue one
+individual. Another “a sibling” introduces a second candidate. The journal
+distinguishes occurrences without asserting that two matching descriptions
+prove separate identities for other inferences. A new introduction cannot
+inherit an earlier pronoun paradigm or claim the earlier individual's facts.
+When the remaining candidate lacks a distinct fact identity, the journal
+records `repeated-introduction`.
+
+[Person categories](../packs/core-english/categories/agents.yaml) distinguish
+possible competitors from eligible antecedents. An explicit singular
+description in `personal_reference_noun` can license a personal link without
+expanding `animate` or admitting bare roles. The existing number, paradigm,
+owner, label and qualifier constraints still apply. A contextual role can
+keep a reference ambiguous. If it is the only remaining possibility,
+`unlicensed-person-role` explains why ordinary binding declined. An
+independent construction such as a measurement can supply its own evidence.
+A binding veto never promotes the next candidate.
+
 An ordinary possessive can draw on the same antecedents as a pending
 subject. Permission to share an identity leaves both mentions free to
 resolve independently. In “Mira introduced herself. Omar is a doctor. He

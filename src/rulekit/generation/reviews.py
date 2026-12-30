@@ -23,7 +23,7 @@ from ..kernel.engine import analyze, solve
 from ..kernel.model import _jsonable
 from ..kernel.patterns import interpreted_query, match_ask
 from .ask_verification import AskVerification, verification_changes
-from .candidate import AskScenarioMode, GenerationMode, LexicalRelaxation, safety_outcome
+from .candidate import canonical_ask_form, AskScenarioMode, GenerationMode, LexicalRelaxation, safety_outcome
 
 
 DefectKind = Literal[
@@ -596,8 +596,9 @@ def _ask_shape(review: dict) -> dict:
         "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
         "premise_rules": scenario.get("premise_rules") or [],
     }
-    if scenario.get("ask_form"):
-        payload["ask_form"] = scenario["ask_form"]
+    form = canonical_ask_form(scenario.get("ask_form"))
+    if form != "default":
+        payload["ask_form"] = form
     if scenario.get("interpretation"):
         payload["interpretation"] = scenario["interpretation"]
     return payload
@@ -792,6 +793,29 @@ def _fact_contract(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
         contracted,
         key=lambda fact: json.dumps(fact, sort_keys=True, separators=(",", ":")),
     )
+
+
+def occurrence_facts(facts, reading, *, source: int, destination: int):
+    """Move an independent sentence, preserving its consumed predicate identities."""
+    from ..kernel.event_evidence import event_id
+    from ..kernel.model import EventTime, VerbalRelation
+
+    events = {
+        event_id(source, unit.uid): event_id(destination, unit.uid)
+        for unit in reading.units if unit.features.get("pattern_consumed")
+    }
+    moved = []
+    for fact in facts:
+        if fact["sentence"] != source:
+            raise ValueError("cannot relocate evidence belonging to another sentence")
+        fields = fact["fields"]
+        if fact["type"] in (EventTime.__name__, VerbalRelation.__name__) and fields.get("event"):
+            event = fields["event"]
+            if event not in events:
+                raise ValueError("the event is not anchored to the same consumed predicate")
+            fields = dict(fields, event=events[event])
+        moved.append(dict(fact, sentence=destination, fields=fields))
+    return moved
 
 
 def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
@@ -1498,6 +1522,10 @@ def ask_changes(query, answer, scenario: dict) -> list[str]:
     recorded = scenario.get("answer") or {}
     if "structured" in recorded and recorded["structured"] != answer.structured:
         changes.append("the reviewed structured answer changed")
+    if "symbolic" in recorded and recorded["symbolic"] != (
+        answer.symbolic.public() if answer.symbolic else None
+    ):
+        changes.append("the reviewed symbolic derivation changed")
     if "exact_value" in recorded and recorded["exact_value"] != answer.exact_value:
         changes.append("the reviewed exact value changed")
     if not _reviewed_assumptions_match(answer, scenario):

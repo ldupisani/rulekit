@@ -1,7 +1,7 @@
 """Read an explicitly asserted value with its original evidence and scope."""
 from __future__ import annotations
 
-from . import consumer
+from . import ConsumerContext, consumer
 from .. import deixis
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..dimensions import conversion_factor

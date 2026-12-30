@@ -14,10 +14,37 @@ from ..generation import (
 from ..generation.ask_generation import _answer_json, _json_value
 from ..generation.calculations import ask_availability
 from ..generation.catalogue import Catalogue
+from ..generation.diversity import SEEDS, summary
 from ..kernel.engine import solve
 from ..kernel.patterns import interpreted_query, match_ask
 
-SEEDS = (17, 29, 43)
+
+def diversity_regressions(rows, baseline):
+    """Compare reviewed forms separately. Another form cannot cover a lost variation."""
+    totals = summary(rows)
+    if list(SEEDS) != baseline["seeds"]:
+        yield "The configured seeds differ from the reviewed baseline"
+    for metric, minimum in baseline["minimum"].items():
+        if totals[metric] < minimum:
+            yield f"{metric} fell to {totals[metric]} (minimum {minimum})"
+    if totals["single_document_forms"] > baseline["max_single_document_forms"]:
+        yield f"{totals['single_document_forms']} forms have only one document"
+    present = {(row["ask"], row["form"]): row for row in rows}
+    if len(present) != len(rows):
+        yield "Duplicate ask form"
+    for ask, forms in baseline["forms"].items():
+        for form, counts in forms.items():
+            row = present.get((ask, form))
+            if row is None:
+                yield f"{ask} {form} disappeared"
+                continue
+            for metric, minimum in zip(baseline["axes"], counts, strict=True):
+                if row[metric] < minimum:
+                    yield f"{ask} {form} {metric} fell to {row[metric]} (minimum {minimum})"
+    for row in rows:
+        if ([t["seed"] for t in row["trials"]] != list(SEEDS)
+                or any(not t.get("verified_review") or not t["answered"] for t in row["trials"])):
+            yield f"{row['ask']} {row['form']} lacks a verified trial for each seed"
 
 
 def _blocked(reasons):
@@ -244,8 +271,16 @@ def main():
     mode.add_argument("--scenarios", action="store_true", help="Audit linked and question-local plans")
     mode.add_argument("--worklist", action="store_true", help="List distinct calculation evidence drafts by batch")
     mode.add_argument("--compositions", action="store_true", help="Check reviewed combinations independently by form")
+    parser.add_argument("--exhaustive", action="store_true",
+                        help="Replay every compatible reviewed combination and its finite question inputs")
+    parser.add_argument("--require-diversity", action="store_true",
+                        help="Require exact verification and the project's reviewed diversity floors")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
+    if args.exhaustive and not args.compositions:
+        parser.error("--exhaustive needs --compositions")
+    if args.require_diversity and not args.compositions:
+        parser.error("--require-diversity needs --compositions")
     project = load_project(args.project)
     if args.worklist:
         from ..generation.evidence_worklist import evidence_worklist
@@ -254,22 +289,35 @@ def main():
         print(json.dumps(report if args.json else dict(
             batches=dict(Counter(row["batch"] for row in report["drafts"])),
             paths=len(report["paths"]), reviewed=report["reviewed"],
+            distinct_paths=len({(p["ask"], p["form"], p["path"]) for p in report["paths"]}),
+            distinct_documents=len({p["text"] for p in report["paths"]}),
+            contextual=sum(bool(r.get("dependencies")) for r in report["drafts"]),
             verified_paths=sum(bool(p["verified_review"]) for p in report["paths"]),
         ), indent=2))
         return
     if args.compositions:
         from ..generation.composition import composition_coverage
 
-        rows = composition_coverage(project, seeds=SEEDS)
-        trials = [trial for row in rows for trial in row["trials"]]
-        passed = sum(trial["answered"] for trial in trials)
-        print(json.dumps(rows if args.json else dict(
-            forms=len(rows), answered=passed, trials=len(trials),
-            readiness=dict(Counter(row["readiness"] for row in rows)),
-            forms_awaiting_sources=sum(row["awaiting_sources"] for row in rows),
-            verified=sum(bool(t.get("verified_review")) for t in trials),
-        ), indent=2))
-        if not trials or passed != len(trials):
+        rows = composition_coverage(project, seeds=SEEDS, exhaustive=args.exhaustive)
+        totals = summary(rows)
+        errors = []
+        if args.exhaustive:
+            from ..generation.composition_audit import audit_failures, audit_summary
+
+            totals["verification"] = audit_summary(rows)
+            errors.extend(audit_failures(rows))
+        if args.require_diversity:
+            path = project.root / "generation" / "diversity.json"
+            if not path.is_file():
+                parser.error(f"No reviewed diversity baseline at {path}")
+            errors.extend(diversity_regressions(rows, json.loads(path.read_text())))
+        if errors:
+            import sys
+
+            for error in errors:
+                print(error, file=sys.stderr)
+        print(json.dumps(rows if args.json else totals, indent=2))
+        if errors or not totals["trials"] or totals["answered"] != totals["trials"]:
             raise SystemExit(1)
         return
     if args.scenarios:

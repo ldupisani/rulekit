@@ -17,7 +17,7 @@ templates:
       weights: null
       actor:
         tokens:
-          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, open_actor_of: verb}
         guards:
           - {number_compatible: [actor, verb]}
         attribution: {predicate: verb, actor: actor, subject: content}
@@ -94,7 +94,7 @@ templates:
         required_fact_counts: {measured_content_change: 2}
       match:
         sentence:
-          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, open_actor_of: verb}
           - opt:
               - {slot: sequence, cat: narration_sequence_adverb}
           - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}
@@ -146,7 +146,7 @@ variants:
       actor:
         tokens: []
         attribution: {predicate: verb, subject: content}
-        guards: [{preceding_verb_category: {slot: verb, cat: measurement_placement_verb}}]
+        guards: [{preceding_verb_category: {slot: verb, cat: measurement_placement_verb, subject: shared}}]
         generation: contextual
       require_sequence: true
       sequence_forms: [then]
@@ -250,7 +250,7 @@ rules:
       require a declared same-dimension conversion before changing the aggregate reading.
     match:
       sentence:
-        - {slot: actor, generation_names: person, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: actor, generation_names: person, type: entity, common_noun_cat: intentional_agent, referential: true, open_actor_of: verb}
         - opt:
             - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}

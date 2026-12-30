@@ -85,7 +85,7 @@ def _scope(item, rows, ask, question, log):
 
 
 def _proof(answer, items, rows, ask):
-    if answer.proof:
+    if answer.proof and answer.proof.query.kind != "projection":
         return answer.proof
     target = SemanticNode("projection", (("ask", ask[0].id), ("value", answer.value)))
     steps = []
@@ -93,6 +93,10 @@ def _proof(answer, items, rows, ask):
         evidence = tuple(row for row in rows if row.provenance.sentence in item.sentences)
         node = SemanticNode("interpretation", (("id", item.id), ("origin", item.origin)))
         steps.append(ProofStep("interpretation/" + item.id, node, evidence, item.description))
+    if answer.proof:
+        # Preserve the actual arithmetic and its sources when adding the
+        # interpretation chosen by the current reading.
+        return replace(answer.proof, steps=(*steps, *answer.proof.steps))
     steps.append(ProofStep(ask[1]["consumer"], target, (), answer.reason))
     return AnswerProof(target, tuple(steps))
 
