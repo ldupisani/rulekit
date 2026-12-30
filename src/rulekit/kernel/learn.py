@@ -7,7 +7,7 @@ didn't bind yields nothing (definitive-or-decline, localized).
 """
 
 from __future__ import annotations
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from .reference_identity import reference_from_unit
 from .elapsed_time import subject_event_attribution
@@ -17,12 +17,14 @@ from .event_evidence import conjunct_id, event_id
 from .model import (
     AnchorQuantity,
     EventTime,
+    Existential,
     Fact,
     LocationEvent,
     Membership,
     Predication,
     Price,
     Provenance,
+    QualifiedQuantity,
     Quantity,
     Rate,
     Reading,
@@ -86,14 +88,80 @@ def _is_nonactual_infinitival_governor(unit: Unit, reg: Registry) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class ClauseQualification:
+    """Structured qualification metadata for a non-actual, conditional,
+    counterfactual, epistemic, or speaker-attributed clause."""
+
+    scope: str  # "conditional" | "counterfactual" | "nonactual" | "epistemic" | "attributed"
+    marker: str
+    speaker: str | None = None
+
+
+def _speaker_for_verb(unit: Unit) -> str | None:
+    subj = _bound(unit, "subject")
+    if subj is None:
+        return None
+    if subj.sense() == "pronoun" and _bound(subj, "refers") is None:
+        return None
+    return _lemma(subj)
+
+
+def _emit_qualified_quantity(
+    facts: list[Fact],
+    reading: Reading,
+    prov: Provenance,
+    subject: Unit | None,
+    verb: Unit,
+    dobj: Unit | None,
+    qual: ClauseQualification,
+    reg: Registry,
+    quantifies: dict[int, Unit],
+) -> bool:
+    """Preserve a qualified counted proposition as a first-class
+    `QualifiedQuantity` fact instead of silently discarding the evidence."""
+    if subject is None or dobj is None:
+        return False
+    if dobj.features.get("value_kind") == "count" and dobj.sense() == "noun":
+        value = float(dobj.features["value"])
+    elif dobj.uid in quantifies:
+        value = float(quantifies[dobj.uid].features["value"])
+    else:
+        return False
+    measure = _lemma(dobj)
+    if measure == _MEASURE_ANAPHOR_UNRESOLVED:
+        return False
+    try:
+        pos = reading.units.index(dobj)
+    except ValueError:
+        pos = 0
+    facts.append(
+        QualifiedQuantity(
+            provenance=prov,
+            entity=_lemma(subject),
+            entity_ref=reference_from_unit(subject),
+            measure=measure,
+            measure_qualifier=_qualifier(dobj) or _measure_substance(reading, dobj, reg),
+            value=value,
+            verb=_lemma(verb),
+            scope=qual.scope,
+            marker=qual.marker,
+            speaker=qual.speaker,
+            position=pos,
+        )
+    )
+    return True
+
+
 def _governs_nonactual_infinitive(
     reading: Reading, verb_idx: int, reg: Registry
-) -> bool:
+) -> ClauseQualification | None:
     """'Tom HAS to read 6 chapters' / 'Tom is GOING to buy 5 apples' /
-    'Tom is ABOUT to buy 5 apples' / 'Tom STOPPED buying 5 apples' —
-    when a non-actual, prospective, or interruption governor scopes an
-    embedded verb, the matrix verb must not fold the embedded counted object
-    as a realized holding or event."""
+    'Tom is ABOUT to buy 5 apples' / 'Tom STOPPED buying 5 apples' /
+    'Tom is TOO tired to carry 5 boxes' / 'Tom is YET to buy 5 books' —
+    when a non-actual, prospective, counterfactual, or interruption governor
+    scopes an embedded verb, return its ClauseQualification so the matrix verb
+    does not fold the embedded counted object as a realized holding or event."""
     from .patterns import is_finite_verb_form
 
     units = reading.units
@@ -112,7 +180,7 @@ def _governs_nonactual_infinitive(
         if j < len(units) and units[j].sense() == "verb" and not is_finite_verb_form(
             units[j].features.get("fold", ""), _lemma(units[j]), reg
         ):
-            return True
+            return ClauseQualification("nonactual", verb_lemma)
     # Intransitive preventative & prepositional non-actual gerund
     # ("Tom abstained/refrained from eating 3 cookies", "Tom balked at buying
     # 5 books", "Tom reneged on paying 20 dollars", "Mary objected to Tom buying 5 books")
@@ -131,7 +199,7 @@ def _governs_nonactual_infinitive(
             if k < len(units) and units[k].sense() == "verb" and not is_finite_verb_form(
                 units[k].features.get("fold", ""), _lemma(units[k]), reg
             ):
-                return True
+                return ClauseQualification("nonactual", verb_lemma)
     # Transitive & passive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples",
     # "Tom was prohibited/prevented/stopped from buying 5 books")
     if reg.word_in_category(verb_lemma, "preventative_from_verb"):
@@ -156,7 +224,7 @@ def _governs_nonactual_infinitive(
             if k < len(units) and units[k].sense() == "verb" and not is_finite_verb_form(
                 units[k].features.get("fold", ""), _lemma(units[k]), reg
             ):
-                return True
+                return ClauseQualification("counterfactual", verb_lemma)
     # Deontic semi-modal ("Tom had better buy 5 books")
     if reg.word_in_category(verb.features.get("fold", ""), "plain_have_state"):
         j = verb_idx + 1
@@ -166,14 +234,36 @@ def _governs_nonactual_infinitive(
                 while k < len(units) and units[k].sense() in {"adverb", "negator"}:
                     k += 1
                 if k < len(units) and units[k].sense() == "verb":
-                    return True
+                    return ClauseQualification("nonactual", f"{verb.features.get('fold', verb_lemma)} {_lemma(units[j])}")
             j += 1
-    # Copula + prospective preposition / non-actual adjective / passive raising or
-    # preventative participle + infinitive/gerund ("is about to buy", "is eager to buy",
-    # "is expected/supposed to have", "was ordered to buy", "was prohibited from buying")
+    # Copula + excess-degree ("too ADJ to V") / prospective "yet to V" /
+    # "ADJ for NP to V" / prospective preposition / non-actual adjective /
+    # passive raising or preventative participle + infinitive/gerund
     if reg.word_in_category(verb.features.get("fold", ""), "copula"):
         j = verb_idx + 1
         while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+            if reg.word_in_category(_lemma(units[j]), "yet_prospective_adverb"):
+                k = j + 1
+                while k < len(units) and units[k].sense() in {"adverb", "negator"}:
+                    k += 1
+                if (
+                    k + 1 < len(units)
+                    and reg.word_in_category(_lemma(units[k]), "infinitival_marker")
+                    and units[k + 1].sense() == "verb"
+                ):
+                    return ClauseQualification("nonactual", _lemma(units[j]))
+            if reg.word_in_category(_lemma(units[j]), "excess_degree_adverb"):
+                k = j + 1
+                if k < len(units) and units[k].sense() in {"adjective", "adverb"}:
+                    m = k + 1
+                    while m < len(units) and units[m].sense() in {"adverb", "negator"}:
+                        m += 1
+                    if (
+                        m + 1 < len(units)
+                        and reg.word_in_category(_lemma(units[m]), "infinitival_marker")
+                        and units[m + 1].sense() == "verb"
+                    ):
+                        return ClauseQualification("counterfactual", f"{_lemma(units[j])} {_lemma(units[k])}")
             j += 1
         if j < len(units):
             u_j = units[j]
@@ -185,14 +275,14 @@ def _governs_nonactual_infinitive(
                 and reg.word_in_category(_lemma(u_j), "prospective_due_preposition")
                 and units[k].sense() == "verb"
             ):
-                return True
+                return ClauseQualification("nonactual", _lemma(u_j))
             if (
                 k + 1 < len(units)
                 and reg.word_in_category(_lemma(u_j), "prospective_preposition")
                 and reg.word_in_category(_lemma(units[k]), "infinitival_marker")
                 and units[k + 1].sense() == "verb"
             ):
-                return True
+                return ClauseQualification("nonactual", _lemma(u_j))
             if (
                 u_j.sense() == "adjective"
                 and reg.word_in_category(_lemma(u_j), "nonactual_infinitival_adjective")
@@ -200,7 +290,28 @@ def _governs_nonactual_infinitive(
                 and reg.word_in_category(_lemma(units[k]), "infinitival_marker")
                 and units[k + 1].sense() == "verb"
             ):
-                return True
+                return ClauseQualification("nonactual", _lemma(u_j))
+            # "It is ADJ for NP to V"
+            if (
+                u_j.sense() == "adjective"
+                and k < len(units)
+                and reg.word_in_category(_lemma(units[k]), "for_infinitive_preposition")
+            ):
+                m = k + 1
+                saw_np = False
+                while m < len(units) and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun", "possessive"}:
+                    if units[m].sense() in {"noun", "name", "pronoun"}:
+                        saw_np = True
+                    m += 1
+                while m < len(units) and units[m].sense() in {"adverb", "negator"}:
+                    m += 1
+                if (
+                    saw_np
+                    and m + 1 < len(units)
+                    and reg.word_in_category(_lemma(units[m]), "infinitival_marker")
+                    and units[m + 1].sense() == "verb"
+                ):
+                    return ClauseQualification("nonactual", _lemma(u_j))
             if u_j.sense() == "verb" and (
                 _is_nonactual_infinitival_governor(u_j, reg)
                 or reg.word_in_category(_lemma(u_j), "object_control_nonactual_verb")
@@ -212,7 +323,7 @@ def _governs_nonactual_infinitive(
                     and reg.word_in_category(_lemma(units[k]), "infinitival_marker")
                     and units[k + 1].sense() == "verb"
                 ):
-                    return True
+                    return ClauseQualification("nonactual", _lemma(u_j))
                 if (
                     reg.word_in_category(_lemma(u_j), "preventative_from_verb")
                     and k + 1 < len(units)
@@ -222,9 +333,34 @@ def _governs_nonactual_infinitive(
                         units[k + 1].features.get("fold", ""), _lemma(units[k + 1]), reg
                     )
                 ):
-                    return True
+                    return ClauseQualification("counterfactual", _lemma(u_j))
+    # Verb + for NP to V ("waited/hoped/arranged for Tom to buy 5 books")
+    if (
+        reg.word_in_category(verb_lemma, "for_infinitive_governor_verb")
+        or _is_nonactual_infinitival_governor(verb, reg)
+        or reg.word_in_category(verb_lemma, "object_control_nonactual_verb")
+    ):
+        j_for = verb_idx + 1
+        while j_for < len(units) and units[j_for].sense() in {"adverb", "negator"}:
+            j_for += 1
+        if j_for < len(units) and reg.word_in_category(_lemma(units[j_for]), "for_infinitive_preposition"):
+            m = j_for + 1
+            saw_np = False
+            while m < len(units) and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun", "possessive"}:
+                if units[m].sense() in {"noun", "name", "pronoun"}:
+                    saw_np = True
+                m += 1
+            while m < len(units) and units[m].sense() in {"adverb", "negator"}:
+                m += 1
+            if (
+                saw_np
+                and m + 1 < len(units)
+                and reg.word_in_category(_lemma(units[m]), "infinitival_marker")
+                and units[m + 1].sense() == "verb"
+            ):
+                return ClauseQualification("nonactual", verb_lemma)
     if not _is_nonactual_infinitival_governor(verb, reg):
-        return False
+        return None
     j = verb_idx + 1
     while j < len(units) and units[j].sense() in {"adverb", "negator"}:
         j += 1
@@ -255,32 +391,37 @@ def _governs_nonactual_infinitive(
             u.features.get("value") is not None and not reg.word_in_category(_lemma(u), "animate")
             for u in units[obj_start:obj_end]
         ):
-            return False
+            return None
         j = obj_end
         while j < len(units) and units[j].sense() in {"adverb", "negator"}:
             j += 1
     if j >= len(units) or not reg.word_in_category(_lemma(units[j]), "infinitival_marker"):
-        return False
+        return None
     k = j + 1
     while k < len(units) and units[k].sense() in {"adverb", "negator"}:
         k += 1
-    return k < len(units) and units[k].sense() == "verb"
+    if k < len(units) and units[k].sense() == "verb":
+        return ClauseQualification("nonactual", verb_lemma)
+    return None
 
 
 def _governed_by_nonactual_infinitive(
     reading: Reading, verb_idx: int, reg: Registry
-) -> bool:
+) -> ClauseQualification | None:
     """'wants to sell 9 apples' / 'has to read 6 chapters' / 'is going to
     buy 5 apples' / 'is about to buy 5 apples' / 'stopped buying 5 apples' /
-    'stopped Tom from buying 5 apples' / 'permitted Tom to take 4 apples' —
-    an embedded verb governed by a goal, obligation, prospective, conative,
-    former-habit, preventative, or interruption predicate is unrealized and
-    must not fold as a completed event."""
+    'stopped Tom from buying 5 apples' / 'permitted Tom to take 4 apples' /
+    'too tired to carry 5 boxes' / 'yet to buy 5 books' /
+    'important for Tom to buy 5 books' / 'without/instead of/rather than buying
+    5 books' — an embedded verb governed by a non-actual, counterfactual,
+    prospective, conative, preventative, or interruption predicate returns its
+    ClauseQualification so its counted object is preserved as QualifiedQuantity."""
     from .patterns import is_finite_verb_form
 
     units = reading.units
     verb = units[verb_idx]
-    # Participial complement of an aspectual interruption or preventative verb
+    # Participial/gerund complement of an aspectual interruption, preventative,
+    # or counterfactual/non-actual preposition or phrasal head
     if not is_finite_verb_form(verb.features.get("fold", ""), _lemma(verb), reg):
         p = verb_idx - 1
         while p >= 0 and units[p].sense() in {"adverb", "negator"}:
@@ -290,14 +431,43 @@ def _governed_by_nonactual_infinitive(
             and units[p].sense() == "verb"
             and reg.word_in_category(_lemma(units[p]), "nonactual_gerund_governor")
         ):
-            return True
+            return ClauseQualification("nonactual", _lemma(units[p]))
+        # 1-token counterfactual/non-actual preposition before gerund
+        # ("without buying 5 books", "instead of buying 5 books", "short of buying 5 books",
+        # "apart from / besides / barring / excepting / saving buying 5 books")
+        if p >= 0 and (
+            reg.word_in_category(_lemma(units[p]), "nonactual_gerund_preposition")
+            or reg.word_in_category(units[p].features.get("fold", ""), "nonactual_gerund_preposition")
+        ):
+            return ClauseQualification("counterfactual", _lemma(units[p]))
+        # 2-token counterfactual/non-actual phrasal head + prep/particle before gerund
+        # ("rather than buying 5 books", "except for buying 5 books", "save for ...",
+        # "close to buying 5 books", "far from buying 5 books", "opposed to ...", "averse to ...")
+        if (
+            p >= 1
+            and units[p].sense() in {"preposition", "particle"}
+            and any(
+                reg.word_in_category(_lemma(units[p - 1]), cat)
+                or reg.word_in_category(units[p - 1].features.get("fold", ""), cat)
+                for cat in (
+                    "nonactual_gerund_head",
+                    "nonactual_gerund_adjective",
+                    "nonactual_gerund_preposition",
+                    "nonactual_gerund_verb_head",
+                )
+            )
+        ):
+            return ClauseQualification(
+                "counterfactual",
+                f"{units[p - 1].features.get('fold', _lemma(units[p - 1]))} {_lemma(units[p])}",
+            )
         # Partial-completion progress ("Tom is halfway through reading 10 books")
         if (
             p >= 1
             and units[p].sense() == "preposition"
             and reg.word_in_category(_lemma(units[p - 1]), "partial_progress_adverb")
         ):
-            return True
+            return ClauseQualification("nonactual", f"{_lemma(units[p - 1])} {_lemma(units[p])}")
         # Intransitive preventative & prepositional non-actual gerund
         # ("Tom abstained/refrained from eating 3 cookies", "Tom balked at
         # buying 5 books", "Tom reneged on paying 20 dollars")
@@ -310,7 +480,7 @@ def _governed_by_nonactual_infinitive(
                 and units[q].sense() == "verb"
                 and reg.word_in_category(_lemma(units[q]), "prepositional_nonactual_gerund_verb")
             ):
-                return True
+                return ClauseQualification("nonactual", _lemma(units[q]))
         # Transitive & passive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples",
         # "Tom was prohibited/prevented/stopped from buying 5 books")
         if p >= 1 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
@@ -326,26 +496,50 @@ def _governed_by_nonactual_infinitive(
                 and reg.word_in_category(_lemma(units[q]), "preventative_from_verb")
             ):
                 if saw_obj:
-                    return True
+                    return ClauseQualification("counterfactual", _lemma(units[q]))
                 r = q - 1
                 while r >= 0 and units[r].sense() in {"adverb", "negator"}:
                     r -= 1
                 if r >= 0 and reg.word_in_category(units[r].features.get("fold", ""), "copula"):
-                    return True
+                    return ClauseQualification("counterfactual", _lemma(units[q]))
         # Intervening-NP non-actual gerund ("Mary feared Tom buying 5 books",
-        # "Mary objected to Tom buying 5 books", "Mary stopped his buying 5 books")
+        # "Mary objected to Tom buying 5 books", "Mary stopped his buying 5 books",
+        # "without Tom buying 5 books", "instead of Tom buying 5 books")
         if p >= 1 and units[p].sense() in {"noun", "name", "pronoun", "possessive"}:
             r = p
             while r >= 0 and units[r].sense() in {"article", "adjective", "noun", "name", "pronoun", "possessive"}:
                 r -= 1
             while r >= 0 and units[r].sense() in {"adverb", "negator"}:
                 r -= 1
+            if r >= 0 and (
+                reg.word_in_category(_lemma(units[r]), "nonactual_gerund_preposition")
+                or reg.word_in_category(units[r].features.get("fold", ""), "nonactual_gerund_preposition")
+            ):
+                return ClauseQualification("counterfactual", _lemma(units[r]))
+            if (
+                r >= 1
+                and units[r].sense() in {"preposition", "particle"}
+                and any(
+                    reg.word_in_category(_lemma(units[r - 1]), cat)
+                    or reg.word_in_category(units[r - 1].features.get("fold", ""), cat)
+                    for cat in (
+                        "nonactual_gerund_head",
+                        "nonactual_gerund_adjective",
+                        "nonactual_gerund_preposition",
+                        "nonactual_gerund_verb_head",
+                    )
+                )
+            ):
+                return ClauseQualification(
+                    "counterfactual",
+                    f"{units[r - 1].features.get('fold', _lemma(units[r - 1]))} {_lemma(units[r])}",
+                )
             if (
                 r >= 0
                 and units[r].sense() == "verb"
                 and reg.word_in_category(_lemma(units[r]), "nonactual_gerund_governor")
             ):
-                return True
+                return ClauseQualification("nonactual", _lemma(units[r]))
             if r >= 1 and units[r].sense() == "preposition":
                 s = r - 1
                 while s >= 0 and units[s].sense() in {"adverb", "negator"}:
@@ -361,7 +555,7 @@ def _governed_by_nonactual_infinitive(
                         )
                     )
                 ):
-                    return True
+                    return ClauseQualification("nonactual", _lemma(units[s]))
     # Deontic semi-modal ("Tom had better buy 5 books") & prospective multi-word
     # preposition ("Tom is due to buy 5 books")
     bm = verb_idx - 1
@@ -371,62 +565,128 @@ def _governed_by_nonactual_infinitive(
             while hv >= 0 and units[hv].sense() in {"adverb", "negator"}:
                 hv -= 1
             if hv >= 0 and reg.word_in_category(units[hv].features.get("fold", ""), "plain_have_state"):
-                return True
+                return ClauseQualification(
+                    "nonactual",
+                    f"{units[hv].features.get('fold', _lemma(units[hv]))} {_lemma(units[bm])}",
+                )
         bm -= 1
     if bm >= 1 and reg.word_in_category(_lemma(units[bm]), "prospective_due_preposition"):
         hv = bm - 1
         while hv >= 0 and units[hv].sense() in {"adverb", "negator"}:
             hv -= 1
         if hv >= 0 and reg.word_in_category(units[hv].features.get("fold", ""), "copula"):
-            return True
+            return ClauseQualification("nonactual", _lemma(units[bm]))
     j = verb_idx - 1
     while j >= 0 and units[j].sense() in {"adverb", "negator"}:
         j -= 1
     if j < 1 or not reg.word_in_category(_lemma(units[j]), "infinitival_marker"):
-        return False
-    k = j - 1
-    while k >= 0 and units[k].sense() in {"adverb", "negator"}:
-        k -= 1
+        return None
+    # Prospective "be yet to V" ("Tom is yet to buy 5 books") & dual-POS
+    # predicative adjectives resolving as adverb after copula ("is sure to V")
+    k_raw = j - 1
+    while k_raw >= 0 and units[k_raw].sense() in {"adverb", "negator"}:
+        if reg.word_in_category(_lemma(units[k_raw]), "yet_prospective_adverb"):
+            hv = k_raw - 1
+            while hv >= 0 and units[hv].sense() in {"adverb", "negator"}:
+                hv -= 1
+            if hv >= 0 and reg.word_in_category(units[hv].features.get("fold", ""), "copula"):
+                return ClauseQualification("nonactual", _lemma(units[k_raw]))
+        if reg.word_in_category(units[k_raw].features.get("fold", ""), "nonactual_infinitival_adjective"):
+            hv = k_raw - 1
+            while hv >= 0 and units[hv].sense() in {"adverb", "negator"}:
+                hv -= 1
+            if hv >= 0 and reg.word_in_category(units[hv].features.get("fold", ""), "copula"):
+                return ClauseQualification("nonactual", units[k_raw].features.get("fold", _lemma(units[k_raw])))
+        # Negative-implicative "too ADV to V" ("ran too slowly to catch 5 rabbits")
+        if (
+            k_raw >= 1
+            and units[k_raw].sense() == "adverb"
+            and reg.word_in_category(_lemma(units[k_raw - 1]), "excess_degree_adverb")
+        ):
+            return ClauseQualification(
+                "counterfactual",
+                f"{_lemma(units[k_raw - 1])} {_lemma(units[k_raw])}",
+            )
+        k_raw -= 1
+    k = k_raw
     if k < 0:
-        return False
+        return None
+    # Negative-implicative "too ADJ to V" ("Tom is too tired to carry 5 boxes")
+    if (
+        k >= 1
+        and units[k].sense() == "adjective"
+        and reg.word_in_category(_lemma(units[k - 1]), "excess_degree_adverb")
+    ):
+        return ClauseQualification("counterfactual", f"{_lemma(units[k - 1])} {_lemma(units[k])}")
     if _is_nonactual_infinitival_governor(units[k], reg):
-        return True
-    if units[k].sense() == "adjective" and reg.word_in_category(_lemma(units[k]), "nonactual_infinitival_adjective"):
-        return True
+        return ClauseQualification("nonactual", _lemma(units[k]))
+    if (
+        units[k].sense() in {"adjective", "verb"}
+        and (
+            reg.word_in_category(_lemma(units[k]), "nonactual_infinitival_adjective")
+            or reg.word_in_category(units[k].features.get("fold", ""), "nonactual_infinitival_adjective")
+        )
+    ):
+        return ClauseQualification("nonactual", units[k].features.get("fold", _lemma(units[k])))
     if units[k].sense() == "verb" and (
         reg.word_in_category(_lemma(units[k]), "object_control_nonactual_verb")
         or reg.word_in_category(_lemma(units[k]), "preventative_from_verb")
         or reg.word_in_category(_lemma(units[k]), "clausal_attitude_verb")
+        or reg.word_in_category(_lemma(units[k]), "prospective_passive_infinitive_verb")
     ):
         m = k - 1
         while m >= 0 and units[m].sense() in {"adverb", "negator"}:
             m -= 1
         if m >= 0 and reg.word_in_category(units[m].features.get("fold", ""), "copula"):
-            return True
+            return ClauseQualification("nonactual", units[k].features.get("fold", _lemma(units[k])))
     # Object-control infinitive ("Mary permitted/requested/warned Tom to buy
-    # 5 books", "Mary pleaded with Tom to give 5 dollars")
+    # 5 books", "Mary pleaded with Tom to give 5 dollars") & "for NP to V"
+    # ("It is important/hard for Tom to buy 5 books", "Mary waited for Tom to buy 5 books")
     if units[k].sense() in {"noun", "name", "pronoun"}:
         m = k - 1
-        while m >= 0 and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun"}:
+        while m >= 0 and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun", "possessive"}:
             m -= 1
+        for_prep = (
+            m >= 0
+            and reg.word_in_category(_lemma(units[m]), "for_infinitive_preposition")
+        )
         if m >= 0 and units[m].sense() == "preposition":
             m -= 1
+        if for_prep and m >= 0 and units[m].sense() in {"adjective", "adverb"}:
+            c = m - 1
+            while c >= 0 and units[c].sense() in {"adverb", "negator"}:
+                c -= 1
+            if c >= 0 and reg.word_in_category(units[c].features.get("fold", ""), "copula"):
+                return ClauseQualification("nonactual", units[m].features.get("fold", _lemma(units[m])))
         while m >= 0 and units[m].sense() in {"adverb", "negator"}:
             m -= 1
+        if for_prep and m >= 0:
+            if units[m].sense() == "adjective":
+                c = m - 1
+                while c >= 0 and units[c].sense() in {"adverb", "negator"}:
+                    c -= 1
+                if c >= 0 and reg.word_in_category(units[c].features.get("fold", ""), "copula"):
+                    return ClauseQualification("nonactual", _lemma(units[m]))
+            if units[m].sense() == "verb" and (
+                reg.word_in_category(_lemma(units[m]), "for_infinitive_governor_verb")
+                or _is_nonactual_infinitival_governor(units[m], reg)
+                or reg.word_in_category(_lemma(units[m]), "object_control_nonactual_verb")
+            ):
+                return ClauseQualification("nonactual", _lemma(units[m]))
         if (
             m >= 0
             and units[m].sense() == "verb"
             and reg.word_in_category(_lemma(units[m]), "object_control_nonactual_verb")
         ):
-            return True
+            return ClauseQualification("nonactual", _lemma(units[m]))
     # Copula + prospective preposition ("is about to buy")
     if reg.word_in_category(_lemma(units[k]), "prospective_preposition"):
         m = k - 1
         while m >= 0 and units[m].sense() in {"adverb", "negator"}:
             m -= 1
         if m >= 0 and reg.word_in_category(units[m].features.get("fold", ""), "copula"):
-            return True
-    return False
+            return ClauseQualification("nonactual", _lemma(units[k]))
+    return None
 
 
 def _transfer_source_complement(
@@ -538,6 +798,21 @@ def _preceded_by_nonexact_modifier(
             and reg.word_in_category(prev_lemma, "infinitival_marker")
         ):
             return True
+    # Three-token equative quantity bounds immediately before the counted noun:
+    # "as many as 5 apples", "as few as 5 apples", "as much as 5 dollars",
+    # "as little as 5 dollars".
+    if idx >= 3:
+        prev3_lemma = _lemma(units[idx - 3])
+        prev2_lemma = _lemma(units[idx - 2])
+        if (
+            reg.word_in_category(prev3_lemma, "equative_marker")
+            and (
+                reg.word_in_category(prev2_lemma, "equative_bound_quantifier")
+                or reg.word_in_category(prev2_lemma, "equative_bound_interrogative")
+            )
+            and reg.word_in_category(prev_lemma, "equative_marker")
+        ):
+            return True
     verb_lemma = _lemma(verb)
     is_spatial_motion = (
         reg.word_in_category(verb_lemma, "spatial_motion_verb")
@@ -584,10 +859,11 @@ def _separated_by_additional_marker(
 
 def _in_attitude_complement(
     reading: Reading, verb_idx: int, reg: Registry
-) -> bool:
-    """'Mary said THAT Tom has 6 apples' — an embedded clause introduced by
-    a complementizer governed by a clausal-attitude predicate expresses an
-    attributed claim rather than an unattributed world fact."""
+) -> ClauseQualification | None:
+    """'Mary said THAT Tom has 6 apples' / 'Assume Tom has 5 apples' /
+    'It is possible Tom bought 5 books' / 'The claim that Tom bought 5 books' —
+    an embedded clause governed by an attitude, mandative, reporting, epistemic
+    adjective, or propositional noun predicate returns its ClauseQualification."""
     units = reading.units
     comp_idx = None
     for i in range(verb_idx - 1, -1, -1):
@@ -597,51 +873,78 @@ def _in_attitude_complement(
             comp_idx = i
             break
         if units[i].surface in (".", "?", "!", ";"):
-            return False
+            return None
     if comp_idx is None:
         # Zero-that complementizer deletion ("Mary said Tom has 5 apples.",
-        # "Mary claimed Tom bought 5 books."): an embedded verb preceded only
-        # by its subject NP (no clause boundary, conjunction, or preposition)
-        # immediately after a clausal_attitude_verb is still attributed hearsay.
+        # "Assume Tom has 5 apples.", "It is possible Tom bought 5 books.")
         seen_subject = False
         for i in range(verb_idx - 1, -1, -1):
             u = units[i]
             if u.surface in (".", "?", "!", ";", ","):
-                return False
-            if u.sense() == "verb":
+                return None
+            if u.sense() in {"verb", "imperative"}:
                 if not seen_subject:
-                    return False
-                return (
+                    return None
+                if (
                     reg.word_in_category(_lemma(u), "clausal_attitude_verb")
                     or reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
-                )
+                ):
+                    if u.sense() == "imperative":
+                        return ClauseQualification("conditional", _lemma(u))
+                    return ClauseQualification("attributed", _lemma(u), speaker=_speaker_for_verb(u))
+                return None
+            if (
+                seen_subject
+                and u.sense() == "adjective"
+                and reg.word_in_category(_lemma(u), "clausal_nonfactive_adjective")
+            ):
+                c = i - 1
+                while c >= 0 and units[c].sense() in {"adverb", "negator"}:
+                    c -= 1
+                if c >= 0 and reg.word_in_category(units[c].features.get("fold", ""), "copula"):
+                    return ClauseQualification("epistemic", _lemma(u))
             if u.sense() in {"name", "pronoun", "noun", "article", "determiner", "adjective", "possessive"}:
                 seen_subject = True
                 continue
-            return False
-        return False
+            return None
+        return None
     # An interrogative complementizer ("asked whether Tom bought 5 apples",
     # "Whether Tom bought 5 books is unknown.") always introduces an embedded
     # polar question, never an asserted fact.
     if reg.word_in_category(_lemma(units[comp_idx]), "interrogative_complementizer"):
-        return True
+        return ClauseQualification("epistemic", _lemma(units[comp_idx]))
     if comp_idx == 0:
-        return False
+        return None
     # Scan back inside the matrix clause preceding the complementizer for its
-    # governing verb or truth-negating/epistemic adjective ("It is false/
-    # impossible/possible that...", "told Mary that...").
+    # governing verb, propositional noun, or truth-negating/epistemic adjective.
     for i in range(comp_idx - 1, -1, -1):
         u = units[i]
         if u.surface in (".", "?", "!", ";", ","):
-            return False
+            return None
         if u.sense() == "adjective" and reg.word_in_category(_lemma(u), "clausal_nonfactive_adjective"):
-            return True
-        if u.sense() == "verb":
-            return (
-                reg.word_in_category(_lemma(u), "clausal_attitude_verb")
-                or reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
-            )
-    return False
+            return ClauseQualification("epistemic", _lemma(u))
+        if u.sense() == "noun" and reg.word_in_category(_lemma(u), "clausal_nonfactive_noun"):
+            return ClauseQualification("epistemic", _lemma(u), speaker=_owner(u))
+        if u.sense() in {"verb", "imperative"}:
+            u_lemma = _lemma(u)
+            u_fold = u.features.get("fold", "")
+            if (
+                reg.word_in_category(u_lemma, "clausal_attitude_verb")
+                or reg.word_in_category(u_fold, "clausal_attitude_verb")
+                or reg.word_in_category(u_lemma, "reporting_that_verb")
+                or reg.word_in_category(u_fold, "reporting_that_verb")
+            ):
+                if u.sense() == "imperative":
+                    return ClauseQualification("conditional", u_lemma)
+                return ClauseQualification("attributed", u_lemma, speaker=_speaker_for_verb(u))
+            if (
+                reg.word_in_category(u_lemma, "object_control_nonactual_verb")
+                or reg.word_in_category(u_fold, "object_control_nonactual_verb")
+                or _is_nonactual_infinitival_governor(u, reg)
+            ):
+                return ClauseQualification("nonactual", u_lemma, speaker=_speaker_for_verb(u))
+            return None
+    return None
 
 
 def _in_free_relative_scope(
@@ -662,15 +965,15 @@ def _in_free_relative_scope(
 
 def _in_speaker_attribution_scope(
     reading: Reading, verb_idx: int, reg: Registry
-) -> bool:
+) -> ClauseQualification | None:
     """'According to Mary, Tom has 6 apples.' / 'As Mary claimed, Tom bought
-    5 books.' — a speaker-attributed preface scopes the following clause as a
-    reported claim rather than an unattributed world truth. Excludes
-    observation records ('According to her survey, ...') handled by
-    population-rate rules."""
+    5 books.' / 'In Mary's opinion, Tom has 6 apples.' — a speaker-attributed
+    preface scopes the following clause as a reported claim rather than an
+    unattributed world truth. Excludes observation records ('According to her
+    survey, ...') handled by population-rate rules."""
     units = reading.units
     if verb_idx <= 1:
-        return False
+        return None
     first = units[0]
     if reg.word_in_category(_lemma(first), "evidence_attribution_preposition"):
         # Require a referential speaker (name or animate/person), never an
@@ -681,11 +984,29 @@ def _in_speaker_attribution_scope(
         if j < verb_idx:
             cand = units[j]
             if cand.sense() == "pronoun" and j + 1 < verb_idx and reg.word_in_category(_lemma(units[j + 1]), "observation_record"):
-                return False
+                return None
             if reg.word_in_category(_lemma(cand), "observation_record"):
-                return False
+                return None
             if cand.sense() == "name" or reg.word_in_category(_lemma(cand), "person"):
-                return True
+                return ClauseQualification("attributed", _lemma(first), speaker=_lemma(cand))
+    # Evidential speaker-perspective PP: "In Mary's opinion/view/judgment, ...",
+    # "To Mary's knowledge, ...", "From Mary's perspective/standpoint, ..."
+    if reg.word_in_category(_lemma(first), "perspective_intro_preposition"):
+        comma_idx = None
+        for i in range(1, verb_idx):
+            if units[i].surface == ",":
+                comma_idx = i
+                break
+        if comma_idx is not None and comma_idx >= 2:
+            head = units[comma_idx - 1]
+            if head.sense() == "noun" and reg.word_in_category(_lemma(head), "epistemic_perspective_noun"):
+                speaker = _owner(head)
+                if speaker is None and comma_idx >= 3 and units[comma_idx - 2].sense() == "pronoun":
+                    ref = _bound(units[comma_idx - 2], "refers")
+                    if ref is not None:
+                        speaker = _lemma(ref)
+                if speaker is not None:
+                    return ClauseQualification("attributed", _lemma(head), speaker=speaker)
     if reg.word_in_category(_lemma(first), "as_attribution_subordinator"):
         comma_idx = None
         for i in range(1, verb_idx):
@@ -693,20 +1014,23 @@ def _in_speaker_attribution_scope(
                 comma_idx = i
                 break
         if comma_idx is not None and comma_idx >= 3:
-            has_speaker = any(
-                u.sense() == "name" or reg.word_in_category(_lemma(u), "person")
-                for u in units[1:comma_idx]
+            speaker_unit = next(
+                (u for u in units[1:comma_idx] if u.sense() == "name" or reg.word_in_category(_lemma(u), "person")),
+                None,
             )
-            has_attitude = any(
-                u.sense() == "verb" and (
-                    reg.word_in_category(_lemma(u), "clausal_attitude_verb")
-                    or reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
-                )
-                for u in units[1:comma_idx]
+            attitude_unit = next(
+                (
+                    u for u in units[1:comma_idx]
+                    if u.sense() == "verb" and (
+                        reg.word_in_category(_lemma(u), "clausal_attitude_verb")
+                        or reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
+                    )
+                ),
+                None,
             )
-            if has_speaker and has_attitude:
-                return True
-    return False
+            if speaker_unit is not None and attitude_unit is not None:
+                return ClauseQualification("attributed", _lemma(attitude_unit), speaker=_lemma(speaker_unit))
+    return None
 
 
 def _followed_by_comparative(reading: Reading, noun: Unit, reg: Registry) -> bool:
@@ -1103,17 +1427,92 @@ def _is_conditional_subordinator_unit(units: list[Unit], idx: int, reg: Registry
     return idx + 1 < len(units) and units[idx + 1].sense() == "complementizer"
 
 
-def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
-    """An unassumed conditional sentence ('only if Mary pays', 'even if Tom
-    buys 5 apples', 'unless Tom buys 3 apples') expresses a hypothetical
-    condition, never an unconditional factual Quantity. Elliptical default
-    provisos without a subject ('unless otherwise stated') do not invalidate
-    an explicit default parameter."""
+def _clause_has_subject_and_verb(units: list[Unit], start: int) -> bool:
+    saw_subject = False
+    for j in range(start, len(units)):
+        tail = units[j]
+        if tail.surface in (".", "?", "!", ";", ","):
+            break
+        sense = tail.sense()
+        if sense in {"name", "pronoun", "noun", "complementizer"}:
+            saw_subject = True
+        elif sense == "verb" and saw_subject:
+            return True
+    return False
+
+
+def _is_unconsumed_conditional_clause(
+    reading: Reading, reg: Registry
+) -> ClauseQualification | None:
+    """An unassumed conditional or counterfactual clause ('only if Mary pays',
+    'even if Tom buys 5 apples', 'unless Tom buys 3 apples', 'as though he
+    bought 5 books', 'in case Tom buys 5 books', 'as long as Tom buys 5 books',
+    'in the event that ...', 'on condition that ...') returns its
+    ClauseQualification so counted objects are preserved as QualifiedQuantity
+    rather than unconditional factual Quantity. Elliptical default provisos
+    without a subject ('unless otherwise stated') do not invalidate defaults."""
     if reading.assumption:
-        return False
+        return None
     units = reading.units
     for idx, u in enumerate(units):
         fold = u.features.get("fold", "")
+        lemma = _lemma(u)
+        # Structural counterfactual "as though" + S + V
+        if (
+            idx + 2 < len(units)
+            and reg.word_in_category(lemma, "as_attribution_subordinator")
+            and reg.word_in_category(_lemma(units[idx + 1]), "counterfactual_concessive_conjunction")
+            and _clause_has_subject_and_verb(units, idx + 2)
+        ):
+            return ClauseQualification("counterfactual", f"{lemma} {_lemma(units[idx + 1])}")
+        # Structural conditional "in case" + S + V
+        if (
+            idx + 2 < len(units)
+            and reg.word_in_category(lemma, "conditional_case_preposition")
+            and reg.word_in_category(_lemma(units[idx + 1]), "conditional_case_noun")
+            and _clause_has_subject_and_verb(units, idx + 2)
+        ):
+            return ClauseQualification("conditional", f"{lemma} {_lemma(units[idx + 1])}")
+        # Structural conditional "as/so long as" + S + V — excluded when
+        # preceded by a numeric/fraction/multiplier/comparative/copula so
+        # equative comparisons ("five ninths as long as it is wide",
+        # "is as long as it is wide") remain untouched.
+        if (
+            idx + 3 < len(units)
+            and (
+                reg.word_in_category(lemma, "equative_marker")
+                or reg.word_in_category(lemma, "so_conditional_marker")
+            )
+            and reg.word_in_category(_lemma(units[idx + 1]), "extent_conditional_adjective")
+            and reg.word_in_category(_lemma(units[idx + 2]), "as_attribution_subordinator")
+            and (
+                idx == 0
+                or (
+                    units[idx - 1].sense() not in {"number", "fraction", "multiplier", "comparative"}
+                    and not reg.word_in_category(units[idx - 1].features.get("fold", ""), "copula")
+                )
+            )
+            and _clause_has_subject_and_verb(units, idx + 3)
+        ):
+            return ClauseQualification(
+                "conditional",
+                f"{lemma} {_lemma(units[idx + 1])} {_lemma(units[idx + 2])}",
+            )
+        # Structural conditional "in [the] event that" / "on [the] condition that" + S + V
+        if reg.word_in_category(lemma, "conditional_frame_preposition"):
+            k = idx + 1
+            parts = [lemma]
+            if k < len(units) and units[k].sense() == "article":
+                parts.append(units[k].features.get("fold", units[k].surface.lower()))
+                k += 1
+            if (
+                k + 2 < len(units)
+                and reg.word_in_category(_lemma(units[k]), "conditional_frame_noun")
+                and units[k + 1].sense() == "complementizer"
+                and _clause_has_subject_and_verb(units, k + 2)
+            ):
+                parts.extend((_lemma(units[k]), _lemma(units[k + 1])))
+                return ClauseQualification("conditional", " ".join(parts))
         if (
             (
                 u.sense() == "preposition"
@@ -1130,7 +1529,7 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
                 tail = units[j]
                 if tail.surface == ",":
                     if saw_np and j + 1 < len(units):
-                        return True
+                        return ClauseQualification("conditional", fold or lemma)
                     break
                 if tail.surface in (".", "?", "!", ";"):
                     break
@@ -1153,7 +1552,7 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
             tail = units[j]
             if tail.surface == ",":
                 if idx == 0 and saw_nominal and j + 1 < len(units):
-                    return True
+                    return ClauseQualification("conditional", fold or lemma)
                 break
             if tail.surface in (".", "?", "!", ";"):
                 break
@@ -1163,7 +1562,7 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
                 saw_nominal = True
             else:
                 if sense == "verb" and saw_subject:
-                    return True
+                    return ClauseQualification("conditional", fold or lemma)
                 if (
                     "noun" in tail.senses()
                     or (
@@ -1172,7 +1571,7 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
                     )
                 ):
                     saw_nominal = True
-    return False
+    return None
 
 
 def _has_exclusion_adjunct(reading: Reading, reg: Registry) -> bool:
@@ -1196,7 +1595,9 @@ def _has_exclusion_adjunct(reading: Reading, reg: Registry) -> bool:
     return False
 
 
-def _has_non_episodic_adverb(reading: Reading, verb: Unit, reg: Registry) -> bool:
+def _has_non_episodic_adverb(
+    reading: Reading, verb: Unit, reg: Registry
+) -> ClauseQualification | None:
     """Habitual, epistemic, or counterfactual clause modifiers ('usually',
     'frequently', 'regularly', 'otherwise', 'likely', 'probably', ...)
     qualify a tendency, uncertainty, or alternative rather than asserting an
@@ -1208,15 +1609,43 @@ def _has_non_episodic_adverb(reading: Reading, verb: Unit, reg: Registry) -> boo
         sense = unit.sense()
         lemma = _lemma(unit)
         if sense == "adverb" and reg.word_in_category(lemma, "non_episodic_quantity_adverb"):
-            return True
+            return ClauseQualification("epistemic", lemma)
         if sense == "adjective" and reg.word_in_category(lemma, "non_episodic_quantity_modifier"):
-            return True
+            return ClauseQualification("epistemic", lemma)
         # Counterfactual discourse adverb ("Otherwise Tom has 5 apples.")
         # scopes the clause only when NOT part of an elliptical default
         # proviso ("unless otherwise stated").
         if sense == "adverb" and reg.word_in_category(lemma, "counterfactual_discourse_adverb"):
             if idx == 0 or not reg.word_in_category(_lemma(units[idx - 1]), "conditional_subordinator"):
-                return True
+                return ClauseQualification("counterfactual", lemma)
+    return None
+
+
+def _dobj_owned_by_later_qualified_verb(
+    reading: Reading, verb_idx: int, dobj: Unit | None, reg: Registry
+) -> bool:
+    """Whether `dobj` is also the direct object of a later embedded verb that
+    is governed by a non-actual infinitive/gerund or attitude complement
+    ('Tom went home without buying 5 books', 'Tom is too tired to carry 5
+    boxes', 'Tom is certain to have 5 apples'). Prevents the matrix verb from
+    either leaking a factual Quantity or duplicating the embedded verb's
+    QualifiedQuantity."""
+    if dobj is None:
+        return False
+    units = reading.units
+    try:
+        dobj_idx = units.index(dobj)
+    except ValueError:
+        return False
+    for idx2 in range(verb_idx + 1, dobj_idx):
+        v2 = units[idx2]
+        if v2.sense() != "verb":
+            continue
+        if _bound(v2, "dobj") is dobj and (
+            _governed_by_nonactual_infinitive(reading, idx2, reg)
+            or _in_attitude_complement(reading, idx2, reg)
+        ):
+            return True
     return False
 
 
@@ -2663,14 +3092,88 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     continue
         subject = _bound(verb, "subject")
         dobj = _bound(verb, "dobj")
+        verb_idx = reading.units.index(verb)
         if subject is None:
+            # Fronted non-actual gerund ("Without buying 5 books, Tom went home.")
+            # binds no local subject on the gerund; preserve its QualifiedQuantity
+            # attributed to the matrix clause's finite subject so the evidence
+            # survives for inspection and evidence-backed declines.
+            if (
+                dobj is not None
+                and not verb.features.get("pattern_consumed")
+                and not dobj.features.get("pattern_consumed")
+                and not _clause_negated(reading, verb, reg)
+                and (fronted_qual := _governed_by_nonactual_infinitive(reading, verb_idx, reg)) is not None
+            ):
+                matrix_subj = next(
+                    (
+                        s for v2 in reading.units[verb_idx + 1:]
+                        if v2.sense() == "verb"
+                        and (s := _bound(v2, "subject")) is not None
+                        and not (s.sense() == "pronoun" and _bound(s, "refers") is None)
+                    ),
+                    None,
+                )
+                if matrix_subj is not None:
+                    _emit_qualified_quantity(
+                        facts, reading, base_prov, matrix_subj, verb, dobj,
+                        fronted_qual, reg, quantifies,
+                    )
             continue
         if _restriction_object(reading, subject, verb, reg):
             continue
         # an UNRESOLVED pronoun subject must not become a fact entity —
         # Quantity(entity='he') would silently poison combined sums; the
-        # unmet refers obligation stays a reportable gap instead
+        # unmet refers obligation stays a reportable gap instead.
+        # Exception: quantified partitive pronoun subjects ("Most/Several/Many/
+        # Few of them are rotten / were stolen") emit an Existential over
+        # "of them" so holding totals detect unquantified defects/removals.
         if subject.sense() == "pronoun" and _bound(subject, "refers") is None:
+            subj_fold = subject.features.get("fold", "")
+            subj_idx = reading.units.index(subject)
+            if (
+                subj_idx >= 2
+                and not verb.features.get("pattern_consumed")
+                and (
+                    reg.word_in_category(subj_fold, "third_person_object_pronoun")
+                    or reg.word_in_category(subj_fold, "discourse_group_pronoun")
+                )
+                and reg.word_in_category(_lemma(reading.units[subj_idx - 1]), "partitive")
+                and (
+                    reading.units[subj_idx - 2].sense() == "quantifier"
+                    or reg.word_in_category(_lemma(reading.units[subj_idx - 2]), "vague_quantity_adjective")
+                    or reg.word_in_category(_lemma(reading.units[subj_idx - 2]), "vague_unquantified_determiner")
+                )
+            ):
+                prep_fold = _lemma(reading.units[subj_idx - 1])
+                cls_phrase = f"{prep_fold} {subj_fold}"
+                part_pol = not _negated(reading, verb)
+                pred_name = ""
+                if reg.word_in_category(verb.features.get("fold", ""), "copula"):
+                    k_adj = verb_idx + 1
+                    while k_adj < len(reading.units) and reading.units[k_adj].sense() in {"adverb", "negator"}:
+                        k_adj += 1
+                    if (
+                        k_adj < len(reading.units)
+                        and not _crosses_clause_boundary(reading, verb, reading.units[k_adj])
+                        and reading.units[k_adj].sense() == "adjective"
+                    ):
+                        pred_name = _lemma(reading.units[k_adj])
+                elif dobj is None:
+                    p_aux = verb_idx - 1
+                    while p_aux >= 0 and reading.units[p_aux].sense() in {"adverb", "negator"}:
+                        p_aux -= 1
+                    if p_aux >= 0 and reg.word_in_category(reading.units[p_aux].features.get("fold", ""), "copula"):
+                        pred_name = _lemma(verb)
+                if pred_name:
+                    facts.append(
+                        Existential(
+                            provenance=base_prov,
+                            cls=cls_phrase,
+                            pred=pred_name,
+                            polarity=part_pol,
+                        )
+                    )
             continue
         # Tag every fact this clause emits with whether its SUBJECT is scoped by
         # a distributive determiner ('EACH box has 8 pens' -> a genuine
@@ -2729,18 +3232,22 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         or not any(reg.word_in_category(attr, "refining_modifier")
                                    for attr in dobj.features.get("fold", "").split()[:1])):
                     continue
-        # An infinitival verb governed by a goal, obligation, prospective, or
-        # conative predicate ("wants to sell 9 apples", "has to read 6
-        # chapters", "is going to buy 5 apples") is unrealized/non-factual.
-        # The embedded infinitive never folds as a completed event; the matrix
-        # governor still preserves plain uncounted Predications ("had to sell
-        # boxes") while withholding counted Quantities below.
-        verb_idx = reading.units.index(verb)
-        if _governed_by_nonactual_infinitive(reading, verb_idx, reg):
+        # An infinitival/gerund verb governed by a goal, obligation, prospective,
+        # counterfactual, attitude, or speaker-attributed predicate never folds
+        # as an unconditional factual Quantity — instead, preserve any counted
+        # object as a structured QualifiedQuantity fact so evidence remains
+        # inspectable and factual asks produce evidence-backed declines.
+        if (qual := _governed_by_nonactual_infinitive(reading, verb_idx, reg)) is not None:
+            if not negated_clause:
+                _emit_qualified_quantity(facts, reading, prov, subject, verb, dobj, qual, reg, quantifies)
             continue
-        if _in_attitude_complement(reading, verb_idx, reg):
+        if (qual := _in_attitude_complement(reading, verb_idx, reg)) is not None:
+            if not negated_clause:
+                _emit_qualified_quantity(facts, reading, prov, subject, verb, dobj, qual, reg, quantifies)
             continue
-        if _in_speaker_attribution_scope(reading, verb_idx, reg):
+        if (qual := _in_speaker_attribution_scope(reading, verb_idx, reg)) is not None:
+            if not negated_clause:
+                _emit_qualified_quantity(facts, reading, prov, subject, verb, dobj, qual, reg, quantifies)
             continue
         if _in_free_relative_scope(reading, verb_idx, reg):
             continue
@@ -3203,6 +3710,10 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # absolute holding. Emit nothing here; the comparative rules own the
             # Relation, and where they don't fire this stays a safe decline.
             pass
+        elif dobj_is_count and _dobj_owned_by_later_qualified_verb(reading, verb_idx, dobj, reg):
+            # The embedded qualified verb owns `dobj` and emits the single
+            # canonical QualifiedQuantity; do not double-fold on the matrix verb.
+            pass
         elif dobj_is_count and (
             _governs_nonactual_infinitive(reading, verb_idx, reg)
             or reg.word_in_category(verb_lemma, "privative_absence_verb")
@@ -3218,12 +3729,31 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             or _has_non_episodic_adverb(reading, verb, reg)
             or _has_exclusion_adjunct(reading, reg)
         ):
-            # Matrix non-actual infinitival governors ("has to read 6 chapters",
-            # "is going to buy 5 apples"), deontic/epistemic modals ("must read
-            # 4 books"), unconsumed inbound transfers from a referential source
-            # ("took 3 apples from Tom"), and non-exact quantity premodifiers
-            # ("ran over 5 miles", "has about 10 apples") must not fold into
-            # flat exact Quantities.
+            # Preserve conditional, counterfactual, non-actual, epistemic, and
+            # modal propositions as QualifiedQuantity evidence while keeping
+            # them strictly out of unconditional Quantity folds.
+            if not negated_clause:
+                qual_obj = (
+                    _is_unconsumed_conditional_clause(reading, reg)
+                    or _governs_nonactual_infinitive(reading, verb_idx, reg)
+                    or _has_non_episodic_adverb(reading, verb, reg)
+                    or (
+                        ClauseQualification("nonactual", _lemma(m))
+                        if (
+                            m := next(
+                                (
+                                    mm for mm in modals
+                                    if reg.word_in_category(_lemma(mm), "capacity_modal")
+                                    and not reg.word_in_category(_lemma(mm), "ability_modal")
+                                ),
+                                None,
+                            )
+                        ) is not None
+                        else None
+                    )
+                )
+                if qual_obj is not None:
+                    _emit_qualified_quantity(facts, reading, prov, subject, verb, dobj, qual_obj, reg, quantifies)
             if (
                 not negated_clause
                 and not _is_unconsumed_conditional_clause(reading, reg)
@@ -3500,6 +4030,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             if (
                 not negated_clause
                 and additive_event_ok
+                and not _dobj_owned_by_later_qualified_verb(reading, verb_idx, dobj, reg)
                 and not _governs_nonactual_infinitive(reading, verb_idx, reg)
                 and not any(
                     reg.word_in_category(_lemma(m), "capacity_modal")
@@ -3530,6 +4061,18 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         time=time_label,
                     )
                 )
+            elif (
+                not negated_clause
+                and additive_event_ok
+                and not _dobj_owned_by_later_qualified_verb(reading, verb_idx, dobj, reg)
+            ):
+                qual_q = (
+                    _is_unconsumed_conditional_clause(reading, reg)
+                    or _governs_nonactual_infinitive(reading, verb_idx, reg)
+                    or _has_non_episodic_adverb(reading, verb, reg)
+                )
+                if qual_q is not None:
+                    _emit_qualified_quantity(facts, reading, prov, subject, verb, dobj, qual_q, reg, quantifies)
         elif verb_lemma == "be" and dobj is not None and dobj.sense() == "noun":
             # A QUALIFIED compound complement ("a Czech choral conductor") is a
             # CONJUNCTION of predicates, and only some conjuncts survive under
@@ -3650,10 +4193,27 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # "had to sell boxes" mints the same have-Predication shape
             # with no quantifier anywhere and stays unflagged.
             dobj_idx = reading.units.index(dobj)
-            dobj_fold_head = dobj.features.get("fold", "").split()[0] if dobj.features.get("fold") else ""
+            # Possessive-pronoun dobj immediately before an uncounted noun
+            # ("Tom sold some of his apples", "Mary stole his apples"): the
+            # real affected measure noun is the following noun, not the owner.
+            real_dobj = dobj
+            if (
+                dobj.sense() == "pronoun"
+                and reg.word_in_category(dobj.features.get("fold", ""), "possessive_determiner")
+                and dobj_idx + 1 < len(reading.units)
+                and reading.units[dobj_idx + 1].sense() == "noun"
+                and "value" not in reading.units[dobj_idx + 1].features
+                and not (
+                    dobj_idx >= 2
+                    and reg.word_in_category(_lemma(reading.units[dobj_idx - 1]), "partitive")
+                    and reading.units[dobj_idx - 2].features.get("value_kind") in ("fraction", "percent", "ratio")
+                )
+            ):
+                real_dobj = reading.units[dobj_idx + 1]
+            dobj_fold_head = real_dobj.features.get("fold", "").split()[0] if real_dobj.features.get("fold") else ""
             dobj_unquantified = (
                 any(
-                    ob.role == "quantifier" and ob.target is dobj
+                    ob.role == "quantifier" and ob.target in (dobj, real_dobj)
                     for u in reading.units
                     for ob in u.features.get("obligations", ())
                 )
@@ -3664,12 +4224,12 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 )
                 or (
                     bool(dobj_fold_head)
-                    and dobj_fold_head != _lemma(dobj)
+                    and dobj_fold_head != _lemma(real_dobj)
                     and reg.word_in_category(dobj_fold_head, "vague_quantity_adjective")
                 )
                 or (
-                    bool(_qualifier(dobj))
-                    and reg.word_in_category(_qualifier(dobj), "vague_quantity_adjective")
+                    bool(_qualifier(real_dobj))
+                    and reg.word_in_category(_qualifier(real_dobj), "vague_quantity_adjective")
                 )
             )
             facts.append(
@@ -3678,18 +4238,70 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     subject=_lemma(subject),
                     subject_ref=reference_from_unit(subject),
                     verb=verb_lemma,
-                    dobj=_lemma(dobj),
+                    dobj=_lemma(real_dobj),
                     polarity=polarity,
-                    dobj_unquantified=dobj_unquantified or bool(dobj.features.get("existential_description")),
-                    possible_objects=dobj.features.get("possible_objects") or None,
-                    transfer_recipient=dobj.features.get("transfer_recipient"),
+                    dobj_unquantified=dobj_unquantified or bool(real_dobj.features.get("existential_description")),
+                    possible_objects=real_dobj.features.get("possible_objects") or None,
+                    transfer_recipient=real_dobj.features.get("transfer_recipient"),
+                )
+            )
+            # Outbound vague removal / source-contested unquantified object
+            # ("Mary stole some apples from Tom", "Mary stole several of Tom's
+            # apples", "Mary stole his apples") when no logic rule consumed it.
+            if (
+                polarity
+                and not negated_clause
+                and not is_state
+                and (
+                    reg.word_in_category(verb_lemma, "passive_removal_verb")
+                    or reg.word_in_category(verb_lemma, "source_claim_or_withhold_verb")
+                    or reg.word_in_category(verb_lemma, "transfer_in_from_source")
+                    or reg.word_in_category(verb_lemma, "acquire")
+                )
+            ):
+                src_entity: str | None = None
+                src_prep_lemma = ""
+                if (src_pair := _transfer_source_complement(reading, verb, real_dobj, reg)) is not None:
+                    src_prep, src_obj = src_pair
+                    src_prep_lemma = _lemma(src_prep)
+                    src_entity = _lemma(src_obj)
+                    if src_obj.sense() == "pronoun":
+                        ref = _bound(src_obj, "refers")
+                        if ref is not None:
+                            src_entity = _lemma(ref)
+                elif _owner(real_dobj):
+                    src_entity = _owner(real_dobj)
+                if src_entity and src_entity != _lemma(subject):
+                    facts.append(
+                        VerbalRelation(
+                            provenance=prov,
+                            entity=src_entity,
+                            verb=verb_lemma,
+                            prep=src_prep_lemma,
+                            obj=_lemma(real_dobj),
+                            role="source-holding-contested",
+                            polarity=True,
+                            event=event_id(reading.sentence_index, verb.uid),
+                        )
+                    )
+            is_bare_plural_scale = (
+                (
+                    _lemma(dobj) in reg.scales
+                    or reg.word_in_category(_lemma(dobj), "plural_vague_scale_noun")
+                )
+                and (
+                    dobj.features.get("number") == "plural"
+                    or dobj.surface.lower() != _lemma(dobj)
                 )
             )
             if (
                 not is_state
                 and dobj.sense() == "noun"
                 and "value" not in dobj.features
-                and reg.word_in_category(_lemma(dobj), "vague_partitive_quantity_noun")
+                and (
+                    reg.word_in_category(_lemma(dobj), "vague_partitive_quantity_noun")
+                    or is_bare_plural_scale
+                )
                 and (part_content := _partitive_content_unit(reading, dobj, reg)) is not None
                 and "value" not in part_content.features
             ):

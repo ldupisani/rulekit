@@ -445,7 +445,14 @@ def has_uncounted_entity_mutation(
             return False
         if name in targets:
             return True
-        return any(ctx.reg.word_in_category(name, cat) for cat in metric_categories)
+        if any(ctx.reg.word_in_category(name, cat) for cat in metric_categories):
+            return True
+        raw_head = name.split()[-1]
+        head = ctx.reg.plural_to_singular.get(raw_head, raw_head)
+        return any(
+            ctx.reg.word_in_category(head, cat) or ctx.reg.word_in_category(raw_head, cat)
+            for cat in metric_categories
+        )
 
     return any(
         p.polarity

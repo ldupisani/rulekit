@@ -34,12 +34,11 @@ categories:
     notes: Staleness descriptor for baked goods and breads used in defect/spoilage partition complements.
   item_defect_attribute:
     parent: item_defect_or_spoilage_attribute
-    notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound 
-      items.
+    notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound items.
   good_item_quality_adjective:
     parent: adjective
-    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the sound/unspoiled 
-      complement of a batch.
+    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the sound/unspoiled complement 
+      of a batch.
   produce_freshness_adjective:
     parent: good_item_quality_adjective
     notes: Produce-specific freshness descriptor ("fresh") that complements edible produce spoilage only.
@@ -90,12 +89,12 @@ members:
   alternative_pair_pronoun: [either]
   inspection_defect_descriptor: [scratched, bent]
   inspection_defect_noun: [defect]
-  batch_acquisition_verb: [collect, collected, collects, download, downloaded, downloading, downloads, receive, 
-      received, receives]
+  batch_acquisition_verb: [collect, collected, collects, download, downloaded, downloading, downloads, receive, received,
+    receives]
   batch_additional_marker: [more]
   batch_continuation_conjunction: [and, but]
-  batch_disposal_verb: [delete, deleted, deletes, deleting, discard, discarded, discarding, discards, reject, rejected,
-    rejecting, rejects]
+  batch_disposal_verb: [delete, deleted, deletes, deleting, discard, discarded, discarding, discards, reject, rejected, 
+      rejecting, rejects]
   batch_left_verb: [left]
   batch_classification_verb: [categorize, categorized, categorizes, classified, classifies, classify, designate, 
       designated, designates, identified, identifies, identify]
@@ -110,11 +109,11 @@ members:
       expired, faded, faulty, fissured, flattened, flawed, fractured, frayed, gashed, gouged, impure, infested, 
       inoperable, jammed, kinked, lacerated, lopsided, mangled, marred, mashed, misaligned, mismatched, misshapen, 
       nicked, notched, outdated, overcooked, overdrawn, overheated, oxidized, perforated, punctured, ragged, ripped, 
-      ruined, ruptured, rusty, scorched, scratched, scuffed, severed, shattered, shredded, shriveled, shrunken, 
-      slashed, smashed, smudged, snagged, soiled, squashed, stained, tainted, tangled, tarnished, tattered, threadbare,
-    torn, unusable, warped, worn, wrinkled]
-  good_item_quality_adjective: [good, intact, spotless, stainless, unblemished, unbroken, undamaged, unharmed, 
-      unmarred, unscathed, unscratched, unspoiled, untarnished]
+      ruined, ruptured, rusty, scorched, scratched, scuffed, severed, shattered, shredded, shriveled, shrunken, slashed, 
+      smashed, smudged, snagged, soiled, squashed, stained, tainted, tangled, tarnished, tattered, threadbare, torn, 
+      unusable, warped, worn, wrinkled]
+  good_item_quality_adjective: [good, intact, spotless, stainless, unblemished, unbroken, undamaged, unharmed, unmarred, 
+      unscathed, unscratched, unspoiled, untarnished]
   produce_freshness_adjective: [fresh]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
@@ -134,6 +133,44 @@ members:
   - deleted
   - deletes
   - deleting
+  item_defect_or_spoilage_attribute:
+  - aberrant
+  - adulterated
+  - bedraggled
+  - befuddled
+  - blistered
+  - bruised
+  - buckled
+  - chipped
+  - craggy
+  - creaky
+  - crusty
+  - defunct
+  - dented
+  - fetid
+  - frayed
+  - fusty
+  - gamy
+  - grubby
+  - malfunctioning
+  - mangy
+  - mucky
+  - murky
+  - scalded
+  - shriveled
+  - sleazy
+  - squashed
+  - squeaky
+  - streaky
+  - trashy
+  - unfit
+  - warped
+  - weedy
+  - wilted
+  - withered
+  - wobbly
+  - wonky
+  - wormy
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
   batch_produce_spoilage: [edible_quantity_object, fruit, vegetable, flower]

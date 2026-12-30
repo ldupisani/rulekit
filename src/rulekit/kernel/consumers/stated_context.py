@@ -281,6 +281,7 @@ def axis(ctx):
             row.entity_ref,
             row.provenance.sentence,
             source_assumption=row.provenance.assumption,
+            metric_categories=("dimension_metric_noun",),
         ):
             return decline("measured axis was altered by an uncounted change")
         ctx.log.consumed_component_keys.update(r.key() for r in axes)

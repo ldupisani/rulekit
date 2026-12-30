@@ -705,7 +705,7 @@ def test_both_indefinite_articles_reach_the_present_choice(logic_reg):
     # but `article` is a SKIPPABLE sense, so a gated slot would be skipped past
     # rather than matched. Only `consume_skipped` on the literal stops the skip
     # AT the article, which is why the skip loop had to learn membership.
-    from rulekit.kernel import condense, numbers, senses, tokenize
+    from rulekit.kernel import condense, numbers, obligations, senses, tokenize
     from rulekit.kernel.patterns import match_ask
 
     # verbs chosen from THIS fixture's pack set — 'published'/'chases' are
@@ -716,6 +716,7 @@ def test_both_indefinite_articles_reach_the_present_choice(logic_reg):
         r = tokenize.tokenize(text)
         numbers.annotate_numbers(r, logic_reg)
         senses.annotate_senses(r, logic_reg)
+        obligations.disambiguate(r, logic_reg)
         condense.condense(r, logic_reg)
         hit = match_ask(r, logic_reg)
         assert hit and hit[0].id == "ask/logic-ambiguous-verbal", text

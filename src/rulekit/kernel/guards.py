@@ -103,6 +103,7 @@ def _fact_values_by_sentence(store: FactStore) -> dict[int, "Counter[float]"]:
         MeasuredContentChange,
         PercentChange,
         Price,
+        QualifiedQuantity,
         Rate,
     )
 
@@ -113,6 +114,7 @@ def _fact_values_by_sentence(store: FactStore) -> dict[int, "Counter[float]"]:
             (
                 Rate,
                 Price,
+                QualifiedQuantity,
                 Goal,
                 GroupClaim,
                 GroupTotal,
@@ -530,6 +532,7 @@ def _check_number(
             MeasuredContentChange,
             PercentChange,
             Price,
+            QualifiedQuantity,
             Rate,
         )
 
@@ -545,7 +548,7 @@ def _check_number(
         # A logged operand still needs a source in this very sentence.
         # Never let a group amount (or rate) pay for an unrelated mention.
         if store is not None:
-            gated = (Rate, Price, Goal, GroupTotal, GroupClaim, Discount, PercentChange,
+            gated = (Rate, Price, QualifiedQuantity, Goal, GroupTotal, GroupClaim, Discount, PercentChange,
                      MeasuredContentChange)
             for fact in store.facts:
                 if not isinstance(fact, gated):

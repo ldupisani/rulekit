@@ -819,6 +819,47 @@ class Price(Fact):
 
 
 @dataclass(frozen=True)
+class QualifiedQuantity(Fact):
+    """A counted proposition scoped by a conditional, counterfactual, non-actual,
+    epistemic, or speaker-attributed frame.
+
+    Preserving the structured proposition keeps textual evidence intact in the
+    FactStore and Designer while preventing unconditional folds from treating
+    it as an established holding or completed event. Unqualified factual asks
+    inspect these facts to emit an evidence-backed decline citing the scope,
+    governing marker, and optional speaker.
+    """
+
+    entity: str
+    measure: str
+    value: float
+    verb: str
+    scope: str  # "conditional" | "counterfactual" | "nonactual" | "epistemic" | "attributed"
+    marker: str
+    speaker: str | None = None
+    entity_ref: ReferenceIdentity | None = field(
+        default=None, metadata={"reference_for": "entity"}
+    )
+    measure_qualifier: str | None = None
+    position: int = 0
+
+    def key(self) -> tuple:
+        return (
+            "qualified-quantity",
+            self.provenance.sentence,
+            self.position,
+            self.scope,
+            self.marker,
+            self.entity,
+            self.measure,
+            self.verb,
+        )
+
+    def value_part(self) -> Any:
+        return (self.value, self.scope, self.marker, self.speaker)
+
+
+@dataclass(frozen=True)
 class Goal(Fact):
     """A stated TARGET quantity, not a holding or an event.
 

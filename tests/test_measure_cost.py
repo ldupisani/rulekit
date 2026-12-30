@@ -123,6 +123,7 @@ def test_type_number_already_accepts_a_unit_carrying_value(reg):
     from rulekit.data.schemas import MatchToken
     from rulekit.kernel.condense import condense
     from rulekit.kernel.numbers import annotate_numbers
+    from rulekit.kernel.obligations import disambiguate
     from rulekit.kernel.patterns import _slot_ok
     from rulekit.kernel.senses import annotate_senses
     from rulekit.kernel.tokenize import tokenize
@@ -130,6 +131,7 @@ def test_type_number_already_accepts_a_unit_carrying_value(reg):
     r = tokenize("4 meter by 6")
     annotate_numbers(r, reg)
     annotate_senses(r, reg)
+    disambiguate(r, reg)
     condense(r, reg)
     valued = [u for u in r.units if u.features.get("value_kind") == "count"]
     assert len(valued) == 2

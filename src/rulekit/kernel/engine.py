@@ -713,8 +713,10 @@ def _split_leading_temporal_premise(sentence: str, reg: Registry) -> list[str]:
     right = body[comma_idx + 1:].strip()
     if not left or not right:
         return [sentence]
-    if not all(any(u.features.get("value_kind") == "count" for u in analyze(
-            side, reg, tracing=False).units) for side in (left, right)):
+    left_reading = analyze(left, reg, tracing=False)
+    right_reading = analyze(right, reg, tracing=False)
+    if not all(any(u.features.get("value_kind") == "count" for u in side_r.units)
+               for side_r in (left_reading, right_reading)):
         return [sentence]
     right_first = right.split(None, 1)[0]
     if _is_conjunction_word(right_first, reg) or _has_ask_cue_sense(right_first, reg):
@@ -723,18 +725,17 @@ def _split_leading_temporal_premise(sentence: str, reg: Registry) -> list[str]:
         return [sentence]
     from .patterns import is_finite_verb_form
 
-    def _has_any_finite_verb(clause: str) -> bool:
-        for word in clause.split():
-            fold = word.lower().rstrip(",.;:")
-            entry = reg.lexicon.get(fold)
-            if entry is None or "verb" not in entry.senses:
+    def _has_any_finite_verb(side_r: Reading) -> bool:
+        for u in side_r.units:
+            if u.sense() != "verb":
                 continue
-            lemma = reg.verb_lemmas.get(fold, fold)
+            fold = u.features.get("fold", "")
+            lemma = reg.verb_lemmas.get(fold, u.features.get("lemma", fold))
             if is_finite_verb_form(fold, lemma, reg):
                 return True
         return False
 
-    if not _has_any_finite_verb(left) or not _has_any_finite_verb(right):
+    if not _has_any_finite_verb(left_reading) or not _has_any_finite_verb(right_reading):
         return [sentence]
     return [left + ".", right + trailing]
 

@@ -31,6 +31,69 @@ def _has_unaccounted_rate_duration(store, reg, entity: str) -> bool:
     return False
 
 
+def _qualified_quantity_decline(
+    ctx: ConsumerContext,
+    entity: str,
+    singular: str,
+    *,
+    ask_verb: str | None = None,
+):
+    """When only qualified (conditional, counterfactual, non-actual, epistemic,
+    or speaker-attributed) evidence exists for an unqualified factual ask,
+    return an explicit evidence-backed decline citing the preserved fact(s)."""
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+    from ..model import QualifiedQuantity
+
+    ref = ctx.query_reference()
+    matches = [
+        qq for qq in ctx.store.by_kind(QualifiedQuantity)
+        if (qq.entity == entity or (qq.entity_ref is not None and qq.entity_ref == ref))
+        and qq.measure.split("[", 1)[0] == singular
+        and (ask_verb is None or qq.verb == ask_verb)
+    ]
+    if not matches:
+        return None
+    first = matches[0]
+    q_fields: list[tuple[str, str | float | bool]] = [
+        ("entity", entity),
+        ("measure", singular),
+        ("scope", first.scope),
+        ("marker", first.marker),
+    ]
+    if first.speaker:
+        q_fields.append(("speaker", first.speaker))
+    query_node = SemanticNode("qualified-quantity-decline", tuple(q_fields))
+    steps = []
+    for qq in matches:
+        s_fields: list[tuple[str, str | float | bool]] = [
+            ("entity", qq.entity),
+            ("measure", qq.measure),
+            ("value", qq.value),
+            ("verb", qq.verb),
+            ("scope", qq.scope),
+            ("marker", qq.marker),
+        ]
+        if qq.speaker:
+            s_fields.append(("speaker", qq.speaker))
+        detail = f"{qq.scope} evidence via {qq.marker!r}"
+        if qq.speaker:
+            detail += f" (speaker={qq.speaker!r})"
+        steps.append(
+            ProofStep(
+                f"qualified-evidence/{qq.scope}",
+                SemanticNode("qualified-quantity", tuple(s_fields)),
+                (qq,),
+                detail=detail,
+            )
+        )
+    speaker_note = f" from {first.speaker!r}" if first.speaker else ""
+    reason = (
+        f"only {first.scope} evidence ({first.marker!r}{speaker_note}) exists "
+        f"for {entity!r}/{singular!r}; cannot assert an unconditional factual answer"
+    )
+    return Answer("decline", None, reason, proof=AnswerProof(query_node, tuple(steps)))
+
+
 def _restricted_recall(ctx):
     """Bind the finite assertion first. An ordinary count cannot fill either role."""
     from ..answer import Answer
@@ -1137,10 +1200,12 @@ def single_entity(ctx: ConsumerContext):
                             f"{row.value} * {factor}", {}, ctx.log, source="region-unit-convert"
                         )
                         ctx.log.consumed_component_keys.add(row.key())
+                        from ..calculations.results import assumptions
                         return Answer(
                             "number",
                             converted,
                             f"converted {row.value} {row.unit!r} of {measure_substance!r} -> {singular!r}",
+                            assumptions=assumptions(ctx, "unit", row.unit, singular),
                         )
             # Substance-scoped Quantity unit conversion ("Tom bought 2 pounds
             # of sugar. How many ounces of sugar did Tom buy?").
@@ -1165,10 +1230,12 @@ def single_entity(ctx: ConsumerContext):
                         converted = evaluate(
                             f"{src_total} * {factor}", {}, ctx.log, source="substance-unit-convert"
                         )
+                        from ..calculations.results import assumptions
                         return Answer(
                             "number",
                             converted,
                             f"converted {src_total} {src_unit!r} of {measure_substance!r} -> {singular!r}",
+                            assumptions=assumptions(ctx, "unit", src_unit, singular),
                         )
         guard = _measure_substance_guard(
             ctx.store, singular, measure_substance, entities=[entity]
@@ -1512,9 +1579,11 @@ def single_entity(ctx: ConsumerContext):
                         src_total = _verb_total(scoped, entity, src_unit, ask_verb, ctx.log)
                         if src_total is not None:
                             converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-event")
+                            from ..calculations.results import assumptions
                             return Answer(
                                 "number", converted,
                                 f"converted {src_total} {src_unit!r} -> {singular!r} for {entity!r}/{ask_verb!r}",
+                                assumptions=assumptions(ctx, "unit", src_unit, singular),
                             )
         # Partitive group-size expansion ("Tom bought 3 pairs of shoes. How many
         # shoes did Tom buy?" -> 3 * 2 = 6).
@@ -1568,6 +1637,8 @@ def single_entity(ctx: ConsumerContext):
                 return Answer(
                     "number", total, f"Σ motion distance events of {entity!r} in {singular!r}"
                 )
+        if (q_decline := _qualified_quantity_decline(ctx, entity, singular, ask_verb=ask_verb)) is not None:
+            return q_decline
         return Answer(
             "decline", None,
             f"no {ask_verb!r} events known for {entity!r}/{singular!r}",
@@ -1816,9 +1887,11 @@ def single_entity(ctx: ConsumerContext):
                         src_total = _entity_total(scoped_conv, ctx.reg, entity, src_unit, ctx.log)
                         if src_total is not None:
                             converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-state")
+                            from ..calculations.results import assumptions
                             return Answer(
                                 "number", converted,
                                 f"converted {src_total} {src_unit!r} -> {singular!r} for {entity!r}",
+                                assumptions=assumptions(ctx, "unit", src_unit, singular),
                             )
         # State-ask partitive group-size expansion ("Tom has 3 pairs of shoes -> 6 shoes").
         grp_qs = [
@@ -1840,6 +1913,8 @@ def single_entity(ctx: ConsumerContext):
                         f"expanded {g_total} {g_unit!r} of {singular!r} (* {g_size})",
                     )
     if total is None:
+        if (q_decline := _qualified_quantity_decline(ctx, entity, singular)) is not None:
+            return q_decline
         return Answer(
             "decline", None,
             f"no quantity known for {entity!r} of {singular!r} (ask {ctx.ask.id})",

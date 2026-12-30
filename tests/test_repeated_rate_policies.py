@@ -190,15 +190,15 @@ def test_new_activity_tier_and_rate_noun_extend_through_pack_data(tmp_path):
     (extension / "lexicon.yaml").write_text("""\
 format: rulekit/lexicon@1
 entries:
-  labor: {senses: [verb]}
-  labors: {senses: [verb], number: singular, verb: {lemma: labor}}
+  stintwork: {senses: [verb]}
+  stintworks: {senses: [verb], number: singular, verb: {lemma: stintwork}}
   uplift: {senses: [noun]}
   stipendium: {senses: [noun]}
 """)
     (extension / "categories.yaml").write_text("""\
 format: rulekit/categories@1
 members:
-  scheduled_activity_verb: [labor, labors]
+  scheduled_activity_verb: [stintwork, stintworks]
   rate_tier_noun: [uplift]
   rate_basis_noun: [stipendium]
 """)
@@ -207,7 +207,7 @@ members:
         f"  - {root / 'packs/core-english'}\n  - {root / 'packs/arithmetic'}\n"
         "  - ./extension\n"
     )
-    text = story().replace("works", "labors").replace("overtime", "uplift").replace("wage", "stipendium")
+    text = story().replace("works", "stintworks").replace("overtime", "uplift").replace("wage", "stipendium")
     result = solve(text, load_project(tmp_path).registry)
     assert result.answer.value == 780, result.answer
 

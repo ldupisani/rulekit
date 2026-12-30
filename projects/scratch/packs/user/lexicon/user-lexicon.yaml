@@ -8,7 +8,6 @@ entries:
   czech: {senses: [noun]}
   american: {senses: [noun, adjective]}
   british: {senses: [noun, adjective]}
-  english: {senses: [noun, adjective]}
     # each inflection is its own entry sharing the lemma (the 'owns'/'own'
     # pattern in core-english) — the map IS the morphology
   specialize: {senses: [verb], verb: {lemma: specialize}}

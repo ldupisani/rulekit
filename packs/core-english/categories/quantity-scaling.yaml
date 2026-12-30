@@ -19,6 +19,10 @@ members:
   - quadruple
   - quadrupled
   - quadruples
+  - quarter
+  - quartered
+  - quartering
+  - quarters
   - triple
   - tripled
   - triples
@@ -28,3 +32,4 @@ attrs:
   halve: {scaling_factor: 0.5}
   quadruple: {scaling_factor: 4}
   triple: {scaling_factor: 3}
+  quarter: {scaling_factor: 0.25}

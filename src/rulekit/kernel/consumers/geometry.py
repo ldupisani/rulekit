@@ -83,6 +83,12 @@ def _from_measurement(ctx, shape, quantity):
         row.entity_ref,
         row.provenance.sentence,
         source_assumption=row.provenance.assumption,
+        metric_categories=(
+            "geometry_dimension",
+            "circle_radial_measure",
+            "geometry_quantity",
+            "dimension_metric_noun",
+        ),
         extra_entities=(shape,) if shape else (),
     ):
         return Answer("decline", None, "measured shape was altered by an uncounted change")

@@ -407,6 +407,21 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "teasingly", "tenthly", "trillionfold", "unabashedly", "uncertainly", "unpredictably",
         "unreliably", "vacantly", "verifiably", "warily", "whencesoever", "wherefrom", "whereso",
         "whereto", "whimsically", "whithersoever", "youthfully", "zealously",
+        "abjectly", "adiabatically", "adrift", "afield", "afloat", "aground", "ajar", "amiss",
+        "archetypally", "ashore", "askew", "asymmetrically", "asymptotically", "axially", "aye",
+        "baldly", "belike", "betimes", "characteristically", "civilly", "concentrically",
+        "conjecturally", "crosswise", "demurely", "downstream", "downwind", "edgewise", "eerily",
+        "eighteenfold", "elementwise", "eleventhly", "erstwhile", "extempore", "feebly",
+        "fifteenthly", "forsooth", "fourteenthly", "gamely", "haply", "heartily", "hereof",
+        "hereto", "hereunder", "herewith", "illusorily", "incrementally", "inertly", "inshore",
+        "isobarically", "isometrically", "jocularly", "knowingly", "laconically", "laterally",
+        "lengthwise", "longitudinally", "meekly", "nay", "nimbly", "nineteenfold", "obliquely",
+        "obtusely", "offshore", "pairwise", "perchance", "perforce", "piecewise", "presumptively",
+        "prototypically", "quadrillionfold", "quintillionfold", "seriatim", "seventeenfold",
+        "sixteenthly", "slantwise", "stepwise", "tenuously", "therefor", "therefrom", "thereon",
+        "thereto", "therewith", "thirteenthly", "transversely", "twelfthly", "unawares",
+        "unbeknownst", "underfoot", "uphill", "upstream", "upwind", "verbatim", "verily",
+        "whereafter", "withal", "worst", "yea",
     ])
 
 
@@ -525,7 +540,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 717
+    assert len(adverbs) == 814
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

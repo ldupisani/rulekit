@@ -330,8 +330,15 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-b2649715e9ac416b", "rev-c5a06208a36340ce", "rev-be87a73c21844531",
         "rev-767541c3fcae4eab", "rev-d45d24383fda4175", "rev-81e291e490b54807", "rev-28ed9d30ccca4bdc",
     }
+    # Linked unlinked core-english plurals/inflections (portraits/rained/pancakes/nachos/classrooms):
+    # each archived review keeps its exact rule match and sentence under its canonical lemma.
+    lemma_revalidated = {
+        "rev-8e58dcccfa444f55", "rev-ac3abe4b54094942", "rev-e2137e3da3ee4e54",
+        "rev-6b9c70963b744bef", "rev-8a8ffe55937c4b94", "rev-84d5b83ff0584daf",
+        "rev-b50a33043cfc437d",
+    }
     changed_evidence.update(revalidated)
-    for source in revalidated:
+    for source in revalidated | lemma_revalidated:
         original, = [r for r in history.values() if r.get("resolves") == source]
         assert original["review_status"] == "resolved"
         fresh, = [r for r in history.values() if r.get("updates_review_id") == source]
@@ -339,7 +346,9 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         assert fresh["verdict"] == "valid"
         assert all("scope" in row for row in fresh["premise_evidence"]["facts"])
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
-    checked_evidence = set()
+    checked_evidence = {
+        r["id"] for r in history.values() if r.get("resolves") in lemma_revalidated
+    }
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
         if review_id not in changed_evidence:
@@ -868,6 +877,22 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         for key in ("target_ask", "text"):
             assert fresh["ask_scenario"][key] == old["ask_scenario"][key]
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    # Linking the unlinked plural `portraits` -> `portrait` normalized the
+    # collection lemma in rev-a060a16b70f2455d while keeping its active group
+    # and exact answer intact.
+    old_portraits, = [r for r in history.values() if r.get("resolves") == "rev-a060a16b70f2455d"]
+    fresh_portraits = history[old_portraits["replacement_review_id"]]
+    assert old_portraits["review_status"] == "resolved"
+    assert fresh_portraits["origin"] == "verification" and not fresh_portraits.get("updates_review_id")
+    assert fresh_portraits["ask_scenario"]["text"] == old_portraits["ask_scenario"]["text"]
+    assert old_portraits["ask_scenario"]["query"]["collection"] == "portraits"
+    assert curated.registry.plural_to_singular["portraits"] == "portrait"
+    assert fresh_portraits["ask_scenario"]["query"] == {
+        **old_portraits["ask_scenario"]["query"],
+        "collection": "portrait",
+    }
+    assert fresh_portraits["ask_scenario"]["answer"]["value"] == old_portraits["ask_scenario"]["answer"]["value"]
+    assert review_replay(curated, fresh_portraits)["status"] in {"current", "machine_reconfirmed"}
     # +1 retired ask group for retired ask/process-part-remainder-how-long-word-index.
     assert evidence["summary"]["retired_group_count"] == 4 + len(scoped) + len(moved) + len(replacements)
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]

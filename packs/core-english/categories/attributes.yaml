@@ -163,6 +163,22 @@ attrs:
     member_count: 4
   quire:
     member_count: 24
+  fivesome:
+    member_count: 5
+  sixsome:
+    member_count: 6
+  sevensome:
+    member_count: 7
+  eightsome:
+    member_count: 8
+  ninesome:
+    member_count: 9
+  tensome:
+    member_count: 10
+  ogdoad:
+    member_count: 8
+  decad:
+    member_count: 10
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:

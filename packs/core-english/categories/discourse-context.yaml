@@ -51,11 +51,10 @@ categories:
   listener_preposition: {parent: preposition}
 members:
   clause_negator: [not]
-  affirmative_report: [claim, claimed, claims, explain, explained, explains, report, reported, reports, said, say, 
-      says, state, stated, states, tell, tells, told]
+  affirmative_report: [claim, claimed, claims, explain, explained, explains, report, reported, reports, said, say, says, 
+      state, stated, states, tell, tells, told]
   direct_listener_report: [tell, tells, told]
-  prepositional_listener_report: [explain, explains, explained, report, reports, reported, suggest, suggests, 
-      suggested]
+  prepositional_listener_report: [explain, explains, explained, report, reports, reported, suggest, suggests, suggested]
   listener_preposition: [to]
   do_support_auxiliary:
   - did
@@ -67,9 +66,9 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [afore, albeit, assuming, ere, forasmuch, given, granted, howbeit, howsoever, if, inasmuch,
-    insofar, insomuch, lest, provided, providing, supposing, unless, whencesoever, whenever, whensoever, whereso, 
-      wheresoever, wherever, whithersoever]
+  conditional_subordinator: [afore, albeit, assuming, ere, forasmuch, given, granted, granting, howbeit, howsoever, if, 
+      iff, inasmuch, insofar, insomuch, lest, provided, providing, seeing, supposing, unless, whencesoever, whenever, 
+      whensoever, whereso, wheresoever, wherever, whithersoever]
   conditional_preposition: [afore, barring, bating, ere, failing, given, pace, pending, saving]
   conditional_adjective: [absent]
   conditional_consequent_marker: [then]

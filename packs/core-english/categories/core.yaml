@@ -385,7 +385,7 @@ categories:
   countable_do_task_noun:
     parent: noun
     includes: [service_task_noun]
-    notes: Countable tasks, chores, puzzles, and exercises that take transitive main-verb "do/does/did" without giving
+    notes: Countable tasks, chores, puzzles, and exercises that take transitive main-verb "do/does/did" without giving 
       the closed-class auxiliary a second sense.
   epistemic_belief_verb:
     parent: clausal_attitude_verb
@@ -1561,8 +1561,8 @@ categories:
   lose: {parent: quantity_event_verb, antonym: acquire, polarity: -1}
   intransitive_loss_verb:
     parent: lose
-    notes: Intransitive loss, expiration, spoilage, and decay verbs whose counted item subject loses items from the 
-      sole holder's inventory (e.g. '3 coupons expired.').
+    notes: Intransitive loss, expiration, spoilage, and decay verbs whose counted item subject loses items from the sole
+      holder's inventory (e.g. '3 coupons expired.').
   task_quota_action_verb:
     parent: verb
     notes: Action predicates denoting countable task work that can appear in an infinitival quota complement (had 10 
@@ -1902,8 +1902,8 @@ categories:
       fill this narrower grammatical role.
   uncountable_currency_noun:
     parent: mass_currency_noun
-    notes: Uncountable currency mass nouns ('cash', 'money') licensed bare after 'all' ('all money'), excluding 
-      singular count nouns such as 'balance'.
+    notes: Uncountable currency mass nouns ('cash', 'money') licensed bare after 'all' ('all money'), excluding singular
+      count nouns such as 'balance'.
   age_noun:
     parent: noun
     attrs: {projection_axis: 4}
@@ -2330,8 +2330,7 @@ categories:
       declared mass-noun realization exists.
   countable_aggregate_noun:
     parent: count_aggregate_noun
-    notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of 
-      buildings").
+    notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of buildings").
   arrangement_quantity_verb:
     parent: quantity_event_verb
     notes: Physically arranging countable objects.
@@ -3534,8 +3533,8 @@ categories:
     notes: Triangle shape noun for premise-based hypotenuse and equilateral perimeter rules.
   collective_count_noun:
     parent: noun
-    notes: Fixed-cardinality collective nouns (trio, quartet, quintet, octet) carrying a lexical member_count 
-      attribute in partitive constructions.
+    notes: Fixed-cardinality collective nouns (trio, quartet, quintet, octet) carrying a lexical member_count attribute 
+      in partitive constructions.
   collective_member_noun:
     parent: noun
     includes: [ownable_quantity_object, person]
@@ -3560,12 +3559,12 @@ categories:
     notes: Verbs introducing a gratuity left on a purchase.
   perception_causative_verb:
     parent: verb
-    notes: Perception and causative predicates (see, watch, hear, feel, make) that can govern a bare-infinitive verbal
+    notes: Perception and causative predicates (see, watch, hear, feel, make) that can govern a bare-infinitive verbal 
       complement after an object NP ('saw the cat jump'), preventing compound-noun disambiguation from forcing that 
       complement to a noun.
   compass_direction_adverb:
     parent: adverb
-    notes: Cardinal compass direction adverbs (north, south, east, west) used in directional travel predicates and net
+    notes: Cardinal compass direction adverbs (north, south, east, west) used in directional travel predicates and net 
       displacement asks.
   overtime_activity_adverb:
     parent: adverb
@@ -3608,8 +3607,8 @@ categories:
     selectional_roles:
       actor: intentional_agent
       theme: transferable_quantity_object
-    notes: Deprivation verbs ('deprive') where the named object loses the stated counted items ('Mary deprived Tom of 
-      3 books').
+    notes: Deprivation verbs ('deprive') where the named object loses the stated counted items ('Mary deprived Tom of 3 
+      books').
   overpayment_verb:
     parent: verb
     notes: Overpayment verbs ('overpay') expressing an excess amount paid above a quoted price.
@@ -3633,8 +3632,8 @@ categories:
     parent: subannual_period_adverb
     attrs:
       period_multiplier: 2
-    notes: Twice-per-year periodic adverbs ('biannually', 'semiannually') paired with year spans, distinct from 
-      biennial (every 2 years).
+    notes: Twice-per-year periodic adverbs ('biannually', 'semiannually') paired with year spans, distinct from biennial
+      (every 2 years).
   fivefold_adverb:
     parent: fold_multiplier_adverb
     attrs:
@@ -3675,7 +3674,8 @@ categories:
   invariant_unit_label:
     parent: noun
     includes: [frequency_unit, miles_per_hour_unit]
-    notes: Unit labels shared by singular and plural measures. A cardinal selects number without introducing a countable individual.
+    notes: Unit labels shared by singular and plural measures. A cardinal selects number without introducing a countable
+      individual.
   frequency_unit:
     parent: frequency_measure
     notes: Concrete frequency units (hertz, kilohertz, megahertz, gigahertz).
@@ -3779,8 +3779,8 @@ categories:
       scale_factor: 1000000000
   multiyear_period_adverb:
     parent: periodic_frequency_adverb
-    notes: Multi-year periodic adverbs paired with year spans (biennially=every 2 years, triennially=3, 
-      quadrennially=4, quinquennially=5, decennially=10, centennially=100).
+    notes: Multi-year periodic adverbs paired with year spans (biennially=every 2 years, triennially=3, quadrennially=4,
+      quinquennially=5, decennially=10, centennially=100).
   biennial_period_adverb:
     parent: multiyear_period_adverb
     attrs:
@@ -3826,8 +3826,8 @@ categories:
     notes: Postnominal distributive adverb ('apiece') distributing a stated price or count over each item or co-agent.
   nonactual_infinitival_adjective:
     parent: adjective
-    notes: Predicative adjectives taking a non-actual to-infinitive complement ('eager to buy', 'ready to buy', 
-      'afraid to buy', 'eligible to buy').
+    notes: Predicative adjectives taking a non-actual to-infinitive complement ('eager to buy', 'ready to buy', 'afraid 
+      to buy', 'eligible to buy').
   clausal_nonfactive_adjective:
     parent: adjective
     notes: Predicative truth-negating or epistemic adjectives in extraposed that-clauses ('It is 
@@ -3841,7 +3841,7 @@ categories:
       claim.
   vague_unquantified_determiner:
     parent: interrogative
-    notes: Prenominal vague quantity word ('many') that marks a declarative object as unquantified without interfering
+    notes: Prenominal vague quantity word ('many') that marks a declarative object as unquantified without interfering 
       with WH 'how many' asks.
   plural_quantity_adjective: {parent: adjective}
   plural_quantity_quantifier: {parent: quantifier}
@@ -3862,8 +3862,7 @@ categories:
     notes: Metric nouns referring to an object's mass/weight ('weight', 'mass') for uncounted-mutation invalidation.
   duration_metric_noun:
     parent: noun
-    notes: Metric nouns referring to endurance or battery life ('life', 'battery') for uncounted-mutation 
-      invalidation.
+    notes: Metric nouns referring to endurance or battery life ('life', 'battery') for uncounted-mutation invalidation.
   prospective_due_preposition:
     parent: preposition
     notes: Multi-word prospective preposition ("due to") introducing a scheduled/non-actual bare infinitive after a 
@@ -3970,6 +3969,123 @@ categories:
     parent: regular_polygon_noun
     attrs:
       side_count: 100
+  excess_degree_adverb:
+    parent: adverb
+    notes: Excess-degree adverb ('too') forming negative-implicative 'too ADJ/ADV to V' clauses.
+  yet_prospective_adverb:
+    parent: adverb
+    notes: Prospective adverb ('yet') forming unrealized 'be yet to V' clauses.
+  for_infinitive_preposition:
+    parent: preposition
+    notes: Subject-introducing preposition ('for') in irrealis 'ADJ/V for NP to V' clauses.
+  for_infinitive_governor_verb:
+    parent: verb
+    notes: Verbs taking an irrealis 'for NP to V' complement ('wait/hope/arrange/long for Tom to buy').
+  reporting_that_verb:
+    parent: verb
+    notes: Speech/communication verbs that introduce an attributed claim ONLY before overt 'that' (never affecting 
+      direct-object resolution in obligations.py).
+  clausal_nonfactive_noun:
+    parent: noun
+    notes: Propositional/evidential/deontic nouns introducing a non-factive 'that'-clause ('the 
+      claim/belief/myth/idea/plan/chance that ...').
+  nonactual_gerund_preposition:
+    parent: preposition
+    notes: Single-unit counterfactual/non-actual prepositions governing a gerund V-ing ('without', 'instead of', 'short 
+      of', 'out of', 'apart from', 'besides', 'barring', 'except', 'excepting', 'saving').
+  nonactual_gerund_head:
+    parent: adverb
+    notes: Adverb first token of a 2-token counterfactual/non-actual phrasal head before a preposition/particle + gerund
+      V-ing ('rather than', 'close to', 'far from').
+  epistemic_perspective_noun:
+    parent: noun
+    notes: Perspective/opinion nouns in speaker-attributed PPs ('In Mary's opinion/view, ...', 'To Mary's knowledge, 
+      ...', 'From Mary's perspective, ...').
+  perspective_intro_preposition:
+    parent: preposition
+    notes: Prepositions introducing a speaker-perspective attribution PP ('in', 'to', 'from').
+  counterfactual_concessive_conjunction:
+    parent: conjunction
+    notes: Conjunction pairing with 'as' in counterfactual 'as though' clauses.
+  conditional_case_preposition:
+    parent: preposition
+    notes: Preposition ('in') introducing structural 'in case <S> <V>' conditional clauses.
+  conditional_case_noun:
+    parent: noun
+    notes: Noun ('case') introducing structural 'in case <S> <V>' conditional clauses.
+  extent_conditional_adjective:
+    parent: adjective
+    notes: Extent adjective ('long') in structural conditional 'as/so long as <S> <V>' clauses.
+  conditional_frame_preposition:
+    parent: preposition
+    notes: Prepositions ('in', 'on', 'under') introducing structural 'in/on/under [the] event/condition that' clauses.
+  conditional_frame_noun:
+    parent: noun
+    notes: Nouns ('event', 'condition') introducing structural 'in/on [the] event/condition that' clauses.
+  equative_bound_quantifier:
+    parent: adjective
+    notes: Adjective quantity word in 3-token equative bounds ('as few/little as N').
+  plural_vague_scale_noun:
+    parent: noun
+    notes: Bare plural scale nouns ('dozens', 'scores', 'hundreds', 'thousands', 'millions', 'billions') marking 
+      unquantified partitive events ('lost dozens/hundreds of apples').
+  passive_removal_verb:
+    parent: verb
+    notes: Appropriation/removal/relocation/sharing verbs that invalidate a prior holding when applied passively to a 
+      patient collection ('His/Some/The apples were stolen/taken/removed/shared') or in outbound unquantified removals 
+      ('Mary stole some apples from Tom').
+  dimension_metric_noun:
+    parent: noun
+    notes: Spatial dimension metric nouns ('length', 'width', 'height', 'depth', 'radius', 'diameter', 'side', 
+      'perimeter', 'area', 'circumference', 'diagonal', 'size', 'volume', 'thickness', 'span', 'distance') for 
+      stated-axis and geometry uncounted-mutation guards.
+  nonactual_gerund_adjective:
+    parent: adjective
+    notes: Adjective first token of a 2-token counterfactual/non-actual phrasal head before a preposition + gerund V-ing
+      ('averse to', 'close to', 'far from', 'opposed to').
+  nonactual_gerund_verb_head:
+    parent: verb
+    notes: Verb-sensed token ('save') introducing 'save for <V-ing>' counterfactual gerunds.
+  so_conditional_marker:
+    parent: conjunction
+    notes: Initial conjunction ('so') of structural conditional 'so long as <S> <V>' clauses.
+  equative_bound_interrogative:
+    parent: interrogative
+    notes: Interrogative quantity word in 3-token equative bounds ('as many/much as N').
+  prospective_passive_infinitive_verb:
+    parent: verb
+    notes: Verbs whose passive/participial form after a copula governs an unrealized to-infinitive ('is 
+      set/poised/slated/scheduled/destined/bound/disposed/inclined to buy').
+  quarter_scale_verb:
+    parent: multiplicative_state_mutation_verb
+    attrs: {scale_factor: 0.25}
+  non_unit_homograph_noun:
+    parent: noun
+    disjoint_with: [length_unit, mass_unit, volume_unit, duration_measure]
+    notes: "Everyday non-unit sub-senses (#object, #animal, #abstract) of nouns that also denote traditional measurement units.
+      Declaring disjointness from unit categories stops unresolved narrative mentions ('Tom has 4 rods', 'Tom caught 2 perch',
+      'Tom has 3 slugs') from converting to feet/pounds/liters while explicit unit-conversion asks succeed with convention
+      assumptions."
+  seventeenfold_adverb:
+    parent: fold_multiplier_adverb
+    attrs:
+      scale_factor: 17
+  eighteenfold_adverb:
+    parent: fold_multiplier_adverb
+    attrs:
+      scale_factor: 18
+  nineteenfold_adverb:
+    parent: fold_multiplier_adverb
+    attrs:
+      scale_factor: 19
+  quadrillionfold_adverb:
+    parent: fold_multiplier_adverb
+    attrs:
+      scale_factor: 1000000000000000
+  quintillionfold_adverb:
+    parent: fold_multiplier_adverb
+    attrs:
+      scale_factor: 1000000000000000000
 adposition_roles:
   # A receipt may accompany the rest of a collection. The remnant is
   # neither an independently measured operand nor a site.
@@ -4097,26 +4213,26 @@ members:
   mean_context_preposition: [on]
   a_article_membership_predicate: [bird, book, cat, child, coin, dog, fish#animal, friend, hamster, student, teacher]
   academic_course_modifier: [business, humanities, science]
-  accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, 
-      traveled, travels, walk, walked, work, worked, works]
+  accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, traveled, 
+      travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
-  acquire: [accumulate, accumulated, accumulates, accumulating, acquire, acquired, acquires, acquiring, add, added, 
-      adds, amass, amassed, amasses, amassing, bought, bring, brings, brought, buy, buys, cache, cached, caches, 
-      caching, catch, catches, caught, collect, collected, collects, corral, corralled, corralling, corrals, curate, 
-      curated, curates, curating, derive, derived, derives, deriving, dredge, dredged, dredges, dredging, earn, earned,
-    earns, enlist, enlisted, enlisting, enlists, excavate, excavated, excavates, excavating, extract, extracted, 
-      extracting, extracts, fetch, fetched, fetches, fetching, find, finds, forage, foraged, forages, foraging, found, 
-      garner, garnered, garnering, garners, gather, get, gets, getting, glean, gleaned, gleaning, gleans, got, harvest,
-    harvested, harvesting, harvests, haul, hauled, hauling, hauls, hoard, hoarded, hoarding, hoards, inherit, 
-      inherited, inheriting, inherits, mine, mined, mines, mining, order, ordered, orders, pick, picked, picks, pluck, 
-      plucked, plucking, plucks, pocket, pocketed, pocketing, pockets, procure, procured, procures, procuring, 
-      purchase, purchased, purchases, reap, reaped, reaping, reaps, receive, received, receives, reclaim, reclaimed, 
-      reclaiming, reclaims, recruit, recruited, recruiting, recruits, redeem, redeemed, redeeming, redeems, regain, 
-      regained, regaining, regains, replenish, replenished, replenishes, replenishing, retrieve, retrieved, retrieves, 
-      retrieving, salvage, salvaged, salvages, salvaging, scavenge, scavenged, scavenges, scavenging, scoop, scooped, 
-      scooping, scoops, snag, snagged, snagging, snags, snare, snared, snares, snaring, snatch, snatched, snatches, 
-      snatching, start, started, starts, stockpile, stockpiled, stockpiles, stockpiling, unearth, unearthed, 
-      unearthing, unearths, win, wins, won]
+  acquire: [accumulate, accumulated, accumulates, accumulating, acquire, acquired, acquires, acquiring, add, added, adds,
+    amass, amassed, amasses, amassing, bought, bring, brings, brought, buy, buys, cache, cached, caches, caching, catch, 
+      catches, caught, collect, collected, collects, corral, corralled, corralling, corrals, curate, curated, curates, 
+      curating, derive, derived, derives, deriving, dredge, dredged, dredges, dredging, earn, earned, earns, enlist, 
+      enlisted, enlisting, enlists, excavate, excavated, excavates, excavating, extract, extracted, extracting, extracts,
+    fetch, fetched, fetches, fetching, find, finds, forage, foraged, forages, foraging, found, garner, garnered, 
+      garnering, garners, gather, get, gets, getting, glean, gleaned, gleaning, gleans, got, harvest, harvested, 
+      harvesting, harvests, haul, hauled, hauling, hauls, hoard, hoarded, hoarding, hoards, inherit, inherited, 
+      inheriting, inherits, mine, mined, mines, mining, order, ordered, orders, pick, picked, picks, pluck, plucked, 
+      plucking, plucks, pocket, pocketed, pocketing, pockets, procure, procured, procures, procuring, purchase, 
+      purchased, purchases, reap, reaped, reaping, reaps, receive, received, receives, reclaim, reclaimed, reclaiming, 
+      reclaims, recruit, recruited, recruiting, recruits, redeem, redeemed, redeeming, redeems, regain, regained, 
+      regaining, regains, replenish, replenished, replenishes, replenishing, retrieve, retrieved, retrieves, retrieving, 
+      salvage, salvaged, salvages, salvaging, scavenge, scavenged, scavenges, scavenging, scoop, scooped, scooping, 
+      scoops, snag, snagged, snagging, snags, snare, snared, snares, snaring, snatch, snatched, snatches, snatching, 
+      start, started, starts, stockpile, stockpiled, stockpiles, stockpiling, unearth, unearthed, unearthing, unearths, 
+      win, wins, won]
   activity_duration_verb: [did]
   age_comparative: [older, younger]
   age_measure:
@@ -4129,12 +4245,12 @@ members:
   aggregate_noun: [amount, number]
   animate: [artist, athlete, aunt, baby, babysitter, baker, bodyguard, boy, boyfriend, brother, brunette, buyer, 
       cannoneer, captain, carpenter, chef, child, citizen, classmate, clerk, contestant, cousin, cowgirl, coworker, 
-      customer, dad, dancer, daughter, doctor, dog-walker, driver, employee, farmer, father, fisherman, friend, 
-      gardener, girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother, grandpa, grandparent, 
-      guardian, guest, gymnast, housewife, hunter, kid, kindergartner, lady, librarian, magician, man, manager, mason, 
-      merchandiser, mom, mother, mum, neighbor, nurse, painter, pal, parent, partner, person, president, roommate, 
-      salesman, scientist, seller, senior, shopkeeper, shopper, sister, soldier, son, spectator, student, tailor, 
-      teacher, uncle, vet, violinist, waitress, wife, woman, worker, writer]
+      customer, dad, dancer, daughter, doctor, dog-walker, driver, employee, farmer, father, fisherman, friend, gardener,
+    girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother, grandpa, grandparent, guardian, guest, 
+      gymnast, housewife, hunter, kid, kindergartner, lady, librarian, magician, man, manager, mason, merchandiser, mom, 
+      mother, mum, neighbor, nurse, painter, pal, parent, partner, person, president, roommate, salesman, scientist, 
+      seller, senior, shopkeeper, shopper, sister, soldier, son, spectator, student, tailor, teacher, uncle, vet, 
+      violinist, waitress, wife, woman, worker, writer]
   animate_object_pronoun: [her, him, them]
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   encounter_quantity_verb: [meet, meets, met]
@@ -4142,13 +4258,13 @@ members:
   animate_possessive_determiner: [her, his, my, our, their, your]
   animate_pronoun: [he, she]
   animate_subject_verb: [book, booked, booking, books, cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, 
-      figure, knew, know, knowing, knows, own, owned, owning, owns, take, takes, taste, tasted, tastes, tasting, 
-      taught, teach, teaches, tell, telling, think, thinking, thinks, thought, took, volunteer, volunteers, wait, 
-      waiting, wish, wishes]
+      figure, knew, know, knowing, knows, own, owned, owning, owns, take, takes, taste, tasted, tastes, tasting, taught, 
+      teach, teaches, tell, telling, think, thinking, thinks, thought, took, volunteer, volunteers, wait, waiting, wish, 
+      wishes]
   feminine_referent_noun: [aunt, cowgirl, daughter, girl, granddaughter, grandma, grandmother, housewife, lady, mom, 
       mother, mum, sister, waitress, wife, woman]
-  masculine_referent_noun: [boy, boyfriend, brother, dad, father, grandpa, grandfather, husband, king, man, nephew, 
-      son, uncle]
+  masculine_referent_noun: [boy, boyfriend, brother, dad, father, grandpa, grandfather, husband, king, man, nephew, son, 
+      uncle]
   arrival_goal_preposition: [at]
   arrival_motion_verb: [arrive, arrived, arrives]
   attribute_class_diversity_adjective: [different]
@@ -4156,8 +4272,8 @@ members:
   bare_possession_incompatible_noun: [number]
   bare_pp_object: [class, pi, town]
   personal_inventory: [collection]
-  capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures, measuring, 
-      studied, studies, study, studying]
+  capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures, measuring, studied,
+    studies, study, studying]
   capacity_inquiry_activity: [check, checked, checking, checks]
   stated_capacity_modal: [can]
   capacity_modal: [can, could, may, might, must, should]
@@ -4280,8 +4396,8 @@ members:
   countable_aggregate_noun: [number]
   arrangement_quantity_verb: [arrange, arranged]
   arrangeable_quantity_object: [basket, bench, book, bottle, box, chair, desk, flower, plate, table]
-  physical_stock_comparison_verb: [bought, buy, buys, contribute, contributed, deliver, delivered, delivers, gave, 
-      give, gives, had, has, have, place, placed, places, put, puts, receive, received, receives, sell, sells, sold]
+  physical_stock_comparison_verb: [bought, buy, buys, contribute, contributed, deliver, delivered, delivers, gave, give, 
+      gives, had, has, have, place, placed, places, put, puts, receive, received, receives, sell, sells, sold]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
   framed_count_predicate: [put, raise, save, take]
@@ -4300,8 +4416,8 @@ members:
   currency_unit: [cent, dime, dollar, euro, nickel, penny, pound sterling]
   canonical_currency_unit: [dollar]
   currency_measure: [cost, earnings]
-  currency_quantity_verb: [bought, buy, buys, find, finds, found, get, gets, got, had, has, have, lose, loses, lost, 
-      own, owns, receive, received, receives, sell, sells, sold, spend, spends, spent, win, wins, won]
+  currency_quantity_verb: [bought, buy, buys, find, finds, found, get, gets, got, had, has, have, lose, loses, lost, own,
+    owns, receive, received, receives, sell, sells, sold, spend, spends, spent, win, wins, won]
   current_day_marker: [today]
   current_holding_anchor_adverb: [currently]
   day_deictic_marker: [today, tomorrow, yesterday]
@@ -4406,13 +4522,12 @@ members:
   - meatball
   - milkshake
   - muffin
-  - nachos
+  - nacho
   - nut
   - olive
   - orange
   - pakora
   - pancake
-  - pancakes
   - pastry
   - pear
   - pepper
@@ -4460,195 +4575,205 @@ members:
   manner_timing_adverb: [late, likely, monthly, nearby, right, weekly, yearly]
   countable_do_task_noun: [assignment, errand, exercise, problem, puzzle, task]
   clausal_attitude_verb: [acknowledge, acknowledged, acknowledges, acknowledging, admit, admits, admitted, admitting, 
-      advocate, advocated, advocates, advocating, affirm, affirmed, affirming, affirms, agree, agreed, agreeing, 
-      agrees, allege, alleged, alleges, alleging, announce, announced, announces, announcing, anticipate, anticipated, 
-      anticipates, anticipating, argue, argued, argues, arguing, assert, asserted, asserting, asserts, assume, assumed,
-    assumes, assuming, assure, assured, assures, assuring, attest, attested, attesting, attests, aver, averred, 
-      averring, avers, avow, avowed, avowing, avows, babble, babbled, babbles, babbling, bellow, bellowed, bellowing, 
-      bellows, bet, bets, betting, blab, blabbed, blabbing, blabs, blather, blathered, blathering, blathers, blurt, 
-      blurted, blurting, blurts, bluster, blustered, blustering, blusters, boast, boasted, boasting, boasts, brag, 
-      bragged, bragging, brags, cackle, cackled, cackles, cackling, chatter, chattered, chattering, chatters, cite, 
-      cited, cites, citing, claiming, clamor, clamored, clamoring, clamors, clarified, clarifies, clarify, clarifying, 
+      advocate, advocated, advocates, advocating, affirm, affirmed, affirming, affirms, agree, agreed, agreeing, agrees, 
+      allege, alleged, alleges, alleging, announce, announced, announces, announcing, anticipate, anticipated, 
+      anticipates, anticipating, argue, argued, argues, arguing, assert, asserted, asserting, asserts, asseverate, 
+      asseverated, asseverates, asseverating, assume, assumed, assumes, assuming, assure, assured, assures, assuring, 
+      attest, attested, attesting, attests, aver, averred, averring, avers, avow, avowed, avowing, avows, babble, 
+      babbled, babbles, babbling, bellow, bellowed, bellowing, bellows, bet, bets, betting, bewail, bewailed, bewailing, 
+      bewails, blab, blabbed, blabbing, blabs, blather, blathered, blathering, blathers, blurt, blurted, blurting, 
+      blurts, bluster, blustered, blustering, blusters, boast, boasted, boasting, boasts, brag, bragged, bragging, brags,
+    cackle, cackled, cackles, cackling, chatter, chattered, chattering, chatters, cite, cited, cites, citing, claim, 
+      claimed, claiming, claims, clamor, clamored, clamoring, clamors, clarified, clarifies, clarify, clarifying, 
       complain, complained, complaining, complains, concede, conceded, concedes, conceding, conclude, concluded, 
       concludes, concluding, confabulate, confabulated, confabulates, confabulating, confess, confessed, confesses, 
-      confessing, confide, confided, confides, confiding, conjecture, conjectured, conjectures, conjecturing, contend, 
-      contended, contending, contends, contradict, contradicted, contradicting, contradicts, convince, convinced, 
-      convinces, convincing, corroborate, corroborated, corroborates, corroborating, counter, countered, countering, 
-      counters, declaim, declaimed, declaiming, declaims, declare, declared, declares, declaring, decree, decreed, 
-      decreeing, decrees, deduce, deduced, deduces, deducing, deem, deemed, deeming, deems, delude, deluded, deludes, 
-      deluding, denied, denies, deny, depict, depicted, depicting, depicts, detail, detailed, detailing, details, 
-      disavow, disavowed, disavowing, disavows, disclaim, disclaimed, disclaiming, disclaims, disclose, disclosed, 
-      discloses, disclosing, dispute, disputed, disputes, disputing, divulge, divulged, divulges, divulging, doubt, 
-      doubted, doubting, doubts, editorialize, editorialized, editorializes, editorializing, elaborate, elaborated, 
-      elaborates, elaborating, emphasize, emphasized, emphasizes, emphasizing, equivocate, equivocated, equivocates, 
-      equivocating, estimate, estimated, estimates, estimating, exclaim, exclaimed, exclaiming, exclaims, extrapolate, 
-      extrapolated, extrapolates, extrapolating, fabricate, fabricated, fabricates, fabricating, fake, faked, fakes, 
-      faking, falsified, falsifies, falsify, falsifying, fear, feared, fearing, fears, feign, feigned, feigning, 
-      feigns, fib, fibbed, fibbing, fibs, forecast, forecasting, forecasts, foresaw, foresee, foreseeing, foreseen, 
-      foresees, foretell, foretelling, foretells, foretold, gossip, gossiped, gossiping, gossips, gripe, griped, 
-      gripes, griping, groan, groaned, groaning, groans, grouse, groused, grouses, grousing, grumble, grumbled, 
-      grumbles, grumbling, guarantee, guaranteed, guaranteeing, guarantees, guess, guessed, guesses, hallucinate, 
-      hallucinated, hallucinates, hallucinating, harangue, harangued, harangues, haranguing, hint, hinted, hinting, 
-      hints, holler, hollered, hollering, hollers, hope, hoped, hopes, hoping, howl, howled, howling, howls, 
-      hypothesize, hypothesized, hypothesizes, hypothesizing, imagine, imagined, imagines, imagining, implied, implies,
-    imply, implying, indicate, indicated, indicates, indicating, infer, inferred, inferring, infers, inform, informed, 
-      informing, informs, insinuate, insinuated, insinuates, insinuating, insist, insisted, insisting, insists, jabber,
-    jabbered, jabbering, jabbers, jeer, jeered, jeering, jeers, jest, jested, jesting, jests, lament, lamented, 
-      lamenting, laments, lie, lied, lies, lying, maintain, maintained, maintaining, maintains, mention, mentioned, 
-      mentioning, mentions, misquote, misquoted, misquotes, misquoting, misreport, misreported, misreporting, 
-      misreports, misstate, misstated, misstates, misstating, moan, moaned, moaning, moans, mumble, mumbled, mumbles, 
-      mumbling, murmur, murmured, murmuring, murmurs, mutter, muttered, muttering, mutters, narrate, narrated, 
-      narrates, narrating, note, noted, notes, notified, notifies, notify, notifying, noting, opine, opined, opines, 
-      opining, orate, orated, orates, orating, ordain, ordained, ordaining, ordains, paraphrase, paraphrased, 
-      paraphrases, paraphrasing, perjure, perjured, perjures, perjuring, pledge, pledged, pledges, pledging, 
-      pontificate, pontificated, pontificates, pontificating, portray, portrayed, portraying, portrays, postulate, 
-      postulated, postulates, postulating, prattle, prattled, prattles, prattling, pray, prayed, praying, prays, 
-      preach, preached, preaches, preaching, predict, predicted, predicting, predicts, presume, presumed, presumes, 
-      presuming, presuppose, presupposed, presupposes, presupposing, pretend, pretended, pretending, pretends, 
+      confessing, confide, confided, confides, confiding, conjecture, conjectured, conjectures, conjecturing, consider, 
+      considered, considering, considers, construe, construed, construes, construing, contend, contended, contending, 
+      contends, contest, contested, contesting, contests, contradict, contradicted, contradicting, contradicts, 
+      controvert, controverted, controverting, controverts, convince, convinced, convinces, convincing, corroborate, 
+      corroborated, corroborates, corroborating, counter, countered, countering, counters, declaim, declaimed, 
+      declaiming, declaims, declare, declared, declares, declaring, decree, decreed, decreeing, decrees, deduce, deduced,
+    deduces, deducing, deem, deemed, deeming, deems, delude, deluded, deludes, deluding, denied, denies, deny, denying, 
+      depict, depicted, depicting, depicts, detail, detailed, detailing, details, disavow, disavowed, disavowing, 
+      disavows, disclaim, disclaimed, disclaiming, disclaims, disclose, disclosed, discloses, disclosing, discredit, 
+      discredited, discrediting, discredits, dispute, disputed, disputes, disputing, dissemble, dissembled, dissembles, 
+      dissembling, divulge, divulged, divulges, divulging, doubt, doubted, doubting, doubts, editorialize, editorialized,
+    editorializes, editorializing, elaborate, elaborated, elaborates, elaborating, emphasize, emphasized, emphasizes, 
+      emphasizing, equivocate, equivocated, equivocates, equivocating, estimate, estimated, estimates, estimating, 
+      evince, evinced, evinces, evincing, exclaim, exclaimed, exclaiming, exclaims, explicate, explicated, explicates, 
+      explicating, expound, expounded, expounding, expounds, extrapolate, extrapolated, extrapolates, extrapolating, 
+      fabricate, fabricated, fabricates, fabricating, fake, faked, fakes, faking, falsified, falsifies, falsify, 
+      falsifying, fathom, fathomed, fathoming, fathoms, fear, feared, fearing, fears, feign, feigned, feigning, feigns, 
+      fib, fibbed, fibbing, fibs, forecast, forecasting, forecasts, foresaw, foresee, foreseeing, foreseen, foresees, 
+      foreshadow, foreshadowed, foreshadowing, foreshadows, foretell, foretelling, foretells, foretold, gossip, gossiped,
+    gossiping, gossips, gripe, griped, gripes, griping, groan, groaned, groaning, groans, grouse, groused, grouses, 
+      grousing, grumble, grumbled, grumbles, grumbling, guarantee, guaranteed, guaranteeing, guarantees, guess, guessed, 
+      guesses, guessing, hallucinate, hallucinated, hallucinates, hallucinating, harangue, harangued, harangues, 
+      haranguing, hint, hinted, hinting, hints, holler, hollered, hollering, hollers, hope, hoped, hopes, hoping, howl, 
+      howled, howling, howls, hunch, hunched, hunches, hunching, hypothesize, hypothesized, hypothesizes, hypothesizing, 
+      imagine, imagined, imagines, imagining, implied, implies, imply, implying, impugn, impugned, impugning, impugns, 
+      indicate, indicated, indicates, indicating, infer, inferred, inferring, infers, inform, informed, informing, 
+      informs, insinuate, insinuated, insinuates, insinuating, insist, insisted, insisting, insists, interrogate, 
+      interrogated, interrogates, interrogating, jabber, jabbered, jabbering, jabbers, jeer, jeered, jeering, jeers, 
+      jest, jested, jesting, jests, lament, lamented, lamenting, laments, lampoon, lampooned, lampooning, lampoons, lie, 
+      lied, lies, lying, maintain, maintained, maintaining, maintains, malign, maligned, maligning, maligns, mention, 
+      mentioned, mentioning, mentions, misquote, misquoted, misquotes, misquoting, misreport, misreported, misreporting, 
+      misreports, misstate, misstated, misstates, misstating, mistake, mistaken, mistakes, mistaking, mistook, moan, 
+      moaned, moaning, moans, mumble, mumbled, mumbles, mumbling, murmur, murmured, murmuring, murmurs, mutter, muttered,
+    muttering, mutters, narrate, narrated, narrates, narrating, natter, nattered, nattering, natters, note, noted, notes,
+    notified, notifies, notify, notifying, noting, objurgate, objurgated, objurgates, objurgating, opine, opined, opines,
+    opining, orate, orated, orates, orating, ordain, ordained, ordaining, ordains, palaver, palavered, palavering, 
+      palavers, paraphrase, paraphrased, paraphrases, paraphrasing, perjure, perjured, perjures, perjuring, pledge, 
+      pledged, pledges, pledging, pontificate, pontificated, pontificates, pontificating, portray, portrayed, portraying,
+    portrays, postulate, postulated, postulates, postulating, prattle, prattled, prattles, prattling, pray, prayed, 
+      praying, prays, preach, preached, preaches, preaching, predict, predicted, predicting, predicts, presume, presumed,
+    presumes, presuming, presuppose, presupposed, presupposes, presupposing, pretend, pretended, pretending, pretends, 
       prevaricate, prevaricated, prevaricates, prevaricating, proclaim, proclaimed, proclaiming, proclaims, profess, 
       professed, professes, professing, prognosticate, prognosticated, prognosticates, prognosticating, project, 
-      projected, projecting, projects, prophesied, prophesies, prophesy, prophesying, propose, proposed, proposes, 
-      proposing, protest, protested, protesting, protests, purport, purported, purporting, purports, question, 
-      questioned, questioning, questions, quibble, quibbled, quibbles, quibbling, quip, quipped, quipping, quips, 
-      quote, quoted, quotes, quoting, rant, ranted, ranting, rants, rave, raved, raves, raving, reassure, reassured, 
-      reassures, reassuring, rebut, rebuts, rebutted, rebutting, recall, recalled, recalling, recalls, recant, 
-      recanted, recanting, recants, recite, recited, recites, reciting, reckon, reckoned, reckoning, reckons, 
-      recommend, recommended, recommending, recommends, recount, recounted, recounting, recounts, refute, refuted, 
-      refutes, refuting, reiterate, reiterated, reiterates, reiterating, remark, remarked, remarking, remarks, 
-      remember, remembered, remembering, remembers, remind, reminded, reminding, reminds, reminisce, reminisced, 
-      reminisces, reminiscing, remonstrate, remonstrated, remonstrates, remonstrating, repudiate, repudiated, 
-      repudiates, repudiating, retort, retorted, retorting, retorts, roar, roared, roaring, roars, rumor, rumored, 
-      rumoring, rumors, scoff, scoffed, scoffing, scoffs, scold, scolded, scolding, scolds, scream, screamed, 
-      screaming, screams, screech, screeched, screeches, screeching, sense, sensed, senses, sensing, shout, shouted, 
-      shouting, shouts, shriek, shrieked, shrieking, shrieks, slander, slandered, slandering, slanders, sneer, sneered,
-    sneering, sneers, specified, specifies, specify, specifying, speculate, speculated, speculates, speculating, spout,
-    spouted, spouting, spouts, sputter, sputtered, sputtering, sputters, squeal, squealed, squealing, squeals, stammer,
-    stammered, stammering, stammers, stating, stipulate, stipulated, stipulates, stipulating, suppose, supposed, 
-      supposes, supposing, surmise, surmised, surmises, surmising, suspect, suspected, suspecting, suspects, swear, 
-      swearing, swears, swore, sworn, tattle, tattled, tattles, tattling, taunt, taunted, taunting, taunts, testified, 
-      testifies, testify, testifying, theorize, theorized, theorizes, theorizing, threaten, threatened, threatening, 
-      threatens, utter, uttered, uttering, utters, view, viewed, viewing, views, vouch, vouched, vouches, vouching, 
-      vow, vowed, vowing, vows, wail, wailed, wailing, wails, warn, warned, warning, warns, whimper, whimpered, 
-      whimpering, whimpers, whine, whined, whines, whining, whisper, whispered, whispering, whispers, wish, wished, 
-      wishes, wishing, witness, witnessed, witnesses, witnessing, worried, worries, worry, worrying, yell, yelled, 
-      yelling, yells]
+      projected, projecting, projects, promulgate, promulgated, promulgates, promulgating, prophesied, prophesies, 
+      prophesy, prophesying, propose, proposed, proposes, proposing, protest, protested, protesting, protests, purport, 
+      purported, purporting, purports, question, questioned, questioning, questions, quibble, quibbled, quibbles, 
+      quibbling, quip, quipped, quipping, quips, quote, quoted, quotes, quoting, rant, ranted, ranting, rants, rave, 
+      raved, raves, raving, reassure, reassured, reassures, reassuring, rebut, rebuts, rebutted, rebutting, recall, 
+      recalled, recalling, recalls, recant, recanted, recanting, recants, recite, recited, recites, reciting, reckon, 
+      reckoned, reckoning, reckons, recommend, recommended, recommending, recommends, recount, recounted, recounting, 
+      recounts, refute, refuted, refutes, refuting, reiterate, reiterated, reiterates, reiterating, remark, remarked, 
+      remarking, remarks, remember, remembered, remembering, remembers, remind, reminded, reminding, reminds, reminisce, 
+      reminisced, reminisces, reminiscing, remonstrate, remonstrated, remonstrates, remonstrating, repudiate, repudiated,
+    repudiates, repudiating, retort, retorted, retorting, retorts, roar, roared, roaring, roars, rumor, rumored, 
+      rumoring, rumors, scoff, scoffed, scoffing, scoffs, scold, scolded, scolding, scolds, scream, screamed, screaming, 
+      screams, screech, screeched, screeches, screeching, sense, sensed, senses, sensing, shout, shouted, shouting, 
+      shouts, shriek, shrieked, shrieking, shrieks, slander, slandered, slandering, slanders, sneer, sneered, sneering, 
+      sneers, specified, specifies, specify, specifying, speculate, speculated, speculates, speculating, spout, spouted, 
+      spouting, spouts, sputter, sputtered, sputtering, sputters, squeal, squealed, squealing, squeals, stammer, 
+      stammered, stammering, stammers, state, stated, states, stating, stipulate, stipulated, stipulates, stipulating, 
+      substantiate, substantiated, substantiates, substantiating, suppose, supposed, supposes, supposing, surmise, 
+      surmised, surmises, surmising, suspect, suspected, suspecting, suspects, swear, swearing, swears, swore, sworn, 
+      tattle, tattled, tattles, tattling, taunt, taunted, taunting, taunts, testified, testifies, testify, testifying, 
+      theorize, theorized, theorizes, theorizing, threaten, threatened, threatening, threatens, utter, uttered, uttering,
+    utters, view, viewed, viewing, views, vouch, vouched, vouches, vouching, vow, vowed, vowing, vows, wail, wailed, 
+      wailing, wails, warn, warned, warning, warns, whimper, whimpered, whimpering, whimpers, whine, whined, whines, 
+      whining, whisper, whispered, whispering, whispers, wish, wished, wishes, wishing, witness, witnessed, witnesses, 
+      witnessing, worried, worries, worry, worrying, yell, yelled, yelling, yells]
   epistemic_belief_verb: [believe, believed, believes, believing, expect, expected, expecting, expects, seem, seemed, 
       seeming, seems, think, thinking, thinks, thought, understand, understanding, understands, understood]
   nonactual_infinitival_governor: [agree, agreed, agreeing, agrees, appear, appeared, appearing, appears, arrange, 
-      arranged, arranges, arranging, aspire, aspired, aspires, aspiring, attempt, attempted, attempting, attempts, bar,
-    barred, bars, began, begin, begins, begun, bind, binding, binds, bluff, bluffed, bluffing, bluffs, bound, campaign,
-    campaigned, campaigning, campaigns, choose, chooses, choosing, chose, chosen, claim, claimed, claiming, claims, 
-      connive, connived, connives, conniving, consent, consented, consenting, consents, conspire, conspired, conspires,
-    conspiring, continue, continued, continues, continuing, crave, craved, craves, craving, dare, dared, dares, daring,
-    dawdle, dawdled, dawdles, dawdling, decide, decided, decides, deciding, decline, declined, declines, declining, 
-      demand, demanded, demanding, demands, demur, demured, demuring, demurs, deserve, deserved, deserves, deserving, 
-      desire, desired, desires, desiring, determine, determined, determines, determining, disdain, disdained, 
-      disdaining, disdains, dither, dithered, dithering, dithers, dread, dreaded, dreading, dreads, elect, elected, 
-      electing, elects, endeavor, endeavored, endeavoring, endeavors, expect, expected, expecting, expects, fail, 
-      failed, fails, forget, forgets, forgetting, forgot, had, hanker, hankered, hankering, hankers, has, have, 
-      hesitate, hesitated, hesitates, hesitating, mean, means, meant, offer, offered, offers, omit, omits, omitted, 
-      omitting, opt, opted, opting, opts, plan, planned, planning, plans, pledge, pledged, pledges, pledging, plot, 
-      plots, plotted, plotting, pray, prayed, praying, prays, prefer, preferred, preferring, prefers, prepare, 
-      prepared, prepares, pretend, pretended, pretending, pretends, procrastinate, procrastinated, procrastinates, 
-      procrastinating, profess, professed, professes, professing, prohibit, prohibited, prohibiting, prohibits, 
-      promise, promised, promises, promising, propose, proposed, proposes, proposing, purport, purported, purporting, 
-      purports, refuse, refused, refuses, refusing, resolve, resolved, resolves, resolving, risk, risked, risking, 
-      risks, schedule, scheduled, schedules, scheduling, scheme, schemed, schemes, scheming, scrimp, scrimped, 
-      scrimping, scrimps, seek, seeking, seeks, seem, seemed, seeming, seems, skimp, skimped, skimping, skimps, sought,
-    stall, stalled, stalling, stalls, strive, striven, strives, striving, strove, struggle, struggled, struggles, 
-      struggling, suppose, supposes, supposing, swear, swearing, swears, swore, sworn, target, targeted, targeting, 
-      targets, tend, tended, tending, tends, threaten, threatened, threatening, threatens, tried, tries, try, trying, 
-      volunteer, volunteered, volunteering, volunteers, vow, vowed, vowing, vows, wait, waited, waiting, waits, waver, 
-      wavered, wavering, wavers, wish, wished, wishes, wishing, yearn, yearned, yearning, yearns]
+      arranged, arranges, arranging, aspire, aspired, aspires, aspiring, attempt, attempted, attempting, attempts, bar, 
+      barred, bars, began, begin, beginning, begins, begun, bind, binding, binds, bluff, bluffed, bluffing, bluffs, 
+      bound, campaign, campaigned, campaigning, campaigns, choose, chooses, choosing, chose, chosen, claim, claimed, 
+      claiming, claims, connive, connived, connives, conniving, consent, consented, consenting, consents, conspire, 
+      conspired, conspires, conspiring, continue, continued, continues, continuing, crave, craved, craves, craving, dare,
+    dared, dares, daring, dawdle, dawdled, dawdles, dawdling, decide, decided, decides, deciding, decline, declined, 
+      declines, declining, demand, demanded, demanding, demands, demur, demured, demuring, demurred, demurring, demurs, 
+      deserve, deserved, deserves, deserving, desire, desired, desires, desiring, determine, determined, determines, 
+      determining, disdain, disdained, disdaining, disdains, dither, dithered, dithering, dithers, dread, dreaded, 
+      dreading, dreads, elect, elected, electing, elects, endeavor, endeavored, endeavoring, endeavors, expect, expected,
+    expecting, expects, fail, failed, failing, fails, forget, forgets, forgetting, forgot, forgotten, had, hanker, 
+      hankered, hankering, hankers, has, have, having, hesitate, hesitated, hesitates, hesitating, mean, meaning, means, 
+      meant, offer, offered, offering, offers, omit, omits, omitted, omitting, opt, opted, opting, opts, plan, planned, 
+      planning, plans, pledge, pledged, pledges, pledging, plot, plots, plotted, plotting, pray, prayed, praying, prays, 
+      prefer, preferred, preferring, prefers, prepare, prepared, prepares, preparing, pretend, pretended, pretending, 
+      pretends, procrastinate, procrastinated, procrastinates, procrastinating, profess, professed, professes, 
+      professing, prohibit, prohibited, prohibiting, prohibits, promise, promised, promises, promising, propose, 
+      proposed, proposes, proposing, purport, purported, purporting, purports, refuse, refused, refuses, refusing, 
+      resolve, resolved, resolves, resolving, risk, risked, risking, risks, schedule, scheduled, schedules, scheduling, 
+      scheme, schemed, schemes, scheming, scrimp, scrimped, scrimping, scrimps, seek, seeking, seeks, seem, seemed, 
+      seeming, seems, skimp, skimped, skimping, skimps, sought, stall, stalled, stalling, stalls, strive, striven, 
+      strives, striving, strove, struggle, struggled, struggles, struggling, suppose, supposed, supposes, supposing, 
+      swear, swearing, swears, swore, sworn, target, targeted, targeting, targets, tend, tended, tending, tends, 
+      threaten, threatened, threatening, threatens, tried, tries, try, trying, volunteer, volunteered, volunteering, 
+      volunteers, vow, vowed, vowing, vows, wait, waited, waiting, waits, waver, wavered, wavering, wavers, wish, wished,
+    wishes, wishing, yearn, yearned, yearning, yearns]
   prospective_infinitival_governor: [going, supposed]
   former_habit_auxiliary: [used]
-  nonactual_gerund_governor: [abjure, abjured, abjures, abjuring, abort, aborted, aborting, aborts, abrogate, 
-      abrogated, abrogates, abrogating, adjourn, adjourned, adjourning, adjourns, advise, advised, advises, advising, 
-      annul, annuled, annuling, annuls, attempt, attempted, attempting, attempts, ban, banned, banning, bans, bar, 
-      barred, bars, begrudge, begrudged, begrudges, begrudging, bemoan, bemoaned, bemoaning, bemoans, beware, bewared, 
-      bewares, bewaring, block, blocked, blocking, blocks, cancel, canceled, canceling, cancelled, cancels, circumvent,
-    circumvented, circumventing, circumvents, condone, condoned, condones, condoning, consider, considered, 
+  nonactual_gerund_governor: [abdicate, abdicated, abdicates, abdicating, abjure, abjured, abjures, abjuring, abort, 
+      aborted, aborting, aborts, abrogate, abrogated, abrogates, abrogating, adjourn, adjourned, adjourning, adjourns, 
+      advise, advised, advises, advising, annul, annuled, annuling, annuls, attempt, attempted, attempting, attempts, 
+      avert, averted, averting, averts, ban, banned, banning, bans, bar, barred, bars, begrudge, begrudged, begrudges, 
+      begrudging, bemoan, bemoaned, bemoaning, bemoans, beware, bewared, bewares, bewaring, block, blocked, blocking, 
+      blocks, cancel, canceled, canceling, cancelled, cancels, cavil, caviled, caviling, cavilled, cavils, circumvent, 
+      circumvented, circumventing, circumvents, condone, condoned, condones, condoning, consider, considered, 
       considering, considers, conspire, conspired, conspires, conspiring, countermand, countermanded, countermanding, 
-      countermands, curb, curbed, curbing, curbs, dawdle, dawdled, dawdles, dawdling, debar, debarred, debarring, 
-      debars, decried, decries, decry, decrying, denied, denies, denounce, denounced, denounces, denouncing, deny, 
-      denying, deplore, deplored, deplores, deploring, derail, derailed, derailing, derails, desist, desisted, 
-      desisting, desists, despise, despised, despises, despising, detest, detested, detesting, detests, disallow, 
-      disallowed, disallowing, disallows, disapprove, disapproved, disapproves, disapproving, discourage, discouraged, 
-      discourages, discouraging, disdain, disdained, disdaining, disdains, dislike, disliked, dislikes, disliking, 
-      disobey, disobeyed, disobeying, disobeys, dodge, dodged, dodges, dodging, envied, envies, envy, envying, eschew, 
-      eschewed, eschewing, eschews, evade, evaded, evades, evading, fancied, fancies, fancy, fancying, fear, feared, 
-      fearing, fears, filibuster, filibustered, filibustering, filibusters, flinch, flinched, flinches, flinching, 
-      foil, foiled, foiling, foils, forbade, forbid, forbidden, forbidding, forbids, forestall, forestalled, 
-      forestalling, forestalls, forgo, forgoes, forgoing, forgone, forsake, forsaken, forsakes, forsaking, forsook, 
-      forswear, forswearing, forswears, forswore, forsworn, forwent, frustrate, frustrated, frustrates, frustrating, 
-      gainsaid, gainsay, gainsaying, gainsays, hanker, hankered, hankering, hankers, hinder, hindered, hindering, 
-      hinders, imagine, imagined, imagines, imagining, interdict, interdicted, interdicting, interdicts, limit, 
-      limited, limiting, limits, loathe, loathed, loathes, loathing, miss, missed, misses, missing, mull, mulled, 
-      mulling, mulls, nix, nixed, nixes, nixing, obstruct, obstructed, obstructing, obstructs, obviate, obviated, 
-      obviates, obviating, oppose, opposed, opposes, opposing, overrule, overruled, overrules, overruling, overturn, 
-      overturned, overturning, overturns, picture, pictured, pictures, picturing, plan, planned, planning, plans, 
-      ponder, pondered, pondering, ponders, preempt, preempted, preempting, preempts, prevent, prevented, preventing, 
-      prevents, procrastinate, procrastinated, procrastinates, procrastinating, prohibit, prohibited, prohibiting, 
-      prohibits, protest, protested, protesting, protests, quash, quashed, quashes, quashing, rebuff, rebuffed, 
-      rebuffing, rebuffs, reconsider, reconsidered, reconsidering, reconsiders, reject, rejected, rejecting, rejects, 
-      repress, repressed, represses, repressing, resent, resented, resenting, resents, restrict, restricted, 
-      restricting, restricts, scorn, scorned, scorning, scorns, shirk, shirked, shirking, shirks, shun, shunned, 
-      shunning, shuns, sidestep, sidesteped, sidesteping, sidesteps, skip, skipped, skipping, skips, spurn, spurned, 
-      spurning, spurns, squelch, squelched, squelches, squelching, stall, stalled, stalling, stalls, stifle, stifled, 
-      stifles, stifling, stonewall, stonewalled, stonewalling, stonewalls, stymie, stymied, stymies, stymying, suggest,
-    suggested, suggesting, suggests, thwart, thwarted, thwarting, thwarts, torpedo, torpedoed, torpedoes, torpedoing, 
-      tried, tries, try, trying, urge, urged, urges, urging, waive, waived, waives, waiving, waver, wavered, wavering, 
-      wavers]
+      countermands, curb, curbed, curbing, curbs, dawdle, dawdled, dawdles, dawdling, debar, debarred, debarring, debars,
+    decried, decries, decry, decrying, denied, denies, denounce, denounced, denounces, denouncing, deny, denying, 
+      deplore, deplored, deplores, deploring, derail, derailed, derailing, derails, desist, desisted, desisting, desists,
+    despise, despised, despises, despising, detest, detested, detesting, detests, dillydallied, dillydallies, dillydally,
+    dillydallying, disallow, disallowed, disallowing, disallows, disapprove, disapproved, disapproves, disapproving, 
+      disavow, disavowed, disavowing, disavows, discourage, discouraged, discourages, discouraging, disdain, disdained, 
+      disdaining, disdains, dislike, disliked, dislikes, disliking, disobey, disobeyed, disobeying, disobeys, dodge, 
+      dodged, dodges, dodging, envied, envies, envy, envying, eschew, eschewed, eschewing, eschews, evade, evaded, 
+      evades, evading, fancied, fancies, fancy, fancying, fear, feared, fearing, fears, filibuster, filibustered, 
+      filibustering, filibusters, flinch, flinched, flinches, flinching, flout, flouted, flouting, flouts, foil, foiled, 
+      foiling, foils, forbade, forbid, forbidden, forbidding, forbids, forestall, forestalled, forestalling, forestalls, 
+      forgo, forgoes, forgoing, forgone, forsake, forsaken, forsakes, forsaking, forsook, forswear, forswearing, 
+      forswears, forswore, forsworn, forwent, frustrate, frustrated, frustrates, frustrating, gainsaid, gainsay, 
+      gainsaying, gainsays, hanker, hankered, hankering, hankers, hinder, hindered, hindering, hinders, imagine, 
+      imagined, imagines, imagining, interdict, interdicted, interdicting, interdicts, limit, limited, limiting, limits, 
+      loathe, loathed, loathes, loathing, miss, missed, misses, missing, mull, mulled, mulling, mulls, nix, nixed, nixes,
+    nixing, obstruct, obstructed, obstructing, obstructs, obviate, obviated, obviates, obviating, oppose, opposed, 
+      opposes, opposing, overrule, overruled, overrules, overruling, overturn, overturned, overturning, overturns, 
+      picture, pictured, pictures, picturing, plan, planned, planning, plans, ponder, pondered, pondering, ponders, 
+      preempt, preempted, preempting, preempts, prevent, prevented, preventing, prevents, procrastinate, procrastinated, 
+      procrastinates, procrastinating, prohibit, prohibited, prohibiting, prohibits, protest, protested, protesting, 
+      protests, quash, quashed, quashes, quashing, rebuff, rebuffed, rebuffing, rebuffs, reconsider, reconsidered, 
+      reconsidering, reconsiders, reject, rejected, rejecting, rejects, repress, repressed, represses, repressing, 
+      resent, resented, resenting, resents, restrict, restricted, restricting, restricts, scorn, scorned, scorning, 
+      scorns, shirk, shirked, shirking, shirks, shun, shunned, shunning, shuns, sidestep, sidesteped, sidesteping, 
+      sidesteps, skip, skipped, skipping, skips, spurn, spurned, spurning, spurns, squelch, squelched, squelches, 
+      squelching, stall, stalled, stalling, stalls, stifle, stifled, stifles, stifling, stonewall, stonewalled, 
+      stonewalling, stonewalls, stymie, stymied, stymies, stymying, suggest, suggested, suggesting, suggests, thwart, 
+      thwarted, thwarting, thwarts, torpedo, torpedoed, torpedoes, torpedoing, tried, tries, try, trying, urge, urged, 
+      urges, urging, waive, waived, waives, waiving, waver, wavered, wavering, wavers]
   aspectual_interruption_verb: [abandon, abandoned, abandoning, abandons, advocate, advocated, advocates, advocating, 
       anticipate, anticipated, anticipates, anticipating, avoid, avoided, avoiding, avoids, boycott, boycotted, 
       boycotting, boycotts, cease, ceased, ceases, ceasing, contemplate, contemplated, contemplates, contemplating, 
       defer, deferred, deferring, defers, delay, delayed, delaying, delays, dread, dreaded, dreading, dreads, endorse, 
-      endorsed, endorses, endorsing, envision, envisioned, envisioning, envisions, halt, halted, halting, halts, 
-      outlaw, outlawed, outlawing, outlaws, postpone, postponed, postpones, postponing, prescribe, prescribed, 
-      prescribes, prescribing, propose, proposed, proposes, proposing, proscribe, proscribed, proscribes, proscribing, 
-      quit, quits, quitting, recommend, recommended, recommending, recommends, resist, resisted, resisting, resists, 
-      risk, risked, risking, risks, schedule, scheduled, schedules, scheduling, stop, stopped, stopping, stops, 
-      suppress, suppressed, suppresses, suppressing, suspend, suspended, suspending, suspends, veto, vetoed, vetoes, 
-      vetoing]
-  preventative_from_verb: [ban, banned, banning, bans, bar, barred, bars, block, blocked, blocking, blocks, censor, 
-      censored, censoring, censors, constrain, constrained, constraining, constrains, curb, curbed, curbing, curbs, 
-      debar, debarred, debarring, debars, derail, derailed, derailing, derails, deter, deterred, deterring, deters, 
-      disallow, disallowed, disallowing, disallows, discourage, discouraged, discourages, discouraging, disqualified, 
-      disqualifies, disqualify, disqualifying, dissuade, dissuaded, dissuades, dissuading, enjoin, enjoined, enjoining,
-    enjoins, exempt, exempted, exempting, exempts, foil, foiled, foiling, foils, forbade, forbid, forbidden, 
-      forbidding, forbids, frustrate, frustrated, frustrates, frustrating, hinder, hindered, hindering, hinders, 
-      impede, impeded, impedes, impeding, inhibit, inhibited, inhibiting, inhibits, keep, keeping, keeps, kept, 
-      obstruct, obstructed, obstructing, obstructs, obviate, obviated, obviates, obviating, preclude, precluded, 
-      precludes, precluding, preempt, preempted, preempting, preempts, prevent, prevented, preventing, prevents, 
-      prohibit, prohibited, prohibiting, prohibits, quash, quashed, quashes, quashing, restrain, restrained, 
-      restraining, restrains, restrict, restricted, restricting, restricts, squelch, squelched, squelches, squelching, 
-      stonewall, stonewalled, stonewalling, stonewalls, stop, stopped, stopping, stops, stymie, stymied, stymies, 
-      stymying, thwart, thwarted, thwarting, thwarts, torpedo, torpedoed, torpedoes, torpedoing]
-  object_control_nonactual_verb: [admonish, admonished, admonishes, admonishing, advise, advised, advises, advising, 
-      allow, allowed, allowing, allows, ask, asked, asking, asks, authorize, authorized, authorizes, authorizing, beg, 
-      begged, begging, begs, beseech, beseeched, beseeches, beseeching, blackmail, blackmailed, blackmailing, 
-      blackmails, bribe, bribed, bribes, bribing, browbeat, browbeaten, browbeating, browbeats, cajole, cajoled, 
-      cajoles, cajoling, challenge, challenged, challenges, challenging, coax, coaxed, coaxes, coaxing, coerce, 
-      coerced, coerces, coercing, command, commanded, commanding, commands, compel, compelled, compelling, compels, 
-      convince, convinced, convinces, convincing, delegate, delegated, delegates, delegating, direct, directed, 
-      directing, directs, empower, empowered, empowering, empowers, encourage, encouraged, encourages, encouraging, 
-      enjoin, enjoined, enjoining, enjoins, entice, enticed, entices, enticing, entreat, entreated, entreating, 
-      entreats, entrust, entrusted, entrusting, entrusts, exhort, exhorted, exhorting, exhorts, forbade, forbid, 
-      forbidden, forbidding, forbids, force, forced, forces, forcing, goad, goaded, goading, goads, hassle, hassled, 
-      hassles, hassling, hector, hectored, hectoring, hectors, implore, implored, implores, imploring, importune, 
-      importuned, importunes, importuning, incite, incited, incites, inciting, induce, induced, induces, inducing, 
-      instigate, instigated, instigates, instigating, instruct, instructed, instructing, instructs, intimidate, 
-      intimidated, intimidates, intimidating, inveigle, inveigled, inveigles, inveigling, invite, invited, invites, 
+      endorsed, endorses, endorsing, envision, envisioned, envisioning, envisions, halt, halted, halting, halts, outlaw, 
+      outlawed, outlawing, outlaws, postpone, postponed, postpones, postponing, prescribe, prescribed, prescribes, 
+      prescribing, propose, proposed, proposes, proposing, proscribe, proscribed, proscribes, proscribing, quit, quits, 
+      quitting, recommend, recommended, recommending, recommends, resist, resisted, resisting, resists, risk, risked, 
+      risking, risks, schedule, scheduled, schedules, scheduling, stop, stopped, stopping, stops, suppress, suppressed, 
+      suppresses, suppressing, suspend, suspended, suspending, suspends, veto, vetoed, vetoes, vetoing]
+  preventative_from_verb: [avert, averted, averting, averts, ban, banned, banning, bans, bar, barred, bars, block, 
+      blocked, blocking, blocks, censor, censored, censoring, censors, constrain, constrained, constraining, constrains, 
+      curb, curbed, curbing, curbs, debar, debarred, debarring, debars, derail, derailed, derailing, derails, deter, 
+      deterred, deterring, deters, disallow, disallowed, disallowing, disallows, discourage, discouraged, discourages, 
+      discouraging, disqualified, disqualifies, disqualify, disqualifying, dissuade, dissuaded, dissuades, dissuading, 
+      embargo, embargoed, embargoes, embargoing, enjoin, enjoined, enjoining, enjoins, exempt, exempted, exempting, 
+      exempts, foil, foiled, foiling, foils, forbade, forbid, forbidden, forbidding, forbids, frustrate, frustrated, 
+      frustrates, frustrating, hinder, hindered, hindering, hinders, impede, impeded, impedes, impeding, inhibit, 
+      inhibited, inhibiting, inhibits, keep, keeping, keeps, kept, obstruct, obstructed, obstructing, obstructs, obviate,
+    obviated, obviates, obviating, occlude, occluded, occludes, occluding, preclude, precluded, precludes, precluding, 
+      preempt, preempted, preempting, preempts, prevent, prevented, preventing, prevents, prohibit, prohibited, 
+      prohibiting, prohibits, quash, quashed, quashes, quashing, restrain, restrained, restraining, restrains, restrict, 
+      restricted, restricting, restricts, squelch, squelched, squelches, squelching, stonewall, stonewalled, 
+      stonewalling, stonewalls, stop, stopped, stopping, stops, stymie, stymied, stymies, stymying, thwart, thwarted, 
+      thwarting, thwarts, torpedo, torpedoed, torpedoes, torpedoing]
+  object_control_nonactual_verb: [adjure, adjured, adjures, adjuring, admonish, admonished, admonishes, admonishing, 
+      advise, advised, advises, advising, allow, allowed, allowing, allows, ask, asked, asking, asks, authorize, 
+      authorized, authorizes, authorizing, beg, begged, begging, begs, beseech, beseeched, beseeches, beseeching, 
+      blackmail, blackmailed, blackmailing, blackmails, bribe, bribed, bribes, bribing, browbeat, browbeaten, 
+      browbeating, browbeats, cajole, cajoled, cajoles, cajoling, challenge, challenged, challenges, challenging, coax, 
+      coaxed, coaxes, coaxing, coerce, coerced, coerces, coercing, command, commanded, commanding, commands, compel, 
+      compelled, compelling, compels, convince, convinced, convinces, convincing, delegate, delegated, delegates, 
+      delegating, direct, directed, directing, directs, empower, empowered, empowering, empowers, encourage, encouraged, 
+      encourages, encouraging, enjoin, enjoined, enjoining, enjoins, entice, enticed, entices, enticing, entreat, 
+      entreated, entreating, entreats, entrust, entrusted, entrusting, entrusts, exhort, exhorted, exhorting, exhorts, 
+      forbade, forbid, forbidden, forbidding, forbids, force, forced, forces, forcing, goad, goaded, goading, goads, 
+      hassle, hassled, hassles, hassling, hector, hectored, hectoring, hectors, implore, implored, implores, imploring, 
+      importune, importuned, importunes, importuning, incite, incited, incites, inciting, induce, induced, induces, 
+      inducing, instigate, instigated, instigates, instigating, instruct, instructed, instructing, instructs, intimidate,
+    intimidated, intimidates, intimidating, inveigle, inveigled, inveigles, inveigling, invite, invited, invites, 
       inviting, lobbied, lobbies, lobby, lobbying, lure, lured, lures, luring, mandate, mandated, mandates, mandating, 
-      nag, nagged, nagging, nags, nudge, nudged, nudges, nudging, oblige, obliged, obliges, obliging, order, ordered, 
-      ordering, orders, permit, permits, permitted, permitting, persuade, persuaded, persuades, persuading, pester, 
-      pestered, pestering, pesters, petition, petitioned, petitioning, petitions, plead, pleaded, pleading, pleads, 
-      pled, pressure, pressured, pressures, pressuring, prompt, prompted, prompting, prompts, provoke, provoked, 
-      provokes, provoking, remind, reminded, reminding, reminds, request, requested, requesting, requests, require, 
-      required, requires, requiring, solicit, solicited, soliciting, solicits, suborn, suborned, suborning, suborns, 
-      subpoena, subpoenaed, subpoenaing, subpoenas, summon, summoned, summoning, summons, tell, telling, tells, tempt, 
-      tempted, tempting, tempts, told, urge, urged, urges, urging, warn, warned, warning, warns, wheedle, wheedled, 
-      wheedles, wheedling]
+      nag, nagged, nagging, nags, nudge, nudged, nudges, nudging, obligate, obligated, obligates, obligating, oblige, 
+      obliged, obliges, obliging, order, ordered, ordering, orders, permit, permits, permitted, permitting, persuade, 
+      persuaded, persuades, persuading, pester, pestered, pestering, pesters, petition, petitioned, petitioning, 
+      petitions, plead, pleaded, pleading, pleads, pled, pressure, pressured, pressures, pressuring, prompt, prompted, 
+      prompting, prompts, provoke, provoked, provokes, provoking, remind, reminded, reminding, reminds, request, 
+      requested, requesting, requests, require, required, requires, requiring, solicit, solicited, soliciting, solicits, 
+      suborn, suborned, suborning, suborns, subpoena, subpoenaed, subpoenaing, subpoenas, summon, summoned, summoning, 
+      summons, supplicate, supplicated, supplicates, supplicating, tell, telling, tells, tempt, tempted, tempting, 
+      tempts, told, urge, urged, urges, urging, warn, warned, warning, warns, wheedle, wheedled, wheedles, wheedling]
   counterfactual_discourse_adverb: [otherwise]
   prospective_preposition: [about]
   ceased_state_comparative: [longer]
@@ -4660,26 +4785,27 @@ members:
   upper_bound_particle: [up]
   batch_iteration_unit: [time]
   non_episodic_quantity_adverb: [absurdly, allegedly, allegorically, almost, alternately, alternatively, ambiguously, 
-      anecdotally, apocryphally, apparently, approximately, arbitrarily, arguably, arithmetically, avowedly, barely, 
-      broadly, capriciously, ceaselessly, chronically, colloquially, conceivably, conditionally, constantly, 
-      contingently, continually, continuously, cubically, customarily, cyclically, debatably, deceptively, diurnally, 
-      doubtfully, doubtless, doubtlessly, dubiously, endlessly, episodically, erratically, erroneously, eternally, 
-      evidently, exponentially, facetiously, fallaciously, falsely, feasibly, fictitiously, figuratively, fitfully, 
-      flippantly, formerly, fractionally, fraudulently, frequently, generally, geometrically, hardly, hopefully, 
-      hyperbolically, hypothetically, ideally, idiomatically, imaginably, implausibly, implicitly, imprecisely, 
-      improbably, inaccurately, incessantly, inconclusively, incontestably, incontrovertibly, indefinitely, 
-      indeterminately, indisputably, indubitably, infrequently, interminably, intermittently, invariably, inversely, 
-      ironically, irrefutably, irregularly, jokingly, likely, loosely, manifestly, marginally, maybe, metaphorically, 
-      minimally, misleadingly, mistakenly, mockingly, monotonically, mostly, nearly, nocturnally, nominally, normally, 
-      notionally, occasionally, often, ordinarily, ostensibly, palpably, partially, partly, patently, perennially, 
-      perhaps, periodically, perpetually, persistently, plausibly, playfully, poetically, possibly, potentially, 
-      practically, presumably, probably, professedly, provisionally, purportedly, putatively, quadratically, 
-      questionably, rarely, recurrently, regularly, relentlessly, repeatedly, reportedly, reputedly, rhetorically, 
-      roughly, routinely, sarcastically, satirically, scarcely, seasonally, seemingly, seldom, skeptically, sometimes, 
-      spasmodically, speculatively, sporadically, spuriously, subjectively, superficially, supposedly, surely, 
-      symbolically, teasingly, technically, tentatively, theoretically, tirelessly, typically, unarguably, uncertainly,
-    undeniably, undoubtedly, unendingly, uninterruptedly, unpredictably, unquestionably, unreliably, usually, vaguely, 
-      virtually, whimsically]
+      anecdotally, apocryphally, apparently, approximately, arbitrarily, archetypally, arguably, arithmetically, 
+      avowedly, barely, belike, broadly, capriciously, ceaselessly, characteristically, chronically, colloquially, 
+      conceivably, conditionally, conjecturally, constantly, contingently, continually, continuously, cubically, 
+      customarily, cyclically, debatably, deceptively, diurnally, doubtfully, doubtless, doubtlessly, dubiously, 
+      endlessly, episodically, erratically, erroneously, eternally, evidently, exponentially, facetiously, fallaciously, 
+      falsely, feasibly, fictitiously, figuratively, fitfully, flippantly, formerly, fractionally, fraudulently, 
+      frequently, generally, geometrically, haply, hardly, hopefully, hyperbolically, hypothetically, ideally, 
+      idiomatically, illusorily, imaginably, implausibly, implicitly, imprecisely, improbably, inaccurately, incessantly,
+    inconclusively, incontestably, incontrovertibly, indefinitely, indeterminately, indisputably, indubitably, 
+      infrequently, interminably, intermittently, invariably, inversely, ironically, irrefutably, irregularly, jokingly, 
+      likely, loosely, manifestly, marginally, maybe, metaphorically, minimally, misleadingly, mistakenly, mockingly, 
+      monotonically, mostly, nearly, nocturnally, nominally, normally, notionally, occasionally, often, ordinarily, 
+      ostensibly, palpably, partially, partly, patently, perchance, perennially, perhaps, periodically, perpetually, 
+      persistently, plausibly, playfully, poetically, possibly, potentially, practically, presumably, presumptively, 
+      probably, professedly, prototypically, provisionally, purportedly, putatively, quadratically, questionably, rarely,
+    recurrently, regularly, relentlessly, repeatedly, reportedly, reputedly, rhetorically, roughly, routinely, 
+      sarcastically, satirically, scarcely, seasonally, seemingly, seldom, skeptically, sometimes, spasmodically, 
+      speculatively, sporadically, spuriously, subjectively, superficially, supposedly, surely, symbolically, teasingly, 
+      technically, tentatively, tenuously, theoretically, tirelessly, typically, unarguably, uncertainly, undeniably, 
+      undoubtedly, unendingly, uninterruptedly, unpredictably, unquestionably, unreliably, usually, vaguely, virtually, 
+      whimsically]
   non_episodic_quantity_modifier: [approximate, likely, probable]
   approximation_adverb:
   - almost
@@ -4693,147 +4819,178 @@ members:
   - virtually
   concessive_conjunction: [although, though]
   interrogative_complementizer: [whether]
-  holding_preserving_action: [address, addressed, addresses, addressing, adorn, adorned, adorning, adorns, alphabetize,
-    alphabetized, alphabetizes, alphabetizing, annotate, annotated, annotates, annotating, archive, archived, archives,
+  holding_preserving_action: [address, addressed, addresses, addressing, adorn, adorned, adorning, adorns, alphabetize, 
+      alphabetized, alphabetizes, alphabetizing, annotate, annotated, annotates, annotating, archive, archived, archives,
     archiving, arrange, arranged, arranges, arranging, audit, audited, auditing, audits, autograph, autographed, 
-      autographing, autographs, back, backed, backing, backs, bag, bagged, bagging, bags, blanket, blanketed, 
-      blanketing, blankets, bleach, bleached, bleaches, bleaching, board, boarded, boarding, boards, bookmark, 
-      bookmarked, bookmarking, bookmarks, box, boxed, boxes, boxing, braid, braided, braiding, braids, braise, braised,
-    braises, braising, broil, broiled, broiling, broils, brush, brushed, brushes, brushing, buff, buffed, buffing, 
-      buffs, burnish, burnished, burnishes, burnishing, butter, buttered, buttering, butters, calibrate, calibrated, 
-      calibrates, calibrating, catalog, cataloged, cataloging, catalogs, categorize, categorized, categorizes, 
-      categorizing, caulk, caulked, caulking, caulks, chain, chained, chaining, chains, chart, charted, charting, 
-      charts, check, checked, checking, checks, classified, classifies, classify, classifying, clean, cleaned, 
-      cleaning, cleans, cleanse, cleansed, cleanses, cleansing, clip, clipped, clipping, clips, code, coded, codes, 
-      coding, collate, collated, collates, collating, color, colored, coloring, colors, comb, combed, combing, combs, 
-      cork, corked, corking, corks, crate, crated, crates, crating, customize, customized, customizes, customizing, 
-      decorate, decorated, decorates, decorating, defrost, defrosted, defrosting, defrosts, disinfect, disinfected, 
-      disinfecting, disinfects, display, displaying, displays, edit, edited, editing, edits, embellish, embellished, 
-      embellishes, embellishing, embroider, embroidered, embroidering, embroiders, engrave, engraved, engraves, 
-      engraving, examine, examined, examines, examining, exhibit, exhibited, exhibiting, exhibits, fasten, fastened, 
-      fastening, fastens, film, filmed, filming, films, filter, filtered, filtering, filters, fix, fixed, fixes, 
-      fixing, flip, flipped, flipping, flips, fluff, fluffed, fluffing, fluffs, fold, folded, folding, folds, frame, 
-      framed, frames, framing, freeze, freezes, freezing, froze, frozen, glaze, glazed, glazes, glazing, grade, graded,
-    grades, grading, groom, groomed, grooming, grooms, heat, heated, heating, heats, hem, hemmed, hemming, hems, hid, 
-      hidden, hide, hides, hiding, hoist, hoisted, hoisting, hoists, hone, honed, hones, honing, house, housed, houses,
-    housing, index, indexed, indexes, indexing, inspect, inspected, inspecting, inspects, insulate, insulated, 
-      insulates, insulating, iron, ironed, ironing, irons, itemize, itemized, itemizes, itemizing, laminate, laminated,
-    laminates, laminating, lather, lathered, lathering, lathers, launder, laundered, laundering, launders, lift, 
-      lifted, lifting, lifts, light, lighted, lighting, lights, line, lined, lines, lining, list, listed, listing, 
-      lists, lit, load, loaded, loading, loads, lubricate, lubricated, lubricates, lubricating, map, mapped, mapping, 
-      maps, marinate, marinated, marinates, marinating, measure, measured, measures, measuring, mend, mended, mending, 
-      mends, mop, mopped, mopping, mops, name, named, names, naming, notarize, notarized, notarizes, notarizing, 
-      number, numbered, numbering, numbers, oil, oiled, oiling, oils, organize, organized, organizes, organizing, 
-      overhaul, overhauled, overhauling, overhauls, pack, package, packaged, packages, packaging, packed, packing, 
-      packs, paste, pasted, pastes, pasting, pat, patch, patched, patches, patching, pats, patted, patting, peel, 
-      peeled, peeling, peels, picture, pictured, pictures, picturing, pile, piled, piles, piling, plaster, plastered, 
-      plastering, plasters, pleat, pleated, pleating, pleats, polish, polished, polishes, polishing, preheat, 
-      preheated, preheating, preheats, preserve, preserved, preserves, preserving, program, programmed, programming, 
-      programs, proofread, proofreading, proofreads, prune, pruned, prunes, pruning, rang, rearrange, rearranged, 
-      rearranges, rearranging, refinish, refinished, refinishes, refinishing, refrigerate, refrigerated, refrigerates, 
-      refrigerating, refurbish, refurbished, refurbishes, refurbishing, rehearse, rehearsed, rehearses, rehearsing, 
-      reheat, reheated, reheating, reheats, reinforce, reinforced, reinforces, reinforcing, relabel, relabeled, 
-      relabeling, relabels, relocate, relocated, relocates, relocating, remodel, remodeled, remodeling, remodels, 
-      renovate, renovated, renovates, renovating, reorganize, reorganized, reorganizes, reorganizing, repack, 
-      repackage, repackaged, repackages, repackaging, repacked, repacking, repacks, repaint, repainted, repainting, 
-      repaints, repair, repaired, repairing, repairs, reposition, repositioned, repositioning, repositions, reprint, 
-      reprinted, reprinting, reprints, reprogram, reprogrammed, reprogramming, reprograms, reseal, resealed, resealing,
-    reseals, restore, restored, restores, restoring, resurface, resurfaced, resurfaces, resurfacing, retouch, 
-      retouched, retouches, retouching, rewind, rewinding, rewinds, rewire, rewired, rewires, rewiring, rewound, ring, 
-      ringed, ringing, rings, rinse, rinsed, rinses, rinsing, roast, roasted, roasting, roasts, rotate, rotated, 
-      rotates, rotating, rung, salt, salted, salting, salts, sanitize, sanitized, sanitizes, sanitizing, scan, scanned,
-    scanning, scans, screen, screened, screening, screens, scrub, scrubbed, scrubbing, scrubs, seal, sealed, sealing, 
-      seals, seat, seated, seating, seats, seed, seeded, seeding, seeds, shape, shaped, shapes, shaping, sharpen, 
-      sharpened, shelter, sheltered, sheltering, shelters, shelve, shelved, shelves, shelving, showcase, showcased, 
-      showcases, showcasing, shuffle, shuffled, shuffles, shuffling, sift, sifted, sifting, sifts, sign, signed, 
-      signing, signs, slice, sliced, slices, slicing, smell, smelled, soak, soaked, soaking, soaks, solder, soldered, 
-      soldering, solders, sort, sorted, sorting, sorts, stack, stacked, stacks, stage, staged, stages, staging, stain, 
-      stained, staining, stains, staple, stapled, staples, stapling, sterilize, sterilized, sterilizes, sterilizing, 
+      autographing, autographs, back, backed, backing, backs, bag, bagged, bagging, bags, bale, baled, bales, baling, 
+      barrel, barreled, barreling, barrels, batch, batched, batches, batching, bin, binned, binning, bins, blanket, 
+      blanketed, blanketing, blankets, bleach, bleached, bleaches, bleaching, board, boarded, boarding, boards, bolt, 
+      bolted, bolting, bolts, bookmark, bookmarked, bookmarking, bookmarks, bottle, bottled, bottles, bottling, box, 
+      boxed, boxes, boxing, brace, braced, braces, bracing, braid, braided, braiding, braids, braise, braised, braises, 
+      braising, broil, broiled, broiling, broils, brush, brushed, brushes, brushing, buff, buffed, buffing, buffs, 
+      burnish, burnished, burnishes, burnishing, butter, buttered, buttering, butters, cage, caged, cages, caging, 
+      calibrate, calibrated, calibrates, calibrating, cap, capped, capping, caps, catalog, cataloged, cataloging, 
+      catalogs, categorize, categorized, categorizes, categorizing, caulk, caulked, caulking, caulks, chain, chained, 
+      chaining, chains, chalk, chalked, chalking, chalks, chart, charted, charting, charts, check, checked, checking, 
+      checks, classified, classifies, classify, classifying, clean, cleaned, cleaning, cleans, cleanse, cleansed, 
+      cleanses, cleansing, clip, clipped, clipping, clips, coat, coated, coating, coats, code, coded, codes, coding, 
+      collate, collated, collates, collating, color, colored, coloring, colors, comb, combed, combing, combs, cork, 
+      corked, corking, corks, crate, crated, crates, crating, customize, customized, customizes, customizing, date, 
+      dated, dates, dating, decorate, decorated, decorates, decorating, defrost, defrosted, defrosting, defrosts, 
+      disinfect, disinfected, disinfecting, disinfects, display, displayed, displaying, displays, document, documented, 
+      documenting, documents, edit, edited, editing, edits, embellish, embellished, embellishes, embellishing, embroider,
+    embroidered, embroidering, embroiders, engrave, engraved, engraves, engraving, examine, examined, examines, 
+      examining, exhibit, exhibited, exhibiting, exhibits, fasten, fastened, fastening, fastens, file, filed, files, 
+      filing, film, filmed, filming, films, filter, filtered, filtering, filters, fix, fixed, fixes, fixing, flip, 
+      flipped, flipping, flips, fluff, fluffed, fluffing, fluffs, fold, folded, folding, folds, fork, forked, forking, 
+      forks, format, formats, formatted, formatting, frame, framed, frames, framing, freeze, freezes, freezing, froze, 
+      frozen, gauge, gauged, gauges, gauging, glaze, glazed, glazes, glazing, glue, glued, glues, gluing, grade, graded, 
+      grades, grading, groom, groomed, grooming, grooms, hammer, hammered, hammering, hammers, heat, heated, heating, 
+      heats, hem, hemmed, hemming, hems, hid, hidden, hide, hides, hiding, hoist, hoisted, hoisting, hoists, hone, honed,
+    hones, honing, house, housed, houses, housing, index, indexed, indexes, indexing, inspect, inspected, inspecting, 
+      inspects, insulate, insulated, insulates, insulating, iron, ironed, ironing, irons, itemize, itemized, itemizes, 
+      itemizing, kennel, kenneled, kenneling, kennelled, kennels, label, labeled, labeling, ladle, ladled, ladles, 
+      ladling, laminate, laminated, laminates, laminating, lather, lathered, lathering, lathers, launder, laundered, 
+      laundering, launders, lift, lifted, lifting, lifts, light, lighted, lighting, lights, line, lined, lines, lining, 
+      list, listed, listing, lists, lit, load, loaded, loading, loads, lubricate, lubricated, lubricates, lubricating, 
+      map, mapped, mapping, maps, marinate, marinated, marinates, marinating, mark, marked, marking, marks, measure, 
+      measured, measures, measuring, mend, mended, mending, mends, meter, metered, metering, meters, model, modeled, 
+      modeling, modelled, models, mop, mopped, mopping, mops, nail, nailed, nailing, nails, name, named, names, naming, 
+      notarize, notarized, notarizes, notarizing, number, numbered, numbering, numbers, oil, oiled, oiling, oils, 
+      organize, organized, organizes, organizing, overhaul, overhauled, overhauling, overhauls, pack, package, packaged, 
+      packages, packaging, packed, packing, packs, padlock, padlocked, padlocking, padlocks, page, paged, pages, paging, 
+      paper, papered, papering, papers, park, parked, parking, parks, paste, pasted, pastes, pasting, pat, patch, 
+      patched, patches, patching, pats, patted, patting, peel, peeled, peeling, peels, pencil, penciled, penciling, 
+      pencilled, pencils, pepper, peppered, peppering, peppers, pickle, pickled, pickles, pickling, picture, pictured, 
+      pictures, picturing, pile, piled, piles, piling, pit, pits, pitted, pitting, plaster, plastered, plastering, 
+      plasters, plate, plated, plates, plating, pleat, pleated, pleating, pleats, plug, plugged, plugging, plugs, polish,
+    polished, polishes, polishing, pot, pots, potted, potting, preheat, preheated, preheating, preheats, preserve, 
+      preserved, preserves, preserving, program, programmed, programming, programs, proofread, proofreading, proofreads, 
+      prune, pruned, prunes, pruning, rack, racked, racking, racks, rang, rearrange, rearranged, rearranges, rearranging,
+    refinish, refinished, refinishes, refinishing, refrigerate, refrigerated, refrigerates, refrigerating, refurbish, 
+      refurbished, refurbishes, refurbishing, rehearse, rehearsed, rehearses, rehearsing, reheat, reheated, reheating, 
+      reheats, reinforce, reinforced, reinforces, reinforcing, relabel, relabeled, relabeling, relabels, relocate, 
+      relocated, relocates, relocating, remodel, remodeled, remodeling, remodels, renovate, renovated, renovates, 
+      renovating, reorganize, reorganized, reorganizes, reorganizing, repack, repackage, repackaged, repackages, 
+      repackaging, repacked, repacking, repacks, repaint, repainted, repainting, repaints, repair, repaired, repairing, 
+      repairs, reposition, repositioned, repositioning, repositions, reprint, reprinted, reprinting, reprints, reprogram,
+    reprogrammed, reprogramming, reprograms, reseal, resealed, resealing, reseals, restore, restored, restores, 
+      restoring, resurface, resurfaced, resurfaces, resurfacing, retouch, retouched, retouches, retouching, rewind, 
+      rewinding, rewinds, rewire, rewired, rewires, rewiring, rewound, ring, ringed, ringing, rings, rinse, rinsed, 
+      rinses, rinsing, roast, roasted, roasting, roasts, roof, roofed, roofing, roofs, rope, roped, ropes, roping, 
+      rotate, rotated, rotates, rotating, rung, sack, sacked, sacking, sacks, salt, salted, salting, salts, sand, sanded,
+    sanding, sands, sanitize, sanitized, sanitizes, sanitizing, scan, scanned, scanning, scans, screen, screened, 
+      screening, screens, scrub, scrubbed, scrubbing, scrubs, seal, sealed, sealing, seals, seat, seated, seating, seats,
+    seed, seeded, seeding, seeds, shade, shaded, shades, shading, shape, shaped, shapes, shaping, sharpen, sharpened, 
+      sharpening, sharpens, shell, shelled, shelling, shells, shelter, sheltered, sheltering, shelters, shelve, shelved, 
+      shelves, shelving, showcase, showcased, showcases, showcasing, shuffle, shuffled, shuffles, shuffling, sift, 
+      sifted, sifting, sifts, sign, signed, signing, signs, slice, sliced, slices, slicing, smell, smelled, smelling, 
+      smells, soak, soaked, soaking, soaks, soap, soaped, soaping, soaps, solder, soldered, soldering, solders, sort, 
+      sorted, sorting, sorts, spade, spaded, spades, spading, spool, spooled, spooling, spools, spoon, spooned, spooning,
+    spoons, stack, stacked, stacking, stacks, stage, staged, stages, staging, stain, stained, staining, stains, stamp, 
+      stamped, stamping, stamps, staple, stapled, staples, stapling, sterilize, sterilized, sterilizes, sterilizing, 
       stitch, stitched, stitches, stitching, store, stored, stores, storing, stow, stowed, stowing, stows, straighten, 
-      straightened, straightening, straightens, tabulate, tabulated, tabulates, tabulating, tag, tagged, tagging, tags,
-    tame, tamed, tames, taming, taste, tasted, tastes, tasting, test, tested, testing, tests, thaw, thawed, thawing, 
-      thaws, thread, threaded, threading, threads, tidied, tidies, tidy, tidying, tie, tied, ties, tilt, tilted, 
-      tilting, tilts, tint, tinted, tinting, tints, toast, toasted, toasting, toasts, top, topped, topping, tops, tote,
-    toted, totes, toting, touch, touched, touches, touching, transcribe, transcribed, transcribes, transcribing, trim, 
-      trimmed, trimming, trims, tuck, tucked, tucking, tucks, tune, tuned, tunes, tuning, tying, unbox, unboxed, 
-      unboxes, unboxing, unbutton, unbuttoned, unbuttoning, unbuttons, unclog, unclogged, unclogging, unclogs, uncork, 
-      uncorked, uncorking, uncorks, uncover, uncovered, unfasten, unfastened, unfastening, unfastens, unfold, unfolded,
-    unfolding, unfolds, unload, unloaded, unlock, unlocked, unlocking, unlocks, unpack, unpacked, unpacking, unpacks, 
-      unplug, unplugged, unplugging, unplugs, unscrew, unscrewed, unscrewing, unscrews, unseal, unsealed, unsealing, 
-      unseals, untangle, untangled, untangles, untangling, untie, untied, unties, untying, unwrap, unwrapped, 
+      straightened, straightening, straightens, sugar, sugared, sugaring, sugars, table, tabled, tables, tabling, 
+      tabulate, tabulated, tabulates, tabulating, tag, tagged, tagging, tags, tame, tamed, tames, taming, tape, taped, 
+      tapes, taping, taste, tasted, tastes, tasting, test, tested, testing, tests, tether, tethered, tethering, tethers, 
+      thaw, thawed, thawing, thaws, thread, threaded, threading, threads, tidied, tidies, tidy, tidying, tie, tied, ties,
+    tilt, tilted, tilting, tilts, tin, tinned, tinning, tins, tint, tinted, tinting, tints, title, titled, titles, 
+      titling, toast, toasted, toasting, toasts, top, topped, topping, tops, tote, toted, totes, toting, touch, touched, 
+      touches, touching, transcribe, transcribed, transcribes, transcribing, trim, trimmed, trimming, trims, tuck, 
+      tucked, tucking, tucks, tune, tuned, tunes, tuning, tying, unbox, unboxed, unboxes, unboxing, unbutton, unbuttoned,
+    unbuttoning, unbuttons, unclog, unclogged, unclogging, unclogs, uncork, uncorked, uncorking, uncorks, uncover, 
+      uncovered, uncovering, uncovers, unfasten, unfastened, unfastening, unfastens, unfold, unfolded, unfolding, 
+      unfolds, unload, unloaded, unloading, unloads, unlock, unlocked, unlocking, unlocks, unpack, unpacked, unpacking, 
+      unpacks, unplug, unplugged, unplugging, unplugs, unscrew, unscrewed, unscrewing, unscrews, unseal, unsealed, 
+      unsealing, unseals, untangle, untangled, untangles, untangling, untie, untied, unties, untying, unwrap, unwrapped, 
       unwrapping, unwraps, unzip, unzipped, unzipping, unzips, upholster, upholstered, upholstering, upholsters, 
-      vaccinate, vaccinated, vaccinates, vaccinating, varnish, varnished, varnishes, varnishing, ventilate, ventilated,
-    ventilates, ventilating, wash, washed, washes, washing, water, watered, watering, waters, weigh, weighed, weighing,
-    weighs, whisk, whisked, whisking, whisks, wipe, wiped, wipes, wiping, wrap, wrapped, wrapping, wraps, wring, 
-      wringing, wrings, wrung]
+      vaccinate, vaccinated, vaccinates, vaccinating, varnish, varnished, varnishes, varnishing, veneer, veneered, 
+      veneering, veneers, ventilate, ventilated, ventilates, ventilating, wash, washed, washes, washing, water, watered, 
+      watering, waters, wax, waxed, waxes, waxing, wedge, wedged, wedges, wedging, weigh, weighed, weighing, weighs, 
+      whisk, whisked, whisking, whisks, wipe, wiped, wipes, wiping, wrap, wrapped, wrapping, wraps, wring, wringing, 
+      wrings, wrung, xerox, xeroxed, xeroxes, xeroxing]
   double_scale_verb: [double, doubled, doubles]
   triple_scale_verb: [triple, tripled, triples]
   halve_scale_verb: [halve, halved, halves]
   quadruple_scale_verb: [quadruple, quadrupled, quadruples]
-  uncounted_quantity_change_verb: [abate, abated, abates, abating, accelerate, accelerated, accelerates, accelerating, 
-      accrue, accrued, accrues, accruing, aggravate, aggravated, aggravates, aggravating, amplified, amplifies, 
-      amplify, amplifying, atrophied, atrophies, atrophy, atrophying, attenuate, attenuated, attenuates, attenuating, 
-      augment, augmented, augmenting, augments, balance, balanced, balances, balancing, balloon, ballooned, ballooning,
-    balloons, bill, billed, billing, bills, bloat, bloated, bloating, bloats, bolster, bolstered, bolstering, bolsters,
-    broaden, broadened, broadening, broadens, buckle, buckled, buckles, buckling, bulge, bulged, bulges, bulging, 
-      burgeon, burgeoned, burgeoning, burgeons, burst, bursting, bursts, calcified, calcifies, calcify, calcifying, 
-      clot, clots, clotted, clotting, coagulate, coagulated, coagulates, coagulating, coalesce, coalesced, coalesces, 
-      coalescing, collapse, collapsed, collapses, collapsing, concentrate, concentrated, concentrates, concentrating, 
-      condense, condensed, condenses, condensing, congeal, congealed, congealing, congeals, constrict, constricted, 
-      constricting, constricts, contaminate, contaminated, contaminates, contaminating, contract, contracted, 
-      contracting, contracts, corrode, corroded, corrodes, corroding, credit, credited, crediting, credits, crinkle, 
-      crinkled, crinkles, crinkling, crumble, crumbled, crumbles, crumbling, crystallize, crystallized, crystallizes, 
-      crystallizing, curdle, curdled, curdles, curdling, curtail, curtailed, curtailing, curtails, dampen, dampened, 
-      dampening, dampens, decay, decayed, decaying, decays, decelerate, decelerated, decelerates, decelerating, 
-      decline, declined, declines, declining, decompose, decomposed, decomposes, decomposing, decrease, decreased, 
-      decreases, decreasing, deepen, deepened, deepening, deepens, deflate, deflated, deflates, deflating, deform, 
-      deformed, deforming, deforms, degrade, degraded, degrades, degrading, dehydrate, dehydrated, dehydrates, 
-      dehydrating, deplete, depleted, depletes, depleting, depreciate, depreciated, depreciates, depreciating, 
-      desiccate, desiccated, desiccates, desiccating, deteriorate, deteriorated, deteriorates, deteriorating, dilate, 
-      dilated, dilates, dilating, dilute, diluted, dilutes, diluting, diminish, diminished, diminishes, diminishing, 
-      dip, dipped, dipping, dips, disappear, disappeared, disappearing, disappears, discolor, discolored, discoloring, 
-      discolors, distend, distended, distending, distends, dribble, dribbled, dribbles, dribbling, drop, dropped, 
-      drops, dwindle, dwindled, dwindles, dwindling, ebb, ebbed, ebbing, ebbs, elongate, elongated, elongates, 
-      elongating, enlarge, enlarged, enlarges, enlarging, erode, eroded, erodes, eroding, escalate, escalated, 
-      escalates, escalating, escape, escaped, escapes, escaping, evaporate, evaporated, evaporates, evaporating, 
-      expand, expanded, expanding, expands, expire, expired, expires, expiring, extend, extended, extending, extends, 
-      fade, faded, fades, fading, fatten, fattened, fattening, fattens, ferment, fermented, fermenting, ferments, 
-      fester, festered, festering, festers, fizz, fizzed, fizzes, fizzing, fizzle, fizzled, fizzles, fizzling, flatten,
-    flattened, flattening, flattens, fluctuate, fluctuated, fluctuates, fluctuating, froth, frothed, frothing, froths, 
-      gel, gelled, gelling, gels, grew, grow, grows, gush, gushed, gushes, gushing, harden, hardened, hardening, 
-      hardens, hasten, hastened, hastening, hastens, heighten, heightened, heightening, heightens, implode, imploded, 
-      implodes, imploding, increase, increased, increases, inflate, inflated, inflates, inflating, intensified, 
-      intensifies, intensify, intensifying, invoice, invoiced, invoices, invoicing, leach, leached, leaches, leaching, 
-      leak, leaked, leaking, leaks, lengthen, lengthened, lengthening, lengthens, lessen, lessened, lessening, lessens,
-    lighten, lightened, lightening, lightens, limit, limited, limiting, limits, liquefied, liquefies, liquefy, 
-      liquefying, loosen, loosened, loosening, loosens, magnified, magnifies, magnify, magnifying, maximize, maximized,
-    maximizes, maximizing, melt, melted, melting, melts, mildew, mildewed, mildewing, mildews, minimize, minimized, 
-      minimizes, minimizing, mitigate, mitigated, mitigates, mitigating, molder, moldered, moldering, molders, 
-      multiplied, multiplies, multiply, multiplying, mushroom, mushroomed, mushrooming, mushrooms, narrow, narrowed, 
-      narrowing, narrows, ooze, oozed, oozes, oozing, overflow, overflowed, overflowing, overflows, oxidize, oxidized, 
-      oxidizes, oxidizing, parch, parched, parches, parching, percolate, percolated, percolates, percolating, plummet, 
-      plummeted, plummeting, plummets, plunge, plunged, plunges, plunging, proliferate, proliferated, proliferates, 
-      proliferating, putrefied, putrefies, putrefy, putrefying, quicken, quickened, quickening, quickens, rate, rated, 
-      rates, rating, rebound, rebounded, rebounding, rebounds, recede, receded, recedes, receding, redden, reddened, 
-      reddening, reddens, revive, revived, revives, reviving, ripen, ripened, ripening, ripens, rocket, rocketed, 
-      rocketing, rockets, rust, rusted, rusting, rusts, sag, sagged, sagging, sags, scale, scaled, scales, scaling, 
-      seep, seeped, seeping, seeps, shorten, shortened, shortening, shortens, shrank, shrink, shrinking, shrinks, 
-      shrivel, shriveled, shriveling, shrivels, shrunk, simmer, simmered, simmering, simmers, singe, singed, singeing, 
-      singes, skyrocket, skyrocketed, skyrocketing, skyrockets, slacken, slackened, slackening, slackens, slash, 
-      slashed, slashes, slashing, slop, slopped, slopping, slops, slump, slumped, slumping, slumps, smolder, smoldered,
-    smoldering, smolders, snowball, snowballed, snowballing, snowballs, soar, soared, soaring, soars, soften, softened,
+  uncounted_quantity_change_verb: [abate, abated, abates, abating, abridge, abridged, abridges, abridging, accelerate, 
+      accelerated, accelerates, accelerating, accrue, accrued, accrues, accruing, adjust, adjusted, adjusting, adjusts, 
+      advance, advanced, advances, advancing, aggravate, aggravated, aggravates, aggravating, alter, altered, altering, 
+      alters, amplified, amplifies, amplify, amplifying, appreciate, appreciated, appreciates, appreciating, atrophied, 
+      atrophies, atrophy, atrophying, attenuate, attenuated, attenuates, attenuating, augment, augmented, augmenting, 
+      augments, balance, balanced, balances, balancing, balloon, ballooned, ballooning, balloons, bill, billed, billing, 
+      bills, bloat, bloated, bloating, bloats, bolster, bolstered, bolstering, bolsters, boost, boosted, boosting, 
+      boosts, bounce, bounced, bounces, bouncing, broaden, broadened, broadening, broadens, buckle, buckled, buckles, 
+      buckling, bulge, bulged, bulges, bulging, burgeon, burgeoned, burgeoning, burgeons, burst, bursting, bursts, 
+      calcified, calcifies, calcify, calcifying, change, changed, changes, climb, climbed, climbing, climbs, clot, clots,
+    clotted, clotting, coagulate, coagulated, coagulates, coagulating, coalesce, coalesced, coalesces, coalescing, 
+      collapse, collapsed, collapses, collapsing, concentrate, concentrated, concentrates, concentrating, condense, 
+      condensed, condenses, condensing, congeal, congealed, congealing, congeals, constrict, constricted, constricting, 
+      constricts, contaminate, contaminated, contaminates, contaminating, contract, contracted, contracting, contracts, 
+      corrode, corroded, corrodes, corroding, credit, credited, crediting, credits, crinkle, crinkled, crinkles, 
+      crinkling, crumble, crumbled, crumbles, crumbling, crystallize, crystallized, crystallizes, crystallizing, curdle, 
+      curdled, curdles, curdling, curtail, curtailed, curtailing, curtails, cut, cuts, cutting, dampen, dampened, 
+      dampening, dampens, decay, decayed, decaying, decays, decelerate, decelerated, decelerates, decelerating, decline, 
+      declined, declines, declining, decompose, decomposed, decomposes, decomposing, decrease, decreased, decreases, 
+      decreasing, deepen, deepened, deepening, deepens, deflate, deflated, deflates, deflating, deform, deformed, 
+      deforming, deforms, degenerate, degenerated, degenerates, degenerating, degrade, degraded, degrades, degrading, 
+      dehydrate, dehydrated, dehydrates, dehydrating, deplete, depleted, depletes, depleting, depreciate, depreciated, 
+      depreciates, depreciating, desiccate, desiccated, desiccates, desiccating, deteriorate, deteriorated, deteriorates,
+    deteriorating, dilate, dilated, dilates, dilating, dilute, diluted, dilutes, diluting, diminish, diminished, 
+      diminishes, diminishing, dip, dipped, dipping, dips, disappear, disappeared, disappearing, disappears, discolor, 
+      discolored, discoloring, discolors, distend, distended, distending, distends, dive, dived, diversified, 
+      diversifies, diversify, diversifying, dives, diving, dove, dribble, dribbled, dribbles, dribbling, drop, dropped, 
+      dropping, drops, dwindle, dwindled, dwindles, dwindling, ebb, ebbed, ebbing, ebbs, elevate, elevated, elevates, 
+      elevating, elongate, elongated, elongates, elongating, enlarge, enlarged, enlarges, enlarging, equilibrate, 
+      equilibrated, equilibrates, equilibrating, erode, eroded, erodes, eroding, escalate, escalated, escalates, 
+      escalating, escape, escaped, escapes, escaping, evaporate, evaporated, evaporates, evaporating, exacerbate, 
+      exacerbated, exacerbates, exacerbating, excise, excised, excises, excising, expand, expanded, expanding, expands, 
+      expire, expired, expires, expiring, extend, extended, extending, extends, fade, faded, fades, fading, fall, fallen,
+    falling, falls, fatten, fattened, fattening, fattens, fell, ferment, fermented, fermenting, ferments, fester, 
+      festered, festering, festers, fizz, fizzed, fizzes, fizzing, fizzle, fizzled, fizzles, fizzling, flatten, 
+      flattened, flattening, flattens, fluctuate, fluctuated, fluctuates, fluctuating, froth, frothed, frothing, froths, 
+      gel, gelled, gelling, gels, grew, grow, growing, grown, grows, gush, gushed, gushes, gushing, gyrate, gyrated, 
+      gyrates, gyrating, harden, hardened, hardening, hardens, hasten, hastened, hastening, hastens, heighten, 
+      heightened, heightening, heightens, hike, hiked, hikes, implode, imploded, implodes, imploding, increase, 
+      increased, increases, increasing, inflate, inflated, inflates, inflating, intensified, intensifies, intensify, 
+      intensifying, invoice, invoiced, invoices, invoicing, jump, jumped, jumping, jumps, leach, leached, leaches, 
+      leaching, leak, leaked, leaking, leaks, lengthen, lengthened, lengthening, lengthens, lessen, lessened, lessening, 
+      lessens, lighten, lightened, lightening, lightens, limit, limited, limiting, limits, liquefied, liquefies, liquefy,
+    liquefying, loosen, loosened, loosening, loosens, magnified, magnifies, magnify, magnifying, maximize, maximized, 
+      maximizes, maximizing, melt, melted, melting, melts, mildew, mildewed, mildewing, mildews, minimize, minimized, 
+      minimizes, minimizing, mitigate, mitigated, mitigates, mitigating, modified, modifies, modify, modifying, molder, 
+      moldered, moldering, molders, mount, mounted, mounting, mounts, multiplied, multiplies, multiply, multiplying, 
+      mushroom, mushroomed, mushrooming, mushrooms, narrow, narrowed, narrowing, narrows, nosedive, nosedived, nosedives,
+    nosediving, ooze, oozed, oozes, oozing, oscillate, oscillated, oscillates, oscillating, overflow, overflowed, 
+      overflowing, overflows, oxidize, oxidized, oxidizes, oxidizing, parch, parched, parches, parching, pare, pared, 
+      pares, paring, percolate, percolated, percolates, percolating, plummet, plummeted, plummeting, plummets, plunge, 
+      plunged, plunges, plunging, proliferate, proliferated, proliferates, proliferating, putrefied, putrefies, putrefy, 
+      putrefying, quicken, quickened, quickening, quickens, raise, raised, raises, raising, rallied, rallies, rally, 
+      rallying, rate, rated, rates, rating, rebound, rebounded, rebounding, rebounds, recede, receded, recedes, receding,
+    recover, recovered, recovering, recovers, redden, reddened, reddening, reddens, reduce, reduced, reduces, reducing, 
+      reprice, repriced, reprices, repricing, revalue, revalued, revalues, revaluing, revive, revived, revives, reviving,
+    ripen, ripened, ripening, ripens, rise, risen, rises, rising, rocket, rocketed, rocketing, rockets, rose, rust, 
+      rusted, rusting, rusts, sag, sagged, sagging, sags, scale, scaled, scales, scaling, seep, seeped, seeping, seeps, 
+      shorten, shortened, shortening, shortens, shrank, shrink, shrinking, shrinks, shrivel, shriveled, shriveling, 
+      shrivels, shrunk, shrunken, simmer, simmered, simmering, simmers, singe, singed, singeing, singes, skyrocket, 
+      skyrocketed, skyrocketing, skyrockets, slacken, slackened, slackening, slackens, slash, slashed, slashes, slashing,
+    slid, slide, slides, sliding, slop, slopped, slopping, slops, slump, slumped, slumping, slumps, smolder, smoldered, 
+      smoldering, smolders, snowball, snowballed, snowballing, snowballs, soar, soared, soaring, soars, soften, softened,
     softening, softens, solidified, solidifies, solidify, solidifying, sped, speed, speeded, speeding, speeds, spike, 
       spiked, spikes, spiking, spiral, spiraled, spiraling, spirals, splinter, splintered, splintering, splinters, 
       sprout, sprouted, sprouting, sprouts, spurt, spurted, spurting, spurts, squirt, squirted, squirting, squirts, 
       stabilize, stabilized, stabilizes, stabilizing, steepen, steepened, steepening, steepens, stiffen, stiffened, 
       stiffening, stiffens, strengthen, strengthened, strengthening, strengthens, stretch, stretched, stretches, 
-      stretching, subside, subsided, subsides, subsiding, surge, surged, surges, surging, swell, swelled, swelling, 
-      swells, taper, tapered, tapering, tapers, tarnish, tarnished, tarnishes, tarnishing, tax, taxed, taxes, taxing, 
-      tear, tearing, tears, thicken, thickened, thickening, thickens, tighten, tightened, tightening, tightens, tore, 
-      torn, trickle, trickled, trickles, trickling, tumble, tumbled, tumbles, tumbling, unravel, unraveled, unraveling,
-    unravels, vanish, vanished, vanishes, vanishing, wane, waned, wanes, waning, warp, warped, warping, warps, wax, 
-      waxed, waxes, waxing, weaken, weakened, weakening, weakens, widen, widened, widening, widens, wither, withered, 
-      withering, withers, worsen, worsened, worsening, worsens, wrinkle, wrinkled, wrinkles, wrinkling]
+      stretching, sublimate, sublimated, sublimates, sublimating, subside, subsided, subsides, subsiding, surcharge, 
+      surcharged, surcharges, surcharging, surge, surged, surges, surging, swell, swelled, swelling, swells, swing, 
+      swinging, swings, swung, taper, tapered, tapering, tapers, tarnish, tarnished, tarnishes, tarnishing, tax, taxed, 
+      taxes, taxing, tear, tearing, tears, thicken, thickened, thickening, thickens, tighten, tightened, tightening, 
+      tightens, tore, torn, trickle, trickled, trickles, trickling, trim, trimmed, trimming, trims, tumble, tumbled, 
+      tumbles, tumbling, undercharge, undercharged, undercharges, undercharging, undulate, undulated, undulates, 
+      undulating, unravel, unraveled, unraveling, unravels, vanish, vanished, vanishes, vanishing, varied, varies, vary, 
+      varying, wane, waned, wanes, waning, warp, warped, warping, warps, wax, waxed, waxes, waxing, weaken, weakened, 
+      weakening, weakens, widen, widened, widening, widens, wither, withered, withering, withers, worsen, worsened, 
+      worsening, worsens, wrinkle, wrinkled, wrinkles, wrinkling]
   container_clearing_verb: [clear, cleared, clearing, clears, emptied, empties, empty, emptying]
   uncounted_metric_currency_noun: [asset, budget, capital, cost, debt, equity, expense, fund, income, interest, pay, 
       payroll, pension, portfolio, price, profit, revenue, salary, savings, stipend, wage, wealth]
@@ -4846,7 +5003,75 @@ members:
   - sans
   - saving
   ambiguous_duplication_verb: [copied, copies, copy, copying]
-  non_loss_damage_verb: [damage, damaged, damages, damaging]
+  non_loss_damage_verb:
+  - blister
+  - blistered
+  - blistering
+  - blisters
+  - breach
+  - breached
+  - breaches
+  - breaching
+  - bruise
+  - bruised
+  - bruises
+  - bruising
+  - buckle
+  - buckled
+  - buckles
+  - buckling
+  - chip
+  - chipped
+  - chipping
+  - chips
+  - damage
+  - damaged
+  - damages
+  - damaging
+  - dent
+  - dented
+  - denting
+  - dents
+  - flay
+  - flayed
+  - flaying
+  - flays
+  - fray
+  - frayed
+  - fraying
+  - frays
+  - garble
+  - garbled
+  - garbles
+  - garbling
+  - kink
+  - kinked
+  - kinking
+  - kinks
+  - malign
+  - maligned
+  - maligning
+  - maligns
+  - scald
+  - scalded
+  - scalding
+  - scalds
+  - shrivel
+  - shriveled
+  - shriveling
+  - shrivels
+  - squash
+  - squashed
+  - squashes
+  - squashing
+  - unbalance
+  - unbalanced
+  - unbalances
+  - unbalancing
+  - warp
+  - warped
+  - warping
+  - warps
   daily_period_adverb: [daily, nightly]
   weekly_period_adverb: [weekly]
   monthly_period_adverb: [monthly]
@@ -4968,12 +5193,13 @@ members:
   initiation_quantity_verb: [began, begin, beginning, begins, start, started, starting, starts]
   inquiry_cognition_verb: [knew, know, knowing, knows, saw, see, seeing, sees]
   institution_quantity_measure: [university]
-  instrument_noun: [brush, clamp, crayon, eraser, fork, highlighter, hose, key, knife, laser, lawnmower, marker, mower,
-    paintbrush, pen, pencil, scanner, spoon, sword]
+  instrument_noun: [brush, clamp, crayon, eraser, fork, highlighter, hose, key, knife, laser, lawnmower, marker, mower, 
+      paintbrush, pen, pencil, scanner, spoon, sword]
   instrument_preposition: [with, without]
   length_measure: [distance, kilometer, mile]
-  length_unit: [angstrom, centimeter, decameter, decimeter, fathom, femtometer, foot, furlong, hectometer, inch, meter,
-    micrometer, millimeter, nanometer, picometer, yard]
+  length_unit: [angstrom, attometer, centimeter, chain#length, decameter, decimeter, fathom, femtometer, foot, furlong, 
+      gigameter, hectometer, inch, megameter, meter, micrometer, millimeter, nanometer, perch#length, picometer, 
+      rod#length, yard, zeptometer]
   less_dir: [fewer, less, younger]
   quantity_less_dir: [fewer, less]
   linear_dimension_comparative: [farther, higher, larger, longer, shorter, smaller, taller, wider]
@@ -4991,50 +5217,50 @@ members:
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
   lose: [amputate, amputated, amputates, amputating, annihilate, annihilated, annihilates, annihilating, ate, bash, 
-      bashed, bashes, bashing, burn, burned, burns, burnt, char, charred, charring, chars, chew, chewed, chewing, 
-      chews, chomp, chomped, chomping, chomps, cleave, cleaves, cleaving, cleft, clove, cloven, compost, composted, 
-      composting, composts, cremate, cremated, cremates, cremating, crumple, crumpled, crumples, crumpling, crunch, 
-      crunched, crunches, crunching, crush, crushed, crushes, crushing, cull, culled, culling, culls, decimate, 
-      decimated, decimates, decimating, deduct, deducted, deducting, deducts, deface, defaced, defaces, defacing, 
-      demolish, demolished, demolishes, demolishing, dent, dented, denting, dents, destroy, destroyed, destroys, 
-      devastate, devastated, devastates, devastating, devour, devoured, devouring, devours, discard, discarded, 
-      discarding, discards, disintegrate, disintegrated, disintegrates, disintegrating, dismantle, dismantled, 
-      dismantles, dismantling, dispense, dispensed, dispenses, dispensing, disperse, dispersed, disperses, dispersing, 
-      dispose, disposed, disposes, disposing, dissipate, dissipated, dissipates, dissipating, ditch, ditched, ditches, 
-      ditching, dole, doled, doles, doling, donate, drop, dropped, drops, drown, drowned, drowning, drowns, dump, 
-      dumped, dumping, dumps, eat, eats, eject, ejected, ejecting, ejects, exhaust, exhausted, exhausting, exhausts, 
-      expel, expelled, expelling, expels, expend, expended, expending, expends, expunge, expunged, expunges, expunging,
-    exterminate, exterminated, exterminates, exterminating, extinguish, extinguished, extinguishes, extinguishing, 
-      felled, felling, fells, flush, flushed, flushes, flushing, forfeit, forfeited, forfeiting, forfeits, fracture, 
-      fractured, fractures, fracturing, fray, frayed, fraying, frays, gave, give, gives, gnaw, gnawed, gnawing, gnaws, 
-      gobble, gobbled, gobbles, gobbling, gorge, gorged, gorges, gorging, grate, grated, grates, grating, grind, 
-      grinding, grinds, gulp, gulped, gulping, gulps, guzzle, guzzled, guzzles, guzzling, hack, hacked, hacking, hacks,
-    ignite, ignited, ignites, igniting, imbibe, imbibed, imbibes, imbibing, incinerate, incinerated, incinerates, 
-      incinerating, ingest, ingested, ingesting, ingests, jettison, jettisoned, jettisoning, jettisons, lacerate, 
-      lacerated, lacerates, lacerating, lose, loses, lost, maim, maimed, maiming, maims, mangle, mangled, mangles, 
-      mangling, mash, mashed, mashes, mashing, mince, minced, minces, mincing, mislaid, mislay, mislaying, mislays, 
-      misplace, misplaced, misplaces, misplacing, munch, munched, munches, munching, nibble, nibbled, nibbles, 
-      nibbling, nullified, nullifies, nullify, nullifying, obliterate, obliterated, obliterates, obliterating, oust, 
-      ousted, ousting, ousts, paid, pawn, pawned, pawning, pawns, pay, pays, pulverize, pulverized, pulverizes, 
-      pulverizing, puncture, punctured, punctures, puncturing, purge, purged, purges, purging, quench, quenched, 
-      quenches, quenching, ransack, ransacked, ransacking, ransacks, ravage, ravaged, ravages, ravaging, raze, razed, 
-      razes, razing, relinquish, relinquished, relinquishes, relinquishing, resell, reselling, resells, resold, return,
-    returned, returns, rip, ripped, ripping, rips, ruin, ruined, ruining, ruins, sabotage, sabotaged, sabotages, 
-      sabotaging, sacrifice, sacrificed, sacrifices, sacrificing, scorch, scorched, scorches, scorching, scrap, scrape,
-    scraped, scrapes, scraping, scrapped, scrapping, scraps, sell, sells, sever, severed, severing, severs, shed, 
-      shedding, sheds, shred, shredded, shredding, shreds, sip, siphon, siphoned, siphoning, siphons, sipped, sipping, 
-      sips, slain, slaughter, slaughtered, slaughtering, slaughters, slay, slaying, slays, slew, slurp, slurped, 
-      slurping, slurps, smash, smashed, smashes, smashing, smother, smothered, smothering, smothers, snap, snapped, 
-      snapping, snaps, snip, snipped, snipping, snips, sold, spend, spends, spent, spill, spilled, spilling, spills, 
-      splurge, splurged, splurges, splurging, squander, squandered, squandering, squanders, stomp, stomped, stomping, 
-      stomps, strip, stripped, stripping, strips, submerge, submerged, submerges, submerging, subtract, subtracted, 
-      subtracting, subtracts, surrender, surrendered, surrendering, surrenders, swallow, swallowed, swallowing, 
-      swallows, terminate, terminated, terminates, terminating, threw, throw, throws, tithe, tithed, tithes, tithing, 
-      topple, toppled, topples, toppling, toss, tossed, tosses, tossing, trample, trampled, tramples, trampling, trash,
-    trashed, trashes, trashing, truncate, truncated, truncates, truncating, uproot, uprooted, uprooting, uproots, use, 
-      used, uses, vandalize, vandalized, vandalizes, vandalizing, vaporize, vaporized, vaporizes, vaporizing, vend, 
-      vended, vending, vends, void, voided, voiding, voids, waste, wasted, wastes, withdraw, withdrawing, withdrawn, 
-      withdraws, withdrew, wreck, wrecked, wrecking, wrecks, zap, zapped, zapping, zaps]
+      bashed, bashes, bashing, burn, burned, burns, burnt, char, charred, charring, chars, chew, chewed, chewing, chews, 
+      chomp, chomped, chomping, chomps, cleave, cleaves, cleaving, cleft, clove, cloven, compost, composted, composting, 
+      composts, cremate, cremated, cremates, cremating, crumple, crumpled, crumples, crumpling, crunch, crunched, 
+      crunches, crunching, crush, crushed, crushes, crushing, cull, culled, culling, culls, decimate, decimated, 
+      decimates, decimating, deduct, deducted, deducting, deducts, deface, defaced, defaces, defacing, demolish, 
+      demolished, demolishes, demolishing, dent, dented, denting, dents, destroy, destroyed, destroys, devastate, 
+      devastated, devastates, devastating, devour, devoured, devouring, devours, discard, discarded, discarding, 
+      discards, disintegrate, disintegrated, disintegrates, disintegrating, dismantle, dismantled, dismantles, 
+      dismantling, dispense, dispensed, dispenses, dispensing, disperse, dispersed, disperses, dispersing, dispose, 
+      disposed, disposes, disposing, dissipate, dissipated, dissipates, dissipating, ditch, ditched, ditches, ditching, 
+      dole, doled, doles, doling, donate, drop, dropped, drops, drown, drowned, drowning, drowns, dump, dumped, dumping, 
+      dumps, eat, eats, eject, ejected, ejecting, ejects, exhaust, exhausted, exhausting, exhausts, expel, expelled, 
+      expelling, expels, expend, expended, expending, expends, expunge, expunged, expunges, expunging, exterminate, 
+      exterminated, exterminates, exterminating, extinguish, extinguished, extinguishes, extinguishing, felled, felling, 
+      fells, flush, flushed, flushes, flushing, forfeit, forfeited, forfeiting, forfeits, fracture, fractured, fractures,
+    fracturing, fray, frayed, fraying, frays, gave, give, gives, gnaw, gnawed, gnawing, gnaws, gobble, gobbled, gobbles, 
+      gobbling, gorge, gorged, gorges, gorging, grate, grated, grates, grating, grind, grinding, grinds, gulp, gulped, 
+      gulping, gulps, guzzle, guzzled, guzzles, guzzling, hack, hacked, hacking, hacks, ignite, ignited, ignites, 
+      igniting, imbibe, imbibed, imbibes, imbibing, incinerate, incinerated, incinerates, incinerating, ingest, ingested,
+    ingesting, ingests, jettison, jettisoned, jettisoning, jettisons, lacerate, lacerated, lacerates, lacerating, lose, 
+      loses, lost, maim, maimed, maiming, maims, mangle, mangled, mangles, mangling, mash, mashed, mashes, mashing, 
+      mince, minced, minces, mincing, mislaid, mislay, mislaying, mislays, misplace, misplaced, misplaces, misplacing, 
+      munch, munched, munches, munching, nibble, nibbled, nibbles, nibbling, nullified, nullifies, nullify, nullifying, 
+      obliterate, obliterated, obliterates, obliterating, oust, ousted, ousting, ousts, paid, pawn, pawned, pawning, 
+      pawns, pay, pays, pulverize, pulverized, pulverizes, pulverizing, puncture, punctured, punctures, puncturing, 
+      purge, purged, purges, purging, quench, quenched, quenches, quenching, ransack, ransacked, ransacking, ransacks, 
+      ravage, ravaged, ravages, ravaging, raze, razed, razes, razing, relinquish, relinquished, relinquishes, 
+      relinquishing, resell, reselling, resells, resold, return, returned, returns, rip, ripped, ripping, rips, ruin, 
+      ruined, ruining, ruins, sabotage, sabotaged, sabotages, sabotaging, sacrifice, sacrificed, sacrifices, sacrificing,
+    scorch, scorched, scorches, scorching, scrap, scrape, scraped, scrapes, scraping, scrapped, scrapping, scraps, sell, 
+      sells, sever, severed, severing, severs, shed, shedding, sheds, shred, shredded, shredding, shreds, sip, siphon, 
+      siphoned, siphoning, siphons, sipped, sipping, sips, slain, slaughter, slaughtered, slaughtering, slaughters, slay,
+    slaying, slays, slew, slurp, slurped, slurping, slurps, smash, smashed, smashes, smashing, smother, smothered, 
+      smothering, smothers, snap, snapped, snapping, snaps, snip, snipped, snipping, snips, sold, spend, spends, spent, 
+      spill, spilled, spilling, spills, splurge, splurged, splurges, splurging, squander, squandered, squandering, 
+      squanders, stomp, stomped, stomping, stomps, strip, stripped, stripping, strips, submerge, submerged, submerges, 
+      submerging, subtract, subtracted, subtracting, subtracts, surrender, surrendered, surrendering, surrenders, 
+      swallow, swallowed, swallowing, swallows, terminate, terminated, terminates, terminating, threw, throw, throws, 
+      tithe, tithed, tithes, tithing, topple, toppled, topples, toppling, toss, tossed, tosses, tossing, trample, 
+      trampled, tramples, trampling, trash, trashed, trashes, trashing, truncate, truncated, truncates, truncating, 
+      uproot, uprooted, uprooting, uproots, use, used, uses, vandalize, vandalized, vandalizes, vandalizing, vaporize, 
+      vaporized, vaporizes, vaporizing, vend, vended, vending, vends, void, voided, voiding, voids, waste, wasted, 
+      wastes, withdraw, withdrawing, withdrawn, withdraws, withdrew, wreck, wrecked, wrecking, wrecks, zap, zapped, 
+      zapping, zaps]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   manner_preposition: [in, with, without]
@@ -5049,22 +5275,22 @@ members:
   mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood, bread, brine, 
       bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie, cheddar cheese, cheese, 
       chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard, cutlery, data, dough, 
-      electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge, 
-      fuel, fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, helium, ice, ice cream, iron, jam, jelly, 
-      jewelry, juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, 
-      merchandise, metal, milk, money, music, nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, 
-      rainfall, rainwater, "reese's", resin, rest, rice, rubber, salmon#food, salt, salt water, saltwater, sand, sauce,
-    seawater, silk, snow, soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil,
-    talent, tape, tea, tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, 
-      winnings, wire, wood, wool, yarn, yield, yoghurt, yogurt]
+      electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge, fuel, 
+      fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry, 
+      juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise, 
+      metal, milk, money, music, nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rainwater,
+    "reese's", resin, rest, rice, rubber, salmon#food, salt, salt water, saltwater, sand, sauce, seawater, silk, snow, 
+      soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil, talent, tape, tea, 
+      tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, winnings, wire, 
+      wood, wool, yarn, yield, yoghurt, yogurt]
   scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
-  mass_unit: [carat, centigram, decigram, gram, hectogram, kilogram, megagram, microgram, milligram, nanogram, ounce, 
-      picogram, pound#mass, ton]
+  mass_unit: [carat, centigram, decagram, decigram, gigagram, grain#mass, gram, hectogram, kilogram, megagram, microgram,
+    milligram, nanogram, ounce, picogram, pound#mass, scruple#mass, slug#mass, ton]
   material_addition_quantity_verb: [add, added, adding, adds]
   means_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked]
   means_preposition: [aboard, by, via]
-  measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, shorter,
-    smaller, taller, wider, younger]
+  measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, shorter, 
+      smaller, taller, wider, younger]
   measured_comparative_offset_measure: []
   measured_content_adjustment_verb: [add, added, adding, adds]
   measured_content_substance:
@@ -5141,24 +5367,24 @@ members:
   quantity_more_dir: [more]
   motion_comparison_measure: [centimeter, distance, foot, inch, kilometer, meter, mile, time, yard]
   motion_comparison_verb: [travel, traveled, travels]
-  named_calendar_period: [april, august, december, february, friday, january, july, june, march, may, monday, november,
-    october, saturday, september, sunday, thursday, tuesday, wednesday]
+  named_calendar_period: [april, august, december, february, friday, january, july, june, march, may, monday, november, 
+      october, saturday, september, sunday, thursday, tuesday, wednesday]
   named_month: [april, august, december, february, january, july, june, march, may, november, october, september]
   named_weekday: [friday, monday, saturday, sunday, thursday, tuesday, wednesday]
-  narration_sequence_adverb: [eighthly, fifthly, finally, fourthly, lastly, next, ninthly, secondly, seventhly, 
-      sixthly, tenthly, then, thirdly]
+  narration_sequence_adverb: [eighthly, fifthly, finally, fourthly, lastly, next, ninthly, secondly, seventhly, sixthly, 
+      tenthly, then, thirdly]
   negation: [never, not]
   negative_person_pronoun: [nobody]
   non_event_verb: [be, been, being]
   non_quantity_holder: [amount, calorie, cent, centimeter, clay, cost, day, degree, dollar, electronvolt, euro, foot, 
-      fortnight, gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs,
-    liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, quart, radian, 
+      fortnight, gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs, 
+      liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, quart, radian, 
       remainder, rest, sand, time, watt, week, wool, yard, year]
-  intransitive_process_verb: [graduate, graduated, graduates, graduating, rests]
-  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, equal, 
-      equaled, equaling, equals, is, measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, 
-      take, takes, tell, telling, think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, wants, 
-      was, were, wilt, wilted, wilting, wilts, wish, wishes]
+  intransitive_process_verb: [graduate, graduated, graduates, graduating, rest, rested, resting, rests]
+  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, equal, equaled,
+    equaling, equals, is, measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, take, takes, 
+      tell, telling, think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, wants, was, were, 
+      wilt, wilted, wilting, wilts, wish, wishes]
   output_quantity_measure: [page]
   output_quantity_verb: [write, writes, wrote]
   ownable_quantity_object:
@@ -5372,8 +5598,8 @@ members:
   past_possession_state: [had, owned]
   physical_size_noun: [alpaca, animal, apple, apricot, bag, ball, bench, bird, book, card, cat, child, coin, cookie, 
       cupboard, dog, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, hamster, key, 
-      librarian, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, storeroom, student,
-    t-shirt, table, teacher, thermos, tire, tomato, towel, toy, tree, umbrella, vase, violinist, watermelon, zit]
+      librarian, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, storeroom, student, 
+      t-shirt, table, teacher, thermos, tire, tomato, towel, toy, tree, umbrella, vase, violinist, watermelon, zit]
   piecewise_partitive_substance:
   - candy
   - cookie
@@ -5453,26 +5679,91 @@ members:
   quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, 
       repaints, trade, traded, trades]
   quantity_holder: [book, head, house, machine, plank, store, target, watcher, winner]
-  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, canteen, castle, church, city, 
-      class, classroom, classrooms, closet, college, country, cupboard, factory, field, forest, fridge, gallery, 
-      garage, garden, gym, hall, home, house, kitchen, lake, library, mall, market, museum, neighborhood, office, 
-      orchard, pantry, park, party, pharmacy, plantation, playground, pool, ranch, restaurant, sandbox, school, 
-      schoolyard, shelter, stadium, station, store, storeroom, studio, subdivision, supermarket, taxi, theater, 
-      trailer, train, treehouse, truck, university, van, wardrobe, warehouse, well, workshop, zoo]
+  enclosed_place_location:
+  - arcade
+  - area
+  - arena
+  - auditorium
+  - backyard
+  - bookstore
+  - camp
+  - canteen
+  - castle
+  - church
+  - city
+  - class
+  - classroom
+  - closet
+  - college
+  - country
+  - cupboard
+  - factory
+  - field
+  - forest
+  - fridge
+  - gallery
+  - garage
+  - garden
+  - gym
+  - hall
+  - home
+  - house
+  - kitchen
+  - lake
+  - library
+  - mall
+  - market
+  - museum
+  - neighborhood
+  - office
+  - orchard
+  - pantry
+  - park
+  - party
+  - pharmacy
+  - plantation
+  - playground
+  - pool
+  - ranch
+  - restaurant
+  - sandbox
+  - school
+  - schoolyard
+  - shelter
+  - stadium
+  - station
+  - store
+  - storeroom
+  - studio
+  - subdivision
+  - supermarket
+  - taxi
+  - theater
+  - trailer
+  - train
+  - treehouse
+  - truck
+  - university
+  - van
+  - wardrobe
+  - warehouse
+  - well
+  - workshop
+  - zoo
   non_surface_quantity_location: [festival, post office, sea, seashore, waters, workplace]
   spatial_venue_location: [festival, post office, sea, seashore, waters, workplace]
   quantity_interior_location: [aquarium, backpack, bag, barrel, basket, beaker, binder, bottle, bowl, box, bucket, 
-      cabinet, cage, canister, canteen, case, chest, container, cooler, drawer, field, flask, jar, jug, locker, packet,
-    pail, pot, shoebox, tank, thermos, vase, vessel, vial]
+      cabinet, cage, canister, canteen, case, chest, container, cooler, drawer, field, flask, jar, jug, locker, packet, 
+      pail, pot, shoebox, tank, thermos, vase, vessel, vial]
   quantity_location: [album, aquarium, area, bag, basket, bench, binder, bowl, box, city, class, classroom, country, 
       cupboard, farm, forest, garden, jar, kitchen, mall, office, pantry, park, party, post office, school, sea, side, 
       storeroom, tree, university, wardrobe, waters, wheel, zoo]
   quantity_location_preposition: [in, inside, into]
   quantity_remainder_preposition: [with]
   quantity_site_location: [arena, auditorium, beach, bench, camp, church, class, classroom, college, factory, farm, 
-      festival, field, forest, gallery, garage, garden, gym, hall, library, mall, museum, office, park, party, 
-      pharmacy, playground, post office, ranch, restaurant, school, seashore, stadium, station, store, supermarket, 
-      theater, tower, tree, university, warehouse, well, workplace, workshop, zoo]
+      festival, field, forest, gallery, garage, garden, gym, hall, library, mall, museum, office, park, party, pharmacy, 
+      playground, post office, ranch, restaurant, school, seashore, stadium, station, store, supermarket, theater, tower,
+    tree, university, warehouse, well, workplace, workshop, zoo]
   quantity_site_preposition: [at]
   quantity_surface_location: [aisle, alley, avenue, beach, bench, boulevard, deck, desk, farm, field, floor, ground, 
       highway, hill, lane, patio, road, roof, shelf, side, sidewalk, street, table, tile, track, trail, tree, wall, 
@@ -5484,9 +5775,9 @@ members:
   equative_marker: [as]
   relational_marker: [than]
   remainder_collection_noun: [alpaca, apple, apricot, area, ball, bench, bird, book, card, cat, child, coin, cookie, 
-      cupboard, dog, dollar, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, hamster, 
-      key, librarian, litter, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, 
-      storeroom, student, teacher, tomato, toy, tree, violinist, year]
+      cupboard, dog, dollar, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, hamster, key, 
+      librarian, litter, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, storeroom, 
+      student, teacher, tomato, toy, tree, violinist, year]
   remaining_balance_state: [had, has, have]
   remnant: [remainder, rest]
   remnant_adj: [left]
@@ -5514,11 +5805,12 @@ members:
   carrier_location_preposition: [aboard]
   spatial_location_preposition: [above, alongside, amid, amidst, at, atop, behind, below, beneath, beside, beyond, in, 
       inside, near, next to, on, opposite, outside, over, under, underneath, upon, within]
-  spatial_motion_verb: [go, goes, going, jump, jumped, ran, run, travel, traveled, traveling, travels, walk, walked, 
-      went]
+  spatial_motion_verb: [canoe, canoed, canoeing, canoes, commute, commuted, commutes, commuting, cycle, cycled, cycles, 
+      cycling, go, goes, going, gone, jump, jumped, jumping, jumps, kayak, kayaked, kayaking, kayaks, ran, run, running, 
+      runs, travel, traveled, traveling, travels, walk, walked, walking, walks, went]
   spatial_path_preposition: [across, along, around, down, over, past, through, under, via]
-  stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road, storeroom,
-    street, theater, tower, town, track, trail, tree, treehouse, underground, university, wall, wardrobe, warehouse, 
+  stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road, storeroom, 
+      street, theater, tower, town, track, trail, tree, treehouse, underground, university, wall, wardrobe, warehouse, 
       well, west, workplace, zoo]
   spatial_relation_verb: [taught, teach, teaches]
   spatial_source_preposition: [from, off, out of]
@@ -5556,12 +5848,12 @@ members:
   temporal_start_preposition: [from, since]
   third_person_animate_possessive_determiner: [her, his]
   time_measure: [age]
-  time_unit: [biennium, century, day, decade, decennium, femtosecond, fortnight, hour, lustrum, microsecond, 
-      millennium, millisecond, minute, month, nanosecond, olympiad, picosecond, quadrennium, quinquennium, second, 
-      sennight, triennium, trimester, week, year]
+  time_unit: [attosecond, biennium, century, day, decade, decennium, femtosecond, fortnight, hour, lustrum, microsecond, 
+      millennium, millisecond, minute, month, nanosecond, novennium, octennium, olympiad, picosecond, quadrennium, 
+      quinquennium, second, sennight, septennium, sexennium, triennium, trimester, week, year, zeptosecond]
   timeperiod: [afternoon, april, august, day, decade, december, evening, february, fortnight, friday, january, july, 
-      june, march, may, monday, month, morning, night, november, october, saturday, season, semester, september, 
-      sunday, thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
+      june, march, may, monday, month, morning, night, november, october, saturday, season, semester, september, sunday, 
+      thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
   transfer_out: [allot, allots, allotted, allotting, apportion, apportioned, apportioning, apportions, auction, 
       auctioned, auctioning, auctions, award, awarded, awarding, awards, bequeath, bequeathed, bequeathing, bequeaths, 
@@ -5571,25 +5863,25 @@ members:
       gives, grant, granted, granting, grants, lend, lends, lent, loan, loaned, loaning, loans, mail, mailed, mailing, 
       mails, prepaid, prepay, prepaying, prepays, refund, refunded, refunding, refunds, reimburse, reimbursed, 
       reimburses, reimbursing, remit, remits, remitted, remitting, repaid, repay, repaying, repays, resell, reselling, 
-      resells, resold, sell, sells, send, sends, sent, ship, shipped, shipping, sold, subsidize, subsidized, 
-      subsidizes, subsidizing, supplied, supplies, supply, tip, tipped, tipping, tips, tithe, tithed, tithes, tithing, 
-      transfer, transferred, transfers, vend, vended, vending, vends]
+      resells, resold, sell, sells, send, sends, sent, ship, shipped, shipping, sold, subsidize, subsidized, subsidizes, 
+      subsidizing, supplied, supplies, supply, tip, tipped, tipping, tips, tithe, tithed, tithes, tithing, transfer, 
+      transferred, transfers, vend, vended, vending, vends]
   asset_seizure_transfer_in_verb: [annex, annexed, annexes, annexing, appropriate, appropriated, appropriates, 
       appropriating, commandeer, commandeered, commandeering, commandeers, confiscate, confiscated, confiscates, 
       confiscating, impound, impounded, impounding, impounds, repossess, repossessed, repossesses, repossessing, 
-      requisition, requisitioned, requisitioning, requisitions, seize, seized, seizes, seizing, usurp, usurped, 
-      usurping, usurps]
-  ordinary_transfer_in_from_source: [accept, accepted, accepts, acquire, acquired, acquires, acquiring, amass, amassed,
-    amasses, amassing, borrow, borrowed, borrows, bought, buy, buys, collect, collected, collects, debit, debited, 
+      requisition, requisitioned, requisitioning, requisitions, seize, seized, seizes, seizing, usurp, usurped, usurping,
+    usurps]
+  ordinary_transfer_in_from_source: [accept, accepted, accepts, acquire, acquired, acquires, acquiring, amass, amassed, 
+      amasses, amassing, borrow, borrowed, borrows, bought, buy, buys, collect, collected, collects, debit, debited, 
       debiting, debits, deduct, deducted, deducting, deducts, embezzle, embezzled, embezzles, embezzling, expropriate, 
       expropriated, expropriates, expropriating, extort, extorted, extorting, extorts, extract, extracted, extracting, 
       extracts, fetch, fetched, fetches, fetching, filch, filched, filches, filching, garner, garnered, garnering, 
-      garners, garnish, garnished, garnishes, garnishing, gather, gathered, gathering, gathers, get, gets, got, gotten,
-    grab, grabbed, grabbing, grabs, inherit, inherited, inheriting, inherits, loot, looted, looting, loots, nab, 
-      nabbed, nabbing, nabs, obtain, obtained, obtains, pilfer, pilfered, pilfering, pilfers, pluck, plucked, plucking,
-    plucks, plunder, plundered, plundering, plunders, poach, poached, poaches, poaching, procure, procured, procures, 
-      procuring, purchase, purchased, purchases, receive, received, receives, reclaim, reclaimed, reclaiming, reclaims,
-    recover, recovered, recovering, recovers, remove, removed, removes, rent, rented, rents, retrieve, retrieved, 
+      garners, garnish, garnished, garnishes, garnishing, gather, gathered, gathering, gathers, get, gets, got, gotten, 
+      grab, grabbed, grabbing, grabs, inherit, inherited, inheriting, inherits, loot, looted, looting, loots, nab, 
+      nabbed, nabbing, nabs, obtain, obtained, obtains, pilfer, pilfered, pilfering, pilfers, pluck, plucked, plucking, 
+      plucks, plunder, plundered, plundering, plunders, poach, poached, poaches, poaching, procure, procured, procures, 
+      procuring, purchase, purchased, purchases, receive, received, receives, reclaim, reclaimed, reclaiming, reclaims, 
+      recover, recovered, recovering, recovers, remove, removed, removes, rent, rented, rents, retrieve, retrieved, 
       retrieves, retrieving, salvage, salvaged, salvages, salvaging, scavenge, scavenged, scavenges, scavenging, 
       scrounge, scrounged, scrounges, scrounging, siphon, siphoned, siphoning, siphons, snatch, snatched, snatches, 
       snatching, steal, steals, stole, subtract, subtracted, subtracting, subtracts, swipe, swiped, swipes, swiping, 
@@ -5597,25 +5889,26 @@ members:
   transferable_quantity_object: [acre, alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
   inanimate_transferable_object: [bar, belt, box, can, cent, clay, clothes, coat, course, dollar, euro, flower, frame, 
       gnome, hat, kite, litter, medal, money, number, orange, page, pants, paper, pear, piñata, plank, ring, sand, 
-      seashell, shell, shirt, shorts, sock, statue, sugar, suit, sword, tennis ball, ticket, token, top, tree, vinegar,
-    watch, water, wool]
+      seashell, shell, shirt, shorts, sock, statue, sugar, suit, sword, tennis ball, ticket, token, top, tree, vinegar, 
+      watch, water, wool]
   tree_borne_quantity: [apple, apricot, pear, plum]
   tree_quantity_surface_location: [tree]
   unit_recipient_output_product: [letter]
   unit_recipient_output_verb: [write, writes, wrote]
   unit_recipient_transfer_verb: [sell, sells, sold]
   volume_convertible_measured_content: [water]
-  volume_unit: [bushel, centiliter, decaliter, deciliter, gallon, hectoliter, kiloliter, liter, microliter, milliliter,
-    ml, nanoliter, peck, pint, quart, tablespoon, teaspoon]
+  volume_unit: [bushel, centiliter, cord#volume, decaliter, deciliter, firkin, gallon, gigaliter, hectoliter, hogshead, 
+      kilderkin, kiloliter, liter, megaliter, microliter, milliliter, ml, nanoliter, peck, pint, quart, tablespoon, 
+      teaspoon]
   volume_partitive_substance: [applesauce, batter, coffee, custard, dough, ethanol, flour, frosting, fuel, gas, 
       guacamole, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt, sand, 
       sauce, snow, soda, soup, sugar, tea, vinegar, water]
   wage_verb: [earn, earned, earns, made, make, makes]
   weighable_partitive_substance: [silk, yarn]
   bulk_weighable_substance: [aluminum, applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream, caramel, 
-      charcoal, chicken#food, cinnamon, clay, coffee, cotton, custard, dough, flour, food, frosting, fudge, gluten, 
-      gold, guacamole, gum, ice, jam, jelly, lamb#food, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, 
-      porcelain, pork, rice, salad, sand, sauce, snow, soup, sugar, vanilla, wheat, wool]
+      charcoal, chicken#food, cinnamon, clay, coffee, cotton, custard, dough, flour, food, frosting, fudge, gluten, gold,
+    guacamole, gum, ice, jam, jelly, lamb#food, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, porcelain, pork, 
+      rice, salad, sand, sauce, snow, soup, sugar, vanilla, wheat, wool]
   win_quantity_verb: [win, wins, won]
   winnable_quantity_object: [dollar, money]
   written_production_verb: [write, writes, wrote]
@@ -5625,20 +5918,20 @@ members:
   shuckable_item: [corn, ear, oyster, peas]
   child: [daughter, son]
   contribute: [contribute, contributed, paid, pay, pays]
-  produce: [assemble, assembled, assembles, assembling, bake, baked, bakes, brew, brewed, brewing, brews, build, 
-      builds, built, carve, carved, carves, carving, chisel, chiseled, chiseling, chisels, churn, churned, churning, 
-      churns, clone, cloned, clones, cloning, cobble, cobbled, cobbles, cobbling, compile, compiled, compiles, 
-      compiling, compose, composed, composes, composing, concoct, concocted, concocting, concocts, cook, cooks, craft, 
-      crafted, crafting, crafts, create, created, creates, crochet, crocheted, crocheting, crochets, cultivate, 
-      cultivated, cultivates, cultivating, distill, distilled, distilling, distills, draft, drafted, drafting, drafts, 
-      etch, etched, etches, etching, fabricate, fabricated, fabricates, fabricating, forge, forged, forges, forging, 
-      hatch, hatched, hatches, hatching, hew, hewed, hewing, hewn, hews, knit, made, make, makes, manufacture, 
-      manufactured, manufactures, manufacturing, mint, minted, minting, mints, mold, molded, molding, molds, paint, 
-      painted, paints, print, printed, prints, quilt, quilted, quilting, quilts, sculpt, sculpted, sculpting, sculpts, 
-      sew, sewed, sewing, sewn, sews, shear, sheared, shearing, shears, shorn, sketch, sketched, sketches, sketching, 
-      smelt, smelted, smelting, smelts, sow, sowed, sowing, sown, sows, spawn, spawned, spawning, spawns, synthesize, 
-      synthesized, synthesizes, synthesizing, weave, weaves, weaving, weld, welded, welding, welds, whittle, whittled, 
-      whittles, whittling, wove, woven, write, writes, wrote]
+  produce: [assemble, assembled, assembles, assembling, bake, baked, bakes, brew, brewed, brewing, brews, build, builds, 
+      built, carve, carved, carves, carving, chisel, chiseled, chiseling, chisels, churn, churned, churning, churns, 
+      clone, cloned, clones, cloning, cobble, cobbled, cobbles, cobbling, compile, compiled, compiles, compiling, 
+      compose, composed, composes, composing, concoct, concocted, concocting, concocts, cook, cooks, craft, crafted, 
+      crafting, crafts, create, created, creates, crochet, crocheted, crocheting, crochets, cultivate, cultivated, 
+      cultivates, cultivating, distill, distilled, distilling, distills, draft, drafted, drafting, drafts, etch, etched, 
+      etches, etching, fabricate, fabricated, fabricates, fabricating, forge, forged, forges, forging, hatch, hatched, 
+      hatches, hatching, hew, hewed, hewing, hewn, hews, knit, made, make, makes, manufacture, manufactured, 
+      manufactures, manufacturing, mint, minted, minting, mints, mold, molded, molding, molds, paint, painted, paints, 
+      print, printed, prints, quilt, quilted, quilting, quilts, sculpt, sculpted, sculpting, sculpts, sew, sewed, sewing,
+    sewn, sews, shear, sheared, shearing, shears, shorn, sketch, sketched, sketches, sketching, smelt, smelted, smelting,
+    smelts, sow, sowed, sowing, sown, sows, spawn, spawned, spawning, spawns, synthesize, synthesized, synthesizes, 
+      synthesizing, weave, weaves, weaving, weld, welded, welding, welds, whittle, whittled, whittles, whittling, wove, 
+      woven, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
   cause_noun: [accident, rain, wind, leak, heat, sunlight]
   event_cause_noun: [damage, delay, effort, failure, holiday, storm, work]
@@ -5740,40 +6033,48 @@ members:
   - before
   resource_exception_marker: [but, except]
   prepositional_nonactual_gerund_verb: [argue, argued, argues, arguing, balk, balked, balking, balks, brood, brooded, 
-      brooding, broods, complain, complained, complaining, complains, dawdle, dawdled, dawdles, dawdling, demur, 
-      demured, demuring, demurs, desist, desisted, desisting, desists, disapprove, disapproved, disapproves, 
-      disapproving, dither, dithered, dithering, dithers, dream, dreamed, dreaming, dreams, dreamt, fantasize, 
-      fantasized, fantasizes, fantasizing, flinch, flinched, flinches, flinching, gripe, griped, gripes, griping, 
-      grouse, groused, grouses, grousing, hanker, hankered, hankering, hankers, insist, insisted, insisting, insists, 
-      meddle, meddled, meddles, meddling, mull, mulled, mulling, mulls, object, objected, objecting, objects, 
-      procrastinate, procrastinated, procrastinates, procrastinating, protest, protested, protesting, protests, 
+      brooding, broods, cavil, caviled, caviling, cavilled, cavils, complain, complained, complaining, complains, dawdle,
+    dawdled, dawdles, dawdling, default, defaulted, defaulting, defaults, demur, demured, demuring, demurred, demurring, 
+      demurs, desist, desisted, desisting, desists, dillydallied, dillydallies, dillydally, dillydallying, disapprove, 
+      disapproved, disapproves, disapproving, dither, dithered, dithering, dithers, dream, dreamed, dreaming, dreams, 
+      dreamt, fantasize, fantasized, fantasizes, fantasizing, flinch, flinched, flinches, flinching, gripe, griped, 
+      gripes, griping, grouse, groused, grouses, grousing, hanker, hankered, hankering, hankers, insist, insisted, 
+      insisting, insists, meddle, meddled, meddles, meddling, mull, mulled, mulling, mulls, object, objected, objecting, 
+      objects, procrastinate, procrastinated, procrastinates, procrastinating, protest, protested, protesting, protests, 
       quibble, quibbled, quibbles, quibbling, remonstrate, remonstrated, remonstrates, remonstrating, renege, reneged, 
-      reneges, reneging, scrimp, scrimped, scrimping, scrimps, skimp, skimped, skimping, skimps, vote, voted, votes, 
-      voting, waver, wavered, wavering, wavers, worried, worries, worry, worrying]
-  intransitive_preventative_from_verb: [abstain, abstained, abstaining, abstains, forbear, forbearing, forbears, 
-      forbore, forborne, refrain, refrained, refraining, refrains]
-  uncounted_population_arrival_verb: [arrive, arrived, arrives, arriving, join, joined, joining, joins]
-  vague_collective_noun: [bazillion, cluster, dash, dollop, flock, gazillion, glut, handful, herd, modicum, multitude, 
-      oodles, paucity, pinch, plethora, profusion, scads, smattering, sprinkling, surfeit, swarm, zillion]
+      reneges, reneging, scrimp, scrimped, scrimping, scrimps, scruple, scrupled, scruples, scrupling, skimp, skimped, 
+      skimping, skimps, vote, voted, votes, voting, waver, wavered, wavering, wavers, worried, worries, worry, worrying]
+  intransitive_preventative_from_verb: [abstain, abstained, abstaining, abstains, forbear, forbearing, forbears, forbore,
+    forborne, refrain, refrained, refraining, refrains]
+  uncounted_population_arrival_verb: [arrive, arrived, arrives, arriving, clump, clumped, clumping, clumps, cluster, 
+      clustered, clustering, clusters, flock, flocked, flocking, flocks, herd, herded, herding, herds, join, joined, 
+      joining, joins, swarm, swarmed, swarming, swarms]
+  vague_collective_noun: [bazillion, cluster, dash, dollop, flock, gazillion, glut, handful, herd, kajillion, modicum, 
+      multitude, oodles, paucity, pinch, plethora, profusion, scads, smattering, sprinkling, squillion, surfeit, swarm, 
+      zillion]
   quintuple_scale_verb: [quintuple, quintupled, quintuples, quintupling]
   non_ownership_possession_verb: [charter, chartered, chartering, charters, lease, leased, leases, leasing, sublet, 
       sublets, subletting]
-  monetary_charge_or_penalty_verb: [bill, billed, billing, bills, charge, charged, charges, charging, fine, fined, 
-      fines, fining, penalize, penalized, penalizes, penalizing]
-  monetary_levy_verb: [levied, levies, levy, levying]
+  monetary_charge_or_penalty_verb: [bill, billed, billing, bills, charge, charged, charges, charging, fine, fined, fines,
+    fining, penalize, penalized, penalizes, penalizing, surcharge, surcharged, surcharges, surcharging, undercharge, 
+      undercharged, undercharges, undercharging]
+  monetary_levy_verb: [excise, excised, excises, excising, levied, levies, levy, levying]
   source_claim_or_withhold_verb: [amass, amassed, amasses, amassing, claim, claimed, claiming, claims, draw, drawing, 
       drawn, draws, drew, fetch, fetched, fetches, fetching, filch, filched, filches, filching, garner, garnered, 
       garnering, garners, lift, lifted, lifting, lifts, nab, nabbed, nabbing, nabs, pluck, plucked, plucking, plucks, 
       procure, procured, procures, procuring, pull, pulled, pulling, pulls, reclaim, reclaimed, reclaiming, reclaims, 
-      recover, recovered, recovering, recovers, salvage, salvaged, salvages, salvaging, scavenge, scavenged, scavenges,
-    scavenging, scrounge, scrounged, scrounges, scrounging, withheld, withhold, withholding, withholds]
-  vague_partitive_quantity_noun: [abundance, amount, bazillion, bunch, dearth, excess, gazillion, handful, lot, 
-      multitude, oodles, plethora, profusion, quantity, scads, scarcity, shortage, smattering, sprinkling, zillion]
+      recover, recovered, recovering, recovers, salvage, salvaged, salvages, salvaging, scavenge, scavenged, scavenges, 
+      scavenging, scrounge, scrounged, scrounges, scrounging, swindle, swindled, swindles, swindling, withheld, withhold,
+    withholding, withholds]
+  vague_partitive_quantity_noun: [abundance, amount, bazillion, bunch, dearth, excess, gazillion, handful, kajillion, 
+      lot, multitude, oodles, plethora, profusion, quantity, scads, scarcity, shortage, smattering, sprinkling, 
+      squillion, zillion]
   bestow_transfer_verb: [bestow, bestowed, bestowing, bestows, confer, conferred, conferring, confers]
   deprivation_verb: [deprive, deprived, deprives, depriving]
   overpayment_verb: [overpaid, overpay, overpaying, overpays]
-  data_storage_unit: [bit, byte, exabyte, exbibyte, gibibit, gibibyte, gigabit, gigabyte, kibibit, kibibyte, kilobit, 
-      kilobyte, mebibit, mebibyte, megabit, megabyte, nibble, pebibyte, petabyte, tebibit, tebibyte, terabit, terabyte]
+  data_storage_unit: [bit, byte, exabit, exabyte, exbibit, exbibyte, gibibit, gibibyte, gigabit, gigabyte, kibibit, 
+      kibibyte, kilobit, kilobyte, mebibit, mebibyte, megabit, megabyte, nibble, pebibit, pebibyte, petabit, petabyte, 
+      tebibit, tebibyte, terabit, terabyte, yobibyte, zebibyte]
   data_storage_device: [card, chip, computer, disk, drive, memory, phone, server]
   data_storage_state_verb: [held, hold, holds, store, stored, stores]
   sextuple_scale_verb: [sextuple, sextupled, sextuples, sextupling]
@@ -5785,31 +6086,31 @@ members:
   ninefold_adverb: [ninefold]
   hundredfold_adverb: [hundredfold]
   thousandfold_adverb: [thousandfold]
-  collective_count_noun: [brace, duet, duo, dyad, ennead, foursome, heptad, hexad, monad, nonet, octet, pentad, 
-      quadruplet, quartet, quintet, quintuplet, quire, ream, septet, sextet, sextuplet, tetrad, threesome, triad, trio,
-    triplet, twosome]
-  intransitive_loss_verb: [break, breaking, breaks, broke, broken, burst, bursting, bursts, corrode, corroded, 
-      corrodes, corroding, crack, cracked, cracking, cracks, crumble, crumbled, crumbles, crumbling, decompose, 
-      decomposed, decomposes, decomposing, dissolve, dissolved, dissolves, dissolving, expire, expired, expires, 
-      expiring, perish, perished, perishes, perishing, rot, rots, rotted, rotting, rupture, ruptured, ruptures, 
-      rupturing, rust, rusted, rusting, rusts, shatter, shattered, shattering, shatters, spoil, spoiled, spoiling, 
-      spoils, wilt, wilted, wilting, wilts, wither, withered, withering, withers]
-  task_quota_action_verb: [answer, answered, answering, answers, assemble, assembled, assembles, assembling, bake, 
-      baked, bakes, baking, build, building, builds, built, check, checked, checking, checks, clean, cleaned, cleaning,
-    cleans, cook, cooked, cooking, cooks, deliver, delivered, delivering, delivers, fix, fixed, fixes, fixing, fold, 
-      folded, folding, folds, grade, graded, grades, grading, iron, ironed, ironing, irons, knit, knits, knitted, 
-      knitting, mend, mended, mending, mends, mow, mowed, mowing, mown, mows, pack, packed, packing, packs, paint, 
-      painted, painting, paints, quilt, quilted, quilting, quilts, rake, raked, rakes, raking, read, reading, reads, 
-      sew, sewed, sewing, sewn, sews, shovel, shoveled, shoveling, shovelled, shovelling, shovels, sort, sorted, 
-      sorting, sorts, wash, washed, washes, washing, wrap, wrapped, wrapping, wraps, write, writes, writing, written, 
-      wrote]
+  collective_count_noun: [brace, decad, duet, duo, dyad, eightsome, ennead, fivesome, foursome, heptad, hexad, monad, 
+      ninesome, nonet, octet, ogdoad, pentad, quadruplet, quartet, quintet, quintuplet, quire, ream, septet, sevensome, 
+      sextet, sextuplet, sixsome, tensome, tetrad, threesome, triad, trio, triplet, twosome]
+  intransitive_loss_verb: [break, breaking, breaks, broke, broken, burst, bursting, bursts, corrode, corroded, corrodes, 
+      corroding, crack, cracked, cracking, cracks, crumble, crumbled, crumbles, crumbling, decompose, decomposed, 
+      decomposes, decomposing, dissolve, dissolved, dissolves, dissolving, expire, expired, expires, expiring, perish, 
+      perished, perishes, perishing, rot, rots, rotted, rotting, rupture, ruptured, ruptures, rupturing, rust, rusted, 
+      rusting, rusts, shatter, shattered, shattering, shatters, spoil, spoiled, spoiling, spoils, wilt, wilted, wilting, 
+      wilts, wither, withered, withering, withers]
+  task_quota_action_verb: [answer, answered, answering, answers, assemble, assembled, assembles, assembling, bake, baked,
+    bakes, baking, build, building, builds, built, check, checked, checking, checks, clean, cleaned, cleaning, cleans, 
+      cook, cooked, cooking, cooks, deliver, delivered, delivering, delivers, fix, fixed, fixes, fixing, fold, folded, 
+      folding, folds, grade, graded, grades, grading, iron, ironed, ironing, irons, knit, knits, knitted, knitting, mend,
+    mended, mending, mends, mow, mowed, mowing, mown, mows, pack, packed, packing, packs, paint, painted, painting, 
+      paints, quilt, quilted, quilting, quilts, rake, raked, rakes, raking, read, reading, reads, sew, sewed, sewing, 
+      sewn, sews, shovel, shoveled, shoveling, shovelled, shovelling, shovels, sort, sorted, sorting, sorts, wash, 
+      washed, washes, washing, wrap, wrapped, wrapping, wraps, write, writes, writing, written, wrote]
   invariant_unit_label: [siemens]
   frequency_unit: [gigahertz, hertz, kilohertz, megahertz, terahertz]
   voltage_unit: [kilovolt, megavolt, microvolt, millivolt, volt]
-  current_unit: [amp, kiloamp, microamp, milliamp]
+  current_unit: [amp, ampere, kiloamp, kiloampere, microamp, microampere, milliamp, milliampere]
   pressure_unit: [gigapascal, hectopascal, kilopascal, megapascal, millibar, pascal]
-  energy_unit: [gigajoule, joule, kilojoule, kilowatthour, megajoule, millijoule]
-  resistance_unit: [kilohm, megohm, ohm]
+  energy_unit: [gigajoule, gigawatthour, joule, kilojoule, kilowatthour, megajoule, megawatthour, millijoule, terajoule, 
+      watthour]
+  resistance_unit: [kilohm, megaohm, megohm, milliohm, ohm]
   unit_measurement_verb: [use, used, uses, using]
   non_power_consumption_measurement_verb: [carried, carries, carry, carrying, gave, give, given, gives, held, hold, 
       holding, holds, made, make, makes, making, read, reading, reads, store, stored, stores, storing]
@@ -5840,8 +6141,15 @@ members:
   dodecagon_polygon_noun: [dodecagon]
   icosagon_polygon_noun: [icosagon]
   equilateral_quadrilateral_noun: [rhombus, square]
-  nonactual_infinitival_adjective: [afraid, due, eager, eligible, free, keen, liable, ready, unwilling]
-  clausal_nonfactive_adjective: [absurd, 'false', illogical, impossible, plausible, possible, probable, wrong]
+  nonactual_infinitival_adjective: [afraid, averse, bound, certain, committed, destined, determined, disinclined, 
+      disposed, doomed, due, eager, eligible, free, impossible, incapable, ineligible, keen, liable, likely, loath, 
+      nervous, poised, possible, predisposed, qualified, ready, scared, slated, sure, tempted, unqualified, unwilling]
+  clausal_nonfactive_adjective: [absurd, advisable, apocryphal, baseless, best, better, bogus, chimerical, compulsory, 
+      conditional, conjectural, contingent, critical, crucial, debatable, desirable, disputable, dubious, erroneous, 
+      essential, 'false', fictitious, forbidden, hypothetical, illegal, illogical, illusory, imperative, important, 
+      impossible, likely, mandatory, necessary, obligatory, ostensible, plausible, possible, preferable, probable, 
+      proper, provisional, putative, questionable, reputed, required, skeptical, tentative, tenuous, unconfirmed, 
+      unfounded, unproven, unsubstantiated, unverified, vital, wrong]
   semi_modal_better_adverb: [better]
   as_attribution_subordinator: [as]
   vague_unquantified_determiner: [many]
@@ -5853,8 +6161,8 @@ members:
   mass_metric_noun: [mass, weight]
   duration_metric_noun: [battery, life]
   prospective_due_preposition: [due to]
-  free_relative_pronoun: [whatever, whichever, whichsoever, whoever, whomever, whomsoever, whosesoever, whoso, 
-      whosoever]
+  free_relative_pronoun: [whatever, whatso, whichever, whichsoever, whoever, whomever, whomso, whomsoever, whosesoever, 
+      whoso, whosoever]
   force_unit: [kilonewton, meganewton, millinewton, newton]
   capacitance_unit: [farad, microfarad, nanofarad, picofarad]
   inductance_unit: [henry, millihenry]
@@ -5874,6 +6182,87 @@ members:
   octadecagon_polygon_noun: [octadecagon]
   enneadecagon_polygon_noun: [enneadecagon]
   hectogon_polygon_noun: [hectogon]
+  excess_degree_adverb: [too]
+  yet_prospective_adverb: [yet]
+  for_infinitive_preposition: [for]
+  for_infinitive_governor_verb: [advocate, advocated, advocates, advocating, arrange, arranged, arranges, arranging, ask,
+    asked, asking, asks, beg, begged, begging, begs, call, called, calling, calls, campaign, campaigned, campaigning, 
+      campaigns, cheer, cheered, cheering, cheers, clamor, clamored, clamoring, clamors, hope, hoped, hopes, hoping, 
+      lobbied, lobbies, lobby, lobbying, paid, pay, paying, pays, plan, planned, planning, plans, plead, pleaded, 
+      pleading, pleads, pled, pray, prayed, praying, prays, prepare, prepared, prepares, preparing, press, pressed, 
+      pressing, push, pushed, pushes, pushing, root, rooted, rooting, roots, strive, striven, strives, striving, strove, 
+      vote, voted, votes, voting, wait, waited, waiting, waits, want, wanted, wanting, wants, wish, wished, wishes, 
+      wishing, yearn, yearned, yearning, yearns]
+  reporting_that_verb: [add, added, adding, adds, announce, announced, announces, announcing, answer, answered, 
+      answering, answers, document, documented, documenting, documents, email, emailed, emailing, emails, joke, joked, 
+      jokes, joking, mail, mailed, mailing, mails, message, messaged, messaging, mumble, mumbled, mumbles, mumbling, 
+      murmur, murmured, murmuring, murmurs, mutter, muttered, muttering, mutters, note, noted, notes, noting, phone, 
+      phoned, phones, phoning, post, posted, posting, posts, remark, remarked, remarking, remarks, respond, responded, 
+      responding, responds, shout, shouted, shouting, shouts, telecast, telecasted, telecasting, telecasts, text, texted,
+    texting, texts, voice, voiced, voices, voicing, whisper, whispered, whispering, whispers, wire, wired, wires, wiring,
+    write, writes, writing, written, wrote, yell, yelled, yelling, yells]
+  clausal_nonfactive_noun: [alibi, allegation, assertion, belief, canard, caveat, chance, claim, concept, contention, 
+      contingency, credence, delusion, demand, directive, doubt, dream, edict, eventuality, fable, fabrication, fallacy, 
+      fear, feasibility, figment, folklore, guess, hearsay, hoax, hope, hunch, hypothesis, idea, illusion, improbability,
+    incredulity, injunction, inkling, innuendo, lie, likelihood, mirage, misconception, misgiving, myth, notion, opinion,
+    order, pact, plan, plausibility, premise, presumption, pretense, pretext, probability, promise, proposition, proviso,
+    report, request, risk, rule, rumor, skepticism, speculation, statement, stipulation, story, supposition, suspicion, 
+      theory, thesis, thought, viability, view, warning, wish]
+  nonactual_gerund_preposition: [apart from, barring, besides, except, excepting, instead of, out of, saving, short of, 
+      without]
+  nonactual_gerund_head: [close, far, rather]
+  epistemic_perspective_noun: [appraisal, assessment, belief, estimation, eye, judgment, knowledge, opinion, outlook, 
+      perspective, reckoning, standpoint, understanding, view, viewpoint]
+  perspective_intro_preposition: [from, in, to]
+  counterfactual_concessive_conjunction: [though]
+  conditional_case_preposition: [in]
+  conditional_case_noun: [case]
+  extent_conditional_adjective: [long]
+  conditional_frame_preposition: [in, on, under]
+  conditional_frame_noun: [condition, event]
+  equative_bound_quantifier: [few, little]
+  plural_vague_scale_noun: [billions, dozen, hundreds, million, score, thousands]
+  passive_removal_verb: [abscond, absconded, absconding, absconds, allocate, allocated, allocates, allocating, annex, 
+      annexed, annexes, annexing, appropriate, appropriated, appropriates, appropriating, assign, assigned, assigning, 
+      assigns, borrow, borrowed, borrowing, borrows, capture, captured, captures, capturing, claim, claimed, claiming, 
+      claims, commandeer, commandeered, commandeering, commandeers, confiscate, confiscated, confiscates, confiscating, 
+      deliver, delivered, delivering, delivers, despoil, despoiled, despoiling, despoils, dislodge, dislodged, dislodges,
+    dislodging, dismember, dismembered, dismembering, dismembers, distribute, distributed, distributes, distributing, 
+      divide, divided, divides, dividing, dock, docked, docking, docks, eradicate, eradicated, eradicates, eradicating, 
+      eviscerate, eviscerated, eviscerates, eviscerating, export, exported, exporting, exports, expropriate, 
+      expropriated, expropriates, expropriating, extirpate, extirpated, extirpates, extirpating, extract, extracted, 
+      extracting, extracts, extradite, extradited, extradites, extraditing, furlough, furloughed, furloughing, furloughs,
+    grab, grabbed, grabbing, grabs, immolate, immolated, immolates, immolating, impound, impounded, impounding, impounds,
+    lease, leased, leases, leasing, lift, lifted, lifting, lifts, loan, loaned, loaning, loans, loot, looted, looting, 
+      loots, move, moved, moves, moving, nab, nabbed, nabbing, nabs, pilfer, pilfered, pilfering, pilfers, pillage, 
+      pillaged, pillages, pillaging, plunder, plundered, plundering, plunders, purloin, purloined, purloining, purloins, 
+      raid, raided, raiding, raids, reclaim, reclaimed, reclaiming, reclaims, relocate, relocated, relocates, relocating,
+    remove, removed, removes, removing, rent, rented, renting, rents, repossess, repossessed, repossesses, repossessing, 
+      requisition, requisitioned, requisitioning, requisitions, rustle, rustled, rustles, rustling, seize, seized, 
+      seizes, seizing, sequester, sequestered, sequestering, sequesters, share, shared, shares, sharing, ship, shipped, 
+      shipping, siphon, siphoned, siphoning, siphons, snatch, snatched, snatches, snatching, split, splits, splitting, 
+      steal, stealing, steals, stole, stolen, strip, stripped, stripping, strips, swap, swapped, swapping, swaps, 
+      swindle, swindled, swindles, swindling, swipe, swiped, swipes, swiping, take, taken, takes, taking, took, trade, 
+      traded, trades, trading, transfer, transferred, transferring, transfers, vanquish, vanquished, vanquishes, 
+      vanquishing, withdraw, withdrawing, withdrawn, withdraws, withdrew]
+  dimension_metric_noun: [area, circumference, depth, diagonal, diameter, distance, height, length, perimeter, radius, 
+      side, size, volume, weight, width]
+  nonactual_gerund_adjective: [averse, close, far, opposed]
+  nonactual_gerund_verb_head: [save, saved, saves, saving]
+  so_conditional_marker: [so]
+  equative_bound_interrogative: [many, much]
+  prospective_passive_infinitive_verb: [bind, binding, binds, bound, commit, commits, committed, committing, determine, 
+      determined, determines, determining, dispose, disposed, disposes, disposing, intend, intended, intending, intends, 
+      qualified, qualifies, qualify, qualifying, schedule, scheduled, schedules, scheduling, set, sets, setting, tempt, 
+      tempted, tempting, tempts]
+  quarter_scale_verb: [quarter, quartered, quartering, quarters]
+  non_unit_homograph_noun: [chain#object, cord#object, grain#object, perch#animal, perch#object, rod#object, 
+      scruple#abstract, slug#animal]
+  seventeenfold_adverb: [seventeenfold]
+  eighteenfold_adverb: [eighteenfold]
+  nineteenfold_adverb: [nineteenfold]
+  quadrillionfold_adverb: [quadrillionfold]
+  quintillionfold_adverb: [quintillionfold]
 attribute_compatibility:
   carrier_location_preposition: [vehicle]
   length_unit: [rectangular_shape]

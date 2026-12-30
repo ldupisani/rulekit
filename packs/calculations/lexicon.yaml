@@ -3,109 +3,41 @@ entries:
   axis: {senses: [noun]}
   projectile: {senses: [noun], plural: projectiles}
   upwards: {senses: [adverb]}
-  net: {senses: [adjective]}
-  exerted: {senses: [verb], verb: {lemma: exert}}
-  exert: {senses: [verb], verb: {lemma: exert, number: plural}}
-  substance: {senses: [noun], plural: substances}
   "perfect square": {senses: [noun]}
   "prime number": {senses: [noun]}
-  abelian: {senses: [adjective]}
-  acceleration: {senses: [noun]}
-  allele: {senses: [noun], plural: alleles}
-  approach: {senses: [verb], verb: {lemma: approach, number: plural}}
-  approaches: {senses: [verb], verb: {lemma: approach}}
   apr: {senses: [noun]}
   aug: {senses: [noun]}
   "average acceleration": {senses: [noun]}
   "average net force": {senses: [noun]}
   "average power": {senses: [noun]}
-  behavior: {senses: [noun]}
-  binary: {senses: [adjective]}
   bmi: {senses: [noun]}
-  cardinality: {senses: [noun]}
-  cartesian: {senses: [adjective]}
-  chance: {senses: [noun]}
-  closure: {senses: [noun]}
-  compounded: {senses: [verb], verb: {lemma: compound}}
-  concentration: {senses: [noun]}
-  contrapositive: {senses: [noun]}
   cos: {senses: [noun]}
-  cycle: {senses: [noun]}
-  date: {senses: [noun]}
   dec: {senses: [noun]}
-  decimal: {senses: [adjective, noun]}
-  density: {senses: [noun]}
   "different objects": {senses: [noun]}
-  dihedral: {senses: [adjective]}
   "discounted price": {senses: [noun]}
-  displacement: {senses: [noun]}
   "distinct items": {senses: [noun]}
   "divided by": {senses: [operator]}
-  duration: {senses: [noun]}
-  english: {senses: [noun]}
-  equilibrium: {senses: [noun]}
   exp: {senses: [noun]}
-  factorization: {senses: [noun]}
   feb: {senses: [noun]}
-  format: {senses: [noun]}
-  generator: {senses: [noun], plural: generators}
-  genotype: {senses: [noun]}
-  geometric: {senses: [adjective]}
   "geometric mean": {senses: [noun]}
-  glucose: {senses: [noun]}
   "gravitational potential energy": {senses: [noun]}
   "greatest common divisor": {senses: [noun]}
-  growth: {senses: [noun]}
-  hydrogen: {senses: [noun]}
   "indefinite integral": {senses: [noun]}
-  intensity: {senses: [noun]}
-  interior: {senses: [noun]}
-  interval: {senses: [noun]}
-  investment: {senses: [noun]}
-  ion: {senses: [noun]}
   jan: {senses: [noun]}
   jul: {senses: [noun]}
   jun: {senses: [noun]}
   "kinetic energy": {senses: [noun]}
-  leap: {senses: [adjective]}
   "least common multiple": {senses: [noun]}
-  longitude: {senses: [noun]}
-  lowercase: {senses: [adjective]}
-  midpoint: {senses: [noun]}
-  molarity: {senses: [noun]}
   "net force": {senses: [noun]}
   nov: {senses: [noun]}
-  numeral: {senses: [noun]}
   oct: {senses: [noun]}
-  offspring: {senses: [noun]}
-  palindrome: {senses: [noun]}
   ph: {senses: [noun]}
   pm: {senses: [noun]}
   "prime factorization": {senses: [noun]}
-  resistance: {senses: [noun]}
-  reverse: {senses: [verb], verb: {lemma: reverse}}
-  satisfiable: {senses: [adjective]}
-  selection: {senses: [noun], plural: selections}
   sep: {senses: [noun]}
-  simplify: {senses: [verb], verb: {lemma: simplify}}
-  solute: {senses: [noun]}
-  subgroup: {senses: [noun]}
-  subset: {senses: [noun]}
-  subtotal: {senses: [noun]}
-  symmetry: {senses: [noun]}
-  tail: {senses: [noun], plural: tails}
   taylor: {senses: [noun]}
-  tiling: {senses: [verb], verb: {lemma: tile}}
   "to the power of": {senses: [operator]}
-  topology: {senses: [noun]}
   "total before splitting": {senses: [noun]}
   "total cost": {senses: [noun]}
   "total price": {senses: [noun]}
-  transmit: {senses: [verb], verb: {lemma: transmit, number: plural}}
-  transmits: {senses: [verb], verb: {lemma: transmit}}
-  unordered: {senses: [adjective]}
-  uppercase: {senses: [adjective]}
-  velocity: {senses: [noun]}
-  vowel: {senses: [noun], plural: vowels}
-  xor: {senses: [conjunction]}
   "hardy - weinberg": {senses: [noun]}

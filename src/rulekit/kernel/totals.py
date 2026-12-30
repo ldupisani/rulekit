@@ -902,6 +902,9 @@ def _entity_total(
             _is_uncounted_mutation_verb(verb_name)
             or _is_loss_verb(verb_name)
             or reg.word_in_category(verb_name, "non_loss_damage_verb")
+            or reg.word_in_category(verb_name, "acquire")
+            or reg.word_in_category(verb_name, "passive_removal_verb")
+            or reg.word_in_category(verb_name, "source_claim_or_withhold_verb")
         )
 
     def _is_defect_or_spoilage_predicate(pred: str) -> bool:
@@ -996,19 +999,9 @@ def _entity_total(
     if sole_measure_holder and any(
         p.polarity
         and p.provenance.sentence not in counted_sentences
-        and p.dobj is None
         and reg.word_in_category(p.verb, "uncounted_population_arrival_verb")
         and _matches_mutated_target(p.subject, p.verb)
         for p in store.by_kind(Predication)
-    ):
-        return None
-
-    if sole_measure_holder and any(
-        ex.polarity
-        and ex.provenance.sentence not in counted_sentences
-        and ex.cls == base_measure
-        and _is_defect_or_spoilage_predicate(ex.pred)
-        for ex in store.by_kind(Existential)
     ):
         return None
 
@@ -1032,6 +1025,15 @@ def _entity_total(
         ):
             return True
         return False
+
+    if any(
+        ex.polarity
+        and ex.provenance.sentence not in counted_sentences
+        and _is_defect_or_spoilage_predicate(ex.pred)
+        and _matches_quantified_defect_target(ex.cls)
+        for ex in store.by_kind(Existential)
+    ):
+        return None
 
     if any(
         q.polarity
@@ -1059,11 +1061,66 @@ def _entity_total(
             )
         )
 
+    def _is_unquantified_removal_atom(atom) -> bool:
+        if atom.provenance.source != "logic/ground-verbal":
+            return False
+        parts = atom.pred.split()
+        if len(parts) < 3:
+            return False
+        verb_tok = parts[0]
+        is_removal = (
+            reg.word_in_category(verb_tok, "passive_removal_verb")
+            or reg.word_in_category(verb_tok, "source_claim_or_withhold_verb")
+            or _is_loss_verb(verb_tok)
+            or reg.word_in_category(verb_tok, "acquire")
+        )
+        if not is_removal:
+            return False
+        tail = parts[1:]
+        if not any(reg.plural_to_singular.get(t, t) == base_measure for t in tail):
+            return False
+        # Explicit source PP: "Mary stole some apples from Tom"
+        for i in range(len(tail) - 1):
+            if reg.word_in_category(tail[i], "from_source_preposition") and tail[i + 1] == entity:
+                return True
+        # Explicit owner possessive: "Mary stole several of Tom 's apples"
+        for i in range(len(tail) - 1):
+            if tail[i] == entity and tail[i + 1] == "'s":
+                return True
+        # Same-actor unquantified partitive/vague removal: "Tom sold some of his apples"
+        if atom.entity == entity and any(
+            reg.word_in_category(t, "partitive")
+            or reg.word_in_category(t, "vague_quantity_adjective")
+            or reg.word_in_category(t, "vague_unquantified_determiner")
+            or (
+                (ent := reg.lexicon.get(t)) is not None
+                and "quantifier" in ent.senses
+            )
+            for t in tail
+        ):
+            return True
+        # Cross-actor possessive removal against the sole holder of the measure:
+        # "Mary stole his apples" -> Atom('mary', 'steal mary apple')
+        if (
+            sole_measure_holder
+            and atom.entity != entity
+            and (
+                reg.word_in_category(verb_tok, "passive_removal_verb")
+                or reg.word_in_category(verb_tok, "source_claim_or_withhold_verb")
+            )
+            and len(tail) >= 2
+            and reg.plural_to_singular.get(tail[-1], tail[-1]) == base_measure
+        ):
+            return True
+        return False
+
     if any(
         atom.polarity
         and atom.provenance.sentence not in counted_sentences
-        and (atom.entity == entity or sole_measure_holder)
-        and _is_vague_collective_event(atom.pred)
+        and (
+            ((atom.entity == entity or sole_measure_holder) and _is_vague_collective_event(atom.pred))
+            or _is_unquantified_removal_atom(atom)
+        )
         for atom in store.by_kind(Atom)
     ):
         return None

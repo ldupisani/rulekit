@@ -70,7 +70,7 @@ A frame lives on a verb category in a `rulekit/categories@1` file. You never
 declare a frame inside a rule; rules only *reference* frames.
 
 First, here is the lexicon defining our pack-local Workshop words (*lantern*,
-*stipend*, *engrave*, and *catalog* are already declared in `packs/core-english`):
+*stipend*, *engrave*, *facet*, and *catalog* are already declared in `packs/core-english`):
 
 ```yaml
 format: rulekit/lexicon@1
@@ -82,10 +82,7 @@ entries:
   opal: {senses: [noun], plural: opals}
   topaz: {senses: [noun], plural: topazes}
   stint: {senses: [noun], plural: stints}
-  facet: {senses: [verb]}
-  facets: {senses: [verb], number: singular, verb: {lemma: facet}}
-  faceted: {senses: [verb], verb: {lemma: facet}}
-  # earmark / engrave / catalog / lantern / stipend are already supplied by core-english
+  # earmark / engrave / facet / catalog / lantern / stipend are already supplied by core-english
 ```
 
 Now here are the categories and their **selectional frames**:

@@ -278,6 +278,11 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             a.sense() == "verb"
             and reg.word_in_category(b.features.get("fold", ""), "verb_particle")
             and _has_event_polarity(a.features.get("lemma", a.features.get("fold", "")), reg)
+            and not (
+                reg.word_in_category(b.features.get("fold", ""), "upper_bound_particle")
+                and i + 2 < len(units)
+                and reg.word_in_category(units[i + 2].features.get("fold", ""), "infinitival_marker")
+            )
         ):
             extra = {"verb_particle": b.features["fold"]}
             if not a.features.get("perfect_auxiliary"):

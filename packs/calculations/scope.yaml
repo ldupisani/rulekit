@@ -11,7 +11,7 @@ operation_terms:
   statistics: [join]
   text: [vowels]
 coordinations:
-  - [classCount, classCount, overlap]
+- [classCount, classCount, overlap]
 sources:
   geometry: [dimensions, solid, legs, cube, cubeRate]
   statistics: [sequence]
@@ -31,13 +31,13 @@ sources:
   profile: [profile, estimate, intensity]
   pace: [run]
   finance:
-    - [trade]
-    - [growth]
-    - [payment, discountRate]
-    - [balance, deposit, interest]
-    - [loan, payments]
-    - [assetCost, salvage, lifespan]
-    - [fixed, margin, business]
+  - [trade]
+  - [growth]
+  - [payment, discountRate]
+  - [balance, deposit, interest]
+  - [loan, payments]
+  - [assetCost, salvage, lifespan]
+  - [fixed, margin, business]
   invoice: [bill, discount, tax, tip, split, servicePlan]
   measured: [[journey, fare], [site, surfaceRate, perimeterRate], [cube, cubeRate]]
   scale: [[lot], [recipe]]
@@ -99,6 +99,36 @@ conventions:
     gallon:
       id: us-liquid
       description: Use the pack’s US liquid gallon for this conversion.
+    rod:
+      id: survey-rod
+      description: Use the linear survey rod (16.5 feet / 5.5 yards) for this conversion.
+    chain:
+      id: gunter-chain
+      description: Use Gunter's survey chain (66 feet / 4 rods) for this conversion.
+    perch:
+      id: survey-perch
+      description: Use the linear survey perch (16.5 feet = 1 rod) for this conversion.
+    slug:
+      id: standard-slug
+      description: Use the standard gravitational slug (32.1740485564 pounds / 14.5939029372 kg) for this conversion.
+    scruple:
+      id: apothecary-scruple
+      description: Use the apothecary scruple (20 grains = 1.2959782 grams) for this conversion.
+    grain:
+      id: international-grain
+      description: Use the international grain (64.79891 milligrams) for this conversion.
+    hogshead:
+      id: us-wine-hogshead
+      description: Use the US wine hogshead (63 US liquid gallons) for this conversion.
+    kilderkin:
+      id: imperial-beer-kilderkin
+      description: Use the British imperial beer kilderkin (2 firkins / 18 imperial gallons) for this conversion.
+    firkin:
+      id: imperial-beer-firkin
+      description: Use the British imperial beer firkin (9 imperial gallons = 40.91481 liters) for this conversion.
+    cord:
+      id: firewood-cord
+      description: Use the standard firewood cord (128 cubic feet = 3624.556363776 liters) for this conversion.
   surface:
     earth:
       id: earth-gravity

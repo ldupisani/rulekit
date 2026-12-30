@@ -1,8 +1,5 @@
 format: rulekit/lexicon@1
 entries:
-  ethane: {senses: [noun]}
-  methane: {senses: [noun]}
-  oxygen: {senses: [noun]}
   carbon dioxide: {senses: [noun]}
   # The counted singular is a chemical amount only before an explicit formula.
   # Keep the plural unit used by mixture grammar independent of this homonym.
