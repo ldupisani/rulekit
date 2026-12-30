@@ -344,6 +344,10 @@ def _unit_json(unit: Unit) -> dict[str, Any]:
         "senses": f.get("senses", []),
         "lemma": f.get("lemma"),
         "number": f.get("number"),
+        **({"number_options": list(f.get("number_options", ())),
+            "number_sources": list(f["number_sources"]),
+            "number_conflict": bool(f.get("number_conflict"))}
+           if f.get("number_sources") else {}),
         "value": f.get("value"),
         "value_kind": f.get("value_kind"),
         "attributes": f.get("attributes", []),
@@ -844,6 +848,33 @@ def _observation_json(obs) -> dict[str, Any]:
     }
 
 
+def _nominal_card(reading, unit, quantities):
+    features = unit.features
+    sentence = reading.sentence_index
+    card = {
+        "surface": unit.surface, "data_uid": f"{sentence}:{unit.uid}",
+        "status": ("conflict" if features.get("number_conflict") else features.get("number") or "unresolved"),
+        "sources": list(features.get("number_sources", ())),
+    }
+    if features.get("value_kind") == "count":
+        card["count"] = features["value"]
+    if features.get("existential_description"):
+        card["existential"] = True
+    verb = features.get("event_singleton")
+    if verb is not None and any(q.provenance.sentence == sentence and q.provenance.predicate_uid == verb
+                                and unit.uid in q.provenance.footprint and q.value == 1 for q in quantities):
+        card["event_count"] = 1
+        card["predicate_uid"] = f"{sentence}:{verb}"
+    if features.get("reference_options"):
+        card["candidates"] = list(features["reference_options"])
+        card["choice"] = features["nominal_choice"]
+    if features.get("owner"):
+        card["owner"] = features["owner"]
+    if reading.assumption:
+        card["assumption"] = True
+    return card
+
+
 def _field_json(result, registry=None) -> dict[str, Any]:
     """Project retained reference evidence and its original source coordinates."""
     from .field import field_evidence
@@ -946,6 +977,17 @@ def _field_json(result, registry=None) -> dict[str, Any]:
         "person": {"candidates": person},
         "selection": {"counts": evidence["counts"], "failure": evidence["failure"]},
         "discourse": {
+            "collections": [
+                {**vars(row), "identity": _jsonable(vars(row.identity)),
+                 "count": {**vars(row.count), "kind": row.count.kind}, "evidence": list(row.evidence)}
+                for row in (result.log.collections.rows if result.log.collections else ())
+            ],
+            "nominal_numbers": [
+                _nominal_card(r, u, quantities)
+                for r in readings for u in r.units
+                if u.features.get("number_sources") or u.features.get("existential_description")
+                or u.features.get("nominal_choice") or "event_singleton" in u.features
+            ],
             "groups": evidence["groups"],
             "assumptions": [record for record in assumption_records(result.answer)
                             if "sources" in record.get("scope", {}) and result.answer.committed],

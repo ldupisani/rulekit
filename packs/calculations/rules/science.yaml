@@ -140,7 +140,7 @@ rules:
         - slot: solute
           span: true
           syntax:
-            - '$solution ~collection_membership moles:num ~mixture_mole_basis of ~dissolved_material'
+            - '$solution ~collection_membership moles:num ~plural_mole_unit of ~dissolved_material'
     consumes: [solute]
     emits: [{fact: declaration, kind: solute}]
   - id: calculation/solution
@@ -247,13 +247,13 @@ asks:
             - '+ what is ^marker.source_possessive ~mole_modifier ~individual_mass_property action=basis'
             - '+ what is ^definite ~mole_modifier ~individual_mass_property of ^definite $substance action=basis'
             - '+ how many ~distinct_option_descriptor ~chemical_constituents are in ^definite ~composition_formula action=elements'
-            - 'how many ~mixture_mole_basis are in $sampleMass of $substance given ^indefinite ~mole_modifier ~individual_mass_property of $molarBasis action=amount'
-            - '+ how many ~mixture_mole_basis of $substance are in ^definite ~material_sample action=amount'
-            - '+ how many ~mixture_mole_basis are in ^definite ~material_sample action=amount'
+            - 'how many ~plural_mole_unit are in $sampleMass of $substance given ^indefinite ~mole_modifier ~individual_mass_property of $molarBasis action=amount'
+            - '+ how many ~plural_mole_unit of $substance are in ^definite ~material_sample action=amount'
+            - '+ how many ~plural_mole_unit are in ^definite ~material_sample action=amount'
             - '+ what is ^definite ~individual_mass_property of $substance in ^definite ~material_sample action=grams'
-            - 'what is ^definite ~amount_concentration of moles:num ~mixture_mole_basis of ~dissolved_material ~dissolution_predicate in $solutionVolume of ~chemical_solution action=molarity'
+            - 'what is ^definite ~amount_concentration of moles:num ~plural_mole_unit of ~dissolved_material ~dissolution_predicate in $solutionVolume of ~chemical_solution action=molarity'
             - '+ what is ^definite ~amount_concentration of ^definite ~chemical_solution action=molarity'
-            - '+ how many ~mixture_mole_basis of ~dissolved_material are in ^definite ~chemical_solution action=moles'
+            - '+ how many ~plural_mole_unit of ~dissolved_material are in ^definite ~chemical_solution action=moles'
             - 'what is ^definite ~acidity_measure of ^indefinite ~chemical_solution with ^indefinite ~lightest_element ~charged_particle ~solute_concentration of $concentration action=ph ion=true'
             - '+ what is ^definite ~acidity_measure of ^definite ~chemical_solution action=ph'
             - '+ what is ^definite ~lightest_element ~charged_particle ~solute_concentration of ^definite ~chemical_solution action=ion'

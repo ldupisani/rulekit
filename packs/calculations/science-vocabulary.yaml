@@ -35,6 +35,9 @@ categories:
   composition_modifier: {parent: adjective}
   composition_formula: {parent: noun}
   mole_modifier: {parent: adjective}
+  # Exact notation gates use written forms. The shared quantity and
+  # mixture categories retain the unit lemma for arithmetic.
+  plural_mole_unit: {parent: noun, surface_only: true}
   dissolved_material: {parent: noun}
   chemical_solution: {parent: noun}
   solute_concentration: {parent: noun}
@@ -121,6 +124,7 @@ members:
   composition_modifier: [chemical]
   composition_formula: [formula]
   mole_modifier: [molar]
+  plural_mole_unit: [moles]
   dissolved_material: [solute]
   chemical_solution: [solution]
   solute_concentration: [concentration]

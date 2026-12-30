@@ -75,6 +75,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "arithmetic/collection-selected-count": ((2,), "marker", ()),
         "arithmetic/biweekly-adverb-accumulation-over-weeks": ((3,), 'freq', ()),
         "arithmetic/biweekly-adverb-rate-over-weeks": ((3,), 'freq', ()),
         "arithmetic/multiyear-adverb-accumulation-over-years": ((3,), 'freq', ()),

@@ -133,7 +133,8 @@ def test_recursive_optional_class_inventory() -> None:
     # Joint pronouns share both options. The in-all form can include a full subject and verb.
     # Speech reports can mark the listener with a licensed preposition.
     # A redeemed coupon can specify the item it was applied to.
-    assert _optional_profile(project) == (684, 1226, 103, 2)
+    # Total selection and transfer each admit a possessive determiner.
+    assert _optional_profile(project) == (686, 1228, 103, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

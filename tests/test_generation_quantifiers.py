@@ -16,6 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_OCCURRENCES = {
+    **{"arithmetic/collection-" + suffix: ((2,), "total") for suffix in (
+        "anaphoric-exclusion", "anaphoric-total", "exclusion", "owned-exclusion",
+        "total", "total-transfer", "explicit-total", "owned-total", "elided-exclusion",
+    )},
+    "arithmetic/collection-bound": ((3,), "marker"),
         "chemistry/uniform-formula-content": ((0,), 'distribution'),
         "logic-arithmetic/paired-leg-lengths": ((0,), 'distribution'),
         "logic-arithmetic/uniform-contained-count": ((0,), 'distribution'),

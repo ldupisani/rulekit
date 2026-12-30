@@ -268,8 +268,8 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # portioned-food events; day accepts `last`, while only pizza joins the
     # small/large whole domain.
     # The reusable science packs contribute meter, object, speed, height,
-    # joule, moles, and the compound velocity unit as pluralizable nouns;
-    # moles is deliberately plural-only while second now declares plural: seconds.
+    # joule, mole, and the compound velocity unit as pluralizable nouns.
+    # Mass refuse has no plural inflection. The aggregate can denote its counted subtypes.
     # Rate policies add shift/wage and license hourly for hour/wage.
     # Savings adds six pluralizable nouns; month reuses duration descriptors.
     # Batch acquisition adds eight plural nouns and relevance descriptors.

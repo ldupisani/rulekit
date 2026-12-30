@@ -65,6 +65,11 @@ def single_entity_elided_measure(ctx: ConsumerContext):
             "elided-measure ask needs exactly one",
         )
     measure = candidates[0]
+    if ctx.log.collections:
+        from ..collection_extent import collection_answer
+        scoped = collection_answer(ctx, measure)
+        if scoped is not None:
+            return scoped
     ask_verb = ctx.query.get("verb", "have")
     is_state_ask = ask_verb in ("have", "be") or ctx.reg.word_in_category(ask_verb, "state")
     if not is_state_ask:

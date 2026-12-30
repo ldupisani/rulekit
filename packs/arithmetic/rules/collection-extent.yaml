@@ -1,0 +1,265 @@
+format: rulekit/rules@1
+# A selector scopes its own object. Totality does not identify an antecedent.
+templates:
+  collection-selection:
+    parameters:
+      action: {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [sold]}
+      selector: []
+      kind: entire
+      marker: ''
+      item: '{item}'
+      qualifier: '{item.qualifier}'
+      consumes: []
+      satisfies: {}
+      amount: null
+      generation: premise
+      context: null
+      recipient: ''
+      credit: ''
+      constraints: []
+      profiles: [{slots: {item: fruit}}]
+      quantities: []
+    rule:
+      phase: read
+      generation_profiles: {parameter: profiles}
+      generation_quantities: {parameter: quantities}
+      question_assumption: true
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
+      match:
+        sentence:
+        - {slot: who, type: name, at_start: true}
+        - {parameter: action}
+        - {parameter: selector}
+        - {lit: '.', consume_skipped: true}
+      where:
+      - number_compatible: [who, verb]
+      - {parameter: constraints}
+      consumes: {parameter: consumes}
+      satisfies: {parameter: satisfies}
+      emits:
+      - fact: collection_claim
+        entity: '{who}'
+        verb: '{verb}'
+        kind: {parameter: kind}
+        marker: {parameter: marker}
+        measure: {parameter: item}
+        qualifier: {parameter: qualifier}
+        recipient: {parameter: recipient}
+        credit: {parameter: credit}
+        value: {parameter: amount}
+variants:
+- id: arithmetic/collection-exclusion
+  template: collection-selection
+  description: A stated exception counts the complement of the affected objects.
+  arguments:
+    selector:
+    - &all {slot: total, cat: group_total_quantifier}
+    - &except {slot: except, cat: resource_exception_marker, generation_forms: [but]}
+    - &count {slot: item, cat: counted_holding_item, counted: true, integer: true, value_min: 0, class_only: true}
+    kind: exclusion
+    amount: item
+    consumes: [item]
+    satisfies: {total: [collection]}
+- id: arithmetic/collection-selected-count
+  template: collection-selection
+  description: An exactly or only marked count applies to this predicate.
+  arguments:
+    selector:
+    - {slot: marker, cat: exact_collection_marker}
+    - *count
+    kind: count
+    amount: item
+    consumes: [item]
+- id: arithmetic/collection-bound
+  template: collection-selection
+  description: A one-sided bound on the quantity of an event or holding.
+  arguments:
+    selector:
+    - {lit: at, consume_skipped: true}
+    - {slot: marker, cat: quantity_extremum_marker}
+    - *count
+    kind: bound
+    marker: '{marker}'
+    amount: item
+    consumes: [item]
+- id: arithmetic/collection-total
+  template: collection-selection
+  description: Universal or paired scope over a named class, optionally possessed.
+  arguments:
+    action: {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [sold]}
+    selector:
+    - {slot: total, cat: collection_total_marker, generation_forms: [all]}
+    - &owner {opt: [{slot: owner, cat: possessive_determiner, generation_forms: [her, his]}]}
+    - &items {slot: item, cat: counted_holding_item, uncounted: true, generation_number: plural}
+    marker: '{total}'
+    satisfies: {total: [collection]}
+- id: arithmetic/collection-total-transfer
+  template: collection-selection
+  description: A recipient receives the same selected lot that leaves the source.
+  arguments:
+    action: {slot: verb, cat: transfer_out, finite_form: true, generation_forms: [gave]}
+    selector:
+    - {slot: total, cat: collection_total_marker, generation_forms: [all]}
+    - *owner
+    - *items
+    - {lit: to}
+    - {slot: recipient, type: name}
+    constraints: [{distinct: [who, recipient]}]
+    recipient: '{recipient}'
+    credit: receive
+    marker: '{total}'
+    satisfies: {total: [collection]}
+- id: arithmetic/collection-remaining
+  template: collection-selection
+  description: An explicitly remaining class requires evidence of a prior reduction.
+  arguments:
+    selector:
+    - {role: definite_article, consume_skipped: true}
+    - {slot: item, cat: counted_holding_item, uncounted: true, qualified: true, qualifier_cat: prenominal_remnant_adj,
+       generation_qualifier_cat: prenominal_remnant_adj, generation_number: plural}
+    profiles: [{slots: {item: material_resource}}]
+    kind: remainder
+- id: arithmetic/collection-owned-part
+  template: collection-selection
+  description: The cardinal selects members of the possessor's collection.
+  arguments: &owned
+    selector:
+    - &n {slot: n, type: number, standalone: true, integer: true, value_min: 1, generation_positive_count: true}
+    - &of {lit: of}
+    - &poss {slot: owner, cat: possessive_determiner, generation_forms: [her, his]}
+    - *items
+    kind: part
+    amount: n
+    consumes: [n]
+    satisfies: {n: [quantifies]}
+- id: arithmetic/collection-owned-exclusion
+  template: collection-selection
+  description: A cardinal counts the exceptions within the possessive phrase.
+  arguments:
+    <<: *owned
+    selector: [*all, *except, *n, *of, *poss, *items]
+    satisfies: {total: [collection], n: [quantifies]}
+    kind: exclusion
+- id: arithmetic/collection-owned-fraction
+  template: collection-selection
+  description: The fraction has an explicit possessor and class.
+  arguments:
+    <<: *owned
+    selector:
+    - {slot: n, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
+    - *of
+    - *poss
+    - *items
+    kind: fraction
+    satisfies: {}
+- id: arithmetic/collection-anaphoric-part
+  template: collection-selection
+  description: A cardinal selects members of an earlier collection.
+  arguments: &anaphoric
+    selector: [*n, *of, &ref {slot: ref, cat: pool_pronoun, generation_forms: [them]}]
+    kind: part
+    amount: n
+    consumes: [n]
+    satisfies: {n: [quantifies], ref: [refers]}
+    quantities: [{slot: n, min: 1, max: 6}]
+    item: ''
+    qualifier: ''
+    profiles: []
+    generation: contextual
+    context:
+      before:
+      - sentence:
+        - {slot: holder, type: name, at_start: true}
+        - {slot: state, cat: plain_have_state, generation_forms: [had]}
+        - {slot: stock, cat: fruit, counted: true, value_min: 8, value_max: 12, class_only: true}
+        - {lit: '.', consume_skipped: true}
+      required_fact_counts: {quantity: 1}
+      target_identity_links: {holder: who}
+- id: arithmetic/collection-anaphoric-exclusion
+  template: collection-selection
+  description: The excluded members belong to an earlier collection.
+  arguments:
+    <<: *anaphoric
+    selector: [*all, *except, *n, *of, *ref]
+    kind: exclusion
+    satisfies: {total: [collection], ref: [refers], n: [quantifies]}
+- id: arithmetic/collection-anaphoric-total
+  template: collection-selection
+  description: Universal and paired selection require a resolved source.
+  arguments:
+    <<: *anaphoric
+    selector: [{slot: total, cat: plural_subject_quantifier, generation_forms: [all]}, *of, *ref]
+    marker: '{total}'
+    kind: entire
+    amount: null
+    quantities: []
+    consumes: []
+    satisfies: {total: [collection], ref: [refers]}
+- id: arithmetic/collection-empty-selection
+  template: collection-selection
+  description: An empty selection asserts zero for this predicate alone.
+  arguments:
+    <<: *anaphoric
+    selector: [{slot: empty, cat: zero_partitive_pronoun}, *of, *ref]
+    kind: empty
+    amount: null
+    quantities: []
+    satisfies: {ref: [refers]}
+    consumes: []
+- id: arithmetic/collection-empty-pair
+  template: collection-selection
+  description: Neither member of the pair participates.
+  arguments:
+    <<: *anaphoric
+    selector: [{slot: empty, cat: negative_pair_modifier}, *of, *ref]
+    kind: empty-pair
+    amount: null
+    quantities: []
+    satisfies: {ref: [refers]}
+    consumes: []
+    context:
+      before:
+      - sentence:
+        - {slot: holder, type: name, at_start: true}
+        - {slot: state, cat: plain_have_state, generation_forms: [had]}
+        - {slot: stock, cat: fruit, counted: true, value_min: 2, value_max: 2, class_only: true}
+        - {lit: '.', consume_skipped: true}
+      required_fact_counts: {quantity: 1}
+      target_identity_links: {holder: who}
+- id: arithmetic/collection-observed-selection
+  template: collection-selection
+  description: A counted observation selects members without debiting their owner.
+  arguments:
+    <<: *anaphoric
+    action: {slot: verb, cat: enumeration_action, finite_form: true, generation_forms: [counted]}
+- id: arithmetic/collection-explicit-total
+  template: collection-selection
+  description: A totalizer and a stated cardinal must agree with the selected source.
+  arguments:
+    selector: [*all, *count]
+    kind: exhaustive-count
+    amount: item
+    consumes: [item]
+    satisfies: {total: [collection]}
+- id: arithmetic/collection-owned-total
+  template: collection-selection
+  description: The totalizer ranges over a possessive partitive.
+  arguments:
+    action: {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [sold]}
+    selector: [*all, *of, *poss, *items]
+    satisfies: {total: [collection]}
+- id: arithmetic/collection-definite-part
+  template: collection-selection
+  description: A stated number of members of a definite collection.
+  arguments:
+    <<: *owned
+    selector: [*n, *of, {role: definite_article, consume_skipped: true}, *items]
+- id: arithmetic/collection-elided-exclusion
+  template: collection-selection
+  description: A bare exception count requires a recoverable preceding collection.
+  arguments:
+    <<: *anaphoric
+    selector: [*all, *except, *n]
+    kind: exclusion
+    satisfies: {total: [collection], n: [quantifies]}

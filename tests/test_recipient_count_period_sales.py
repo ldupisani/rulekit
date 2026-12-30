@@ -93,7 +93,7 @@ def test_unit_recipient_transfer_is_an_opt_in_transfer_subcategory(
     frames = dict(registry.selectional_frames("sold"))
     assert frames["unit_recipient_transfer_verb"] == {
         "actor": "quantity_event_participant",
-        "theme": "transferable_quantity_object",
+        "theme": "transfer_theme",
         "recipient": "animate",
     }
 

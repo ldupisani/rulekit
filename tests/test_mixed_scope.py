@@ -25,7 +25,7 @@ def examples(project):
 @pytest.mark.parametrize("case,kind,unit", [
     ("count", "number", "book"), ("verdict", "verdict", "book"),
     ("statistic", "number", "book"), ("geometry", "number", "meter"),
-    ("physics", "number", "newton"), ("chemistry", "number", "moles"),
+    ("physics", "number", "newton"), ("chemistry", "number", "mole"),
     ("reference", "number", "kit"), ("allocation", "number", "newton"),
 ])
 def test_proof_uses_the_actual_sources(project, examples, case, kind, unit):

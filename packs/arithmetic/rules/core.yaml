@@ -3834,11 +3834,10 @@ rules:
       required_fact_counts: {bounded_activity_inquiry: 1}
     question_assumption: true
     description: >
-      A resolved participant explicitly performs a quantity activity on the
-      complete previously framed pool. The sentence states
-      totality but no amount. Saturation may copy only the uniquely compatible
-      held/acquired whole and its declared per-whole content measures into
-      event quantities; absent or ambiguous inquiry context remains a decline.
+      A totalizer exhausts its referenced collection. The collection
+      resolver checks the participant and basis of an ordinary removal.
+      A separately framed activity inquiry retains its own bounded
+      whole and per-whole content evidence.
     match:
       sentence:
         - {slot: who, type: name, at_start: true}
@@ -4942,16 +4941,11 @@ rules:
   - id: arithmetic/fraction-of-pool
     phase: read
     description: >
-      "Tom ate half of the sandwiches" / "spent 40% of the money" — a
-      fraction of the DEFINITE pool. Emits a FractionQuantity the synthesizer
-      resolves against the DEFINITE POOL — the signed sum of the measure's
-      prior-sentence facts. After another fraction has depleted that pool,
-      an explicit remaining qualifier is required: an unqualified second
-      fraction might refer to the original total instead. The qualifier is
-      retained as evidence rather than silently assuming a changing base.
-      A part of one finite pool cannot exceed the whole; improper
-      fractions remain available to unbounded ratio and comparison rules.
-      Unresolved ones veto commits.
+      A proper share of a definite collection uses the participant's
+      prior ledger for the named item. An explicit original or remaining
+      qualifier selects the corresponding basis. Repeated fractions with
+      ambiguous bases remain unresolved. A reported shared acquisition
+      requires the project's disclosed collection convention.
     match:
       sentence:
         - {slot: who, type: name}
@@ -5386,21 +5380,11 @@ rules:
     generation_context: {before: [{sentence: [{slot: holder, type: name}, {slot: state, cat: plain_have_state, generation_forms: [had]}, {slot: stock, cat: canonical_currency_unit, counted: true, value_min: 12, value_max: 12}, {lit: ".", consume_skipped: true}]}], required_fact_counts: {quantity: 1}, target_identity_links: {holder: who}}
     phase: read
     description: >
-      "She spent one-half OF IT" — the pronoun DENOTES THE POOL itself; the
-      synthesizer resolves it by the unique-measure principle (one measure
-      in play, else unresolved and the guard declines).
-
-      `cat: pool_pronoun` (not `type: pronoun`) is load-bearing, and the
-      category's own notes carry the measurement. A POSSESSIVE determiner
-      senses as 'pronoun' too but is a DIFFERENT CONSTRUCTION: in "Ben gave
-      half of HIS marbles", 'his' does not denote the pool — it modifies
-      'marbles' and names a possessor whose holdings are the intended base.
-      Ungated, this rule matched it and the synth sized `half` against the
-      whole pool, so with two holders Ben gave away half of Ben's 18 PLUS
-      John's 17. A possessive fraction needs a rule that BINDS THE POSSESSOR;
-      until one exists the fraction stays unconsumed and the value-accounting
-      guard declines, which is the honest outcome and costs nothing (all 78
-      GSM8K dev-train and 76 dev-holdout possessive items already declined).
+      A pool pronoun selects a compatible earlier collection in the
+      participant's scope. Competing originals, acquisitions and balances
+      require a choice of basis. The selected quantity must be divisible
+      in the stated unit. Possessive partitives bind their own noun and
+      possessor in the collection selection rules.
     match:
       sentence:
         - {slot: who, type: name}
@@ -5467,11 +5451,9 @@ rules:
   - id: arithmetic/rest-of-pool
     phase: read
     description: >
-      "He picked THE REST" — the remainder of the unique pool after its
-      events. Emits a RestQuantity; the synthesizer supplies the value or
-      the unresolved-derivation guard declines. Ordinary subject/verb
-      agreement applies, and the narrow `non_quantity_object_verb` category
-      excludes predicates that cannot take this quantitative object.
+      A remnant selects the participant's remaining holding after a
+      supported reduction. Only earlier events on the same ledger
+      contribute. Unresolved remainders block a commitment.
     match:
       sentence:
         - {slot: who, type: name}
@@ -5761,7 +5743,17 @@ rules:
   - id: arithmetic/partition-attribute-fraction
     phase: read
     generation: contextual
-    generation_context: *attribute_population
+    generation_context:
+      <<: *attribute_population
+      # The share supplies the minimum denominator. A cardinal partition's
+      # fixed lower limit would preclude sevenths and other valid fractions.
+      before:
+        - sentence:
+            - {lit: there, at_start: true, consume_skipped: true}
+            - {slot: context_be, cat: plural_copula, finite_form: true}
+            - {slot: context_items, cat: colorable_noun, counted: true, value_min: 2}
+            - {lit: ".", consume_skipped: true}
+      target_integral_share_links: {context_items: f}
     generation_where: *prefer_color
     generation_where_examples: ["There are 50 rooms. Half of those are vacant."]
     description: >
@@ -5800,7 +5792,17 @@ rules:
       - {slots: {attr: domestic_animal}}
     phase: read
     generation: contextual
-    generation_context: *membership_population
+    generation_context:
+      <<: *membership_population
+      # The share supplies the minimum denominator. A cardinal partition's
+      # fixed lower limit would preclude sevenths and other valid fractions.
+      before:
+        - sentence:
+            - {lit: there, at_start: true, consume_skipped: true}
+            - {slot: context_be, cat: plural_copula, finite_form: true}
+            - {slot: context_items, cat: membership_collection_noun, counted: true, value_min: 2}
+            - {lit: ".", consume_skipped: true}
+      target_integral_share_links: {context_items: f}
     generation_where: *prefer_animal_members
     generation_where_examples: ["There are 20 campers. Half of them are boys."]
     description: >

@@ -621,6 +621,7 @@ def _lexical_fillers(
     *,
     sense: str | None = None,
     category: str | None = None,
+    shared_singular: bool = False,
     bare_form: bool = False,
     finite_form: bool = False,
     present_participle: bool = False,
@@ -662,7 +663,11 @@ def _lexical_fillers(
             # after an infinitive marker can instead denote a scaling act.
             continue
         if sense == "noun" and surface in reg.plural_to_singular:
-            continue
+            # Only propose a shared form on an explicit singular request.
+            # The generated sentence must still license it on ordinary replay.
+            if (not shared_singular or surface not in reg.shared_number_forms
+                    or reg.word_in_category(surface, "invariant_unit_label")):
+                continue
         identity = (
             reg.plural_to_singular.get(surface, surface)
             if sense == "noun"
@@ -691,7 +696,7 @@ def _lexical_fillers(
         number = entry.number_for_sense(sense)
         if sense == "pronoun":
             number = reg.pronoun_agreement(surface, number)
-        if sense == "noun" and surface not in reg.plural_to_singular:
+        if sense == "noun":
             number = number or "singular"
         out.append(
             _Filler(
@@ -842,7 +847,7 @@ def _elapsed_time_fillers(reg: Registry) -> list[_Filler]:
 
 def _possessed_fillers(
     reg: Registry, fixtures: _Fixtures, *, category: str | None = None,
-    counted_owners: list[str] | None = None,
+    counted_owners: list[str] | None = None, requested_number: str | None = None,
 ) -> list[_Filler]:
     """Inflect the possessed head independently of the owner's count."""
 
@@ -899,7 +904,8 @@ def _possessed_fillers(
             identity=singular,
             owner=owner.identity,
             value=owner.value,
-            number="singular" if head == singular else "plural",
+            number=(requested_number if head in reg.shared_number_forms
+                    else "singular" if head == singular else "plural"),
         )
         for owner in owners
         for head, singular in sorted(heads.items())
@@ -1222,6 +1228,7 @@ def _enumeration_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -
 def _raw_domain(
     token: MatchToken, reg: Registry, fixtures: _Fixtures, *, stream: bool = False,
 ) -> Iterable[_Filler]:
+    singular = (token.number or token.generation_number) == "singular"
     if token.lit is not None:
         if token.generation_number:
             return [_Filler(option, option, number=reg.lexicon[option].number)
@@ -1278,7 +1285,9 @@ def _raw_domain(
         if token.counted:
             return _counted_fillers(reg, category=token.cat, stream=stream)
         if token.possessed:
-            return _possessed_fillers(reg, fixtures, category=token.cat, counted_owners=token.generation_counted_owners)
+            return _possessed_fillers(reg, fixtures, category=token.cat,
+                                      counted_owners=token.generation_counted_owners,
+                                      requested_number=token.number or token.generation_number)
         if token.qualified:
             return _qualified_fillers(
                 reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,
@@ -1337,6 +1346,7 @@ def _raw_domain(
         return _lexical_fillers(
             reg,
             sense=root,
+            shared_singular=singular and root == "noun",
             category=token.cat,
             bare_form=token.bare_form,
             finite_form=token.finite_form,
@@ -1361,16 +1371,16 @@ def _raw_domain(
                 )
                 for name in fixtures.names
             ],
-            *_lexical_fillers(reg, sense="noun"),
+            *_lexical_fillers(reg, sense="noun", shared_singular=singular),
         ]
     if slot_type in {"noun", "common_noun"}:
-        return _lexical_fillers(reg, sense="noun")
+        return _lexical_fillers(reg, sense="noun", shared_singular=singular)
     if slot_type in {"plural", "bare_plural", "generic_plural"}:
         return _plural_noun_fillers(reg)
     if slot_type == "counted":
         return _counted_fillers(reg, stream=stream)
     if slot_type == "possessed":
-        return _possessed_fillers(reg, fixtures)
+        return _possessed_fillers(reg, fixtures, requested_number=token.number or token.generation_number)
     if slot_type == "qualified":
         return (
             _attributive_counted_fillers(reg, stream=stream)
@@ -2032,7 +2042,7 @@ def _broader_lexical_domain(
         elif token.counted:
             fillers = _counted_fillers(reg)
         elif token.possessed:
-            fillers = _possessed_fillers(reg, fixtures)
+            fillers = _possessed_fillers(reg, fixtures, requested_number=token.number or token.generation_number)
         elif token.qualified:
             fillers = _qualified_fillers(reg)
         elif root == "noun" and token.number == "plural":

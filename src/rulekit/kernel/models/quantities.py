@@ -292,6 +292,30 @@ class Relation(Fact):
 
 
 @dataclass(frozen=True)
+class CollectionClaim(Fact):
+    """A selector on a collection. An excluded count belongs to the complement."""
+
+    entity: str
+    verb: str
+    kind: str
+    measure: str = ""
+    marker: str = ""
+    value: float | None = None
+    qualifier: str = ""
+    recipient: str = ""
+    credit: str = ""
+    entity_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "entity"})
+    recipient_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "recipient"})
+
+    def key(self):
+        return ("collection_claim", self.entity_ref or self.entity, self.verb, self.measure,
+                self.qualifier, self.provenance.sentence, self.recipient)
+
+    def value_part(self):
+        return self.kind, self.marker, self.value
+
+
+@dataclass(frozen=True)
 class FractionQuantity(Fact):
     """'ate HALF of the sandwiches' — a fraction of the definite pool (the
     unique STATE quantity of the measure). Resolved to an event Quantity by

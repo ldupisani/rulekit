@@ -6,9 +6,9 @@ categories:
   amount_of_substance_unit: {parent: noun}
   molar_mass_base_unit: {parent: mass_unit}
 members:
-  amount_of_substance_unit: [moles, mole]
+  amount_of_substance_unit: [mole]
   molar_mass_base_unit: [gram]
   specimen_portion: [sample, bottle, packet]
-  chemical_measure: [gram, mole, moles]
+  chemical_measure: [gram, mole]
   named_chemical: [water]
   # The property is keyed by the named material, independently of the lot.

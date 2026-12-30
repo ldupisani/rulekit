@@ -70,6 +70,7 @@ from .model import (
     Existential,
     Fact,
     Atom,
+    CollectionClaim,
     FractionQuantity,
     Goal,
     GroundConditional,
@@ -201,6 +202,7 @@ _FACT_CLASSES = {
     "predication": Predication,
     "before": Before,
     "event_time": EventTime,
+    "collection_claim": CollectionClaim,
     "fraction_quantity": FractionQuantity,
     "rest_quantity": RestQuantity,
     "partition_quantity": PartitionQuantity,
@@ -802,7 +804,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
                 and unit.features.get("number") != "plural"
             )
         if t == "counted":
-            return sense == "noun" and kind == "count"
+            return sense == "noun" and (kind == "count" or (
+                token.singleton_event_of is not None and "event_singleton" in unit.features))
         if t == "verb":
             return sense == "verb"
         if t == "nonstate_verb":
@@ -3871,6 +3874,24 @@ def run_rules(
             )
             if effective_slots is None:
                 continue
+            # Only the declaring event may read a singleton as an amount.
+            # Keep the source unit and all other matches uncounted.
+            singleton = None
+            if any(isinstance(u, Unit) and "event_singleton" in u.features for u in effective_slots.values()):
+                valid_event = True
+                for name, token in declared_match_tokens(rule.match).items():
+                    item = effective_slots.get(name)
+                    if not token.singleton_event_of or not isinstance(item, Unit) or "event_singleton" not in item.features:
+                        continue
+                    predicate = effective_slots.get(token.singleton_event_of)
+                    if not isinstance(predicate, Unit) or predicate.uid != item.features["event_singleton"]:
+                        valid_event = False
+                        break
+                    singleton = item
+                    effective_slots = {**effective_slots, name: Unit(
+                        item.uid, item.words, {**item.features, "value_kind": "count", "value": 1.0})}
+                if not valid_event:
+                    continue
             open_actor = None
             if any(isinstance(u, Unit) and u.features.get("actor_options")
                    and (token := declared_match_tokens(rule.match).get(name)) and token.open_actor_of
@@ -4041,6 +4062,11 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if singleton is not None and isinstance(fact, Quantity):
+                    verb_uid = singleton.features["event_singleton"]
+                    fact = replace(fact, provenance=replace(
+                        fact.provenance, predicate_uid=verb_uid,
+                        footprint=(verb_uid, singleton.features["event_determiner"], singleton.uid)))
                 if open_actor and isinstance(fact, BatchEvidence):
                     # Only the comparison and its possible actors are stated.
                     # No account owns this event before a scoped interpretation.

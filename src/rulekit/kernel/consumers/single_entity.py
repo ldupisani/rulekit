@@ -298,8 +298,31 @@ def single_entity(ctx: ConsumerContext):
         return Answer("decline", None, "the count does not establish the requested time or modality")
     if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
         from ..reference_bindings import referenced_forms_agree
+        from ..totals import _sign
         if not referenced_forms_agree((*ctx.premises, ctx.question), ctx.query_reference(), ctx.reg):
             return Answer("decline", None, "the activity references do not identify one participant")
+        # A totalizer can consume the object before the ordinary fold.
+        # Without a grounded pool its effect on a prior balance is unknown.
+        if (ctx.reg.word_in_category(ctx.query.get("verb", ""), "state")
+                and ctx.query.get("start_state") != "true"):
+            holdings = [q for q in ctx.store.by_kind(Quantity) if q.entity_ref == ctx.query_reference()
+                        and q.measure.split("[", 1)[0] == measure]
+            for event in ctx.store.by_kind(TotalityEvent):
+                if any(q.entity_ref == ctx.query_reference() and q.verb == event.verb
+                       and q.occurrence == event.occurrence and q.provenance.source == "synth/collection"
+                       for q in ctx.store.by_kind(Quantity)):
+                    # A confirmed selection can target a different item.
+                    continue
+                if (event.entity == entity and _sign(event.verb, ctx.reg, strict=True, measure=measure) in {-1, 1}
+                        and any(0 <= q.provenance.sentence < event.provenance.sentence for q in holdings)
+                        and not any(q.verb == event.verb and q.occurrence == event.occurrence
+                                    for q in holdings)):
+                    return Answer("decline", None, "the complete pool has no established quantity for this holding")
+    if ctx.log.collections and ctx.query.get("start_state") != "true":
+        from ..collection_extent import collection_answer
+        scoped = collection_answer(ctx)
+        if scoped is not None:
+            return scoped
     if (ctx.reg.word_in_category(ctx.query.get("verb", ""), "enumeration_action")
             and (ctx.query.get("place") or any(r.kind == "census-count" for r in ctx.store.by_kind(BatchEvidence)))):
         from .cohort_coverage import observed_count
@@ -1574,6 +1597,20 @@ def single_entity(ctx: ConsumerContext):
             position = ctx.log.narrative_position
             first_change = min(map(position, changes))
             openings = [q for q in ledger if q.is_state and position(q) < first_change]
+        if not openings and len([q for q in ledger if q.is_state]) == 1:
+            # An opening observation remains readable when a later change
+            # has no known magnitude. Never undo it against that opening.
+            from ..model import Predication
+            from ..totals import _unmeasured_change
+            anchor = next(q for q in ledger if q.is_state)
+            later = changes + [p for p in ctx.store.by_kind(Predication)
+                               if (p.subject_ref == anchor.entity_ref or p.transfer_recipient == anchor.entity)
+                               and p.may_affect(singular)
+                               and _unmeasured_change(p, ctx.store, ctx.reg)]
+            if (later and not ctx.log.clause_order and not ctx.log.event_times
+                    and not anchor.time and all(not getattr(f, "time", None)
+                    and f.provenance.sentence > anchor.provenance.sentence for f in later)):
+                openings = [anchor]
         if openings:
             row = select(ctx, openings, "opening")
             if (not row or unscoped(ctx)
@@ -1831,7 +1868,9 @@ def single_entity(ctx: ConsumerContext):
         gt for gt in ctx.store.by_kind(GroupTotal)
         if gt.members is None and not gt.restricted and gt.measure == singular and (gt.scope is None or gt.scope == entity)
     ]
-    if len(group_totals) == 1 and abs(group_totals[0].value - total) > 1e-9:
+    from ..collection_extent import supplement_to_group
+    if len(group_totals) == 1 and (abs(group_totals[0].value - total) > 1e-9
+                                   or supplement_to_group(ctx, ctx.query_reference(), singular)):
         g = group_totals[0].value
         for c_fact in ctx.store.by_kind(Quantity):
             if (c_fact.entity != entity or c_fact.measure == singular

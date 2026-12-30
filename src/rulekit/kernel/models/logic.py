@@ -68,8 +68,16 @@ class Predication(Fact):
     # is evidence ABOUT the same predication, not a different fact — two
     # mints differing only here must still dedupe, never quarantine.
     dobj_unquantified: bool = False
+    # Unselected direct-object readings constrain a total without asserting
+    # an event against any particular object.
     attribute_class: str = ""
     subject_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "subject"})
+    possible_objects: tuple[str, ...] | None = None
+    transfer_recipient: str | None = None
+
+    def may_affect(self, measure: str) -> bool:
+        base = measure.split("[", 1)[0]
+        return base == str(self.dobj).split("[", 1)[0] or base in (self.possible_objects or ())
 
     def __post_init__(self):
         if self.subject_ref is None:

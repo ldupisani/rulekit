@@ -195,6 +195,16 @@ def check(
                     )
     if not proposed.committed:
         return None
+    if _enabled(reg, "noun-number-conflict"):
+        for reading in (*premises, question):
+            if reading is None or reading.native_operand is not None:
+                continue
+            for unit in reading.units:
+                if unit.features.get("number_conflict"):
+                    return GuardVeto(
+                        "noun-number-conflict",
+                        f"Conflicting singular and plural evidence for {unit.surface!r}.",
+                    )
     if proposed.kind == "verdict":
         veto = _check_verdict(premises, consumed_uids, reg, clause_split)
         if veto or not proposed.proof or proposed.proof.query.kind != "holding-verdict":

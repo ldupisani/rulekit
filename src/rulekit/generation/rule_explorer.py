@@ -1433,6 +1433,8 @@ def _overt_number(unit: Unit, reg: Registry) -> str | None:
         return "singular" if unit.features.get("value") == 1 else "plural"
     form = unit.features.get("fold", "")
     sense = unit.sense()
+    if sense == "noun" and form in reg.shared_number_forms:
+        return None  # agreement is conditional on the complete sentence
     if sense == "noun" and form in reg.plural_to_singular:
         return "plural"
     entry = reg.lexicon.get(form)
@@ -1488,7 +1490,9 @@ def _word_units(query: str, reg: Registry, allowed: set[str] | None) -> list[Uni
                          "lemma": lexical.get(sense, unit.features.get("lemma") or form)}
         base_features.pop("sub_senses", None)
         base_features.pop("sub_sense", None)
-        if sense == "noun" and form in reg.plural_to_singular:
+        if sense == "noun" and form in reg.shared_number_forms:
+            base_features["number"] = None
+        elif sense == "noun" and form in reg.plural_to_singular:
             base_features["number"] = "plural"
         elif entry is not None:
             if sense == "verb":
@@ -1511,6 +1515,16 @@ def _word_units(query: str, reg: Registry, allowed: set[str] | None) -> list[Uni
             if allowed is not None and sense not in allowed:
                 continue
             result.append(Unit(unit.uid, unit.words, base_features))
+    # Lexical exploration enumerates possibilities. Only check_use on a
+    # complete sentence can confirm either grammatical-number reading.
+    if form in reg.shared_number_forms:
+        return [Unit(u.uid, u.words, {**u.features, "number": number})
+                for u in result for number in (
+                    u.features["number_options"] if u.sense() == "noun"
+                    and u.features.get("number_options")
+                    and not reg.unit_in_category(u, "invariant_unit_label")
+                    else (u.features.get("number"),)
+                )]
     return result
 
 

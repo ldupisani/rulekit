@@ -15,6 +15,9 @@ name: svamp
 # build_corpus.py (its OWN split, not SVAMP's, so DEV is a controlled inspectable
 # pool and TEST stays reserved). `--slice dev` is the standing check; `--slice
 # test` is one-look-only and ledgered, exactly like gsm8k and asdiv.
+# Report the closed-inventory convention for contrasting item classes.
+# A lone restricted class and a shared acquisition need separate evidence.
+collection_reading: reported-inventory
 packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   svamp:

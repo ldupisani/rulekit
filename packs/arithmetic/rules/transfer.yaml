@@ -15,7 +15,7 @@ templates:
       complements:
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}
-        - {slot: item, type: counted}
+        - {slot: item, type: counted, singleton_event_of: verb}
     rule:
       generation_profiles: {parameter: extra_generation_profiles}
       generation_quantities: {parameter: extra_generation_quantities}
@@ -70,7 +70,7 @@ variants:
         - {slot: item, min: 2, max: 6}
       giver: {slot: giver, type: name}
       complements:
-        - {slot: item, type: counted}
+        - {slot: item, type: counted, singleton_event_of: verb}
         - {lit: to}
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}

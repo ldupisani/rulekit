@@ -58,6 +58,8 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "Tara had 6 cars. Tara had 4 books. She sold them all. How many cars does Tara have now?",
+     "single-entity", "decline", None, "the complete pool has no established quantity for this holding"[:52]),
     ("curated", "A ticket costs 50 dollars. There is a 5 dollar surcharge. How much does the ticket cost "
      "after the discount?",
      "item-cost", "decline", None, "the fee does not establish that price restriction"),
@@ -473,7 +475,7 @@ GOLDEN = [
     ('gsm8k', 'How many gallons are in 3 kilometers?',
      'unit-convert', 'decline', None, "no known conversion from 'kilometer' to 'gallon'"),
     ('gsm8k', 'How many moles are in 90 grams of Xx2O?',
-     'unit-convert', 'decline', None, "no known conversion from 'gram' to 'moles'"),
+     'unit-convert', 'decline', None, "no known conversion from 'gram' to 'mole'"),
     ('gsm8k', 'How many seconds are in 3 gallons?',
      'unit-convert', 'decline', None, "no known conversion from 'gallon' to 'second'"),
     ('gsm8k', 'How much does each kite cost?',

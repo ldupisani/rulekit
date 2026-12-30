@@ -6,6 +6,9 @@ name: mawps
 # classic aggregation of grade-school arithmetic word problems — a DIFFERENT
 # source again, same task. The packs were mined only on GSM8K, so it is another
 # corpus the engine was not tuned on. Same shape/firewall as asdiv/svamp.
+# Report the closed-inventory convention for contrasting item classes.
+# A lone restricted class and a shared acquisition need separate evidence.
+collection_reading: reported-inventory
 packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   mawps:

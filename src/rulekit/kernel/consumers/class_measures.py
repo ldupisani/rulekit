@@ -317,7 +317,8 @@ def uniform_measure(ctx):
             unit = policy.measure
         complete(ctx, steps)
         node = SemanticNode("uniform-measure", (("value", value), ("unit", unit)))
-        return finish_batch_answer(ctx, evidence, value, f"{value:.12g} {unit}", proof=AnswerProof(
+        label = unit if value == 1 else ctx.reg.singular_to_plural.get(unit, unit)
+        return finish_batch_answer(ctx, evidence, value, f"{value:.12g} {label}", proof=AnswerProof(
             node, (*steps, ProofStep("uniform-measure", node))))
     except (Incomplete, KeyError, EvaluationError, PropertyError) as exc:
         return Answer("decline", None, f"incomplete measurement evidence ({exc})")

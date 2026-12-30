@@ -17,6 +17,9 @@ name: asdiv
 #
 # No `suite:` — the suite is a curated-item concept; a cross-corpus gate has no
 # hand-curated items, only the held-in DEV pool.
+# Report the closed-inventory convention for contrasting item classes.
+# A lone restricted class and a shared acquisition need separate evidence.
+collection_reading: reported-inventory
 packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   asdiv:

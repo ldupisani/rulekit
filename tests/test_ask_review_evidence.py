@@ -202,8 +202,17 @@ def _check_form_verifications(curated, by_original):
         if fresh.get("origin") != "verification" or not after.get("ask_form"):
             continue
         assert old["review_status"] == "resolved" and not fresh.get("updates_review_id")
-        for key in ("target_ask", "text", "query", "premise_review_ids"):
+        for key in ("target_ask", "text", "premise_review_ids"):
             assert before[key] == after[key]
+        query = before["query"]
+        if old["resolves"] == "rev-8373a90b420a43d8":
+            # Only this archived verification used the surface plural as
+            # its unit. Keep the original wording and every other field.
+            assert before["target_ask"] == "ask/owned-chemical-amount"
+            assert query["unit"] == "moles"
+            assert curated.registry.plural_to_singular[query["unit"]] == "mole"
+            query = {**query, "unit": "mole"}
+        assert query == after["query"]
         check = after["verification"]
         assert check["expected"] == before["answer"]["value"] == after["answer"]["value"]
         assert set(before["verification"]["declines"]) <= set(check["declines"])
@@ -217,7 +226,7 @@ def _check_form_verifications(curated, by_original):
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
         forms[old["id"]] = after["ask_form"]
     assert Counter(forms.values()) == {
-        "default": 9, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
+        "default": 10, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
     }
     return forms
 

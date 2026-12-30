@@ -1044,7 +1044,7 @@ def test_possessed_domain_round_trips_declared_invariant_plural(
     premise = next(
         item for item in candidate.premises if item.slot_type == "possessed"
     )
-    assert "declared plural head morphology" in premise.reason
+    assert "shared singular and plural (unresolved) head morphology" in premise.reason
     assert "morphology" in {
         source["kind"] for source in premise.sources
     }

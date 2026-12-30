@@ -73,6 +73,7 @@ class ArithmeticLog:
     journal: Any = None
     # Shared by answer selection, accounting and the field projection.
     event_scope: Any = None
+    collections: Any = None  # occurrence-scoped collection evidence for this rebuild
     purchase_scope: PurchaseScope | None = None
     # The accounting guard checks the source clause against the actual buyer.
     applied_discounts: list[tuple[Discount, str, bool]] = field(default_factory=list)

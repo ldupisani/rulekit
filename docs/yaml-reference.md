@@ -183,6 +183,19 @@ enumeration exposes both forms too; repeating `snails` in each membership
 list is unnecessary. Irregular and alternative plurals use the same declared
 mapping; the engine does not guess them from spelling.
 
+Use `sheep: {senses: [noun], plural: sheep}` when the same spelling can
+denote one or several. The reader keeps both `number_options` until evidence
+selects a number for that occurrence. A singular slot can match “a sheep”
+and a plural slot can match “two sheep”. Neither can rely on the spelling
+alone. Generation may propose either use and must pass the ordinary reader
+in context. See “Number and reference” in [the deixis guide](deixis.md).
+
+Reserve `invariant_unit_label` for measure labels such as `hertz` that keep
+the same form across counts. An article alone cannot introduce a participant
+from a unit label. For regularly inflected units, declare the lemma and its
+plural once. Use a surface category such as `~plural_mole_unit` where a
+notation production specifically needs the plural spelling “moles”.
+
 Noun morphology does not grant verb, name, or other grammatical categories.
 Use rule-slot `number` constraints for singular/plural agreement. Genuine
 plural-only nouns can carry `number: plural` without an invented singular.
@@ -661,6 +674,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
 | `nominal_categories` | License a category as a standalone entity, for example a colour label. A group pronoun still needs a resolved roster for group reasoning. |
 | `counted, uncounted, possessed, qualified, attributive_counted, allow_head_count` | Structural noun requirements |
+| `singleton_event_of` | On a `type: counted` item, name a separate predicate slot. A single countable object licensed by that exact predicate supplies one unit for this event. Other slots still see an uncounted noun. |
 | `unpossessed` | Exclude a category slot with a retained owner. Unlike `class_only`, this permits a label such as *Jar C*. Use a separate reader that carries the owner for *Mira’s desk*. |
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
@@ -1119,6 +1133,26 @@ resolved group subject and the same relative-clause subject. The supported
 wording identifies only a result. The project setting `retention_reading`
 defaults to `ordinary`. The explicit `word-problem` setting permits a
 disclosed, answer-local convention. See [deictic scope](deixis.md) for the collection examples.
+
+For an object selection, emit `collection_claim` with `entity`, `verb`,
+`kind` and the named `measure`, if present. Preserve its `qualifier`.
+Use `count` for an exact amount, `bound` with a scoped extremum `marker`
+for a limit, `part` or `fraction` for a subset, and `exclusion` when
+`value` counts the exceptions. The other selectors are `entire`,
+`exhaustive-count`, `remainder`, `empty` and `empty-pair`. A transfer also
+supplies its `recipient` and `credit` predicate. See the
+[shared template](../packs/arithmetic/rules/collection-extent.yaml).
+For a contextual fractional partition use `target_integral_share_links`
+to connect the supporting population to the selected fraction.
+
+The project setting `collection_reading` defaults to `ordinary`. A
+contrasting class inventory still follows the project's general
+`assumption_reading` policy. The narrower `reported-inventory` setting
+permits a disclosed sum of contrasting inventory classes independently.
+`word-problem` additionally permits the reported completeness of a lone
+restricted holding and the shared basis of compatible acquisitions for
+a definite class. These permissions do not settle a pronoun or a
+possessive reference. Each use is recorded in the answer assumptions.
 
 Exactly one of `resolves` or `interpretations` is required. Alternatives
 need a `clarification` prompt and unique interpretation ids, labels, kinds,

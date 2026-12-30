@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-
 from ...data.registry import Registry
 from ...numeric import whole_partition
 from .. import deixis
 from ..evaluate import ArithmeticLog, evaluate
 from ..facts import FactStore
-from ..measures import _resolve_measure
 from ..model import (
     CollectionContext,
     Fact,
@@ -17,187 +15,18 @@ from ..model import (
     Provenance,
     Quantity,
 )
-from ..totals import _entity_total, _sign
+from ..totals import _entity_total
+
 
 def _pool_before(
     store: FactStore, reg: Registry, sentence: int, measure: str,
     log: ArithmeticLog, source: str,
 ) -> float | None:
-    """The definite pool ('the sandwiches') as of a sentence: the signed sum
-    of the measure's quantities from EARLIER sentences — states anchor,
-    events add/subtract by verb polarity, previously-derived fraction events
-    included (so chains sequence). Rest-derived facts are excluded (they'd
-    make the rest's own fixpoint unstable). None when nothing is known."""
-
-    prior = [
-        q for q in store.by_kind(Quantity)
-        if q.measure == measure
-        and q.provenance.sentence < sentence
-        and q.provenance.source != "synth/rest"
-    ]
-    if not prior:
-        return None
-    if len({q.time for q in prior}) > 1:
-        return None  # mixed times — time arithmetic is unbuilt
-    expr = " ".join(
-        f"{'+' if q.is_state or _sign(q.verb, reg) > 0 else '-'} {q.value}"
-        for q in prior
-    ).lstrip("+ ")
-    if expr.startswith("- "):
-        expr = "0 " + expr
-    return evaluate(expr, {}, log, source=source)
-
-
-def _fraction_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
-    """'ate half of THE SANDWICHES' — the fraction becomes an event sized
-    against the pool as of its sentence. An unknown or non-positive pool
-    leaves it unresolved (the guard declines)."""
-    from ..model import FractionQuantity
-
-
-    out: list[Fact] = []
-    resolved = {
-        (q.entity, q.verb, q.occurrence)
-        for q in store.by_kind(Quantity)
-        if q.provenance.source == "synth/fraction"
-    }
-    for fq in store.by_kind(FractionQuantity):
-        # sequential chains: an earlier unresolved fraction still owes the
-        # pool a depletion — resolving out of order would recompute next
-        # round and collide with itself
-        if any(
-            other.provenance.sentence < fq.provenance.sentence
-            and (other.entity, other.verb, other.occurrence) not in resolved
-            for other in store.by_kind(FractionQuantity)
-        ):
-            continue
-        # "40% of the MONEY" — the pool's measure resolves through the same
-        # category machinery as the asks (money → the unique currency in play)
-        measure = _resolve_measure(fq.measure, store, reg, journal=log.journal)
-        if measure is None:
-            continue
-        if (not reg.word_in_category(fq.pool_qualifier, "remnant_adj")
-                and any(other.provenance.sentence < fq.provenance.sentence
-                        and _resolve_measure(other.measure, store, reg) == measure
-                        for other in store.by_kind(FractionQuantity))):
-            # Two unqualified fractions need not share a changing base.
-            # Preserve the unresolved claim rather than silently choosing
-            # the depleted pool over the original allocation.
-            continue
-        base = _pool_before(store, reg, fq.provenance.sentence, measure, log, "synth/fraction")
-        if base is None:
-            # "half OF IT": the measure word has no facts of its own — the
-            # unique-measure principle resolves it when ONE pool is in play
-            in_play = deixis.resolve(
-                [
-                    deixis.Referent(dimension=deixis.DISCOURSE, key=m)
-                    for m in sorted({
-                        q.measure for q in store.by_kind(Quantity)
-                        if q.provenance.sentence < fq.provenance.sentence
-                        and q.provenance.source != "synth/rest"
-                    })
-                ],
-                deixis.Origo(sentence=fq.provenance.sentence),
-                deixis.constant,
-                dimension=deixis.DISCOURSE,
-                journal=log.journal,
-                source="synth/fraction",
-            )
-            if in_play is not None:
-                measure = in_play.key
-                base = _pool_before(
-                    store, reg, fq.provenance.sentence, measure, log, "synth/fraction"
-                )
-        if base is None or base <= 0:
-            continue
-        value = evaluate(f"{fq.fraction} * {base}", {}, log, source="synth/fraction")
-        out.append(
-            Quantity(
-                provenance=Provenance(source="synth/fraction", sentence=fq.provenance.sentence),
-                entity=fq.entity, measure=measure, value=value,
-                verb=fq.verb, occurrence=fq.occurrence, time=fq.time,
-            )
-        )
-    return out
-
-
-def _rest_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
-    """'He picked THE REST' — the pool remainder as of its sentence. Only
-    resolves once every earlier FractionQuantity has resolved (a premature
-    rest would recompute next round and collide with itself), and only for
-    a document with exactly ONE measure in play."""
-    from ..model import FractionQuantity, RestQuantity
-
-    out: list[Fact] = []
-    # THE MOST ORIGO-LESS SITE IN THE TREE, and it is worth naming as such: "the rest"
-    # of WHAT is answered by "whatever the document's only measure is" — no sentence
-    # filter, no ordering, no reference point whatsoever. Hence the empty Origo(): the
-    # field view will show this resolution standing nowhere, which is the truth.
-    #
-    # Its decline is also the only GLOBAL one: a two-measure document turns _rest_synth
-    # off for EVERY RestQuantity in it, not just this one. Preserved exactly.
-    winner = deixis.resolve(
-        [
-            deixis.Referent(dimension=deixis.DISCOURSE, key=m)
-            for m in sorted({
-                q.measure for q in store.by_kind(Quantity)
-                if q.provenance.source != "synth/rest"
-            })
-        ],
-        deixis.Origo(),
-        deixis.constant,
-        dimension=deixis.DISCOURSE,
-        journal=log.journal,
-        source="synth/rest",
-    )
-    if winner is None:
-        return out
-    measure = winner.key
-    resolved_fractions = {
-        (q.entity, q.verb, q.occurrence)
-        for q in store.by_kind(Quantity)
-        if q.provenance.source == "synth/fraction"
-    }
-    for rq in store.by_kind(RestQuantity):
-        pending = any(
-            fq.provenance.sentence < rq.provenance.sentence
-            and (fq.entity, fq.verb, fq.occurrence) not in resolved_fractions
-            for fq in store.by_kind(FractionQuantity)
-        )
-        if pending:
-            continue
-        # "gave 6 roses to his mother, 9 to his grandmother, 4 to his
-        # sister, and he kept the rest" — a coordinated EVENT clause and the
-        # 'kept the rest' clause sharing ONE sentence (mining candidate
-        # conjoined-event-conjuncts unmasked this: those give-events used to
-        # fold-conflict and decline the item outright, hiding this separate
-        # gap). `_pool_before` only ever sums STRICTLY EARLIER sentences
-        # (the "pools = signed sum of prior-sentence facts" invariant) — it
-        # cannot see an event in the REST's own sentence at all, so
-        # resolving here would silently return the pool BEFORE the
-        # depleting events (a confident wrong, not a remainder). Declining
-        # keeps this shape exactly as safe as it already was: same-sentence
-        # rest-of-events is a distinct, not-yet-built consumer, not this
-        # candidate's job.
-        same_sentence_event = any(
-            q.provenance.sentence == rq.provenance.sentence
-            and q.provenance.source != "synth/rest"
-            and not q.is_state
-            for q in store.by_kind(Quantity)
-        )
-        if same_sentence_event:
-            continue
-        value = _pool_before(store, reg, rq.provenance.sentence, measure, log, "synth/rest")
-        if value is None or value < 0:
-            continue
-        out.append(
-            Quantity(
-                provenance=Provenance(source="synth/rest", sentence=rq.provenance.sentence),
-                entity=rq.entity, measure=measure, value=value,
-                verb=rq.verb, occurrence=rq.occurrence, time=rq.time,
-            )
-        )
-    return out
+    """Size one established ledger at this occurrence, without combining holders."""
+    from ..collection_extent import signed_pool
+    return signed_pool([q for q in store.by_kind(Quantity)
+                        if q.measure == measure and q.provenance.sentence < sentence
+                        and q.provenance.source != "synth/rest"], reg, log, source)
 
 
 def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
@@ -300,6 +129,12 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 if p.collection == measure and not p.is_rest
                 and p.provenance.sentence < pq.provenance.sentence
             ]
+            if len(prior_parts) > 1:
+                from ..collection_extent import disjoint_classes
+                if (len({part.kind for part in prior_parts}) != 1
+                        or not disjoint_classes([part.attribute for part in prior_parts], reg, measure)):
+                    # A complement of overlapping subsets needs their intersection.
+                    continue
             if not prior_parts:
                 # "the rest" names the EXACT COMPLEMENT of the STATED
                 # subsets (the class definition itself) — with none stated,
@@ -327,7 +162,7 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             out.append(
                 PartitionQuantity(
                     provenance=Provenance(
-                        source="synth/partition", sentence=pq.provenance.sentence
+                        source="synth/partition", sentence=pq.provenance.sentence, assumption=pq.provenance.assumption
                     ),
                     collection=measure, attribute=pq.attribute, value=value,
                     verb=pq.verb, polarity=pq.polarity, kind=pq.kind,
@@ -342,7 +177,10 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         if pq.is_fraction:
             if total is None or total <= 0:
                 continue
-            value = evaluate(f"{pq.value} * {total}", {}, log, source="synth/partition")
+            from ..collection_extent import discrete
+            if discrete(measure, reg) and not whole_partition(total, pq.value):
+                continue
+            value = evaluate("part * total", {"part": pq.value, "total": total}, log, source="synth/partition")
         # An uncounted collection can ground a stated count, but a known
         # population bounds every subset before any downstream derivation.
         if value < 0 or (total is not None and value > total):
@@ -350,7 +188,7 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         out.append(
             PartitionQuantity(
                 provenance=Provenance(
-                    source="synth/partition", sentence=pq.provenance.sentence
+                    source="synth/partition", sentence=pq.provenance.sentence, assumption=pq.provenance.assumption
                 ),
                 collection=measure, attribute=pq.attribute, value=value,
                 verb=pq.verb, polarity=pq.polarity, kind=pq.kind,

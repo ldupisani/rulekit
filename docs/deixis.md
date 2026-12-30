@@ -403,6 +403,96 @@ noun retains the resolved owner; competing actors remain ambiguous.
 Reference-form agreement checks the pronouns and possessors already linked to
 one actor without assigning gender from a name.
 
+### Number and reference
+
+“A sheep” introduces a singular description. “Two sheep” supplies a number
+and a count. “The sheep” alone leaves number open. The finite predicate in
+“The sheep are white” resolves the subject as plural, while the predicate
+in “A picture of the sheep is small” agrees with the picture. Contradictory
+cues such as “These sheep is white” block commitment. The Designer shows
+the contributing words and sentence positions from `number_sources`.
+
+A definite repeat can continue an accessible, compatible introduction.
+Number never copies the count or identifies the owner. After two separate
+plural introductions, “the sheep” can still be plural without identifying
+which flock is meant. A pronoun needs a unique compatible antecedent.
+Class predicates, quoted speech and question-local assumptions cannot
+introduce an individual into the surrounding discourse.
+
+After “Mira has two sheep. Omar has three sheep”, “How many sheep do they
+have together?” asks about the holders. The object links distinguish their
+sheep from the independently established group of holders. “They are young”
+leaves both readings open. A holder role alone cannot determine whether a
+quantity is shared or applies to each person.
+
+Keep four questions separate when a noun is a quantity argument.
+
+| Question | Evidence | Limit |
+|---|---|---|
+| Is the description singular or plural? | Articles, determiners, a linked count or agreement with the governing finite predicate | A definite article, an ordinal or a possessor alone leaves a shared form open. |
+| Is there an exact count? | An explicit cardinal or numerical scale such as “a dozen” | “A few” and “both” constrain grammar without placing a value on the noun. A partitive distinguishes the selector from the collection. |
+| What changed in this event? | “Mira bought a sheep” supplies one countable object of that purchase. A matched transfer has one debit and one credit. | The event value belongs to the predicate. “Mira has a sheep” asserts existence and leaves the holding total unknown. |
+| Does this cover the whole collection? | Coverage requires independent evidence, including any relevant time, participant and collection restrictions. | Identifying “them” in “She sold them” supplies neither an amount nor a complete sale. |
+
+After “Mira had three sheep. Mira had five cows. Mira sold them”, either
+balance could have changed. A question about the sheep can request a
+clarification. Selecting the cows leaves the earlier sheep count usable.
+Selecting the sheep leaves their new total open. A separately established
+opening can still answer a question about the initial count.
+
+The Designer records a reference selection against the pronoun occurrence,
+its preceding context and its candidates. Changing the question preserves a
+selection when that premise survives. Editing the introduction invalidates
+it. Confirming a roster leaves the collective or distributive reading
+independent. A possessive continuation requires a compatible owner and
+cannot import a count from an earlier holding.
+
+For an unresolved subject such as “The sheep slept”, the premise control
+offers singular and plural readings. Either can guide a later pronoun.
+Neither creates a holding or a numerical fact. A finite agreement cue or
+an attached cardinal settles the number directly and removes that choice.
+The field distinguishes confirmed grammar, a stated count, existence and
+an event amount. The event amount links back to the governing predicate.
+
+See the [number and reference tests](../tests/test_nominal_number.py) and
+[event and reference scope tests](../tests/test_nominal_scope.py).
+
+### Collection reference, quantity and completeness
+
+The Designer's **Collections** section follows each occurrence separately.
+It records the holder or roster, item description, site, time, source
+sentence, predicate, stated or hypothetical scope, and the basis of a count.
+An opening balance, a new acquisition and the amount remaining after a
+sale can refer to the same kind of item. Equal values do not identify them.
+
+| Wording | What is established | What remains open |
+|---|---|---|
+| Mira has at least four sheep. | A lower bound of four | The exact count |
+| Mira sold all her sheep. | Zero left in that holding | The size of the sale without a starting amount |
+| Mira sold all but two of her sheep. | Two left | The number sold without a starting amount |
+| Mira had six sheep. She counted two of them. | Two observed, six held | Any other change in ownership |
+| Mira had six sheep. She sold them. | A reference to the sheep | Whether she sold the entire holding |
+
+“Mira had six sheep. She bought two sheep. She sold half of them.”
+admits three bases. Half of the original six leaves five overall. Half
+of the new two leaves seven. Half of all eight leaves four. Confirming
+the basis selects the operands for the sale. It cannot authorize a sale
+larger than the available balance or a fractional count of animals.
+Selecting a reference for an unmarked sale leaves a separate completeness
+choice. A partial sale still needs a quantity to compute an exact balance.
+Changing the question preserves a premise choice. Changing its evidence
+or the selected lot invalidates a dependent choice.
+
+A reported class or location can support a restricted count. Extending it
+to a whole inventory requires evidence or an explicitly disclosed reading.
+Classes on different axes can overlap. A white sheep may also be young.
+The reader will not compute the complement by subtracting both counts.
+Question-local assumptions remain attached to their projection. They
+cannot establish a new premise for an unrelated question.
+
+See the [collection extent tests](../tests/test_collection_extent.py)
+and the [collection selectors](../packs/arithmetic/rules/collection-extent.yaml).
+
 ### Personal participants in one clause
 
 “Mira giggled. He smiled at her.” supplies a name and two local participants.

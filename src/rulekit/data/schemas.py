@@ -624,6 +624,7 @@ class MatchToken(StrictModel):
     lookahead: bool = Field(default=False, description="Test a right-boundary token at the end of a rule without consuming or claiming that unit.")
     count_noun: bool = Field(default=False, description="Require a noun with a declared count paradigm, including when the surface itself is singular.")
     counted: bool = Field(default=False, description="Require a category-gated noun to be a condensed counted unit (e.g., '4 years', not bare 'years').")
+    singleton_event_of: str | None = Field(default=None, description="A counted item may use the single object of this predicate slot for the event only.")
     unpossessed: bool = Field(default=False, description="Exclude a possessive owner without removing labels or descriptive qualifiers.")
     possessed: bool = Field(default=False, description="Require a category-gated noun to carry a possessive owner (e.g., 'Aven's age').")
     qualified: bool = Field(default=False, description="Require a category-gated noun to carry a retained attribute or compound modifier (e.g., 'science courses').")
@@ -748,6 +749,9 @@ class MatchToken(StrictModel):
 
     @model_validator(mode="after")
     def _one_form(self) -> "MatchToken":
+        if self.singleton_event_of is not None and (
+                not self.singleton_event_of or self.type != "counted" or self.singleton_event_of == self.slot):
+            raise ValueError("singleton_event_of needs a counted item and a separate predicate slot")
         if self.role:
             extras = self.model_dump(exclude_defaults=True).keys() - {
                 "role", "lit", "consume_skipped", "at_start", "blocks_skipped", "slot",
@@ -1682,7 +1686,7 @@ class FactEmit(StrictModel):
         "task_completion_duration",
         "rate_scope", "quantity", "relation", "contribution",
         "membership", "subset", "predication", "collection_context", "collection_attribute", "quantity_event_context",
-        "before", "fraction_quantity", "rest_quantity", "partition_quantity",
+        "before", "collection_claim", "fraction_quantity", "rest_quantity", "partition_quantity",
         "partition_aggregate_share",
         "sequential_partition", "sequential_partition_prefix",
         "sequential_partition_remainder", "sequential_partition_initial_share",
@@ -1743,6 +1747,17 @@ class FactEmit(StrictModel):
             raise ValueError("container_count provenance is valid only for quantity facts")
         if self.model_extra:
             self.fields = {**self.fields, **self.model_extra}
+        if self.fact == "collection_claim":
+            kind = self.fields.get("kind")
+            counted = {"part", "fraction", "count", "exhaustive-count", "bound", "exclusion"}
+            if kind not in counted | {"entire", "empty", "empty-pair", "remainder"}:
+                raise ValueError("unknown collection selector")
+            if (kind in counted) != (self.fields.get("value") is not None):
+                raise ValueError("the collection selector and its numeric operand disagree")
+            if kind == "bound" and not self.fields.get("marker"):
+                raise ValueError("a collection bound requires its direction marker")
+            if bool(self.fields.get("credit")) != bool(self.fields.get("recipient")):
+                raise ValueError("a collection transfer requires both credit and recipient")
         return self
 
 
@@ -3389,6 +3404,10 @@ class ProjectDoc(StrictModel):
     purchase_reading: Literal["ordinary", "word-problem"] = Field(
         default="ordinary",
         description="Allow a disclosed attribution of the remaining cash decrease to one measured purchase.",
+    )
+    collection_reading: Literal["ordinary", "reported-inventory", "word-problem"] = Field(
+        default="ordinary",
+        description="Reported inventory permits a disclosed sum of contrasting classes. Word problems may also close a single restricted holding or share like acquisitions.",
     )
     retention_reading: Literal["ordinary", "word-problem"] = Field(
         default="ordinary",

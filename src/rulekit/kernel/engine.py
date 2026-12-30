@@ -33,6 +33,7 @@ from .model import Fact, Obligation, Reading, Relation, Unit
 from .patterns import BoundAsk, RuleMatchResult, bound_selection
 from .numbers import annotate_numbers
 from .obligations import attach_obligations, bind, disambiguate
+from .nominal_number import mark_event_quantities, resolve_nominal_numbers
 from .senses import annotate_senses, disambiguate_sub_senses
 from .tokenize import split_sentences, tokenize
 
@@ -114,7 +115,9 @@ def analyze(
     attach_obligations(reading, reg)
     condense(reading, reg)
     bind(reading, reg)
+    resolve_nominal_numbers(reading, reg)
     disambiguate_sub_senses(reading, reg)
+    mark_event_quantities(reading, reg)
     return reading
 
 
@@ -1346,6 +1349,7 @@ def solve(
         reg=reg,
         allowed_origo_roles=allowed_origo_roles,
         plural_group_sentence=question.sentence_index,
+        question_store=doc.store,
         group_scopes=tuple(doc.group_readings.values()),
         group_entities=frozenset(
             entity
@@ -1433,6 +1437,11 @@ def solve(
         proposed = Answer("decline", None, "the calendar interpretation no longer applies")
     elif not proposed.committed and not proposed.clarification and context.pending:
         proposed.clarification = context.clarify()
+    elif not proposed.committed and not proposed.clarification and doc.nominal_choices and bound.selected:
+        from .nominal_number import pending_reference
+        proposed.clarification = pending_reference(doc, bound.selected[1], reg)
+    if not proposed.committed and not proposed.clarification and bound.selected and doc.collection_choices:
+        proposed.clarification = doc.log.collections.pending(bound.selected[1])
     veto = run_guards(
         premises, doc.consumed_uids, doc.log, reg, proposed, doc.store, question,
         # the clause pre-split erases its boundary word from the readings, so
@@ -1444,7 +1453,11 @@ def solve(
     if veto is not None:
         proposed = Answer("decline", None, f"[{veto.guard}] {veto.reason}")
     if matched_ask is not None:
+        from .collection_extent import explain_collection
+        proposed = explain_collection(proposed, matched_ask[1], doc.store, doc.log, reg)
         proposed = apply_policy(proposed, matched_ask, premises, question, doc.store, reg, choice, doc.log)
+        if doc.log.collections and proposed.assumptions:
+            doc.log.collections.record_convention(proposed, matched_ask[1])
     if proposed.committed and matched_ask is not None:
         _record_question_roles(question, matched_ask)
     result = Result(proposed, premises, question, doc.store, doc.log, veto)

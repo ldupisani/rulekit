@@ -1,0 +1,11 @@
+format: rulekit/categories@1
+categories:
+  collection_total_marker: {parent: quantifier}
+  exact_collection_marker: {parent: adverb}
+  divisible_collection_unit:
+    parent: noun
+    includes: [canonical_currency_unit, volume_unit, mass_unit, length_unit, divisible_food_whole, divisible_stock]
+    notes: Fractions are permitted for measured amounts and explicitly divisible goods.
+members:
+  collection_total_marker: [all, both, every]
+  exact_collection_marker: [exactly, only]

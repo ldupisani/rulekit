@@ -109,22 +109,24 @@ def test_trailing_marker_cannot_float_into_a_false_scoped_read(registry) -> None
 def test_unrelated_scoped_total_does_not_block_named_variant_rollup(
     registry,
 ) -> None:
+    # Use registered color siblings so this isolates group scope from
+    # the independent requirement to establish the classification axis.
     store = FactStore()
     store.admit(
         Quantity(
-            provenance=Provenance(source="reader/amber", sentence=0),
+            provenance=Provenance(source="reader/red", sentence=0),
             entity="mira",
-            measure="token[amber]",
-            measure_qualifier="amber",
+            measure="token[red]",
+            measure_qualifier="red",
             value=7,
         )
     )
     store.admit(
         Quantity(
-            provenance=Provenance(source="reader/cyan", sentence=1),
+            provenance=Provenance(source="reader/blue", sentence=1),
             entity="mira",
-            measure="token[cyan]",
-            measure_qualifier="cyan",
+            measure="token[blue]",
+            measure_qualifier="blue",
             value=11,
         )
     )

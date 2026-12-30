@@ -299,6 +299,25 @@ def _item_evidence(store, reference, measure, verb, qualifier, peers, reg, log):
     return evidence, [project(q) for q in quantities], measure
 
 
+def _unmeasured_change(p: Predication, store: FactStore, reg: Registry | None = None) -> bool:
+    """An asserted holding change cannot stand for a zero change.
+
+    Keep explicit vagueness separate from an ordinary unnumbered object.
+    A specialised reader may already have accounted for this occurrence.
+    """
+    if p.provenance.modal or not p.polarity or not p.dobj or p.provenance.source != "fold":
+        return False
+    if reg and (reg.word_in_category(p.verb, "state")
+            or not reg.word_in_category(p.verb, "quantity_event_verb")
+            or _sign(p.verb, reg, strict=True, measure=p.dobj) not in {-1, 1}):
+        return False
+    return not any(
+        q.provenance.sentence == p.provenance.sentence and q.verb == p.verb
+        and q.entity_ref == p.subject_ref and q.measure.split("[", 1)[0] == p.dobj
+        for q in store.by_kind(Quantity)
+    )
+
+
 def _verb_total(
     store: FactStore, entity: str, measure: str, verb: str, log: ArithmeticLog,
     *, evidence: list[Quantity] | None = None,
@@ -326,9 +345,9 @@ def _verb_total(
     if not _qualified_relations_resolved(store, entity, measure, verb=verb):
         return None
     if any(
-        p.dobj_unquantified and p.polarity
-        and p.subject == entity and p.verb == verb
-        and str(p.dobj).split("[")[0] == str(measure).split("[")[0]
+        p.polarity and p.subject == entity and p.verb == verb
+        and p.may_affect(measure)
+        and (p.dobj_unquantified or _unmeasured_change(p, store))
         for p in store.by_kind(Predication)
     ):
         # A counted event cannot stand in for another same-activity event
@@ -712,10 +731,10 @@ def _entity_total(
     if not _qualified_relations_resolved(store, entity, measure):
         return None
     if any(
-        p.dobj_unquantified and p.polarity
-        and p.subject == entity
-        and str(p.dobj).split("[")[0] == str(measure).split("[")[0]
+        p.polarity and entity in (p.subject, p.transfer_recipient)
+        and p.may_affect(measure)
         and not reg.word_in_category(p.verb, "state")
+        and (p.dobj_unquantified or _unmeasured_change(p, store, reg))
         for p in store.by_kind(Predication)
     ):
         # An unknown activity amount cannot be treated as a zero delta to
@@ -726,6 +745,10 @@ def _entity_total(
     events: list[Quantity] = []
     for q in store.by_kind(Quantity):
         if q.entity != entity or q.measure != measure:
+            continue
+        if log.collections and q.key() in log.collections.event_only:
+            return None
+        if not q.is_state and reg.word_in_category(q.verb, "enumeration_action"):
             continue
         (state if q.is_state else events).append(q)
     # THE WHOLE IS THE SUM OF ITS PARTS — with two guards.
@@ -761,6 +784,9 @@ def _entity_total(
         if parts:
             if events:
                 return None  # guard (2): a bare event over parts-only state
+            from .collection_extent import disjoint_classes
+            if not disjoint_classes([q.measure.partition("[")[2].rstrip("]") for q in parts], reg, measure):
+                return None
             state = parts
     # A CHANGE TO A PART IS A CHANGE TO THE WHOLE. "Ana bought 2 purple
     # grapes and 2 green grapes. She already had 3 grapes." holds a bare
@@ -1510,7 +1536,8 @@ def _qualified_variant_total(
         q.measure for q in store.by_kind(Quantity)
         if q.entity == entity and q.measure.startswith(prefix) and q.measure.endswith("]")
     })
-    if len(siblings) < 2:
+    from .collection_extent import disjoint_classes
+    if not disjoint_classes([item.partition("[")[2].rstrip("]") for item in siblings], reg, measure):
         return None
     parts: list[str] = []
     for sibling in siblings:

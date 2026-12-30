@@ -131,7 +131,7 @@ class ValidationSession:
         return load_project(root, session=self)
 
 
-_READING_POLICIES = ("bare_plural_reading", "retention_reading", "purchase_reading", "assumption_reading")
+_READING_POLICIES = ("bare_plural_reading", "retention_reading", "collection_reading", "purchase_reading", "assumption_reading")
 
 
 def compile_project_registry(doc: ProjectDoc, packs: list[LoadedPack]) -> Registry:

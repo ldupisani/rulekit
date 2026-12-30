@@ -149,7 +149,7 @@ firewall_module.load_dataset = _cached_load_dataset
 def _arithmetic_word_problems(packs):
     """Synthetic arithmetic fixtures exercise the conventional word-problem reading."""
     doc = project_module.ProjectDoc(format="rulekit/project@1", name="arithmetic",
-                                    packs=[], assumption_reading="word-problem")
+                                    packs=[], collection_reading="word-problem", assumption_reading="word-problem")
     return project_module.compile_project_registry(doc, packs)
 
 

@@ -482,6 +482,34 @@ The [retention tests](../tests/test_collection_scope.py) and
 The GSM8K project explicitly opts into the word-problem convention. The
 curated project keeps ordinary reading.
 
+## Certifying collection quantities
+
+1. Separate grammatical number, reference identity, count, membership
+   and evidence of completeness. Verify an exact amount, a single bound,
+   intersecting limits and conflicting limits. Check both the event and
+   the resulting holding. Remove the opening count and test each again.
+2. Exchange two holders, introduce an equal-sized acquisition and reverse
+   unrelated evidence. Vary time, location, class and assumption scope.
+   A matching number alone never licenses a join. A later occurrence
+   cannot become the antecedent of an earlier selection.
+3. Test a definite class, an owned class, an unmarked pronoun, an explicit
+   whole, an exception and a remainder. Distinguish counting an item from
+   transferring it. Verify both sides of a transfer and the conservation
+   of the available amount.
+4. Pair every discrete share with a case that would split a member. Use
+   the same exact arithmetic in generation and projection. Include a
+   divisible resource or currency control. Keep the raw fraction visible
+   even if it cannot yield a count.
+5. Verify disjointness and exhaustive coverage separately. Substitute
+   overlapping descriptions. Cite the premises behind a derived amount,
+   identify each reported convention in the proof and exercise ordinary
+   reading independently. An answer-local convention must never rewrite
+   the facts available to other questions.
+6. Replay every clarification through the ordinary reader and Designer.
+   Change the question, then edit a premise or change a preceding choice.
+   Reject stale selections. Confirm that another participant's independent
+   question remains answerable.
+
 ## Certifying calendar relationships
 
 1. Test the complete question against two differently timed observations

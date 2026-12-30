@@ -11,6 +11,7 @@ from __future__ import annotations
 from ..data.registry import Registry
 from .model import Reading
 
+SHARED_NUMBERS = ("singular", "plural")
 PUNCT = {".", ",", "!", "?", ";", ":"}
 
 
@@ -107,12 +108,13 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
         # plural mapping canonicalizes the lemma even when the plural surface
         # has its own lexicon entry.
         entry = reg.lexicon.get(fold)
-        number = "singular"
+        number: str | None = "singular"
+        shared = fold in reg.shared_number_forms
         singular = fold
         implicit_plural = False
         if fold in reg.plural_to_singular:
             singular = reg.plural_to_singular[fold]
-            number = "plural"
+            number = None if shared else "plural"
             if entry is None:
                 entry = reg.lexicon.get(singular)
                 # A declared plural is morphology for the NOUN sense. If its
@@ -227,7 +229,7 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                 previous = reg.lexicon.get(prev.features.get("fold")) if prev else None
                 named = (surface[:1].isupper() and surface[1:].islower()
                          and not (previous and "article" in previous.senses)
-                         and number == "singular")
+                         and number != "plural")
                 common_senses = [s for s in entry.senses if s != "name"]
                 if named or len(common_senses) == 1:
                     common = common_senses[0]
@@ -235,7 +237,9 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                     reading.record(
                         "annotate-sense", unit,
                         {"senses": ["name" if named else common],
-                         "lemma": fold if named else lemma, "number": number},
+                         "lemma": fold if named else lemma, "number": "singular" if named else number,
+                         **({"number_options": SHARED_NUMBERS}
+                            if shared and not named and common == "noun" else {})},
                         "declared name homograph resolved by capitalization and article",
                     )
                     continue
@@ -252,12 +256,20 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                     f"lexicon entry {fold!r}",
                 )
                 continue
-            if entry.number is not None and not implicit_plural:
+            if entry.number is not None and not implicit_plural and not shared:
                 number = entry.number
             changes: dict = {
                 "senses": noun_form_senses(reg, fold, entry, inherited=implicit_plural),
                 "number": number,
             }
+            if shared:
+                changes["number_options"] = SHARED_NUMBERS
+            elif (fold in reg.superordinate_categories and not entry.plural
+                  and reg.word_in_category(fold, "mass_quantity_noun")):
+                # A mass superordinate may stand for its counted subtypes.
+                # This does not license a singular count noun or inflection.
+                changes["mass_aggregate"] = True
+                changes["number"] = None
             if singular != fold and "noun" in entry.senses:
                 changes["lemma"] = singular
             elif "verb" in entry.senses:
@@ -344,10 +356,12 @@ def disambiguate_sub_senses(reading: Reading, reg: Registry) -> Reading:
             or (prev is not None and reg.word_in_category(prev_fold, "demonstrative"))
         )
         fold = unit.features.get("fold", "")
-        is_overt_plural = unit.features.get("number") == "plural" and fold != lemma
+        resolved_plural = unit.features.get("number") == "plural" and (
+            fold != lemma or "number_options" in unit.features
+        )
         is_counted = (
             unit.features.get("value_kind") == "count"
-            or is_overt_plural
+            or resolved_plural
             or prev_indef
         )
         if is_counted:
@@ -355,7 +369,8 @@ def disambiguate_sub_senses(reading: Reading, reg: Registry) -> Reading:
             if non_mass and len(non_mass) < len(subs):
                 _narrow(unit, non_mass, "count syntax excludes mass-only sub-sense")
         elif (
-            not is_overt_plural
+            not resolved_plural
+            and unit.features.get("number") == "singular"
             and unit.features.get("value_kind") != "count"
             and not unit.features.get("owner")
             and not unit.features.get("label")

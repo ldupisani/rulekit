@@ -933,7 +933,8 @@ function renderSentences(t) {
       const reports = reading.dimension === "reports";
       const title = temporal ? "Day of " + reading.anchor : reports ? "Relationship between reports" : event ? "Collection reference" : retention ? "Collection retained" : group ? "Group participation" : "Premise interpretation";
       const calendar = reading.dimension === "calendar";
-      const caption = calendar ? reading.anchor : title;
+      const nominal = ["nominal", "collection", "extent"].includes(reading.dimension);
+      const caption = calendar || nominal ? reading.anchor : title;
       select.setAttribute("aria-label", `${caption} for sentence ${s.index + 1}`);
       const labels = {
         complete: "All and only the original items",
@@ -945,7 +946,7 @@ function renderSentences(t) {
         existential: "Some members",
         unresolved: "Leave unresolved",
       };
-      if (calendar) {
+      if (calendar || nominal) {
         labels[""] = "Use the wording";
         reading.options.forEach((id, i) => { labels[id] = reading.labels[i]; });
       }
@@ -980,10 +981,10 @@ function renderSentences(t) {
             if (["reports", "event"].includes(old.dimension)) delete next[old.id];
           }
         }
-        return runTrace(temporal || reports || calendar ? null : state.interpretation, next);
+        return runTrace(temporal || reports || calendar || nominal ? null : state.interpretation, next);
       };
       const current = labels[reading.selected] ?? "Unresolved";
-      row.append(el("span", "dim", calendar || temporal || reports || event || group || retention ? caption : "Premise meaning"), select,
+      row.append(el("span", "dim", calendar || nominal || temporal || reports || event || group || retention ? caption : "Premise meaning"), select,
                  el("span", "dim", `${current} · ${reading.origin}`));
       card.append(row);
     }
@@ -1552,6 +1553,46 @@ function participantDetails(pill, candidate) {
   if (candidate.attribution) pill.append(el("span", "cand-meta", candidate.attribution));
 }
 
+function collectionCard(item) {
+  const {identity: c, count} = item;
+  const card = el("span", "cand d-discourse");
+  const owners = c.holders.map(h => [h.owner?.head, ...h.qualifiers, h.head, h.label].filter(Boolean).join(" "));
+  const title = [...owners, c.verb, ...c.qualifiers, c.measure, c.unit].filter(Boolean).join(" · ");
+  const uid = c.mention ?? c.predicate;
+  const heading = el("span", "cand-key", title);
+  card.append(uid == null ? heading : crossLink(heading, c.sentence + ":" + uid));
+  const bounds = {exact: count.lower, lower: "≥ " + count.lower, upper: "≤ " + count.upper,
+    interval: count.lower + "–" + count.upper, unknown: "unknown"};
+  card.append(el("span", "cand-meta", "Count · " + bounds[count.kind] + " · " + c.basis));
+  card.append(el("span", "cand-meta", [item.membership, item.completeness, item.relationship, item.authority].join(" · ")));
+  if (c.assumption) card.append(el("span", "cand-meta", "Question assumption"));
+  for (const [marker, place] of c.site) {
+    card.append(el("span", "cand-meta", [marker, place.owner?.head, ...place.qualifiers, place.head].filter(Boolean).join(" ")));
+  }
+  if (c.time.length) card.append(el("span", "cand-meta", c.time.join(" · ")));
+  if (item.reason) card.append(el("span", "cand-meta", item.reason));
+  card.append(el("span", "cand-meta mono", item.evidence.map(i => "s" + i).join(" + ") + " · " + c.source));
+  return card;
+}
+
+function nominalNumberCard(item) {
+  const card = el("span", "cand d-discourse");
+  card.append(crossLink(el("span", "cand-key", item.surface + " · " + item.status), item.data_uid));
+  if (item.assumption) card.append(el("span", "cand-meta", "Question assumption"));
+  if (item.owner) card.append(el("span", "cand-meta", "Owner · " + item.owner));
+  if (item.count != null) card.append(el("span", "cand-meta", "Stated count · " + item.count));
+  if (item.existential) card.append(el("span", "cand-meta", "Existence only · total unknown"));
+  if (item.event_count != null) {
+    card.append(crossLink(el("span", "cand-meta", "This event only · " + item.event_count), item.predicate_uid));
+  }
+  for (const source of [...item.sources, ...(item.candidates || [])]) {
+    const evidence = source.kind === "shared-form" ? "singular or plural" : source.number;
+    const label = `${source.kind} · ${source.surface} · ${evidence} (s${source.sentence})`;
+    card.append(crossLink(el("span", "cand-meta", label), `${source.sentence}:${source.uid}`));
+  }
+  return card;
+}
+
 function renderResolution(obs) {
   const card = el("div", `res ${obs.outcome}`);
 
@@ -1804,10 +1845,20 @@ function renderField(t) {
   person.append(prow);
   box.append(person);
 
-  // --- DISCOURSE: bare strings. Sentence BANDS, never spans. ---
+  if (f.discourse.collections?.length) {
+    const collections = el("div", "axis");
+    collections.append(el("div", "axis-name d-discourse", "COLLECTIONS"));
+    const row = el("div", "axis-row");
+    for (const item of f.discourse.collections) row.append(collectionCard(item));
+    collections.append(row);
+    box.append(collections);
+  }
+
+  // Number evidence has unit links. Measures and entities below have sentence bands.
   const disc = el("div", "axis");
   disc.append(el("div", "axis-name d-discourse", "DISCOURSE"));
   const drow = el("div", "axis-row");
+  for (const item of f.discourse.nominal_numbers || []) drow.append(nominalNumberCard(item));
   for (const [label, items] of [["measure", f.discourse.measures], ["entity", f.discourse.entities]]) {
     for (const b of items) {
       const pill = el("span", "cand d-discourse unanchored");

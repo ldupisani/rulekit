@@ -158,7 +158,7 @@ def _possessed_sources(
         index.lexicon.get(lemma),
     ]
     if (
-        unit.features.get("number") == "plural"
+        (unit.features.get("number") == "plural" or unit.features.get("number_options"))
         and reg.singular_to_plural.get(lemma) == head_surface
     ):
         refs.append(index.morphology.get((lemma, "plural")))
@@ -511,11 +511,11 @@ def _token_reason(
         )
     if token.type == "possessed" and len(units) == 1:
         unit = units[0]
-        number = (
-            "declared plural"
-            if unit.features.get("number") == "plural"
-            else "singular"
-        )
+        if unit.features.get("number_options"):
+            state = unit.features.get("number") or "unresolved"
+            number = f"shared singular and plural ({state})"
+        else:
+            number = "declared plural" if unit.features.get("number") == "plural" else "singular"
         return (
             f"{surface!r} satisfied type 'possessed' through owner "
             f"{unit.features.get('owner')!r}, noun lemma "

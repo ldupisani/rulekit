@@ -1278,6 +1278,14 @@ categories:
     notes: >
       Physical, inanimate ownable objects (excludes vehicles, live animals,
       and purely abstract/digital information units).
+  counted_holding_item:
+    parent: noun
+    includes: [ownable_quantity_object, animal]
+    notes: An explicit holding can identify animals without making them manufactured goods.
+  transfer_theme:
+    parent: noun
+    includes: [transferable_quantity_object, animal]
+    notes: An outgoing transfer can move a counted animal between holders. This grants no inventory attributes.
   transferable_quantity_object:
     parent: ownable_quantity_object
     includes: [inanimate_transferable_object]
@@ -1614,7 +1622,7 @@ categories:
     parent: lose
     selectional_roles:
       actor: quantity_event_participant
-      theme: transferable_quantity_object
+      theme: transfer_theme
     notes: >
       Outbound transfer verbs that license a recipient argument in either
       ditransitive ("gave Kim 3 apples") or prepositional ("gave 3 apples
@@ -3664,6 +3672,10 @@ categories:
     parent: noun
     dimension: true
     notes: Physical frequency dimension family (hertz through gigahertz).
+  invariant_unit_label:
+    parent: noun
+    includes: [frequency_unit, miles_per_hour_unit]
+    notes: Unit labels shared by singular and plural measures. A cardinal selects number without introducing a countable individual.
   frequency_unit:
     parent: frequency_measure
     notes: Concrete frequency units (hertz, kilohertz, megahertz, gigahertz).
@@ -3831,6 +3843,8 @@ categories:
     parent: interrogative
     notes: Prenominal vague quantity word ('many') that marks a declarative object as unquantified without interfering
       with WH 'how many' asks.
+  plural_quantity_adjective: {parent: adjective}
+  plural_quantity_quantifier: {parent: quantifier}
   vague_quantity_adjective:
     parent: adjective
     notes: Vague non-exact quantity adjectives ('few', 'incalculable', 'immeasurable', 'limitless') marking an 
@@ -4160,6 +4174,11 @@ members:
   color_attribute: [beige, black, black-and-white, blue, brown, gold, gray, green, grey, orange, pink, purple, red, 
       silver, turquoise, violet, white, yellow]
   colorable_noun:
+  - sheep
+  - horse
+  - cow
+  - goat
+  - deer
   - alpaca
   - backpack
   - badge
@@ -5784,6 +5803,7 @@ members:
       sew, sewed, sewing, sewn, sews, shovel, shoveled, shoveling, shovelled, shovelling, shovels, sort, sorted, 
       sorting, sorts, wash, washed, washes, washing, wrap, wrapped, wrapping, wraps, write, writes, writing, written, 
       wrote]
+  invariant_unit_label: [siemens]
   frequency_unit: [gigahertz, hertz, kilohertz, megahertz, terahertz]
   voltage_unit: [kilovolt, megavolt, microvolt, millivolt, volt]
   current_unit: [amp, kiloamp, microamp, milliamp]
@@ -5825,6 +5845,8 @@ members:
   semi_modal_better_adverb: [better]
   as_attribution_subordinator: [as]
   vague_unquantified_determiner: [many]
+  plural_quantity_adjective: [few]
+  plural_quantity_quantifier: [several]
   vague_quantity_adjective: [few, immeasurable, incalculable, multifold]
   power_metric_noun: [consumption, power]
   storage_metric_noun: [capacity, memory, space, storage]
@@ -5837,7 +5859,7 @@ members:
   capacitance_unit: [farad, microfarad, nanofarad, picofarad]
   inductance_unit: [henry, millihenry]
   magnetic_flux_density_unit: [millitesla, tesla]
-  amount_unit: [micromole, millimole, mole, moles]
+  amount_unit: [micromole, millimole, mole]
   paper_count_unit: [quire, ream, sheet]
   angle_unit: [arcminute, arcsecond, degree, gradian, radian]
   fifteenfold_adverb: [fifteenfold]

@@ -362,6 +362,34 @@ def _infinitive_after_object(reading: Reading, verb: Unit, reg: Registry) -> boo
     return False
 
 
+def subject_modifier_end(reading: Reading, head: Unit, verb: Unit, reg: Registry) -> int | None:
+    """Return the end of a complete modifier inside a subject, if licensed."""
+    units = reading.units
+    start, stop = units.index(head) + 1, units.index(verb)
+    if stop <= start or head.sense() != "noun":
+        return None
+    link = units[start]
+    if link.sense() == "preposition":
+        if not any(o.need == "anchor" and o.target is head for o in link.obligations()):
+            return None
+        obj = next((o.target for o in link.obligations() if o.need == "object"), None)
+        if not isinstance(obj, Unit) or obj not in units[start + 1:stop]:
+            return None
+        end = units.index(obj) + 1
+        if any(u.sense() not in {"article", "adjective"} for u in units[start + 1:end - 1]):
+            return None
+    elif link.sense() == "complementizer" and start + 1 < stop:
+        relative = units[start + 1]
+        if (relative.sense() != "verb"
+                or not _relative_clause_subject_antecedent(reading, head, relative, reg)
+                or not any(o.need == "subject" and o.target is head for o in relative.obligations())):
+            return None
+        end = start + 2
+    else:
+        return None
+    return end if all(u.sense() in {"adverb", "auxiliary", "modal"} for u in units[end:stop]) else None
+
+
 def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -> list[Unit]:
     wanted = NEED_CANDIDATES.get(ob.need, frozenset())
     role = reg.role_obligations.get(ob.role)
@@ -519,6 +547,15 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
     # first ensures the sibling check only ever considers genuine nominal
     # subject candidates.
     if ob.need == "subject":
+        # A fully attached nominal modifier cannot donate its object as
+        # matrix subject. Leave coordination and fractional subjects alone.
+        if holder.sense() == "verb" and len(out) > 1:
+            head = out[0]
+            if (head.sense() == "noun"
+                    and all(u.sense() in {"article", "adjective"}
+                            for u in reading.units[:reading.units.index(head)])
+                    and subject_modifier_end(reading, head, holder, reg) is not None):
+                return [head]
         if len(out) > 1 and any(reg.word_in_category(u.features.get("lemma", ""), "duration_measure")
                                 for u in out):
             # A noun inside a complete medial time adjunct cannot own the
@@ -666,6 +703,10 @@ def bind(reading: Reading, reg: Registry) -> Reading:
                         {"obligations": new},
                         f"{unit.surface!r}.{ob.need} -> {found[0].surface!r} (unique candidate)",
                     )
+                    # Preserve earlier links on this unit when filling its
+                    # next slot. Both ends of a modifier must be visible
+                    # before the following predicate chooses a subject.
+                    obligations = new
                     changed = True
     return reading
 

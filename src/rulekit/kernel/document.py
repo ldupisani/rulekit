@@ -29,6 +29,7 @@ from .measures import _resolve_measure_against
 from . import deixis
 from .model import (
     AccountEntry,
+    AgeAtYear,
     AllocationRatio,
     Atom,
     VerbalRelation,
@@ -36,7 +37,11 @@ from .model import (
     BoundedActivityInquiry,
     Before,
     CommercialTerm,
+    CollectionClaim,
+    FractionQuantity,
+    TotalityEvent,
     EventTime,
+    GroupClaim,
     GroupTotal,
     Quantity,
     RegionEvidence,
@@ -52,9 +57,10 @@ from .model import (
     Reading,
     Unit,
 )
-from .patterns import RuleMatchResult, is_referential_entity, run_rules
+from .patterns import RuleMatchResult, is_referential_entity, match_ask, run_rules
 from .saturate import saturate
-from .reference_identity import ReferenceIdentity, reference_from_unit
+from .nominal_number import NominalChoice, choose_reference, confirm_number, number_source
+from .reference_identity import ReferenceIdentity, constrains, reference_from_unit
 from .participant_scope import Pending, participant_links, reflexive_link, resolve_participants, visible_person_readings
 from .reference_bindings import compatible_mentions, personal_antecedent, personal_form
 
@@ -86,6 +92,7 @@ class Document:
     rule_results: dict[int, list[RuleMatchResult]] = field(default_factory=dict)
     premise_readings: dict[str, str] = field(default_factory=dict)
     calendar: CalendarFrame = field(default_factory=CalendarFrame)
+    nominal_choices: dict[str, NominalChoice] = field(default_factory=dict)
 
     def competing_person(self, actor, pronoun, sentence, reg):
         """An embedded personal subject can refer beyond its local clause."""
@@ -121,6 +128,10 @@ class Document:
                 if (scope := fact.provenance.retention_scope)}
 
     @property
+    def collection_choices(self):
+        return self.log.collections.choices if self.log.collections else {}
+
+    @property
     def reading_choices(self):
         links = self.retention_readings
         references = {link.reference.id: link.reference for link in links.values() if link.reference}
@@ -128,7 +139,7 @@ class Document:
         times = {s.time_choice.id: s.time_choice for s in (*groups.values(), *links.values()) if s.time_choice}
         reports = {s.reports.id: s.reports for s in links.values() if s.reports}
         calendar = self.calendar.context.readings if self.calendar.context else {}
-        return self.class_readings | groups | links | references | times | reports | calendar
+        return self.class_readings | groups | links | references | times | reports | calendar | self.nominal_choices | self.collection_choices
 
 
 def _satisfy_pattern_obligations(
@@ -1669,6 +1680,270 @@ def _commit_reference(reading, unit, target, *, reflexive=False) -> bool:
     return owner_bound
 
 
+def _nominal_participant(noun, reg):
+    """Eligibility belongs to the referent, independently of its inflection."""
+    if noun.sense() != "noun" or reg.unit_in_category(noun, "invariant_unit_label"):
+        return False
+    if reg.unit_in_category(noun, "mass_quantity_noun") and not noun.sub_sense():
+        return False
+    return (bool(noun.features.get("number_options")) or reg.unit_in_category(noun, "person")
+            or reg.unit_in_category(noun, "counted_holding_item"))
+
+
+def _holding_owner(prior, noun, reg):
+    """Only the linked subject of a possession can supply a missing owner."""
+    for verb in prior.units:
+        if verb.sense() != "verb" or not reg.unit_in_category(verb, "possession_state"):
+            continue
+        links = {o.need: o.target for o in verb.obligations() if isinstance(o.target, Unit)}
+        if links.get("dobj") is noun and "subject" in links:
+            return reference_from_unit(links["subject"])
+    return None
+
+
+def _restricted_nominal_scope(reading, reg):
+    return any(u.sense() == "preposition" or reg.unit_in_category(u, "timeperiod")
+               for u in reading.units)
+
+
+def _quantity_actor(reading, unit, reg):
+    """A plural theme cannot become the agent of its own collection or transfer."""
+    for verb in reading.units:
+        if verb.sense() != "verb" or not any(o.need == "subject" and o.target is unit
+                                              for o in verb.obligations()):
+            continue
+        if any(reg.unit_in_category(verb, category) for category in
+               ("quantity_event_verb", "collection_recording_verb", "retention_action")):
+            return True
+        if reg.unit_in_category(verb, "possession_state") and reading.text.rstrip().endswith("?"):
+            return any(u.sense() == "noun" for u in reading.units[:reading.units.index(unit)])
+    return False
+
+
+def _number_antecedents(readings, reading, unit, reg, *, ignore_agreement=False):
+    """Continue an introduced individual or collection.
+
+    Keep introductions separate, including two with the same description.
+    A definite continuation is not a new introduction. A class predicate, a
+    distributive binder and a measured unit do not introduce participants.
+    """
+    pronoun = unit.sense() == "pronoun"
+    query = None if pronoun else reference_from_unit(unit)
+    if query and not query.resolved:
+        return None
+    required = unit.features.get("number")
+    actor = pronoun and _quantity_actor(reading, unit, reg)
+    candidates = []
+    visible = visible_person_readings(readings, reading)
+    for prior in visible:
+        if prior.sentence_index >= reading.sentence_index or prior.native_operand:
+            continue
+        if any(u.sense() == "modal" or reg.unit_in_category(u, "negation")
+               for u in prior.units):
+            continue
+        for index, noun in enumerate(prior.units):
+            if noun.sense() != "noun" or noun.features.get("local_binder"):
+                continue
+            if (reg.unit_in_category(noun, "invariant_unit_label")
+                    or noun.features.get("number_conflict")
+                    or _in_reported_or_quoted_speech(prior, noun, reg)):
+                continue
+            ref = reference_from_unit(noun)
+            if query and query.owner and ref.head == query.head:
+                if _restricted_nominal_scope(prior, reg) or _restricted_nominal_scope(reading, reg):
+                    continue
+                if not ref.owner:
+                    owner = _holding_owner(prior, noun, reg)
+                    if owner is None or not owner.resolved:
+                        continue
+                    ref = replace(ref, owner=owner)
+                if any(prior.sentence_index < r.sentence_index < reading.sentence_index
+                       and any(reg.unit_in_category(v, "quantity_event_verb")
+                               and any(o.need == "dobj" and isinstance(o.target, Unit)
+                                       and reference_from_unit(o.target).head == query.head
+                                       for o in v.obligations())
+                               and any(o.need == "subject" and isinstance(o.target, Unit)
+                                       and constrains(query.owner, reference_from_unit(o.target))
+                                       for o in v.obligations())
+                               for v in r.units if v.sense() == "verb")
+                       for r in visible):
+                    continue
+            if query and (ref.head != query.head or ref.resolved and not constrains(query, ref)):
+                continue
+            marker = prior.units[index - 1] if index else None
+            if marker and marker.sense() == "quantifier":
+                continue
+            if not (noun.features.get("value_kind") == "count" or noun.features.get("owner")
+                    or noun.features.get("label") or marker and marker.sense() == "article"):
+                continue
+            if noun.features.get("value") == 0:
+                continue
+            # A progressive auxiliary can share the lexical verb's object
+            # link. Only a purely predicative complement is excluded.
+            if (any(ob.need == "dobj" and ob.target is noun
+                    for v in prior.units if reg.unit_in_category(v, "copula")
+                    for ob in v.obligations())
+                    and noun not in _participant_arguments(prior.units, reg)):
+                continue
+            if any(s["kind"] in {"antecedent", "plural-agreement"}
+                   for s in noun.features.get("number_sources", ())):
+                continue
+            if not _nominal_participant(noun, reg):
+                continue
+            if actor and not reg.unit_in_category(noun, "quantity_event_participant"):
+                continue
+            number = noun.features.get("number")
+            if not ignore_agreement and required and number and required != number:
+                continue
+            if (not ignore_agreement and pronoun and number and ref.resolved
+                    and not compatible_mentions(noun, [unit.surface], reg)):
+                continue
+            if (marker and reg.unit_in_category(marker, "definite_article")
+                    and any(constrains(ref, reference_from_unit(c.payload))
+                            and c.payload.features.get("number") == number
+                            for c in candidates)):
+                continue
+            if not ref.resolved or not number:
+                block = "no licensed number-compatible antecedent"
+            else:
+                block = None
+            candidates.append(deixis.Referent(
+                dimension=deixis.DISCOURSE, key=(ref.binding_key(), prior.sentence_index, noun.uid),
+                sentence=prior.sentence_index, span=noun.span, payload=noun, binding_block=block,
+            ))
+    return candidates or None
+
+
+def _event_object(readings, reading, index, reg, journal, document):
+    """Resolve a theme without treating an indirect object as transferred goods."""
+    unit = reading.units[index]
+    if not (reg.unit_in_category(unit, "plural_object_pronoun")
+            or reg.unit_in_category(unit, "singular_inanimate_pronoun")):
+        return None
+    verb = next((v for v in reading.units if v.sense() == "verb"
+                 and reg.unit_in_category(v, "quantity_event_verb")
+                 and any(o.need == "dobj" and o.target is unit for o in v.obligations())), None)
+    if verb is None or _in_reported_or_quoted_speech(reading, unit, reg):
+        return None
+    tail = [u for u in reading.units[index + 1:] if u.sense() != "punct"]
+    if (len(tail) == 2 and reg.unit_in_category(verb, "transfer_out")
+            and reg.unit_in_category(tail[0], "distribution_destination") and tail[1].sense() == "name"
+            and any(o.need == "object" and o.target is tail[1] for o in tail[0].obligations())):
+        reading.record("transfer-recipient", unit, {"transfer_recipient": tail[1].features["lemma"]},
+                       "the destination belongs to this transfer")
+    elif any(u.sense() != "time" and not reg.unit_in_category(u, "group_total_quantifier") for u in tail):
+        return None
+    linked = _continue_number(readings, reading, unit, reg, journal, document)
+    if linked:
+        return True
+    if unit.features.get("nominal_choice"):
+        return True
+    # An incompatible number cannot make a participant the object of
+    # their own activity, or license ignoring a possible change.
+    rivals = _number_antecedents(readings, reading, unit, reg, ignore_agreement=True)
+    if not rivals:
+        return linked
+    measures = tuple(sorted({c.payload.features["lemma"] for c in rivals}))
+    reading.record("unresolved-event-object", unit, {"possible_objects": measures},
+                   "no unique compatible object for this change")
+    return True
+
+
+def _competing_collections(readings, reading, unit, group, store, reg):
+    """Exclude measured objects only for a question explicitly asking about their holders.
+
+    The roster must already be independently grounded. A matching holding
+    can distinguish the two roles, never supply a missing roster.
+    """
+    members, targets = group
+    candidates = [c for c in _number_antecedents(readings, reading, unit, reg) or ()
+                  if c.payload not in targets and not c.binding_block]
+    if store is None or not candidates:
+        return candidates
+    if any(reg.unit_in_category(u, "age_state_descriptor") for u in reading.units):
+        # Dated ages identify the perspective of this projection. Keep
+        # competing animate participants and any separately dated subject.
+        dated = {a.entity for a in store.by_kind(AgeAtYear)}
+        if dated.intersection(members):
+            return [c for c in candidates if reg.unit_in_category(c.payload, "quantity_event_participant")
+                    or reference_from_unit(c.payload).head in dated]
+    selected = match_ask(reading, reg, store=store)
+    if not selected:
+        return candidates
+    rule, query, match = selected
+    if not query.get("require_discourse_group") or not any(
+            slot is unit and rule.resolves.get("holders") == f"{{{name}.group_members}}"
+            for name, slot in match.slots.items()):
+        return candidates
+    # Use the actual object link. Another mention of the same noun in
+    # the same sentence may play a different role.
+    holders = {(q.provenance.sentence, q.entity) for q in store.by_kind(Quantity)
+               if q.entity in members and q.measure == query.get("measure")
+               and q.verb == query.get("verb")
+               and (q.measure_qualifier or "") == query.get("measure_qualifier", "")}
+    joint = {(g.provenance.sentence, uid) for g in store.by_kind(GroupClaim)
+             if g.polarity and set(g.members) == set(members) and g.measure == query.get("measure")
+             and g.verb == query.get("verb") and not query.get("measure_qualifier")
+             for uid in g.provenance.footprint}
+    objects = set()
+    for prior in readings:
+        for verb in prior.units:
+            if verb.sense() != "verb" or verb.features.get("lemma") != query.get("verb"):
+                continue
+            links = {o.need: o.target for o in verb.obligations() if isinstance(o.target, Unit)}
+            obj, subject = links.get("dobj"), links.get("subject")
+            if not obj or obj.features.get("lemma") != query.get("measure"):
+                continue
+            if ((prior.sentence_index, obj.uid) in joint
+                    or subject and (prior.sentence_index, subject.features.get("lemma")) in holders):
+                objects.add(obj)
+    return [c for c in candidates if c.payload not in objects]
+
+
+def _continue_number(readings, reading, unit, reg, journal, document=None):
+    """Return None outside this construction, False on a blocked reference."""
+    if not reading.sentence_index or _in_reported_or_quoted_speech(reading, unit, reg):
+        return None
+    candidates = _number_antecedents(readings, reading, unit, reg)
+    if candidates is None:
+        return None
+    # A definite description can inherit unanimous plural morphology.
+    # Even the union would be plural. This does not select an identity or
+    # license a pronoun. Multiple singulars could instead denote a group.
+    if (unit.sense() == "noun" and len(candidates) > 1
+            and all(not c.binding_block and c.payload.features.get("number") == "plural"
+                    for c in candidates)):
+        by_sentence = {r.sentence_index: r for r in readings}
+        sources = tuple(number_source(by_sentence[c.sentence], c.payload, "plural-agreement", "plural")
+                        for c in candidates)
+        reading.record("continue-noun-number", unit, {
+            "number": "plural", "number_sources": (*unit.features["number_sources"], *sources),
+        }, "all compatible mentions are plural, identity remains open")
+        return True
+    winner = deixis.resolve(
+        candidates, deixis.Origo(sentence=reading.sentence_index, span=unit.span),
+        dimension=deixis.DISCOURSE, journal=journal, source="nominal-number",
+    )
+    if not winner and unit.sense() == "pronoun":
+        winner = choose_reference(document, reading, unit, candidates)
+    if not winner:
+        return False
+    return _commit_number(readings, reading, unit, winner)
+
+
+def _commit_number(readings, reading, unit, winner):
+    prior = next(r for r in readings if r.sentence_index == winner.sentence)
+    noun = winner.payload
+    number = noun.features["number"]
+    sources = unit.features.get("number_sources", ())
+    reading.record("continue-noun-number", unit, {
+        "number": number, "number_sources": (*sources, number_source(prior, noun, "antecedent", number)),
+    }, f"{unit.surface!r} continues {number} {noun.surface!r} in sentence {prior.sentence_index}")
+    if unit.sense() == "pronoun":
+        _commit_reference(reading, unit, noun)
+    return True
+
+
 def _bind_discourse(
     readings: list[Reading],
     journal: deixis.Journal | None = None,
@@ -1680,6 +1955,7 @@ def _bind_discourse(
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
     group_scopes: tuple = (),
+    question_store: FactStore | None = None,
     allowed_origo_roles: frozenset[str] | None = None,
 ) -> set[int]:
     """Resolve accessible participants jointly, preserving explicit local owners.
@@ -1693,7 +1969,24 @@ def _bind_discourse(
         owner_bound = False
         pending = {}
         reflexives = []
-        for unit in reading.units:
+        for index, unit in enumerate(reading.units):
+            if (reg and unit.features.get("number_options") and unit.sense() == "noun"
+                    and not only_pronouns and not unit.features.get("local_binder")
+                    and not any(s["kind"] in {"antecedent", "plural-agreement", "confirmed"}
+                                for s in unit.features.get("number_sources", ()))
+                    and "value" not in unit.features and not unit.features.get("number_conflict")
+                    and (unit.features.get("owner")
+                         or index and reg.unit_in_category(reading.units[index - 1], "definite_article"))):
+                continued = _continue_number(readings, reading, unit, reg, journal)
+                if continued:
+                    changed.add(reading.sentence_index)
+                elif (continued is None and document and not unit.features.get("number")
+                      and reference_from_unit(unit).resolved and _nominal_participant(unit, reg)
+                      and not _in_reported_or_quoted_speech(reading, unit, reg)
+                      and any(o.need == "subject" and o.target is unit for v in reading.units
+                              if v.sense() == "verb" for o in v.obligations())
+                      and confirm_number(document, reading, unit)):
+                    changed.add(reading.sentence_index)
             pair = (unit.sense() == "noun" and document is not None and reg is not None
                     and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
             if unit.features.get("local_binder") or (unit.sense() != "pronoun" and not pair):
@@ -1701,6 +1994,17 @@ def _bind_discourse(
             if only_pronouns and all(unit is not pronoun for pronoun in only_pronouns):
                 continue
             if any(unit is pronoun for pronoun in structural_pronouns):
+                continue
+            # The selector owns this reference. A second nominal decision
+            # would compete with the choice of lot or current balance.
+            if (reg and document and reg.unit_in_category(unit, "pool_pronoun")
+                    and any(unit.uid in hit.match.consumed
+                            and any(isinstance(f, (CollectionClaim, FractionQuantity, TotalityEvent))
+                                    for f in hit.facts)
+                            for hit in document.rule_results.get(reading.sentence_index, ()))):
+                continue
+            if unit.features.get("nominal_choice") or unit.features.get("possible_objects"):
+                # A later pass (including a question) cannot reinterpret this tie.
                 continue
             # Group reference requires evidence for the current scope. Subject
             # and object pronouns expose plural agreement directly; a plural
@@ -1784,6 +2088,13 @@ def _bind_discourse(
                     changed.add(reading.sentence_index)
                 continue
             partitive = None if pair else _partitive_candidates(readings, reading, unit, reg, document)
+            if (reg and partitive is None and document and not pair
+                    and any(o.need == "refers" and not o.met for o in unit.obligations())):
+                linked = _event_object(readings, reading, index, reg, journal, document)
+                if linked is not None:
+                    if linked:
+                        changed.add(reading.sentence_index)
+                    continue
             group_reference = partitive is None and reg is not None and (
                 pair or (
                     unit.features.get("number") == "plural"
@@ -1815,6 +2126,41 @@ def _bind_discourse(
                     group = None
                 if group is not None:
                     members, targets = group
+                    # An explicit roster and a separately counted collection
+                    # are competing readings of a plural subject.
+                    if (reg.unit_in_category(unit, "discourse_subject_group_pronoun")
+                            and any(o.need == "refers" and not o.met for o in unit.obligations())):
+                        competing = _competing_collections(readings, reading, unit, group, question_store, reg)
+                        if member_source is not None:
+                            # A total linked to a particular relation or ratio
+                            # refers to its holders, not their owned resources.
+                            resources = {(sentence, uid)
+                                         for sentence, rows in document.rule_results.items()
+                                         if sentence < reading.sentence_index
+                                         for row in rows for total in row.facts
+                                         if isinstance(total, GroupTotal)
+                                         and any(u.uid in total.provenance.footprint
+                                                 and u.features.get("referent_group") == members
+                                                 for u in readings[sentence].units)
+                                         for uid in total.provenance.footprint}
+                            competing = [c for c in competing
+                                         if (c.sentence, c.payload.uid) not in resources
+                                         and not (c.sentence == member_source
+                                                  and c.payload.features.get("owner") in members)]
+                        if competing:
+                            roster = deixis.Referent(deixis.DISCOURSE, members, targets)
+                            winner = choose_reference(document, reading, unit, competing, roster)
+                            deixis.resolve(
+                                [winner] if winner else [*competing, roster],
+                                deixis.Origo(sentence=reading.sentence_index, span=unit.span),
+                                dimension=deixis.DISCOURSE, journal=journal, source="nominal-number",
+                            )
+                            if not winner:
+                                continue
+                            if winner is not roster:
+                                _commit_number(readings, reading, unit, winner)
+                                changed.add(reading.sentence_index)
+                                continue
                     if not rosters and not pair:
                         people = tuple(m for m, target in zip(members, targets)
                                        if target.sense() == "name" or reg.unit_in_category(target, "person"))
@@ -1899,6 +2245,19 @@ def _bind_discourse(
                 # Direct 1st/2nd-person pronouns (I/me/we/us/you) never fall
                 # through to 3rd-person textual antecedent binding ("Tom ... I").
                 continue
+            if (reg and partitive is None
+                    and (reg.unit_in_category(unit, "nonpersonal_subject_pronoun")
+                         or reg.unit_in_category(unit, "discourse_subject_group_pronoun"))
+                    and any(ob.need == "refers" and not ob.met for ob in unit.obligations())
+                    and (any(ob.need == "subject" and ob.target is unit
+                             for verb in reading.units if verb.sense() == "verb" for ob in verb.obligations())
+                         or index == 1 and reading.text.rstrip().endswith("?")
+                         and reg.unit_in_category(reading.units[0], "copula"))):
+                linked = _continue_number(readings, reading, unit, reg, journal, document)
+                if linked is not None:
+                    if linked:
+                        changed.add(reading.sentence_index)
+                    continue
             # A direct plural pronoun cannot fall back to one singular
             # antecedent. A possessive `their` has singular agreement on its
             # governed noun in the current representation, so when no group is
@@ -2343,7 +2702,12 @@ def run_document(
                 )
         from .item_references import bind_item_classes
         bind_item_classes(store, premises, reg, log)
+        from .collection_extent import CollectionField, project_selections
+        log.collections = CollectionField(premises, doc.premise_readings)
+        log.collections.observe(store, reg)
+        project_selections(store, reg, log)
         saturate(store, reg, log)
+        log.collections.partitions(store)
         return store
 
     def rerun_rules(sentence_indexes: set[int]) -> None:
@@ -2372,6 +2736,17 @@ def run_document(
             for u in r.units if u.sense() == "pronoun"
             and reg.unit_in_category(u, "singular_inanimate_pronoun")
         )
+        # Allow selection rules to match once their subject resolves.
+        # Unclaimed objects go back to ordinary discourse on the next pass.
+        if round_no == 1:
+            deferred += tuple(
+                u for r in premises
+                if any(reg.unit_in_category(v, "quantity_event_verb") for v in r.units)
+                and any(v.sense() == "pronoun" and personal_form(v, reg) for v in r.units)
+                for i, u in enumerate(r.units) if i > 0 and reg.unit_in_category(u, "pool_pronoun")
+                and (reg.unit_in_category(r.units[i - 1], "partitive")
+                     or i + 1 < len(r.units) and reg.unit_in_category(r.units[i + 1], "collection_total_marker"))
+            )
         changed = _bind_discourse(
             premises,
             structural_pronouns=deferred,

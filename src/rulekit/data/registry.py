@@ -244,6 +244,7 @@ class Registry:
     explicit_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
     bare_plural_reading: str = "ordinary"
+    collection_reading: str = "ordinary"
     retention_reading: str = "ordinary"
     assumption_reading: str = "ordinary"
     purchase_reading: str = "ordinary"
@@ -312,6 +313,11 @@ class Registry:
                     break
             else:
                 yield form
+
+    @cached_property
+    def shared_number_forms(self) -> frozenset[str]:
+        """Noun forms whose spelling alone does not distinguish number."""
+        return frozenset(form for form, head in self.plural_to_singular.items() if form == head)
 
     @cached_property
     def expletive_forms(self) -> frozenset[str]:

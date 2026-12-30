@@ -5154,6 +5154,7 @@ targets:
         question: "How many balls does Cato have?"
         expect: 80
         verification: projection
+        assumptions: [complete-reported-collection]
         variations:
           - {question: "How many balls did Cato have last week?", expect: null}
           - {question: "How many balls does Cato have at the park?", expect: null}
@@ -5164,6 +5165,7 @@ targets:
         question: "How many balls does Cato have?"
         expect: 120
         verification: projection
+        assumptions: [complete-reported-collection]
         variations:
           - {question: "How many balls did Cato have last week?", expect: null}
           - {question: "How many balls does Cato have at the park?", expect: null}
@@ -5174,6 +5176,7 @@ targets:
         question: "How many balls does Cato have?"
         expect: 60
         verification: projection
+        assumptions: [complete-reported-collection]
         variations:
           - {question: "How many balls did Cato have last week?", expect: null}
           - {question: "How many balls does Cato have at the park?", expect: null}
@@ -5184,6 +5187,7 @@ targets:
         question: "How many balls does Cato have?"
         expect: 117
         verification: projection
+        assumptions: [complete-reported-collection]
         variations:
           - {question: "How many balls did Cato have last week?", expect: null}
           - {question: "How many balls does Cato have at the park?", expect: null}
@@ -5194,6 +5198,7 @@ targets:
         question: "How many balls does Cato have?"
         expect: 57
         verification: projection
+        assumptions: [complete-reported-collection]
         variations:
           - {question: "How many balls did Cato have last week?", expect: null}
           - {question: "How many balls does Cato have at the park?", expect: null}
@@ -6918,6 +6923,196 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/collection-exclusion:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all but 2 sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 2
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all but 2 sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-selected-count:
+      - ask: ask/how-many-entity
+        premise: "Mira has at least 4 sheep. Mira has exactly 6 sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 6
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "Mira has at least 4 sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-bound:
+      - ask: ask/how-many-entity
+        premise: "Mira has at least 6 sheep. Mira has at most 6 sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 6
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "Mira has at least 6 sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-total:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all her sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all her sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-total-transfer:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She gave all her sheep to Omar."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She gave all her sheep to Omar.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-remaining:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold 2 sheep. She sold the remaining sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "Mira had 6 sheep. She sold the remaining sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-owned-part:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold 2 of her sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 4
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold 2 of her sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-owned-exclusion:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all but 2 of her sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 2
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all but 2 of her sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-owned-fraction:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold half of her sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 3
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold half of her sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-anaphoric-part:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold 2 of them."
+        question: "How many sheep does Mira have now?"
+        expect: 4
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold 2 of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-anaphoric-exclusion:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all but 2 of them."
+        question: "How many sheep does Mira have now?"
+        expect: 2
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all but 2 of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-anaphoric-total:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all of them."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-empty-selection:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold none of them."
+        question: "How many sheep did Mira sell?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold none of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-empty-pair:
+      - ask: ask/how-many-entity
+        premise: "Mira had 2 sheep. She sold neither of them."
+        question: "How many sheep did Mira sell?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold neither of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-observed-selection:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She counted 2 of them."
+        question: "How many sheep did Mira count?"
+        expect: 2
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She counted 2 of them.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-explicit-total:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all 6 sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all 6 sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-owned-total:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all of her sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 0
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all of her sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-definite-part:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold 2 of the sheep."
+        question: "How many sheep does Mira have now?"
+        expect: 4
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold 2 of the sheep.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
+    arithmetic/collection-elided-exclusion:
+      - ask: ask/how-many-entity
+        premise: "Mira had 6 sheep. She sold all but 2."
+        question: "How many sheep does Mira have now?"
+        expect: 2
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "She sold all but 2.", expect: null}
+          - {question: "How many sheep does Lena have now?", expect: null}
     arithmetic/within-group-member-elimination:
       - ask: ask/scoped-capacity-population-difference
         premise: "Selene has two buckets. The first bucket is twice the size of the second bucket. There are 36 liters of water in the first bucket. Selene follows the rule of one liter of water per inch of fish. Selene keeps three-inch fish in the second bucket and four-inch fish in the first bucket. One of the second bucket fish destroys another."

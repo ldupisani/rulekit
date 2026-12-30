@@ -223,7 +223,7 @@ categories:
     [
         ("travel", "motion_participant", "motion_comparison_measure"),
         ("finish", "quantity_event_participant", "finishable_quantity_object"),
-        ("give", "quantity_event_participant", "transferable_quantity_object"),
+        ("give", "quantity_event_participant", "transfer_theme"),
         ("find", "quantity_event_participant", "findable_quantity_object"),
         ("enroll", "quantity_event_participant", "enrollment_quantity_object"),
         ("drops", "quantity_event_participant", "droppable_quantity_object"),

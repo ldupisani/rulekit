@@ -121,7 +121,7 @@ class AnswerAssumption:
     scope: AssumptionScope | None = None
     origin: Literal["assumed", "confirmed"] = "assumed"
     # Specialised readers can own their confirmation policy.
-    policy: Literal["assumption_reading", "purchase_reading", "retention_reading"] = "assumption_reading"
+    policy: Literal["assumption_reading", "purchase_reading", "retention_reading", "collection_reading"] = "assumption_reading"
 
 
 @dataclass

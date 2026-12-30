@@ -60,7 +60,7 @@ def _restriction_object(reading: Reading, subject: Unit, verb: Unit, reg: Regist
             anchor = _bound(unit, "anchor")
             obj = _bound(unit, "object")
             if anchor is not None and anchor.uid in restricted and obj is not None:
-                if obj is subject:
+                if obj is subject or anchor is subject:
                     return True
                 restricted.add(obj.uid)
     return False
@@ -2691,6 +2691,16 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         polarity = not _negated(reading, verb)
         negated_clause = _clause_negated(reading, verb, reg)
         verb_lemma = _lemma(verb)
+        if "transfer_theme_uid" in verb.features and not (negated_clause or prov.modal):
+            units_by_id = {u.uid: u for u in reading.units}
+            item = units_by_id[verb.features["transfer_theme_uid"]]
+            recipient = units_by_id[verb.features["transfer_recipient_uid"]]
+            facts.append(Predication(
+                provenance=replace(prov, predicate_uid=verb.uid, footprint=(verb.uid, recipient.uid, item.uid)),
+                subject=_lemma(subject), subject_ref=reference_from_unit(subject), verb=verb_lemma,
+                dobj=_lemma(item), dobj_unquantified=True, transfer_recipient=_lemma(recipient),
+            ))
+            continue
 
         consumed = verb.features.get("pattern_consumed") or (
             dobj is not None and dobj.features.get("pattern_consumed")
@@ -3617,6 +3627,21 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         elif dobj is not None:
             if _is_comparison_object(reading, verb_idx, dobj, reg):
                 continue
+            if (dobj.features.get("event_singleton") == verb.uid
+                    and not any(u.sense() != "punct" for u in reading.units[reading.units.index(dobj)+1:])
+                    and not (negated_clause or is_state or prov.modal or prov.distributive)
+                    and has_event_polarity and reference_from_unit(subject).resolved
+                    and not _has_non_episodic_adverb(reading, verb, reg)):
+                facts.append(Quantity(
+                    provenance=replace(prov, source="fold:singleton-event", predicate_uid=verb.uid,
+                                       footprint=(verb.uid, dobj.features["event_determiner"], dobj.uid)),
+                    entity=_lemma(subject), entity_ref=reference_from_unit(subject),
+                    owner=_owner(subject), qualifier=_qualifier(subject), label=_label(subject),
+                    measure=_lemma(dobj), measure_sub_sense=dobj.sub_sense(),
+                    measure_qualifier=_qualifier(dobj), value=1.0, verb=verb_lemma,
+                    occurrence=occurrence, time=time_label,
+                ))
+                continue
             # a quantifier-sensed determiner binding THIS dobj ("has SOME
             # blocks" — 'some' carries a quantifier obligation targeting
             # 'blocks') marks the object as stated-but-unquantified; the
@@ -3655,7 +3680,9 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     verb=verb_lemma,
                     dobj=_lemma(dobj),
                     polarity=polarity,
-                    dobj_unquantified=dobj_unquantified,
+                    dobj_unquantified=dobj_unquantified or bool(dobj.features.get("existential_description")),
+                    possible_objects=dobj.features.get("possible_objects") or None,
+                    transfer_recipient=dobj.features.get("transfer_recipient"),
                 )
             )
             if (

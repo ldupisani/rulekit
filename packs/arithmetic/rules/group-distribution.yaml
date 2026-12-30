@@ -9,7 +9,7 @@ rules:
     sentence:
     - &names {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true, at_start: true}
     - {slot: action, cat: coordinated_possession_state, finite_form: true}
-    - &item {slot: items, cat: ownable_quantity_object, counted: true, bare: true, class_only: true}
+    - &item {slot: items, cat: counted_holding_item, counted: true, bare: true, class_only: true}
     - &stop {lit: '.', consume_skipped: true}
   consumes: [action, items]
   satisfies: &plural {action: [subject]}

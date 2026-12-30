@@ -160,6 +160,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "container_placement_item",
         "contributed_resource",
         "countable_event_object",
+        "counted_holding_item",
         "donated_resource",
         "flowing_countable",
         "freight",
@@ -211,6 +212,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "tangible_population_member",
         "tangible_priced_offering",
         "tangible_purchase_item",
+        "transfer_theme",
         "transferable_quantity_object",
         "usable_quantity_resource",
     )

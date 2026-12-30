@@ -598,16 +598,10 @@ conversions:
 - from: mole
   to: millimole
   factor: 1000
-- from: moles
-  to: millimole
-  factor: 1000
 - from: millimole
   to: micromole
   factor: 1000
 - from: mole
-  to: micromole
-  factor: 1000000
-- from: moles
   to: micromole
   factor: 1000000
 - from: ream

@@ -15532,7 +15532,7 @@ entries:
   liter: {senses: [noun], plural: [liters, litres]}
   literal: {senses: [adjective]}
   literally: {senses: [adverb]}
-  litter: {senses: [noun], plural: litter}
+  litter: {senses: [noun]}
   little:
     senses:
     - adjective
@@ -16919,8 +16919,7 @@ entries:
   molding: {senses: [verb], verb: {lemma: mold}}
   molds: {senses: [verb], number: singular, verb: {lemma: mold, number: singular}}
   moldy: {senses: [adjective]}
-  mole: {senses: [noun]}
-  moles: {senses: [noun], plural: moles}
+  mole: {senses: [noun], plural: moles}
   mom: {"senses": ["noun"], "plural": "moms"}
   moment:
     senses:

@@ -190,4 +190,4 @@ def test_the_plain_molar_mass_ask_is_unaffected(reg):
 
 def test_the_singular_unit_does_not_establish_a_molecule(reg):
     assert _formulas("a mole in the garden", reg) == []
-    assert "moles" in reg.lexicon
+    assert reg.plural_to_singular["moles"] == "mole"

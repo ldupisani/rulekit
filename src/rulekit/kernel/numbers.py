@@ -240,6 +240,17 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                     declared,
                     f"{declared['value_kind']} word {unit.surface!r}",
                 )
+        elif (fold in reg.scales and i > 0
+              and reg.word_in_category(units[i - 1].features.get("fold", ""), "indefinite_article")):
+            # The article determines the scale, not the following noun.
+            prev = units[i - 1]
+            merged = reading.new_unit(prev.words + unit.words, dict(unit.features))
+            units[i - 1:i + 1] = [merged]
+            reading.record("merge-scale", merged,
+                           {"value": reg.scales[fold], "value_kind": "count",
+                            "fold": f"{prev.features['fold']} {fold}"},
+                           "one declared numerical scale")
+            i -= 1
         elif fold in reg.scales and i > 0 and "value" in units[i - 1].features:
             prev = units[i - 1]
             scaled = prev.features["value"] * reg.scales[fold]
@@ -260,7 +271,6 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                 {"value": reg.scales[fold], "value_kind": "count"},
                 f"bare scale word {unit.surface!r}",
             )
-        # "a" as the count 1 before a scale/fraction handled in senses stage
         i += 1
 
     # word-number cascade: "one hundred" + "forty four" -> 144. Merge an

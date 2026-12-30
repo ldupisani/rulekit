@@ -139,7 +139,7 @@ def apply_policy(answer, ask, premises, question, store, reg, choice, log):
         items.append(replace(item, scope=scope, origin="confirmed" if selected else item.origin))
 
     # Preserve the purchase and retention readers' independent decisions.
-    pending = [a for a in items if a.policy not in ("purchase_reading", "retention_reading")
+    pending = [a for a in items if a.policy not in ("purchase_reading", "retention_reading", "collection_reading")
                and a.origin != "confirmed"]
     if pending and (reg.assumption_reading == "ordinary" or confirming or choice == "review-assumptions"):
         prior = prior_selection(choice)
