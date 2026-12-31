@@ -28,23 +28,34 @@ def diversity_regressions(rows, baseline):
         if totals[metric] < minimum:
             yield f"{metric} fell to {totals[metric]} (minimum {minimum})"
     if totals["single_document_forms"] > baseline["max_single_document_forms"]:
-        yield f"{totals['single_document_forms']} forms have only one document"
-    present = {(row["ask"], row["form"]): row for row in rows}
+        yield f"{totals['single_document_forms']} generation paths have only one document"
+    # A single surface may project a value from different mathematical objects.
+    # Preserve its established baseline on the unspecialized reading only.
+    present = {(row["ask"], row["form"], row.get("generation_path")): row for row in rows}
     if len(present) != len(rows):
-        yield "Duplicate ask form"
+        yield "Duplicate ask form and generation path"
+    defaults = {(a, f): row for (a, f, path), row in present.items()
+                if not path or row["operation"] == f.partition(".")[0]}
+    def check(row, label, counts):
+        if row is None:
+            yield f"{label} disappeared"
+            return
+        for metric, minimum in zip(baseline["axes"], counts, strict=True):
+            if row[metric] < minimum:
+                yield f"{label} {metric} fell to {row[metric]} (minimum {minimum})"
+
     for ask, forms in baseline["forms"].items():
         for form, counts in forms.items():
-            row = present.get((ask, form))
-            if row is None:
-                yield f"{ask} {form} disappeared"
-                continue
-            for metric, minimum in zip(baseline["axes"], counts, strict=True):
-                if row[metric] < minimum:
-                    yield f"{ask} {form} {metric} fell to {row[metric]} (minimum {minimum})"
+            yield from check(defaults.get((ask, form)), f"{ask} {form}", counts)
+    for ask, forms in baseline.get("paths", {}).items():
+        for form, paths in forms.items():
+            for path, counts in paths.items():
+                yield from check(present.get((ask, form, path)), f"{ask} {form} {path}", counts)
     for row in rows:
         if ([t["seed"] for t in row["trials"]] != list(SEEDS)
                 or any(not t.get("verified_review") or not t["answered"] for t in row["trials"])):
-            yield f"{row['ask']} {row['form']} lacks a verified trial for each seed"
+            path = f" {row['generation_path']}" if row.get("generation_path") else ""
+            yield f"{row['ask']} {row['form']}{path} lacks a verified trial for each seed"
 
 
 def _blocked(reasons):
@@ -92,15 +103,18 @@ def _confirmed_evidence(project, ask_id, interpretation, seed):
 def _calculation_trials(project, item, seeds):
     """Audit each selected production independently, without drawing from reviews."""
     reduced = project.registry.without_ask(item.id)
-    for form in item.forms:
+    for form in (dict(f, **path) for f in item.forms for path in f.get("paths", [{}])):
         for mode in form["supported_modes"]:
             if mode == "validated_premises":
                 continue
             for seed in seeds:
                 row = dict(id=item.id, form=form["id"], seed=seed, strategy=form["scope"], mode=mode)
+                if form.get("generation_path"):
+                    row.update(operation=form["operation"], generation_path=form["generation_path"])
                 try:
                     example = generate_ask_scenario(
                         project, ask_id=item.id, ask_form=form["id"], seed=seed, scenario_mode=mode,
+                        generation_path=form.get("generation_path"),
                     )
                 except GenerationError as exc:
                     yield dict(row, status="generation failed", reason=str(exc))
@@ -111,6 +125,8 @@ def _calculation_trials(project, item, seeds):
                            minimal=example.minimal, question_status=result.question_status(),
                            assumptions=[a.id for a in answer.assumptions])
                 if (not retained or result.deficiencies()
+                        or (answer.committed and form.get("generation_path")
+                            and answer.calculation_operation != form["operation"])
                         or any(example.answer.get(k) != v for k, v in _answer_json(answer)[0].items())
                         or (mode == "answerable" and not (answer.committed and example.minimal and answer.proof))
                         or (mode == "missing_evidence" and (answer.committed or answer.clarification))
@@ -123,6 +139,7 @@ def _calculation_trials(project, item, seeds):
                 if alternate.answer.committed:
                     hit = alternate.matched_ask(reduced)
                     if (not hit or not answer.committed or alternate.value != result.value
+                            or alternate.answer.calculation_operation != answer.calculation_operation
                             or alternate.answer.structured != answer.structured):
                         yield dict(row, status="conflicting fallback")
                         continue

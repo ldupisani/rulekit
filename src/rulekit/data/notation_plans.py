@@ -8,6 +8,7 @@ from functools import cached_property
 from dataclasses import dataclass, replace
 
 from .notation import Production
+from .schemas import MathematicalProperty
 
 VARIABLE = re.compile(r"@(\w+)(?::(\w+))?")
 
@@ -32,6 +33,8 @@ class Plan:
     clarification: bool
     relations: tuple = ()
     contrasts: tuple = ()
+    expected_operation: str | None = None
+    math_property: MathematicalProperty | None = None
 
     @property
     def local(self):
@@ -72,8 +75,15 @@ class Plan:
             return self.local.fields.get("link", "conditional")
         return self.question.fields.get("scope", "declared" if self.steps else "inline")
 
+    @property
+    def generation_path(self):
+        """Within a form, pin the projection and evidence placement, never a list index."""
+        if self.expected_operation:
+            return f"{self.expected_operation}.{self.scope}"
+        return None
 
-def _bind(grammar, table, kind, supplied, *, contextual=False, select=()):
+
+def _bind(grammar, table, kind, supplied, *, contextual=False, select=(), local=False):
     matches = []
     for productions in table.values():
         for production in productions:
@@ -105,6 +115,8 @@ def _bind(grammar, table, kind, supplied, *, contextual=False, select=()):
                 part.production.dependent != contextual,
                 len(part.fields) - len(supplied),
                 sum(t.startswith("@") for t in part.production.slots.values()),
+                # Prefer a bare declaration inside a condition when available.
+                len(part.production.sequence) if local else 0,
                 part.production.priority,
             ),
         )
@@ -112,11 +124,15 @@ def _bind(grammar, table, kind, supplied, *, contextual=False, select=()):
 
 
 def compile_plans(grammar, declarations):
-    def statement(entry):
+    from ..kernel.calculations.capabilities import (
+        CAPABILITIES, MATH_READERS, SPECIALIZATIONS, value_operation,
+    )
+
+    def statement(entry, *, local=False):
         if len(entry) != 1:
             raise ValueError("A generation step needs exactly one declaration")
         key, fields = next(iter(entry.items()))
-        return _bind(grammar, grammar.declarations, key, fields)
+        return _bind(grammar, grammar.declarations, key, fields, local=local)
 
     for family, specs in declarations.items():
         plans = []
@@ -139,7 +155,7 @@ def compile_plans(grammar, declarations):
                 ):
                     raise ValueError(f"Invalid generation coordination for {family}")
             else:
-                clauses = (statement(spec.local),) if spec.local is not None else ()
+                clauses = (statement(spec.local, local=family in MATH_READERS),) if spec.local is not None else ()
             local = clauses[0] if clauses else None
             relations = []
             for condition in spec.relations:
@@ -154,7 +170,31 @@ def compile_plans(grammar, declarations):
                         raise ValueError(f"Unknown operand role {ref} in {family}")
                     roles.append((int(index), field))
                 relations.append((condition.relation, *roles))
-            plan = Plan(q, steps, clauses, spec.missing, spec.clarification, tuple(relations))
+            expected = spec.expected_operation
+            if family in MATH_READERS:
+                action = q.fields.get("action")
+                if expected is None:
+                    expected = action
+                if expected not in CAPABILITIES or SPECIALIZATIONS.get(expected, expected) != action:
+                    raise ValueError(f"Invalid mathematical operation {expected} for {action}")
+                if action == "value" and expected != value_operation({
+                    part.fields.get("object", part.kind) for part in (*steps, *clauses)
+                }):
+                    raise ValueError("Value plan has incompatible mathematical evidence")
+            elif expected is not None:
+                raise ValueError(f"Unexpected mathematical operation for {family}")
+            prop = spec.math_property
+            if prop:
+                allowed = {
+                    "polynomial": {"second", "degree", "integral", "critical", "limit", "derivative", "value"},
+                    "removable_limit": {"limit"},
+                    "elementary_series": {"taylor"},
+                    "parametric_linear": {"rearrange"},
+                }
+                if expected not in allowed[prop.kind] or len(steps) + len(clauses) > 1:
+                    raise ValueError(f"Invalid property {prop.kind} for {expected}")
+            plan = Plan(q, steps, clauses, spec.missing, spec.clarification, tuple(relations),
+                        expected_operation=expected, math_property=prop)
             kinds = set()
             variables = {}
             for part in (*steps, *clauses, q):
@@ -233,5 +273,9 @@ def compile_plans(grammar, declarations):
                         or any(a.production != b.production for a, b in zip(steps, other.steps, strict=True))):
                     raise ValueError(f"Contrast changes production or linked roles in {family}")
                 contrasts.append((label, other.steps))
+            if plan.generation_path and any(
+                p.form == plan.form and p.generation_path == plan.generation_path for p in plans
+            ):
+                raise ValueError(f"Duplicate mathematical path {plan.form} {plan.generation_path}")
             plans.append(replace(plan, contrasts=tuple(contrasts)))
         yield family, tuple(plans)

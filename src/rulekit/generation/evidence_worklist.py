@@ -79,12 +79,14 @@ def evidence_worklist(project, ask_id=None, *, seeds=SEEDS):
                     {},
                     64,
                     _SearchBudget(48),
-                    path=index, contrast=contrast,
+                    path=0 if plan.generation_path else index, contrast=contrast,
+                    generation_path=plan.generation_path,
                 )
                 contextual = any(p["context_before"] for p in case.premises)
                 batch = len(case.premises) + (2 if contextual else 0)
                 use = dict(
                     ask=family.id, form=plan.form, path=index, seed=seed, contrast=contrast,
+                    generation_path=plan.generation_path, operation=plan.expected_operation,
                     batch=batch, question=case.question
                 )
                 ids = []
@@ -127,7 +129,7 @@ def evidence_worklist(project, ask_id=None, *, seeds=SEEDS):
                         occurrences=ids,
                         text=case.text,
                         sources=links,
-                        **verify(family.id, plan.form, case.text, links),
+                        **verify(family.id, plan.form, case.text, links, operation=plan.expected_operation),
                     )
                 )
     for draft in drafts.values():

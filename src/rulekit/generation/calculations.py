@@ -20,6 +20,8 @@ from .candidate import (
 )
 from .catalogue import Catalogue
 from .diversity import ranked, source_ids
+from . import math_properties
+from .proof_checks import proof_record
 from .sample import GENERATOR_VERSION, GenerationError, _fact_json, _match_summaries
 
 
@@ -39,12 +41,18 @@ def ask_availability(project):
                     "contexts": [],
                 },
             )
-            if family in {"mathematics", "algebra", "calculus"}:
+            if plan.expected_operation:
                 from ..kernel.calculations.capabilities import CAPABILITIES
 
-                contract = CAPABILITIES.get(row["operation"])
-                if contract:
-                    row["capability"] = contract.public()
+                row["capability"] = CAPABILITIES[row["operation"]].public()
+                row.setdefault("paths", []).append(dict(
+                    generation_path=plan.generation_path,
+                    operation=plan.expected_operation, scope=plan.scope,
+                    capability=CAPABILITIES[plan.expected_operation].public(),
+                    supported_modes=list(plan.modes),
+                    contexts=[[s.production.rule_id for s in plan.steps]] if plan.steps else [],
+                    math_property=plan.math_property.model_dump() if plan.math_property else None,
+                ))
             row["supported_modes"] = sorted(set(row["supported_modes"]).union(plan.modes))
             context = [step.production.rule_id for step in plan.steps]
             if context and context not in row["contexts"]:
@@ -492,11 +500,21 @@ def _unify(registry, step, row, bindings, shared):
 
 
 def _suppliers(registry, plan, step, pool):
-    return [
-        r
-        for r in pool[step.production.rule_id]
-        if _unify(registry, step, r, {}, plan.shared_variables)
-    ]
+    rows = []
+    for row in pool[step.production.rule_id]:
+        bindings = {}
+        if not _unify(registry, step, row, bindings, plan.shared_variables):
+            continue
+        if plan.math_property or plan.expected_operation == "solve":
+            question = {
+                key: VARIABLE.sub(lambda m: bindings.get(m[1], m[0]), value)
+                for key, value in plan.question.fields.items()
+            }
+            if not math_properties.accepts(registry, plan.math_property, question, row["target_bindings"],
+                                           operation=plan.expected_operation):
+                continue
+        rows.append(row)
+    return rows
 
 
 def _joins(registry, plan, pool, conflicts=None):
@@ -573,10 +591,12 @@ def composition_rows(project, target, *, exhaustive=False):
     reports = {}
     for plan in plans:
         report = reports.setdefault(
-            plan.form,
+            (plan.form, plan.generation_path),
             dict(
                 ask=target,
                 form=plan.form,
+                generation_path=plan.generation_path,
+                operation=plan.expected_operation,
                 steps=[],
                 contexts=[],
                 eligible_sources=[],
@@ -746,29 +766,21 @@ def _verified(project, target, plan, parts, result):
         ):
             return None
     if result.answer.committed:
+        if plan.expected_operation and result.answer.calculation_operation != plan.expected_operation:
+            return None
+        if plan.math_property:
+            question = dict(result.question.calculation.fields)
+            source = dict(facts[0].fields) if facts else question
+            if not math_properties.accepts(project.registry, plan.math_property, question, source):
+                return None
         proof = result.answer.proof
         if not proof or not all(any(f in s.evidence for s in proof.steps) for f in facts):
             return None
     return hit[1]
 
 
-def proof_record(answer):
-    from .ask_generation import _json_value
-
-    if not answer.proof:
-        return None
-    return [
-        {
-            "rule": s.rule,
-            "kind": s.conclusion.kind,
-            "conclusion": _json_value(dict(s.conclusion.fields)),
-            "sources": [f.provenance.sentence for f in s.evidence],
-        }
-        for s in answer.proof.steps
-    ]
-
-
-def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *, path=None, diversity=None, contrast=None):
+def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *,
+             path=None, diversity=None, contrast=None, generation_path=None):
     from .ask_generation import ASK_GENERATOR_VERSION, _answer_json, _commitment, _json_value
 
     reg = project.registry
@@ -777,6 +789,7 @@ def scenario(project, target, form, mode, seed, year, locks, attempts, budget, *
     family = Catalogue(reg).calculations[target]
     plans = [
         p for p in grammar.generation.get(family, ()) if mode in p.modes and form in (None, p.form)
+        and generation_path in (None, p.generation_path)
     ]
     if not plans:
         raise GenerationError(f"{target} has no {mode} plan for {form or 'this family'}")

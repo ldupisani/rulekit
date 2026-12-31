@@ -1,7 +1,7 @@
 format: rulekit/notation@1
 # Sampler domains only. @name:domain shares one draw across a document.
 operation_fields: {geometry: [target], text: [action, count]}
-spelling: {"dc gain": "DC gain", "laplace transform": "Laplace transform", "cartesian coordinates": "Cartesian coordinates", ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
+spelling: {taylor: Taylor, "dc gain": "DC gain", "laplace transform": "Laplace transform", "cartesian coordinates": "Cartesian coordinates", ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
 domains:
   small: [3, 4, 5, 6]
   projectile: [ball, stone, rocket]
@@ -438,22 +438,6 @@ generation:
     - question: {action: rest, label: A}
       steps: *copies
       missing: 1
-  algebra:
-    - question: {action: solve, lhs: '@small*x + @high', rhs: '@amount', variable: x}
-    - question: {action: solve, variable: x}
-      steps: [{equation: {lhs: '@small*x + @high', rhs: '@amount'}}]
-    - question: {action: system}
-      steps: &system [{system: {equations: 'x + y = @high and x - y = @small'}}]
-    - question: {action: system, variable: x}
-      steps: *system
-  calculus:
-    - question: {action: derivative, expr: '@small*x^2 + @high*x', variable: x}
-    - question: {action: definite, expr: '@small*x', lower: 0, upper: '@high'}
-    - question: {action: value, fn: f, point: '@small'}
-      steps: &function [{function: {fn: f, variable: x, expr: 'x^2 + @high'}}]
-    - question: {action: derivative, expr: f}
-      steps: *function
-      missing: 0
   groups:
     - question: {action: order, element: '@small', group: '@group'}
     - question: {action: generators, groupRef: G}

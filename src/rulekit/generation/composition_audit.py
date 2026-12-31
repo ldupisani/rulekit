@@ -11,6 +11,7 @@ from .ask_verification import LocalSource
 from .diversity import source_ids
 from .fillers import GenerationError
 from .scenario import _unresolved_reason
+from .reviews import review_replay
 
 
 class DeclineControl(StrictModel):
@@ -75,25 +76,32 @@ def collect_questions(row, parts, questions):
         entry["errors"].append(str(exc))
 
 
-def _outcome(index, controls, key):
+def _outcome(index, controls, key, operation=None):
     ask, form, ids, text = key
-    status, approval = index.inspect(ask, form, text, ids)
+    status, approval = index.inspect(ask, form, text, ids, operation=operation)
     control = controls.pop(key, None)
     if control:
         issue = "Conflicting judgments" if approval else control.replay(index.project.registry)
         if issue:
             return dict(status="unresolved", reason=issue)
-        return dict(status="verified_decline", reason=control.reason, basis=control.basis,
+        return dict(status="verified_decline", proof_status="verified_decline",
+                    reason=control.reason, basis=control.basis,
                     query=control.query, unresolved_references=control.unresolved)
     if status == "unresolved":
-        return dict(status=status, reason="Independent judgment no longer passes replay", review=approval["id"])
+        replay = review_replay(index.project, approval)
+        issue = replay.get("proof_status")
+        return dict(status=status, review=approval["id"], proof_status=issue,
+                    reason=replay["detail"] if issue else "Independent judgment no longer passes replay")
     if status == "verified":
         scenario = approval["ask_scenario"]
         check = scenario["verification"]
+        proof = scenario["answer"].get("proof")
         return dict(status=status, review=approval["id"], basis=check["source"],
+                    proof_status="complete" if proof else "awaiting_proof",
+                    proof_steps=proof if proof and "facts" in proof[0] else None,
                     expected=check["expected"], exact=check.get("expected_exact"),
                     structured=check.get("expected_structured"), query=scenario["query"],
-                    assumptions=check["expected_assumptions"], proof=bool(scenario["answer"].get("proof")),
+                    assumptions=check["expected_assumptions"], proof=bool(proof),
                     controls=check["removals"], alternatives=check["alternatives"])
     # New inputs require an independent judgment even if the reader commits.
     reg = index.project.registry
@@ -102,6 +110,8 @@ def _outcome(index, controls, key):
         return dict(status="unresolved", reason=reason,
                     unresolved_references=result.question_status()["unresolved_references"])
     hit = result.matched_ask(reg)
+    if operation and result.answer.committed and result.answer.calculation_operation != operation:
+        return dict(status="unresolved", reason="A different mathematical operation answered")
     if (not hit or (hit[0].id, hit[0].question_form) != (ask, form)
             or result.deficiencies() or not result.answer.committed):
         return dict(status="unresolved", reason=result.answer.reason or "Missing or competing reader")
@@ -114,7 +124,8 @@ def verify_combinations(index, rows, ask_id):
         groups = []
         untried = set(row["untried_sources"])
         for ids, inputs in row.pop("_inputs", {}).items():
-            docs = [dict(text=text, **_outcome(index, controls, (row["ask"], row["form"], ids, text)))
+            docs = [dict(text=text, **_outcome(index, controls, (row["ask"], row["form"], ids, text),
+                                              row.get("operation")))
                     for text in sorted(inputs["texts"])]
             errors = inputs["errors"]
             states = {d["status"] for d in docs}
@@ -148,6 +159,7 @@ def audit_summary(rows):
         by_document=dict(Counter(d["status"] for d in documents)),
         outside_sample=dict(Counter(g["status"] for g in groups if not g["sampled"])),
         reference_declines=sum(bool(d.get("unresolved_references")) for d in documents),
+        proof_statuses=dict(Counter(d["proof_status"] for d in documents if d.get("proof_status"))),
         with_proof=sum(bool(d.get("proof")) for d in documents),
     )
 

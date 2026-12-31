@@ -17,6 +17,7 @@ from ..data.schemas import StrictModel
 from ..kernel.engine import solve
 from .candidate import canonical_ask_form
 from .ask_coverage import Expected
+from .proof_checks import PROOF_MESSAGES, proof_issue, proof_record
 
 
 # Local to one review, including in spawned workers. Count actual solves,
@@ -73,6 +74,7 @@ class AskVerification(StrictModel):
     expected: Expected
     expected_exact: str | None = None
     expected_structured: dict | list | None = None
+    expected_operation: str | None = None
     expected_assumptions: list[str] | None = None
     removals: list[RemovalReading] | None = Field(default=None, max_length=8)
     local_sources: list[LocalSource] = Field(default_factory=list, max_length=8)
@@ -148,12 +150,14 @@ def compare_readings(primary, primary_match, alternate, alternate_match):
     changes = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
     scope = any(k != "consumer" for k in changes)
     a, b = primary.answer, alternate.answer
-    for field in ("kind", "exact_value", "structured", "assumptions", "clarification", "proof"):
+    for field in ("kind", "exact_value", "structured", "calculation_operation", "assumptions", "clarification", "proof"):
         if getattr(a, field) != getattr(b, field):
             changes.append(field)
     gaps = list(alternate.deficiencies())
-    if not _same(a.value, b.value) or a.kind != b.kind or (
-        a.exact_value and b.exact_value and a.exact_value != b.exact_value
+    if (
+        not _same(a.value, b.value) or a.kind != b.kind
+        or a.calculation_operation != b.calculation_operation
+        or (a.exact_value and b.exact_value and a.exact_value != b.exact_value)
     ):
         status = "conflict"
     elif gaps:
@@ -196,6 +200,8 @@ def removal_readings(registry, result, scenario):
             status = "changed_query"
         elif not answer.committed:
             status = "declined"
+        elif answer.calculation_operation != result.answer.calculation_operation:
+            status = "changed_query"
         elif (answer.value, answer.exact_value, answer.structured) != (
                 result.value, result.answer.exact_value, result.answer.structured):
             status = "changed_answer"
@@ -213,6 +219,15 @@ def removal_readings(registry, result, scenario):
     return observed
 
 
+def reviewed_operation(scenario):
+    """Only an independent expectation can establish the reviewed projection."""
+    check = scenario.get("verification") or {}
+    structured = check.get("expected_structured")
+    return check.get("expected_operation") or (
+        structured.get("operation") if isinstance(structured, dict) else None
+    )
+
+
 def verify_ask(registry, result, scenario, check: AskVerification, *, alternatives=None):
     """Return the alternate reader only when it independently gives the same answer."""
     target, text = scenario["target_ask"], scenario["text"]
@@ -222,8 +237,12 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
         raise ValueError("the result does not match the independent expectation")
     if result.deficiencies():
         raise ValueError("the verified reading has unresolved obligations")
+    if check.removals is not None and result.answer.exact_value is not None and check.expected_exact is None:
+        raise ValueError("the reviewed composition needs an independent exact value")
     if check.expected_exact is not None and result.answer.exact_value != check.expected_exact:
         raise ValueError("the exact value differs from the independent expectation")
+    if check.expected_operation and result.answer.calculation_operation != check.expected_operation:
+        raise ValueError("the executed mathematical operation differs from the independent expectation")
     if check.expected_structured is not None and result.answer.structured != check.expected_structured:
         raise ValueError("the structured value differs from the independent expectation")
     if check.expected_assumptions is not None and [a.id for a in result.answer.assumptions] != check.expected_assumptions:
@@ -302,10 +321,8 @@ def verification_changes(registry, result, scenario, *, alternatives=None):
                   if (d := getattr(r, "declaration", None)) and not d.provenance.assumption]
         if expected and actual != expected:
             return ["the reviewed declaration sources changed"]
-    if "proof" in (scenario.get("answer") or {}):
-        from .calculations import proof_record
-        if proof_record(result.answer) != scenario["answer"]["proof"]:
-            return ["the reviewed calculation proof changed"]
+    if issue := proof_issue(result, scenario):
+        return [PROOF_MESSAGES[issue]]
     if scenario.get("question_frame") is not None:
         from .ask_generation import _json_value
         if (not result.question_frame
@@ -356,7 +373,6 @@ def verified_composition_review(project, candidate, check: AskVerification):
     observed = []
     fallback = verify_ask(registry, result, scenario, check, alternatives=observed)
     if result.answer.proof:
-        from .calculations import proof_record
         scenario["answer"]["proof"] = proof_record(result.answer)
     controls = removal_readings(registry, result, scenario)
     if any(r.status == "unchanged" for r in controls):
@@ -380,7 +396,6 @@ def verified_ask_review(project, target, text, question, check: AskVerification,
         raise ValueError("the declared ask must win on the original question")
     answer, shape = _answer_json(result.answer)
     if result.answer.proof and getattr(result.question, "calculation", None):
-        from .calculations import proof_record
         answer["proof"] = proof_record(result.answer)
     scenario = AskScenarioReviewEvidence(
         interpretation=interpretation,
@@ -390,6 +405,8 @@ def verified_ask_review(project, target, text, question, check: AskVerification,
         question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,
         answer=answer, answer_shape=shape, minimal=False,
     )
+    if issue := proof_issue(result, scenario.model_dump()):
+        raise ValueError(PROOF_MESSAGES[issue])
     observed = []
     fallback = verify_ask(project.registry, result, scenario.model_dump(), check, alternatives=observed)
     scenario.verification = check.model_copy(update={"shared_with": fallback, "alternatives": observed})

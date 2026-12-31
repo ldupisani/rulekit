@@ -9,6 +9,7 @@ from . import consumer
 from .. import deixis
 from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 from ..calculations.results import Computed
+from ..calculations.capabilities import MATH_READERS
 from ..operands import Declaration, bind_antecedents
 from ..calculations import (
     values,
@@ -398,6 +399,10 @@ def calculate(ctx):
             clarification=clarification,
             assumptions=assumptions,
             structured=output.structured,
+            calculation_operation=(
+                (output.structured or {}).get("operation", data["action"])
+                if op in MATH_READERS else None
+            ),
         )
     except (KeyError, ArithmeticError, ValueError, EvaluationError) as exc:
         return Answer("decline", None, f"{op} needs unique compatible inputs ({exc})")

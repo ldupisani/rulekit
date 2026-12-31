@@ -999,6 +999,8 @@ def _json_value(value: Any) -> Any:
 
 def _answer_json(answer) -> tuple[dict[str, Any], str]:
     from ..kernel.answer import assumption_records
+    from .proof_checks import proof_record
+
     clarification = answer.clarification
     clarification_json = None
     shape = answer.kind
@@ -1021,9 +1023,12 @@ def _answer_json(answer) -> tuple[dict[str, Any], str]:
         {
             "kind": answer.kind,
             "value": _json_value(answer.value),
+            **({"proof": proof_record(answer)}
+               if answer.proof and answer.proof.query.kind == "quantitative-projection" else {}),
             **({"exact_value": answer.exact_value} if answer.exact_value else {}),
             **({"symbolic": answer.symbolic.public()} if answer.symbolic else {}),
             **({"structured": _json_value(answer.structured)} if answer.structured is not None else {}),
+            **({"operation": answer.calculation_operation} if answer.calculation_operation else {}),
             "reason": answer.reason,
             "committed": answer.committed,
             "clarification": clarification_json,
@@ -2377,6 +2382,7 @@ def generate_ask_scenario(
     max_attempts: int = 64,
     max_search_attempts: int = 48,
     ask_form: str | None = None,
+    generation_path: str | None = None,
     _diversity=None,
 ) -> AskScenarioCandidate:
     """Generate one exact ask and optionally its smallest found evidence set."""
@@ -2396,12 +2402,15 @@ def generate_ask_scenario(
     locks = dict(locked_bindings or {})
     from .catalogue import Catalogue
     catalogue = Catalogue(project.registry)
+    if generation_path is not None and (ask_id not in catalogue.calculations or not ask_form):
+        raise GenerationError("A mathematical path requires a calculation reader and question form.")
     if ask_id in catalogue.calculations:
         from .calculations import scenario
         if interpretation:
             raise GenerationError("Confirm calculation assumptions on the exact generated document.")
         return scenario(project, ask_id, ask_form, scenario_mode, seed, reference_year, locks,
-                        max_attempts, _SearchBudget(max_search_attempts), diversity=_diversity)
+                        max_attempts, _SearchBudget(max_search_attempts), diversity=_diversity,
+                        generation_path=generation_path)
     asks = {ask.id: ask for ask in project.registry.asks if not ask.match["question"][0].syntax}
     if ask_id is not None:
         ask = asks.get(ask_id)

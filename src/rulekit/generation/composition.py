@@ -4,10 +4,12 @@ from __future__ import annotations
 from itertools import islice
 
 from .ask_generation import _SearchBudget, generate_ask_scenario
+from .ask_verification import reviewed_operation
 from .candidate import canonical_ask_form
 from .catalogue import Catalogue
 from .diversity import Diversity, source_ids
 from .fillers import GenerationError
+from .proof_checks import covers_premises
 from .reviews import (
     PASSING_REPLAYS, _is_clean_valid_review, _is_resolved_review, _live_ask_reviews,
     replay_ask_review, review_replay, validated_premise_candidates,
@@ -59,19 +61,23 @@ class CompositionIndex:
                 or len(check["removals"]) != count
                 or any(r["status"] == "unchanged" for r in check["removals"])):
             return False
-        if proof := answer.get("proof"):
-            cited = {i for step in proof for i in step["sources"]}
-            if not set(range(count)) <= cited:
-                return False
+        if "proof" in answer and not covers_premises(answer["proof"], count):
+            return False
         return review_replay(self.project, row)["status"] in PASSING_REPLAYS
 
-    def inspect(self, ask, form, text, links, *, year=None, interpretation=None):
+    def inspect(self, ask, form, text, links, *, year=None, interpretation=None, operation=None):
         key = (ask, canonical_ask_form(form), tuple(links), year, interpretation)
         siblings = self.documents.get(key, {})
         row = siblings.get(text)
         if not row:
             has_verified_input = any(self._passes(other) for other in siblings.values())
             return ("unexplored_inputs" if has_verified_input else "awaiting_verification"), None
+        if operation:
+            from ..kernel.calculations.capabilities import SPECIALIZATIONS
+
+            expected = reviewed_operation(row["ask_scenario"])
+            if (expected or operation in SPECIALIZATIONS) and expected != operation:
+                return "unresolved", row
         return ("verified" if self._passes(row) else "unresolved"), row
 
     def __call__(self, ask, form, text, links, **context):
@@ -149,6 +155,7 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,), exhaustive=False)
         for seed in seeds:
             try:
                 sample = generate_ask_scenario(project, ask_id=row["ask"], ask_form=row["form"],
+                                               generation_path=row.get("generation_path"),
                                                scenario_mode="validated_premises", seed=seed,
                                                _diversity=diversity)
             except GenerationError as exc:
@@ -160,6 +167,7 @@ def composition_coverage(project, ask_id=None, *, seeds=(17,), exhaustive=False)
                                question_draw=diversity.question_draw,
                                sources=links, assumptions=sample.answer["assumptions"],
                                **verify(row["ask"], row["form"], sample.text, links,
+                                        operation=row.get("operation"),
                                         year=sample.reference_year, interpretation=sample.interpretation)))
         for trial in trials:
             if trial["answered"]:

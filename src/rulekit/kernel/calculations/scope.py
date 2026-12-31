@@ -1,7 +1,7 @@
 """Resolve declaration identities before building any mathematical expression."""
 
 from .. import deixis
-from .capabilities import CAPABILITIES
+from .capabilities import CAPABILITIES, value_operation
 from .values import require
 
 
@@ -48,9 +48,8 @@ def resolve(ctx, rows, inputs, data):
                 "unresolved prior source for " + dependent,
             )
     action = data["action"]
-    if ctx.query["operation"] == "calculus" and action == "value" and "function" not in kinds:
-        require(kinds in ({"recurrence"}, {"ode"}), "missing function definition")
-        action = data["action"] = "term" if "recurrence" in kinds else "initialValue"
+    if ctx.query["operation"] == "calculus" and action == "value":
+        action = data["action"] = value_operation(kinds)
     if ctx.query["operation"] == "calculus" and action not in ("term", "initialValue"):
         name = data.get("fn", data.get("expr"))
         fields = one("function", name, "fn")

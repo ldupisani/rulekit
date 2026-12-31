@@ -23,6 +23,7 @@ from ..kernel.engine import analyze, solve
 from ..kernel.model import _jsonable
 from ..kernel.patterns import interpreted_query, match_ask
 from .ask_verification import AskVerification, verification_changes
+from .proof_checks import PROOF_MESSAGES
 from .candidate import canonical_ask_form, AskScenarioMode, GenerationMode, LexicalRelaxation, safety_outcome
 
 
@@ -1529,6 +1530,8 @@ def ask_changes(query, answer, scenario: dict) -> list[str]:
     if _answer_contract(answer) != _expected_answer_contract(scenario):
         changes.append("the answer or decline contract changed")
     recorded = scenario.get("answer") or {}
+    if "operation" in recorded and recorded["operation"] != answer.calculation_operation:
+        changes.append("the executed mathematical operation changed")
     if "structured" in recorded and recorded["structured"] != answer.structured:
         changes.append("the reviewed structured answer changed")
     if "symbolic" in recorded and recorded["symbolic"] != (
@@ -1573,6 +1576,9 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
         changes.extend(verification_changes(project.registry, result, scenario, alternatives=observed))
         comparisons = {"alternatives": [a.model_dump(mode="json") for a in observed]} if observed else {}
         if changes:
+            for status, message in PROOF_MESSAGES.items():
+                if message in changes:
+                    comparisons["proof_status"] = status
             return {"status": "regressed", "detail": ". ".join(changes), "changes": changes, **comparisons}
     except Exception as exc:  # evidence reporting must not break the Designer
         return {

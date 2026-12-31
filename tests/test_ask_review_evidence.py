@@ -191,8 +191,11 @@ def test_reviewed_combined_count_needs_both_premises(curated, curated_review_row
 def _check_form_verifications(curated, by_original):
     """A replacement independently verifies the original document under its actual form."""
     from collections import Counter
+    from fractions import Fraction
 
     forms = {}
+    merged = {}
+    exact_renewals = set()
     for old in by_original.values():
         before = old.get("ask_scenario")
         if not before or before.get("ask_form") is not None or not old.get("replacement_review_id"):
@@ -201,7 +204,40 @@ def _check_form_verifications(curated, by_original):
         after = fresh["ask_scenario"]
         if fresh.get("origin") != "verification" or not after.get("ask_form"):
             continue
-        assert old["review_status"] == "resolved" and not fresh.get("updates_review_id")
+        assert old["review_status"] == "resolved"
+        if peer_id := fresh.get("updates_review_id"):
+            # An implicit default and its explicit counterpart now share
+            # one independent proof. Both sets of controls must survive.
+            peer = by_original[peer_id]
+            previous = peer["ask_scenario"]
+            assert peer_id != old["resolves"]
+            assert peer["replacement_review_id"] == old["replacement_review_id"]
+            assert previous["ask_form"] == after["ask_form"] == "default"
+            assert not previous["answer"].get("proof") and not before["answer"].get("proof")
+            for key in ("target_ask", "text", "query", "premise_review_ids", "reference_year", "interpretation"):
+                assert previous.get(key) == before.get(key) == after.get(key)
+            assert set(previous["verification"]["declines"]) <= set(after["verification"]["declines"])
+            expected = previous["verification"]
+            exact = expected.get("expected_exact") or str(Fraction(str(expected["expected"])))
+            assert exact == after["verification"]["expected_exact"] == after["answer"]["exact_value"]
+            assert after["answer"]["proof"]
+            assert all(step["facts"] for step in after["answer"]["proof"])
+            merged[old["id"]] = after["consumer"]
+        if renewal := fresh.get("replacement_review_id"):
+            # Preserve the first form verification and replay its exact successor.
+            intermediate = after
+            assert fresh["review_status"] == "resolved"
+            assert intermediate["consumer"] == "installment-balance"
+            assert not intermediate["verification"].get("expected_exact")
+            exact_renewals.add(fresh["resolves"])
+            fresh = by_original[renewal]
+            assert fresh["updates_review_id"] == old["replacement_review_id"]
+            after = fresh["ask_scenario"]
+            for key in ("target_ask", "text", "ask_form", "query", "premise_review_ids", "reference_year", "interpretation"):
+                assert intermediate.get(key) == after.get(key)
+            assert set(intermediate["verification"]["declines"]) <= set(after["verification"]["declines"])
+            assert after["verification"]["expected_exact"] == after["answer"]["exact_value"]
+        assert fresh["review_status"] == "open"
         for key in ("target_ask", "text", "premise_review_ids"):
             assert before[key] == after[key]
         query = before["query"]
@@ -244,7 +280,11 @@ def _check_form_verifications(curated, by_original):
             assert all(control["value"] is None for control in check["removals"])
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
         forms[old["id"]] = after["ask_form"]
-    assert Counter(forms.values()) == {
+    assert len(exact_renewals) == 8
+    assert Counter(merged.values()) == {
+        "adjusted-unit-rate": 1, "nested-content-share": 2, "quantity-projection": 1,
+    }
+    assert Counter(form for key, form in forms.items() if key not in merged) == {
         "default": 11, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
     }
     return forms

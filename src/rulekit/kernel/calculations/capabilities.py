@@ -202,14 +202,40 @@ def _contracts():
 CAPABILITIES = MappingProxyType(dict(_contracts()))
 
 
+MATH_READERS = ("mathematics", "calculus", "algebra")
+SPECIALIZATIONS = MappingProxyType({"initialValue": "value", "term": "value", "rearrange": "solve"})
+
+
+def value_operation(kinds):
+    """Select one kind of value supplier. Identity still requires local resolution."""
+    for name in ("value", *SPECIALIZATIONS):
+        if SPECIALIZATIONS.get(name, name) == "value" and set(CAPABILITIES[name].objects) == kinds:
+            return name
+    raise ValueError("missing or competing value definitions")
+
+
+BOUNDS = MappingProxyType({
+    "second": "One independent variable and a supported differentiable expression.",
+    "integral": "A checked primitive with a free additive constant. Logarithmic branches remain unresolved.",
+    "degree": "One nonzero polynomial in at most one variable, through degree 12.",
+    "critical": "Real stationary points of polynomials with derivative degree at most two.",
+    "limit": "Both one-sided limits must agree at the stated finite point.",
+    "taylor": "Elementary functions of one variable about zero, orders 0 through 12.",
+    "term": "Geometric recurrence starting at zero with unit steps, integer indices 0 through 100.",
+    "initialValue": "First-order homogeneous constant-rate equation with an explicit initial condition.",
+    "rearrange": "Linear in the requested variable with a symbolic coefficient and no divisors.",
+})
+
+
 def inventory(grammar):
     """Expose direct, conditional and generated coverage separately from reviews."""
     if not grammar:
         return []
     readers = {}
     forms = {}
+    paths = {}
     for production in grammar.productions():
-        if production.key not in {"mathematics", "calculus", "algebra"}:
+        if production.key not in MATH_READERS:
             continue
         for part in production.sequence:
             if part.startswith("action="):
@@ -220,19 +246,24 @@ def inventory(grammar):
                 continue
             for action in actions:
                 readers.setdefault(action, set()).add(production.rule_id)
-    for family in ("mathematics", "calculus", "algebra"):
+    for family in MATH_READERS:
         for plan in grammar.generation.get(family, ()):
-            forms.setdefault(plan.question.fields.get("action"), set()).add(plan.form)
-    # A typed declaration can specialize an existing request at resolution.
-    specializations = {"initialValue": "value", "term": "value", "rearrange": "solve"}
+            forms.setdefault(plan.expected_operation, set()).add(plan.form)
+            paths.setdefault(plan.expected_operation, []).append(dict(
+                reader=plan.question.production.rule_id, form=plan.form,
+                generation_path=plan.generation_path, modes=list(plan.modes),
+                scope=plan.scope, property=plan.math_property.model_dump() if plan.math_property else None,
+            ))
     return [
         dict(
             operation=name,
             **info.public(),
-            readers=sorted(readers[specializations.get(name, name)]),
-            specializes=specializations.get(name),
+            readers=sorted(readers[SPECIALIZATIONS.get(name, name)]),
+            specializes=SPECIALIZATIONS.get(name),
             forms=sorted(forms.get(name, ())),
+            paths=paths.get(name, []),
+            bounds=BOUNDS.get(name),
         )
         for name, info in sorted(CAPABILITIES.items())
-        if specializations.get(name, name) in readers
+        if SPECIALIZATIONS.get(name, name) in readers
     ]

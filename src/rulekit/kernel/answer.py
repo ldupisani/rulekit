@@ -137,6 +137,8 @@ class Answer:
     assumptions: tuple[AnswerAssumption, ...] = ()
     # Retain the stable scalar/text interface and optional lossless components.
     structured: dict | None = None
+    # The executed mathematical operation can specialize the surface request.
+    calculation_operation: str | None = None
 
     @property
     def symbolic(self) -> Derivation | None:

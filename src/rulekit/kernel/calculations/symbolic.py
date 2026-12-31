@@ -112,6 +112,10 @@ def equation(left, right):
     return {k: v for k, v in p.items() if v}
 
 
+def has_symbolic_coefficient(poly, variable):
+    return any(variable in term and len(set(term)) > 1 for term in poly)
+
+
 def algebra(ctx, d):
     if d["action"] == "system":
         rows = []
@@ -161,7 +165,7 @@ def algebra(ctx, d):
     # Parameter-dependent discriminants are conditional expressions, never
     # verified numerical roots. Keep the existing exact polynomial renderer.
     p = equation(d["lhs"], d["rhs"])
-    if any(x in term and len(set(term)) > 1 for term in p):
+    if has_symbolic_coefficient(p, x):
         return mathematics.run(
             "rearrange", objects.relation(d["lhs"], d["rhs"], x, ctx.reg), source, variable=x
         )
@@ -224,9 +228,10 @@ def calculus(ctx, d):
             and len(seq[2]) == 1
             and d.get("variable", seq[2]) == seq[2]
         )
-        require(op == "taylor" and F(d["point"]) == 0)
+        require(op == "taylor", "this operation requires a polynomial")
+        require(F(d["point"]) == 0, "expected expansion about zero")
         order = int(d["order"])
-        require(0 <= order <= 12)
+        require(0 <= order <= 12, "series order outside the supported range 0 to 12")
         p = {}
         for i in range(order + 1):
             c = {"exp": 1, "sin": (0, 1, 0, -1)[i % 4], "cos": (1, 0, -1, 0)[i % 4]}[fn]
@@ -236,6 +241,7 @@ def calculus(ctx, d):
     names = {x for k in p for x in k}
     require(len(names) <= 1 and ("variable" not in d or names <= {d["variable"]}))
     if op == "degree":
+        require(p, "the zero polynomial has no finite degree")
         return max(map(len, p))
     if op in ("value", "limit"):
         return at(p, F(d["point"]))
@@ -249,7 +255,7 @@ def calculus(ctx, d):
         points = result["points"]
         labels = [f"({pt['x']['exact']}, {pt['y']['exact']})" for pt in points]
         return Computed(
-            ", ".join(labels),
+            ", ".join(labels) or "EmptySet",
             steps=tuple(("stationary", label) for label in labels),
             structured={"kind": "stationary-points", "points": points},
             symbolic=Derivation(d["expr"], var, (), model=op, expression=result["equation"]),

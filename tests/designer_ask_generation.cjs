@@ -141,7 +141,9 @@ vm.runInNewContext(
   reply({forms: [{...forms[0], verification: {
     combinations: {verified: 1}, documents: {verified: 1, verified_decline: 1},
     groups: [{sources: ["one"], sampled: false, status: "verified", errors: [], documents: [
-      {text: "A verified answer.", status: "verified", review: "rev-audit", expected: 0.5, exact: "1/2", assumptions: ["closed-policy"]},
+      {text: "A verified answer.", status: "verified", review: "rev-audit", expected: 0.5, exact: "1/2", assumptions: ["closed-policy"],
+        proof_status: "complete", proof_steps: [{rule: "adjusted-duration", conclusion: {value_exact: "2"},
+          facts: [{source: "hours", sentence: 0, kind: "adjustment", position: 0}]}]},
       {text: "Whose balance?", status: "verified_decline", reason: "unknown owner", unresolved_references: ["her"]},
     ]}],
   }}]});
@@ -151,6 +153,9 @@ vm.runInNewContext(
   assert.match(exhaustive, /verified decline · unknown owner/);
   assert.match(exhaustive, /Unresolved references · her/);
   assert.match(exhaustive, /Assumption · closed-policy/);
+  assert.match(exhaustive, /Proof verified/);
+  assert.match(exhaustive, /adjusted-duration/);
+  assert.match(exhaustive, /s0 · hours · adjustment · position 0/);
   assert.match(exhaustive, /Expected · 1\/2/);
   assert.equal($("composition-audit").disabled, false);
   const pendingSources = context.checkReviewedEvidence();
@@ -198,4 +203,35 @@ vm.runInNewContext(
   assert.match(checked, /Verified trials · 2 of 2 · Distinct documents · 1/);
   assert.match(checked, /seed 29 · short-distance/);
   assert.match(checked, /rev-distance.*rev-cart.*changed answer · 0.*scope changed.*entity/);
+
+  // Two different mathematical objects can use one stable question form.
+  const math = {
+    id: "ask/calculation-calculus", composition: true, supported_modes: ["answerable"],
+    forms: [{id: "value.shared", operation: "value", paths: ["value", "term"].map(operation => ({
+      generation_path: operation + ".declared", operation, scope: "declared",
+      contexts: [["calculation/" + operation]], supported_modes: ["answerable"],
+    }))}],
+  };
+  state.generationAsks = [math];
+  $("generation-ask").value = math.id;
+  context.updateAskGenerationState();
+  form.value = "value.shared/term.declared";
+  context.updateAskGenerationState();
+  assert.match($("generation-form-context").textContent, /calculation\/term/);
+  assert.equal($("math-coverage").classList.hidden, false);
+  context.api = async (method, path, body) => {
+    assert.equal(body.ask_form, "value.shared");
+    assert.equal(body.generation_path, "term.declared");
+    return row;
+  };
+  await context.generateAskScenario();
+  assert.equal(state.askCandidate, row);
+  context.api = async (method, path) => {
+    assert.equal(path, "/api/generation/mathematics?ask_id=ask%2Fcalculation-calculus");
+    return {seed: 17, operations: [{operation: "term", readers: [math.id], specializes: "value",
+      paths: [{scope: "declared", fresh: true, compatible: 2, verified_review: "rev-term",
+        reviewed_document: "Reviewed recurrence"}]}]};
+  };
+  await context.checkMathCoverage();
+  assert.match(JSON.stringify($("composition-results").lastChild), /term.*via value.*Fresh generation passed.*2 compatible.*rev-term.*Reviewed recurrence/);
 })().catch(error => { console.error(error); process.exitCode = 1; });

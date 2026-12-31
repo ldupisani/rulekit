@@ -3105,11 +3105,26 @@ class OperandRelation(StrictModel):
     right: str
 
 
+class MathematicalProperty(StrictModel):
+    """A sampler constraint on the actual mathematical operand."""
+
+    kind: Literal["polynomial", "removable_limit", "elementary_series", "parametric_linear"]
+    degrees: list[Annotated[int, Field(ge=0, le=12)]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _degrees(self):
+        if self.degrees and self.kind != "polynomial":
+            raise ValueError("Only a polynomial property takes degrees")
+        return self
+
+
 class NotationPlan(StrictModel):
     """Slot assignments select a production. Sentences and answers are never fixtures."""
 
     model_config = ConfigDict(coerce_numbers_to_str=True)
     question: dict[str, str]
+    expected_operation: str | None = None
+    math_property: MathematicalProperty | None = None
     select: list[str] = Field(default_factory=list)
     steps: list[dict[str, dict[str, str]]] = Field(default_factory=list)
     relations: list[OperandRelation] = Field(default_factory=list)

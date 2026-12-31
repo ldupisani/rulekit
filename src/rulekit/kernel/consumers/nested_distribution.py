@@ -6,6 +6,8 @@ from . import consumer
 from ..answer import Answer, AnswerAssumption
 from ..model import BatchEvidence
 from ..evaluate import evaluate
+from ..projection_proof import projection, step
+from ..composition_evidence import finish_batch_answer
 from ..resource_equations import resource_residual
 from ..numeric_evidence import audit_numeric_mentions
 from ..source_coverage import uncovered_document_units
@@ -21,7 +23,8 @@ def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)
 
-    if ctx.local("equal-distribution", "policy") is None:
+    policy = ctx.local_clause("equal-distribution", "policy")
+    if policy is None:
         return decline("the distribution needs an explicit sharing policy")
     rows = list(ctx.store.by_kind(BatchEvidence))
     by = defaultdict(list)
@@ -38,7 +41,10 @@ def consume(ctx):
         return decline("one population and a complete nested collection are required")
     pop = by["nested-population"][0]
     total = by["nested-total"][0]
-    parts = by["nested-subset"]
+    # Follow the stated counts in source order before deriving any remainder.
+    parts = sorted(by["nested-subset"], key=lambda b: (
+        b.marker == "remainder", b.provenance.sentence, b.position,
+    ))
     if (
         pop.entity != ctx.query["person"]
         or any(b.measure != ctx.query["item"] for b in rows)
@@ -79,6 +85,12 @@ def consume(ctx):
     expected[total.provenance.sentence][total.value] += 1
     values = []
     unmarked = set()
+    steps = [
+        step("recipient-population", pop, recipient=pop.entity, count=pop.value),
+        step("outer-collection", total, container=total.entity, count=total.value, item=total.measure),
+        step("partition-coverage", total, *parts, total=total.value,
+             counted=total.value - remaining, remainder=remaining, complete=True),
+    ]
     for b in parts:
         if b.marker == "counted":
             expected[b.provenance.sentence][b.value] += 1
@@ -93,17 +105,23 @@ def consume(ctx):
         elif b.attribute and not collective and not ctx.reg.word_in_category(
                 b.attribute, "postpositive_distributive_quantifier"):
             return decline("the outer container scope is unresolved")
-        factors = {"inner": b.per_member, "contents": b.content_count}
-        if not collective:
-            factors["outer"] = outer
-        values.append(
-            evaluate(
-                "inner * contents" if collective else "outer * inner * contents",
-                factors,
-                ctx.log,
-                source="nested-collective-contents" if collective else "nested-subset-contents",
-            )
+        inner = b.per_member if collective else evaluate(
+            "outer * per_outer", dict(outer=outer, per_outer=b.per_member),
+            ctx.log, source="nested-inner-count",
         )
+        units = evaluate(
+            "inner * contents", dict(inner=inner, contents=b.content_count),
+            ctx.log, source="nested-collective-contents" if collective else "nested-subset-contents",
+        )
+        values.append(units)
+        basis = (total, *explicit, b) if b.marker == "remainder" else (b,)
+        steps.append(step(
+            "inner-containers", *basis, partition=b.marker, outer=outer, unit=b.container,
+            stated=b.per_member, value=inner, scope="collective" if collective else "distributive",
+            assumption="uniform-outer-contents" if not b.attribute and outer > 1 else "",
+        ))
+        steps.append(step("partition-contents", b, inner=inner, per_inner=b.content_count,
+                          item=b.measure, value=units))
     if uncovered_document_units(
         ctx.premises, ctx.question, ctx.match.consumed
     ) or audit_numeric_mentions(
@@ -122,11 +140,17 @@ def consume(ctx):
         ctx.log,
         source="equal-content-share",
     )
-    ctx.log.consumed_batch_keys.update(b.key() for b in rows)
-    return Answer(
-        "number",
+    steps.extend((
+        step("collection-contents", total, *parts, item=total.measure, value=amount),
+        step("sharing-policy", pop, clause=policy, recipient=pop.entity, item=total.measure),
+        step("equal-content-share", pop, total, *parts, contents=amount, recipients=pop.value,
+             item=total.measure, value=value),
+    ))
+    return finish_batch_answer(
+        ctx, rows,
         value,
         "Sum the nested container contents and divide equally without rounding.",
+        proof=projection(ctx, steps, recipient=pop.entity, item=total.measure),
         assumptions=(AnswerAssumption(
             "uniform-outer-contents",
             "Each outer container in an unmarked partition has the stated inner count.",

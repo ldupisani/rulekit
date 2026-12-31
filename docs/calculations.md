@@ -352,7 +352,8 @@ data. They never become input programs.
 ### Inspecting coverage
 
 The Designer's **Generate → Ask Scenarios** selector includes
-`ask/calculation-mathematics`. Choose **Smallest answerable** to generate
+`ask/calculation-mathematics`, `ask/calculation-calculus` and
+`ask/calculation-algebra`. Choose **Smallest answerable** to generate
 the typed premises or **Answerable from validated premises** to require reviewed evidence.
 The form details show the result type and mathematical check. Use
 `GET /api/explore/mathematics` to inspect operation contracts, actual readers,
@@ -360,6 +361,34 @@ specializations and generated form IDs for the loaded project. A missing
 generation plan is visible as an empty list. A question like “What is b(3)?”
 can specialize function evaluation to a recurrence when the matching
 declaration supplies that interpretation.
+
+Choose **Check mathematical operations** to run a fresh trial per path
+for the selected reader. The report separates the generated document,
+compatible reviewed premises, the document built from those premises
+and its independent verification. A path without separate premises checks
+the fresh question itself. The audit runs on demand at
+`GET /api/generation/mathematics?ask_id=ask/calculation-calculus&seed=17`.
+
+The form ID describes the question surface. Within that form,
+`generation_path` selects an operation and placement of evidence, such as
+`term.declared`, `initialValue.declared` or `value.declared`. The question
+remains a value request in all three. The compiler checks the proposed
+declaration type. Only the ordinary reader resolves the symbol in the
+document and decides which operation to execute. The generator compares
+the result with `expected_operation` after reading. Named functions,
+sequences and differential equations retain case-sensitive identities.
+An equation can specialize a solve request to a conditional rearrangement.
+The coefficient-zero branches must survive verification.
+
+The optional `math_property` in [mathematical plans](../packs/calculations/mathematics.yaml)
+restricts generated illustrations. It applies to the actual reviewed operand
+before selection and to the reader's captured operands after generation.
+The `polynomial` check uses the surviving degree after cancellation.
+`removable_limit` requires a vanishing numerator and a simple denominator
+zero at the requested point in a single polynomial quotient.
+`elementary_series` requires a direct elementary function of its argument
+centred at zero. `parametric_linear` requires a symbolic coefficient of
+the target. These constraints grant no additional reading or assumptions.
 
 Keep three checks distinct when extending this inventory.
 

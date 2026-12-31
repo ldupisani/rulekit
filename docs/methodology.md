@@ -215,6 +215,16 @@ and disable the winning reader. A shorter question match must preserve
 the requested unit and conditions. Compare explicit [collective](glossary.md#collective-and-distributive) and
 distributive markers against the unmarked reading.
 
+For mathematical questions, record the requested form, the resolved
+object and the operation actually executed. A recurrence term, a function
+value and the evaluation of a differential equation can share a question
+and even a number. Check the operation independently, change or remove
+the declaration, and test competing names and incompatible variables.
+Verify the intended mathematical property on the original operands before
+simplification loses exclusions. Distinguish a proved empty result, an
+undefined value and a decline. Keep evidence selection checks separate
+from runtime assumptions. See [mathematical generation](calculations.md#inspecting-coverage).
+
 Reviewed sources must still agree when combined. Check that incompatible
 roles stop the join before spending solver checks. A fresh scenario is
 eligible for separate review and never inherits validation from similar
@@ -315,9 +325,27 @@ month and year boundaries. For end-of-month savings, apply interest before
 each contribution. Recalculate from zero when deleting the opening amount
 activates the explicit `initial-zero` assumption. Record the changed result
 and the assumption. A coincidentally correct number cannot establish scope.
-Replay the proof when supplied, the local evidence, each single-premise
-removal and competing readers. A reader without a proof trace must still
-pass the other checks. Report the missing trace separately.
+Replay the proof, local evidence, each single-premise removal and competing
+readers. Keep a verified decline distinct from a positive result awaiting a
+reviewed proof. Report incomplete citations and changed proofs separately.
+Every new verified composition with an exact result needs an independently
+computed exact expectation, including results that also have a decimal display.
+
+For adjusted work rates, nested shares and purchases from retained earnings,
+require a [projection proof](composition.md#capacity-projections-and-counted-distributions)
+before counting a verified answer. Cite the actual facts selected by the
+consumer. Two quantities in one sentence can play different roles. Check
+the question occurrence, local clause span, reference bindings, role and
+modality as well as the operands, units, assumptions and final result.
+Change the evidence while holding the result fixed in at least one control.
+Readers outside this contract still undergo the other checks when a trace
+is unavailable.
+
+To replace an older approval, independently derive the expectation from its
+own text and replay the original controls. Preserve the exact wording,
+ordered supplier links, interpretation and reference year. Append and replay
+the new review before linking a resolution to it. Equivalent documents can
+share a replacement only when their scope agrees and all controls survive.
 
 Record an independently justified refusal in the project's
 `generation/composition-declines.jsonl`. Each line is a

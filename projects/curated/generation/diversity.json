@@ -3,6 +3,23 @@
   "minimum": {"distinct_documents": 350, "distinct_source_sets": 200},
   "max_single_document_forms": 10,
   "axes": ["distinct_documents", "distinct_source_sets", "distinct_bindings", "distinct_combined_inputs", "distinct_answers"],
+  "paths": {
+    "ask/calculation-algebra": {
+      "solve.6b241e7f8a5d": {"rearrange.declared": [2, 2, 2, 2, 2]}
+    },
+    "ask/calculation-calculus": {
+      "second.80810c1cf6d8": {"second.declared": [3, 3, 3, 3, 1]},
+      "integral.80810c1cf6d8": {"integral.declared": [3, 3, 3, 3, 3]},
+      "degree.80810c1cf6d8": {"degree.declared": [3, 3, 3, 3, 1]},
+      "critical.8a766710e9d6": {"critical.declared": [3, 3, 3, 3, 3]},
+      "limit.5cb9df29e5f2": {"limit.declared": [2, 2, 2, 2, 2]},
+      "taylor.4379ef9eefe1": {"taylor.declared": [3, 1, 1, 3, 3]},
+      "value.8efcc0477972": {
+        "term.declared": [3, 2, 2, 3, 3],
+        "initialValue.declared": [3, 2, 2, 3, 3]
+      }
+    }
+  },
   "forms": {
     "ask/calculation-algebra": {
       "solve.6b241e7f8a5d": [3, 3, 3, 3, 3],

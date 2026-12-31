@@ -26,6 +26,8 @@ term_categories:
 fragments:
   functionDefinition: ['fn:symbol ( variable:span ) = expr:span']
 domains:
+  seriesFunction: [sin, cos, exp]
+  evaluationPoint: [0, 1, 2, 3, 4, 5]
   matrixLabel: [A, B, M]
   coordinate: [x, z, t]
   signalRate: [1, 2, 3]
@@ -66,7 +68,7 @@ generation:
     - question: {action: expand, fn: f}
       steps: [{function: {fn: f, variable: x, expr: '(x + @small)^2'}}]
     - question: {action: simplify, fn: f}
-      steps: [{function: {fn: f, variable: x, expr: '(x^2 - @small*x)/x'}}]
+      steps: &quotient [{function: {fn: f, variable: x, expr: '(x^2 - @small*x)/x'}}]
     - question: {action: maximum, owner: '@projectile'}
       steps: [{body: {owner: '@projectile', axisUnit: m, variable: t, elapsedUnit: s, expr: '@crossingRate*t - 5*t^2'}}]
     - question: {action: intersections, circleRef: C, lineRef: L}
@@ -93,9 +95,9 @@ generation:
     - question: {action: combinations}
       steps: [{mathObject: {object: selection, count: '@small', total: '@high', population: volunteer}}]
     - question: {action: sequence, fn: a, variable: n}
-      steps: [{mathObject: {object: recurrence, fn: a, variable: n, rate: '@amplitude', initial: '@small', start: 0, step: 1}}]
+      steps: &recurrence [{mathObject: {object: recurrence, fn: a, variable: n, rate: '@amplitude', initial: '@small', start: 0, step: 1}}]
     - question: {action: solution, fn: y, variable: t}
-      steps: [{mathObject: {object: ode, fn: y, variable: t, rate: '-@signalRate', initial: '@small', start: 0}}]
+      steps: &ode [{mathObject: {object: ode, fn: y, variable: t, rate: '-@signalRate', initial: '@small', start: 0}}]
     - question: {action: laplace, fn: f}
       steps: &signal [{mathObject: {object: signal, variable: t, start: 0, fn: f, expr: 'exp(-@signalRate*t)'}}]
     - question: {action: convergence}
@@ -122,3 +124,90 @@ generation:
     - question: {action: combinations}
       steps: [{mathObject: {object: selection, count: '@small', total: '@high', population: volunteer}}]
       local: {mathObject: {object: inclusion}}
+  algebra:
+    - question: {action: solve, lhs: '@small*x + @high', rhs: '@amount', variable: x}
+    - question: {action: solve, variable: x}
+      steps: [{equation: {lhs: '@small*x + @high', rhs: '@amount'}}]
+    - question: {action: solve, lhs: 'a*@coordinate + @small', rhs: b, variable: '@coordinate'}
+      expected_operation: rearrange
+      math_property: &parameter {kind: parametric_linear}
+    - question: {action: solve, variable: '@coordinate'}
+      steps: [{equation: {lhs: 'a*@coordinate + @small', rhs: b}}]
+      expected_operation: rearrange
+      math_property: *parameter
+    - question: {action: system}
+      steps: &system [{system: {equations: 'x + y = @high and x - y = @small'}}]
+    - question: {action: system, variable: x}
+      steps: *system
+  calculus:
+    - question: {action: derivative, expr: '@small*x^2 + @high*x', variable: x}
+    - question: {action: definite, expr: '@small*x', lower: 0, upper: '@high'}
+    - question: {action: value, fn: f, point: '@small'}
+      steps: &function [{function: {fn: f, variable: x, expr: 'x^2 + @high'}}]
+    - question: {action: derivative, expr: f}
+      steps: *function
+      missing: 0
+    # The same function declaration supports independent projections. An
+    # attached condition instead belongs exclusively to its own question.
+    - question: {action: second, expr: '@small*@coordinate^3 + @high*@coordinate'}
+      math_property: {kind: polynomial, degrees: [3]}
+    - question: &secondOf {action: second, expr: f}
+      steps: *function
+      math_property: &quadratic {kind: polynomial, degrees: [2]}
+      missing: 0
+    - question: *secondOf
+      local: &localPolynomial {function: {fn: f, variable: '@coordinate', expr: '@coordinate^3 + @small*@coordinate'}}
+      math_property: &cubic {kind: polynomial, degrees: [3]}
+    - question: {action: integral, expr: '@small*@coordinate^2 + @high*@coordinate'}
+      math_property: *quadratic
+    - question: &integralOf {action: integral, expr: f}
+      steps: *function
+      math_property: *quadratic
+      missing: 0
+    - question: *integralOf
+      local: *localPolynomial
+      math_property: *cubic
+    - question: {action: degree, expr: '@coordinate^@small - @coordinate^@small + @high*@coordinate^2'}
+      math_property: *quadratic
+    - question: &degreeOf {action: degree, expr: f}
+      steps: *function
+      math_property: *quadratic
+      missing: 0
+    - question: *degreeOf
+      local: *localPolynomial
+      math_property: *cubic
+    - question: {action: critical, expr: '@coordinate^3 - 3*@small^2*@coordinate'}
+      math_property: *cubic
+    - question: &criticalOf {action: critical, expr: f}
+      steps: *function
+      math_property: *quadratic
+      missing: 0
+    - question: *criticalOf
+      local: *localPolynomial
+      math_property: *cubic
+    - question: {action: limit, expr: '(@coordinate^2 - @small^2)/(@coordinate - @small)', variable: '@coordinate', point: '@small'}
+      math_property: &hole {kind: removable_limit}
+    - question: {action: limit, expr: f, variable: x, point: 0}
+      steps: *quotient
+      math_property: *hole
+      missing: 0
+    - question: {action: limit, expr: f, variable: '@coordinate', point: '@small'}
+      local: *localPolynomial
+      math_property: *cubic
+    - question: {action: taylor, expr: '@seriesFunction(@coordinate)', point: 0, order: '@small'}
+      math_property: &series {kind: elementary_series}
+    - question: &seriesOf {action: taylor, expr: f, point: 0, order: '@small'}
+      steps: [{function: {fn: f, variable: x, expr: '@seriesFunction(x)'}}]
+      math_property: *series
+      missing: 0
+    - question: *seriesOf
+      local: {function: {fn: f, variable: '@coordinate', expr: '@seriesFunction(@coordinate)'}}
+      math_property: *series
+    # A value request acquires its mathematical interpretation from the
+    # selected declaration. The expectation is checked only after reading.
+    - question: {action: value, fn: a, point: '@evaluationPoint'}
+      expected_operation: term
+      steps: *recurrence
+    - question: {action: value, fn: y, point: '@evaluationPoint'}
+      expected_operation: initialValue
+      steps: *ode

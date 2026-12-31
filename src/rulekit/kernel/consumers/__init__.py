@@ -81,6 +81,10 @@ class ConsumerContext:
     interpretation: str | None = None
 
     def local(self, kind: str, role: str):
+        clause = self.local_clause(kind, role)
+        return dict(clause.fields) if clause else None
+
+    def local_clause(self, kind: str, role: str):
         """Select exactly one dependent source on this ask, before projection."""
         if self.question is None or self.ask is None:
             return None
@@ -93,7 +97,7 @@ class ConsumerContext:
             return None
         clause, = eligible
         self.question.used_clauses.add((clause.start, clause.end))
-        return dict(clause.fields)
+        return clause
 
     def owns_local(self, provenance):
         """Explicit ownership in solve, strict adjacency for standalone callers."""

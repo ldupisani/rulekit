@@ -26,7 +26,9 @@ uv run pytest -q tests/test_logic_generation_scope.py tests/test_logic_scope_bou
 For [calculation evidence](calculations.md#reviewing-calculation-evidence),
 use `--worklist` to list proposed declarations and `--compositions` to
 check actual generation against the project's active review ledger.
-Each form counts once per seed even when more than one path can supply it.
+Count each surface once. Sample distinct mathematical operations on the
+same surface separately for every seed. Alternative suppliers for the same
+operation still compete within one trial.
 Verification applies only to the exact document and linked sources.
 
 To enforce the reviewed diversity baseline locally, run
@@ -37,6 +39,9 @@ uv run python -m rulekit.validation.generation_coverage --project projects/curat
 
 This checks independent verification for each seed and compares every
 recorded form with [its reviewed minimums](../projects/curated/generation/diversity.json).
+The `paths` section also checks individual mathematical operations within
+a form. A recurrence term and a function value can share a question, but
+losing either source of evidence must fail its own check.
 Each row follows the file's `axes` order. The counts cover documents,
 ordered sources, premise readings, combined premise and question inputs,
 and answers. The project also sets overall thresholds. Investigate a loss

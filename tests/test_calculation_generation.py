@@ -274,11 +274,11 @@ def test_paired_inventory_only_certifies_operations(curated):
 
 
 def test_all_reviewable_forms_can_reuse_their_verified_suppliers(curated, tmp_path):
-    # One isolated ledger per form. Neither existing judgments nor a
+    # One isolated ledger per form and mathematical projection. Neither existing judgments nor a
     # substitute generated example can satisfy the test.
     count = 0
     for row in ask_availability(curated):
-        for surface in row.forms:
+        for surface in (dict(f, **path) for f in row.forms for path in f.get("paths", [{}])):
             if "validated_premises" not in surface["supported_modes"]:
                 continue
             count += 1
@@ -286,13 +286,17 @@ def test_all_reviewable_forms_can_reuse_their_verified_suppliers(curated, tmp_pa
             root.mkdir()
             project = replace(curated, root=root)
             copy2(curated.root / "generation.yaml", root / "generation.yaml")
-            args = dict(ask_id=row.id, ask_form=surface["id"], seed=23)
+            args = dict(ask_id=row.id, ask_form=surface["id"], seed=23,
+                        generation_path=surface.get("generation_path"))
             case = generate_ask_scenario(project, scenario_mode="answerable", **args)
+            assert case.premises
             originals = {approved(project, r)["id"]: r["sentence"] for r in case.premises}
             reviewed = generate_ask_scenario(project, scenario_mode="validated_premises", **args)
             assert reviewed.answer["committed"] and reviewed.minimal
             assert {r["validated_review_id"]: r["sentence"] for r in reviewed.premises} == originals
-    assert count == 168
+            if surface.get("generation_path"):
+                assert reviewed.answer["operation"] == case.answer["operation"] == surface["operation"]
+    assert count == 177
 
 
 def test_mechanics_reviews_keep_scalar_motion_and_reuse_one_height_law(project):
@@ -476,19 +480,21 @@ def test_evidence_drafts_preserve_variants_and_do_not_write_reviews(project):
 
     work = evidence_worklist(project)
     assert not review_path(project).exists() and not work["reviewed"]
-    assert len(work["paths"]) == 558
-    assert Counter(r["seed"] for r in work["paths"]) == {17: 186, 29: 186, 43: 186}
-    assert len({(r["ask"], r["form"], r["path"]) for r in work["paths"]}) == 169
-    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 168
+    assert len(work["paths"]) == 585
+    assert Counter(r["seed"] for r in work["paths"]) == {17: 195, 29: 195, 43: 195}
+    assert len({(r["ask"], r["form"], r["path"]) for r in work["paths"]}) == 178
+    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 174
+    assert {r["operation"] for r in work["paths"] if r["form"].startswith("value.")
+            and r["ask"] == "ask/calculation-calculus"} == {"value", "term", "initialValue"}
     assert Counter(r["contrast"] for r in work["paths"] if r["contrast"]) == {
         "odd-repeated-low": 15, "descending-repeated-high": 15,
         "year-boundary": 6, "leap-boundary": 6, "excluded-middle": 3,
         "unchanged": 3, "decrease": 3,
     }
-    assert Counter(r["batch"] for r in work["drafts"]) == {1: 173, 2: 54, 3: 32, 4: 49, 5: 26}
+    assert Counter(r["batch"] for r in work["drafts"]) == {1: 178, 2: 54, 3: 32, 4: 49, 5: 26}
     assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 44
     ids = {r["candidate"]["id"] for r in work["drafts"]}
-    assert len(ids) == 334
+    assert len(ids) == 339
     for row in work["paths"]:
         assert set(row["occurrences"]) <= ids
     for d in work["drafts"]:

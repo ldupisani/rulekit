@@ -14,6 +14,7 @@ from .catalog_cache import with_catalogue
 from ..data.project import Project
 from .candidate import canonical_ask_form
 from .ask_generation import list_ask_availability
+from .ask_verification import reviewed_operation
 from .constraints import list_rule_availability
 from .fillers import _leaf_tokens, _load_fixtures
 from .reviews import (
@@ -203,12 +204,23 @@ def _ask_coverage(project, groups, reviews, available):
             supported=supported, blockers=item.blockers, forms=ask.question_forms(),
         )
         if item.forms:
-            counts = Counter(
-                canonical_ask_form(by_id[key]["ask_scenario"].get("ask_form"))
+            passing = [
+                by_id[key]["ask_scenario"]
                 for group in variants for key, status in group["review_statuses"].items()
                 if status in PASSING_REPLAYS
-            )
-            row["forms"] = [dict(f, validated_reviews=counts[f["id"]]) for f in item.forms]
+            ]
+            counts = Counter(canonical_ask_form(s.get("ask_form")) for s in passing)
+            row["forms"] = []
+            for form in item.forms:
+                entry = dict(form, validated_reviews=counts[form["id"]])
+                if form.get("paths"):
+                    examples = [s for s in passing if canonical_ask_form(s.get("ask_form")) == form["id"]]
+                    entry["paths"] = [dict(path, verified_examples=sum(
+                        reviewed_operation(s) == path["operation"]
+                        and bool(s.get("premise_review_ids")) == bool(path["contexts"])
+                        for s in examples
+                    )) for path in form["paths"]]
+                row["forms"].append(entry)
             if row["status"] == "validated" and any(not counts[f["id"]] for f in item.forms):
                 row["status"] = "partially_validated"
         row.update(

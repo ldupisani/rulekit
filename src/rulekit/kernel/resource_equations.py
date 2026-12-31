@@ -50,9 +50,10 @@ class FractionalAllocation:
 
 def resource_residual(available, allocated, log, *, source):
     """One remaining term of a resource equation, retaining every operand."""
-    left = " + ".join(str(v) for v in available) or "0"
-    right = " + ".join(str(v) for v in allocated) or "0"
-    return evaluate(f"({left}) - ({right})", {}, log, source=source)
+    left = {f"available_{i}": value for i, value in enumerate(available)}
+    right = {f"allocated_{i}": value for i, value in enumerate(allocated)}
+    expression = f"({' + '.join(left) or '0'}) - ({' + '.join(right) or '0'})"
+    return evaluate(expression, left | right, log, source=source)
 
 
 def equal_share(available, recipients, log, *, source):

@@ -78,10 +78,15 @@ def solve_one(equation, target, divisors, opts, *, curve=None):
             "expected a polynomial relationship",
         )
     residual = left - right
+    if curve is not None and not residual.free_symbols:
+        check(residual.is_zero is False, "every point is stationary")
+        return dict(points=[], equation=f"{left} = {right}")
     check(residual.free_symbols == {target}, "target is missing or underdetermined")
     numerator = sp.together(residual).as_numer_denom()[0]
     check(1 <= sp.degree(numerator, target) <= 2, "expected a linear or quadratic equation")
     solutions = sp.solveset(numerator, target, domain=sp.S.Reals)
+    if curve is not None and solutions == sp.S.EmptySet:
+        return dict(points=[], equation=f"{left} = {right}")
     check(isinstance(solutions, sp.FiniteSet), "no complete finite real solution")
     accepted = []
     rejected = []

@@ -169,7 +169,8 @@ def summary(rows):
     answered = [trial for trial in trials if trial["answered"]]
     verified = [trial for trial in answered if trial["verified_review"]]
     return dict(
-        forms=len(rows), trials=len(trials), answered=len(answered), verified=len(verified),
+        forms=len({(r["ask"], r["form"]) for r in rows}), paths=len(rows),
+        trials=len(trials), answered=len(answered), verified=len(verified),
         distinct_documents=len({t["text"] for t in answered}),
         distinct_source_sets=len({tuple(t["sources"]) for t in answered}),
         verified_documents=len({t["text"] for t in verified}),
@@ -209,6 +210,7 @@ def replay_trial(project, row, trial):
 
     selection = Diversity(required=trial["sources"], draw=trial.get("question_draw", 0))
     case = generate_ask_scenario(project, ask_id=row["ask"], ask_form=row["form"],
+                                 generation_path=row.get("generation_path"),
                                  scenario_mode="validated_premises", seed=trial["seed"],
                                  _diversity=selection)
     if case.text != trial["text"] or source_ids(case.premises) != selection.required:

@@ -7,6 +7,7 @@ from ..model import BatchEvidence
 from ..reference_identity import constrains
 from ..evaluate import evaluate
 from ..predicate_compatibility import predicates_compatible
+from ..projection_proof import projection, step
 from ..rate_calculation import convert_units, convert_duration
 
 
@@ -35,8 +36,9 @@ def consume(ctx):
             "one base and one explicit numerator-and-duration adjustment are required"
         )
     base, extra = base[0], extra[0]
+    election = ctx.local_clause("bonus-election", "goal") if ctx.query.get("other") else None
     if (
-        (ctx.query.get("other") and not ctx.local("bonus-election", "goal"))
+        (ctx.query.get("other") and election is None)
         or not constrains(ctx.query_reference(), base.entity_ref)
         or not constrains(
             ctx.query_reference("other") or ctx.query_reference(), base.entity_ref
@@ -64,20 +66,19 @@ def consume(ctx):
         ctx.log,
         source="adjusted-duration-unit",
     )
+    if amount is None or duration is None:
+        return fail("both adjusted units must be compatible and duration positive")
+    combined = evaluate("base + extra", dict(base=base.per_member, extra=duration),
+                        ctx.log, source="adjusted-duration")
     total_duration = convert_duration(
-        base.per_member + (duration or 0),
+        combined,
         base.container,
         ctx.query["unit"],
         ctx.reg,
         ctx.log,
         source="adjusted-rate-denominator",
     )
-    if (
-        amount is None
-        or duration is None
-        or total_duration is None
-        or total_duration <= 0
-    ):
+    if total_duration is None or total_duration <= 0:
         return fail("both adjusted units must be compatible and duration positive")
     if not closed_evidence(
         ctx,
@@ -90,15 +91,32 @@ def consume(ctx):
         additional_kinds=("attributive_count",),
     ):
         return fail("all base amounts, adjustments and conditions must be explained")
+    pay = evaluate("base + extra", dict(base=base.value, extra=amount),
+                   ctx.log, source="adjusted-compensation")
     value = evaluate(
-        "(base + extra) / duration",
-        dict(base=base.value, extra=amount, duration=total_duration),
+        "pay / duration",
+        dict(pay=pay, duration=total_duration),
         ctx.log,
         source="adjusted-unit-rate",
     )
+    worker = base.entity_ref.display()
+    steps = [
+        step("base-work-period", base, worker=worker, period=base.marker,
+             pay=base.value, currency=base.measure, duration=base.per_member, unit=base.container),
+        step("work-adjustment", extra, *context, clause=election, worker=worker,
+             period=extra.marker, pay=extra.value, currency=extra.measure,
+             duration=extra.per_member, unit=extra.container),
+        step("adjusted-compensation", base, extra, base=base.value, extra=amount,
+             currency=base.measure, value=pay),
+        step("adjusted-duration", base, extra, base=base.per_member, extra=duration,
+             combined=combined, source_unit=base.container, unit=ctx.query["unit"], value=total_duration),
+        step("adjusted-unit-rate", base, extra, pay=pay, duration=total_duration,
+             currency=base.measure, per=ctx.query["unit"], value=value),
+    ]
     return finish_batch_answer(
         ctx,
         rows,
         value,
         f'{base.measure} per {ctx.query["unit"]}, including both the extra pay and the longer workday',
+        proof=projection(ctx, steps, worker=worker, period=base.marker, per=ctx.query["unit"]),
     )

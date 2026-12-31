@@ -8,6 +8,7 @@ from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
 from ..model import BatchEvidence, Price, Quantity
 from ..monetary import price_in_currency
+from ..projection_proof import projection, step
 from ..rate_calculation import apply_ratio, convert_exact_duration, convert_units
 from ..reference_identity import constrains, reference_from_unit
 from ..resource_equations import resource_residual
@@ -29,7 +30,7 @@ def quantity_projection(ctx):
             or any(row.entity_ref != actor or row.value < 0 for row in rows)):
         return Answer("decline", None, "the projection needs one participant and compatible amounts")
     if ctx.query["mode"] == "savings":
-        event = ctx.local("planned-purchase", "event")
+        event = ctx.local_clause("planned-purchase", "event")
         owner = ctx.match.slots.get("owner")
         target = ctx.query_reference("target")
         if (not event or target is None or not target.resolved or target.owner not in (None, actor)
@@ -125,7 +126,7 @@ def _savings(ctx, rows, actor, target, event):
     explicit_duration = isinstance(tenure, Quantity) or tenure.marker == "explicit"
     if (price.container_ref is None
             or not constrains(replace(target, owner=None), price.container_ref)
-            or price.verb != event.get("verb")
+            or price.verb != dict(event.fields).get("verb")
             or not closed_evidence(
                 ctx, evidence, [(wage, [wage.value, wage.per_member]),
                                 (tenure, [tenure.value] if explicit_duration else []), (price, [price.value])]
@@ -137,7 +138,8 @@ def _savings(ctx, rows, actor, target, event):
     if span is None and ctx.reg.word_in_category(wage.marker, "calendar_week_unit"):
         weeks = ctx.reg.attribute_value(tenure.measure, "undated_budget_weeks")
         if weeks:
-            span = tenure.value * weeks
+            span = evaluate("duration * weeks", dict(duration=tenure.value, weeks=weeks),
+                            ctx.log, source="undated-work-budget-weeks")
             assumptions = (
                 AnswerAssumption(
                     "undated-work-budget-weeks",
@@ -156,4 +158,23 @@ def _savings(ctx, rows, actor, target, event):
     value = resource_residual([saved], [expenditure], ctx.log, source="projected-purchase-balance")
     if value is None or value < 0:
         return Answer("decline", None, "the projected savings do not cover the purchase")
-    return finish_batch_answer(ctx, evidence, value, "subtract the purchase from retained earnings", assumptions=assumptions)
+    worker = actor.display()
+    steps = (
+        step("work-schedule", wage, worker=worker, pay=wage.value, currency=wage.measure,
+             per=wage.container, duration=wage.per_member, period=wage.marker),
+        step("elapsed-work-periods", tenure, wage, duration=tenure.value, unit=tenure.measure,
+             period=wage.marker, value=span, assumption=assumptions[0].id if assumptions else ""),
+        step("scheduled-earnings", wage, rate=wage.value, duration=wage.per_member,
+             period=wage.marker, currency=wage.measure, value=earn_per_period),
+        step("retained-earnings", wage, tenure, price, per_period=earn_per_period,
+             periods=span, retained="all", currency=wage.measure, value=saved),
+        step("planned-purchase", price, clause=event, buyer=worker, item=target.display(),
+             quoted=price.value, quoted_unit=price.measure, currency=wage.measure, value=expenditure),
+        step("projected-purchase-balance", wage, tenure, price, savings=saved,
+             cost=expenditure, currency=wage.measure, value=value),
+    )
+    return finish_batch_answer(
+        ctx, evidence, value, "subtract the purchase from retained earnings",
+        assumptions=assumptions,
+        proof=projection(ctx, steps, worker=worker, item=target.display(), mode=ctx.query["mode"]),
+    )

@@ -752,6 +752,32 @@ and [participant outcomes](../src/rulekit/kernel/consumers/participant_outcome_r
 
 ## Capacity, projections and counted distributions
 
+The [quantitative proof helpers](../src/rulekit/kernel/projection_proof.py)
+record the selected occurrences and intermediate values in an answer proof.
+Question-local conditions carry the ask, span, role, status and resolved
+references. They stay within the question. No intermediate result or
+hypothetical action becomes an observed fact in the story.
+
+* [Adjusted work rates](../src/rulekit/kernel/consumers/adjusted_unit_rate.py)
+  combine both earnings and duration for one worker and work period. For
+  example, earning 40 in five hours and adding 16 for two additional hours
+  leaves the rate at eight. The proof still has to account for both changes.
+  An election remains an intention. An explicitly stated adjustment requires
+  no invented election.
+* [Nested distributions](../src/rulekit/kernel/consumers/nested_distribution.py)
+  distinguish the recipients from the outer collection, check its complete
+  partition and derive at most one remainder. An inner count for a whole group
+  applies once. Per-container counts apply to each member. An unmarked count
+  across several containers records the uniformity assumption. Equal sharing
+  applies only under the local policy.
+* [Earnings projections](../src/rulekit/kernel/consumers/quantity_projection.py)
+  connect the work schedule, elapsed periods, retained earnings and quoted
+  purchase to one buyer. An undated budget conversion cites its assumption.
+  A holding and a price alone follow a separate balance contract.
+
+[Regression controls](../tests/test_projection_proofs.py) exercise source
+identity, equal-valued outcomes, incompatible references and exact fractions.
+
 Container contents can combine a geometric capacity with a fractional fill and
 ordered `MeasuredContentChange` evidence. Every spill or scale applies to the
 current contents. Capacity uses the shared shape formulas and unit conversions.

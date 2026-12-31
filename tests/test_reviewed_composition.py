@@ -203,7 +203,7 @@ def test_default_form_replay_never_licenses_a_sibling(isolated):
            "A store accepts payment of $30 per month if a 10% down payment is made.")
     contract = AskVerification(
         kind="projection", premise_rule="arithmetic/installment-payment-policy-if", evidence="proof",
-        source="300 less a tenth and three payments of 30", expected=180,
+        source="300 less a tenth and three payments of 30", expected=180, expected_exact="180",
         expected_assumptions=["closed-finance-charges"],
     )
     default = generate(isolated, BALANCE, locked_bindings={"elapsed": "3 months"})
@@ -214,6 +214,10 @@ def test_default_form_replay_never_licenses_a_sibling(isolated):
     explicit["ask_scenario"]["ask_form"] = "default"
     assert ask_review_signature(original) == ask_review_signature(explicit)
     assert review_replay(isolated, original)["status"] == "current"
+    rounded = draft.model_dump(mode="json")
+    del rounded["ask_scenario"]["answer"]["exact_value"]
+    rounded["ask_scenario"]["verification"]["expected_exact"] = None
+    assert "independent exact value" in review_replay(isolated, rounded)["detail"]
     named = generate(isolated, BALANCE, "named-owner", locked_bindings={"elapsed": "3 months"})
     with pytest.raises(ValueError, match="no longer replays"):
         verified_composition_review(isolated, replace(named, ask_form=None), contract)
@@ -223,6 +227,43 @@ def test_default_form_replay_never_licenses_a_sibling(isolated):
     assert review_replay(isolated, pinned)["status"] == "regressed"
     explicit["ask_scenario"]["answer"]["proof"][-1]["sources"] = [0]
     assert review_replay(isolated, explicit)["status"] == "regressed"
+
+
+@pytest.mark.parametrize("issue", ["awaiting_proof", "incomplete", "changed"])
+def test_exhaustive_projection_audit_requires_the_reviewed_trace(isolated, issue):
+    from rulekit.generation.ask_verification import verified_composition_review
+    from rulekit.generation.composition_audit import audit_summary
+
+    record(isolated, "collected-nested-population", "8 children collected 3 boxes of apples.")
+    record(isolated, "nested-content-subset",
+           "3 boxes each had 4 bags, with each bag having 6 apples.")
+    example = generate_ask_scenario(isolated, ask_id=SHARE, seed=17, scenario_mode="validated_premises")
+    draft = verified_composition_review(isolated, example, AskVerification(
+        kind="synthetic", expected=9, expected_exact="9", expected_assumptions=[],
+        source="Three boxes of four bags of six apples shared eight ways."))
+    draft.verdict = "valid"
+    append_review(isolated, draft)
+
+    def document(expected):
+        rows = composition_coverage(isolated, SHARE, seeds=(17,), exhaustive=True)
+        assert audit_summary(rows)["proof_statuses"] == {expected: 1}
+        doc, = [d for row in rows for g in row["verification"]["groups"]
+                for d in g["documents"] if d["text"] == example.text]
+        return doc
+
+    complete = document("complete")
+    assert complete["proof_status"] == "complete"
+    assert complete["proof_steps"][-1]["facts"][1]["kind"] == "nested-total"
+    answer = draft.ask_scenario.answer
+    if issue == "awaiting_proof":
+        del answer["proof"]
+    elif issue == "incomplete":
+        answer["proof"][-1]["facts"].pop(1)
+    else:
+        answer["proof"][-2]["conclusion"]["status"] = "asserted"
+    append_review(isolated, draft)
+    stale = document(issue)
+    assert stale["status"] == "unresolved" and stale["proof_status"] == issue
 
 
 def test_reviewed_join_varies_suppliers_and_preserves_locks(isolated):
@@ -335,6 +376,14 @@ def test_diversity_gate_detects_losses_hidden_by_another_form():
     assert "lacks a verified trial" in next(diversity_regressions(rows, target))
     assert any("disappeared" in message for message in diversity_regressions(rows[1:], target))
 
+    shared = [dict(row("value", n), operation=op, generation_path=f"{op}.declared")
+              for n, op in [(3, "value"), (2, "term")]]
+    target.update(minimum={}, forms={GOAL: {"value": [3]}},
+                  paths={GOAL: {"value": {"term.declared": [2]}}})
+    assert not list(diversity_regressions(shared, target))
+    assert "term.declared disappeared" in next(diversity_regressions(shared[:1], target))
+    assert "value disappeared" in next(diversity_regressions(shared[1:], target))
+
 
 def test_diversity_counts_resolved_roles_and_preserves_event_links():
     from types import SimpleNamespace
@@ -385,7 +434,7 @@ def test_composition_index_pins_every_coordinate_and_requires_current_controls(i
     case = generate(isolated, BALANCE, locked_bindings={"elapsed": "1 month"})
     draft = verified_composition_review(isolated, case, AskVerification(
         kind="synthetic", source="300 less 30 down and one payment of 30",
-        expected=240, expected_assumptions=["closed-finance-charges"]))
+        expected=240, expected_exact="240", expected_assumptions=["closed-finance-charges"]))
     approved = append_review(isolated, draft.model_copy(update={"verdict": "valid"}))
     index = composition_verifier(isolated)
     assert index(BALANCE, None, case.text, links, year=2026)["verified_review"] == approved["id"]
@@ -437,7 +486,7 @@ def test_exhaustive_inputs_distinguish_approval_unseen_and_decline(isolated):
     case = generate_ask_scenario(isolated, ask_id=BALANCE, ask_form="named-owner", seed=17,
                                  scenario_mode="validated_premises", locked_bindings={"elapsed": "1 month"})
     draft = verified_composition_review(isolated, case, AskVerification(
-        kind="synthetic", expected=26, expected_assumptions=["closed-finance-charges"],
+        kind="synthetic", expected=26, expected_exact="26", expected_assumptions=["closed-finance-charges"],
         source="60 less 9 down and one payment of 25"))
     append_review(isolated, draft.model_copy(update={"verdict": "valid"}))
     decline = DeclineControl(
@@ -460,6 +509,7 @@ def test_exhaustive_inputs_distinguish_approval_unseen_and_decline(isolated):
         "verified", "unexplored_inputs", "verified_decline", "unresolved"]
     assert group["status"] == "unresolved"
     assert audit_summary(rows)["by_document"]["verified"] == 1
+    assert audit_summary(rows)["proof_statuses"] == {"complete": 1, "verified_decline": 1}
     assert list(audit_failures(rows))
     assert all("verification" not in row for row in composition_coverage(isolated, BALANCE))
     path.write_text(decline.model_copy(update={"sources": ids[::-1]}).model_dump_json())

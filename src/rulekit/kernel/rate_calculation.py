@@ -57,11 +57,12 @@ def rate_operands(rate):
 def apply_rate(rate, amount, log, *, source, inverse=False):
     """Keep source numerator/denominator visible in either direction."""
     if len(rate_operands(rate)) == 2:
-        expression = (f"{amount} * {rate.denominator} / {rate.numerator}" if inverse
-                      else f"{rate.numerator} * {amount} / {rate.denominator}")
+        expression = "amount * denominator / numerator" if inverse else "numerator * amount / denominator"
+        operands = dict(amount=amount, numerator=rate.numerator, denominator=rate.denominator)
     else:
-        expression = f"{amount} / {rate.value}" if inverse else f"{rate.value} * {amount}"
-    return evaluate(expression, {}, log, source=source)
+        expression = "amount / rate" if inverse else "rate * amount"
+        operands = dict(amount=amount, rate=rate.value)
+    return evaluate(expression, operands, log, source=source)
 
 
 def convert_units(value, unit, target, reg, log, *, source, allow_cadence=False, record=True):
@@ -72,9 +73,8 @@ def convert_units(value, unit, target, reg, log, *, source, allow_cadence=False,
         factor = reg.cadence_conversions.get((unit, target))
     if factor is None:
         return None
-    if not record:
-        return value * factor
-    return evaluate(f"{value} * {factor}", {}, log, source=source)
+    return evaluate("value * factor", dict(value=value, factor=factor),
+                    log if record else None, source=source)
 
 
 def convert_duration(value, unit, target, reg, log, *, source, allow_cadence=False, record=True):

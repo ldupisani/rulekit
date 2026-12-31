@@ -154,6 +154,7 @@ class AskGenerationBody(BaseModel):
 
     ask_id: str | None = Field(default=None, max_length=256)
     ask_form: str | None = Field(default=None, min_length=1, max_length=256)
+    generation_path: str | None = Field(default=None, min_length=1, max_length=128)
     seed: int | None = None
     scenario_mode: AskScenarioMode = "ask_only"
     interpretation: str | None = Field(default=None, min_length=1, max_length=128)
@@ -1131,6 +1132,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
         "answer": {
             "kind": result.answer.kind,
             "value": result.answer.value,
+            **({"operation": result.answer.calculation_operation} if result.answer.calculation_operation else {}),
             **({"exact_value": result.answer.exact_value} if result.answer.exact_value else {}),
             "reason": result.answer.reason,
             "committed": result.answer.committed,
@@ -1795,6 +1797,15 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @read_route("/generation/mathematics", review_reads)
+    def generation_mathematics(ask_id: str, seed: int = 17):
+        from ..generation.mathematics_coverage import operation_coverage
+
+        try:
+            return operation_coverage(state.project, ask_id, seed=seed)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @read_route("/generation/composition", review_reads)
     def generation_composition(ask_id: str, exhaustive: bool = False):
         from ..generation.diversity import SEEDS, summary
@@ -1819,6 +1830,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                     state.project,
                     ask_id=body.ask_id,
                     ask_form=body.ask_form,
+                    generation_path=body.generation_path,
                     seed=seed,
                     scenario_mode=body.scenario_mode,
                     interpretation=body.interpretation,
