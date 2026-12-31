@@ -77,14 +77,15 @@ plain-English definitions of linguistic, logical, and engine terminology
 
 ## 2. Finding your way around the Designer
 
-The top bar of the Designer switches between four workspaces. You will spend
-most of your time moving between **Analyze**, **Explore**, and **Generate**
-while keeping the **YAML Editor** drawer open on the left.
+The top bar of the Designer switches between five workspaces. You will spend
+most of your time moving between **Analyze**, **Explore**, **Author**, and
+**Generate** while keeping the **YAML Editor** drawer open on the left.
 
 | Workspace | What you use it for |
 | --- | --- |
-| **Analyze** | Type or paste any English sentences and click **Read** to watch RuleKit parse them. Inspect the **[Span](glossary.md#token-span-and-slot) Chart** (words, [obligations](glossary.md#obligation), winning rules, emitted facts), **Proof & Summary** (step-by-step derivation and **[Provenance DAG](glossary.md#provenance)**), **Near-Miss** (why a rule almost matched), and **What-If Probe** (swap one word at a time to test boundaries). |
-| **Explore** | Browse the grammar you already have before writing anything new. Switch between **Categories** (**List**, **Matrix**, **Graph**), **Word uses** (**List**, **Sense Prism**, **Graph**), and **Rules** (**List**, **Blueprint**, **Graph**). |
+| **Analyze** | Type or paste any English sentences and click **Read** to watch RuleKit parse them. Inspect the **[Span](glossary.md#token-span-and-slot) Chart** (words, [obligations](glossary.md#obligation), winning rules, emitted facts), **Proof & Summary** (step-by-step derivation and **[Provenance DAG](glossary.md#provenance)**), **Near-Miss** (why a rule almost matched), and **What-If Probe** (swap one word at a time to test boundaries). On a declined verdict, click **Diagnose & Fix in Author →** to jump directly to guided triage. |
+| **Explore** | Browse the grammar you already have before writing anything new. Switch between **Categories** (**List**, **Matrix**, **Graph**), **Word uses** (**List**, **Sense Prism**, **Graph**, plus **Open Word Card →**), and **Rules** (**List**, **Blueprint**, **Graph**). |
+| **Author** | Guided pack authoring without hunting through thousands of categories: **Add Word (“Behaves Like…”)** suggests categories from analogues and example sentences, **Passage Triage** pinpoints which of the four pipeline stages blocked a declining passage, **Dry-Run Ripple** shadow-compiles drafts and runs a scoped canary before saving, and **Word Card & Overlays** shows a word's full cross-file footprint alongside the curated entry-point palette and project-local overlay pack scaffold. |
 | **Generate** | Ask RuleKit to invent brand-new random English sentences from any [premise rule](glossary.md#premise-rule-and-ask-rule) (**Premise [Specimens](glossary.md#specimen)**) or full question scenarios (**Ask Scenarios**). This is the fastest way to spot whether a rule is too loose or produces unnatural English. |
 | **Reviews & Impact** | Inspect saved human review notes and compare regression results before and after your edits. |
 
@@ -132,6 +133,10 @@ Windows/Linux) — to slide open the editor drawer:
   the YAML editor to open its definition or inspect it in **Explore**. Use the
   **`←`** / **`→`** buttons (or **`Alt+←`** / **`Alt+→`**) in the editor
   header to step back to where you were editing.
+- **Dry-Run Ripple before saving:** click **Dry-Run Ripple** in the editor
+  action bar to shadow-compile your unsaved draft in memory and inspect
+  structural diffs, conflicts, rule readiness, and scoped canary probes before
+  writing anything to disk.
 - **Safe Save + validate:** clicking **Save + validate** writes your draft,
   checks every schema rule, recompiles the packs, and runs rule lint. If
   anything fails to validate or compile, RuleKit **automatically rolls back the

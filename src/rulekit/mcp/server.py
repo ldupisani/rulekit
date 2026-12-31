@@ -23,6 +23,15 @@ from typing import Any, Callable, Literal, TextIO
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ..authoring import (
+    build_word_card,
+    list_authoring_palette,
+    preview_dry_run_ripple,
+    preview_overlay_pack,
+    preview_word_addition,
+    suggest_word_placement,
+    triage_passage,
+)
 from ..generation.candidate import (
     AskScenarioMode,
     GenerationMode,
@@ -595,6 +604,73 @@ class _PerturbSentenceInput(BaseModel):
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
+class _AuthorSuggestWordInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+    analogues: list[str] = Field(default_factory=list, max_length=16)
+    senses: list[str] | None = Field(default=None, max_length=8)
+    sentences: list[str] = Field(default_factory=list, max_length=8)
+    include_internal: bool = False
+
+
+class _AuthorPreviewWordInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+    senses: list[str] = Field(min_length=1, max_length=8)
+    categories: list[str] = Field(default_factory=list, max_length=32)
+    plural: str | None = Field(default=None, max_length=128)
+    verb_forms: dict[str, str] | None = None
+    canary_limit: int = Field(default=40, ge=0, le=200)
+    specimen_count: int = Field(default=4, ge=0, le=10)
+    run_canary: bool = True
+
+
+class _AuthorDryRunRippleInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    overrides: dict[str, str] = Field(
+        min_length=1,
+        max_length=24,
+        description="Map of allowlisted pack YAML file path -> draft YAML content.",
+    )
+    canary_limit: int = Field(default=80, ge=0, le=200)
+    specimen_count: int = Field(default=4, ge=0, le=10)
+    run_canary: bool = True
+
+
+class _AuthorTriagePassageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    expected_value: str | int | float | None = None
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class _AuthorWordCardInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+
+
+class _AuthorListPaletteInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tier: Literal["entry", "internal", "all"] = "entry"
+    root_sense: str | None = Field(default=None, max_length=64)
+    query: str = Field(default="", max_length=128)
+    limit: int = Field(default=150, ge=1, le=500)
+
+
+class _AuthorPreviewOverlayInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=2, max_length=41)
+    requires: list[str] | None = Field(default=None, max_length=16)
+    description: str | None = Field(default=None, max_length=500)
+
+
 def _explore_blueprint_handler(wb: GenerationWorkbench, body: _ExploreBlueprintInput) -> dict[str, Any]:
     idx = wb.explore_index()
     bp = build_rule_blueprint(
@@ -898,6 +974,131 @@ TOOLS: tuple[_ToolSpec, ...] = (
         ),
         input_model=_PerturbSentenceInput,
         handler=_perturb_sentence_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_suggest_word_placement",
+        description=(
+            "Recommend categories, inflections, and collision/quarantine warnings for a word "
+            "using analogue words ('behaves like...') and optional example sentences. Read-only."
+        ),
+        input_model=_AuthorSuggestWordInput,
+        handler=lambda wb, b: suggest_word_placement(
+            wb.project,
+            b.word,
+            analogues=b.analogues,
+            senses=b.senses,
+            sentences=b.sentences,
+            include_internal=b.include_internal,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_preview_word_addition",
+        description=(
+            "Build a staged multi-file YAML patch for a word and evaluate it in an isolated "
+            "in-memory shadow registry (conflicts, delta lint, sanity specimens, and scoped canary). "
+            "Read-only: never writes files to disk."
+        ),
+        input_model=_AuthorPreviewWordInput,
+        handler=lambda wb, b: preview_word_addition(
+            wb.project,
+            b.word,
+            senses=b.senses,
+            categories=b.categories,
+            plural=b.plural,
+            verb_forms=b.verb_forms,
+            canary_limit=b.canary_limit,
+            specimen_count=b.specimen_count,
+            run_canary=b.run_canary,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_dry_run_ripple",
+        description=(
+            "Compile arbitrary unsaved pack YAML overrides into an isolated in-memory shadow "
+            "registry and report structural diff, blast radius, conflicts, delta lint, 5-point "
+            "rule readiness checklist (including dead-fact detection), specimens, and scoped canary. "
+            "Read-only."
+        ),
+        input_model=_AuthorDryRunRippleInput,
+        handler=lambda wb, b: preview_dry_run_ripple(
+            wb.project,
+            b.overrides,
+            canary_limit=b.canary_limit,
+            specimen_count=b.specimen_count,
+            run_canary=b.run_canary,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_triage_passage",
+        description=(
+            "Run 4-stage passage triage ('Why Did This Decline?') across Lexicon, Categories & "
+            "Frames, Premise Rule/Template Recommender, and Ask & Consumer reachability, returning "
+            "actionable starter YAML scaffolds. Read-only."
+        ),
+        input_model=_AuthorTriagePassageInput,
+        handler=lambda wb, b: triage_passage(
+            wb.project,
+            b.text,
+            expected_value=b.expected_value,
+            reference_year=b.reference_year,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_get_word_card",
+        description=(
+            "Return a Unified Word Card aggregating one word's lexicon entry, inflections, "
+            "quarantine status, direct/inherited categories grouped by source YAML file, "
+            "selectional frames, compatibility tables, and rule exposure counts. Read-only."
+        ),
+        input_model=_AuthorWordCardInput,
+        handler=lambda wb, b: build_word_card(
+            wb.project,
+            b.word,
+            explore_index=wb.explore_index(),
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_list_palette",
+        description=(
+            "Browse the curated Authoring Palette separating high-signal entry-point categories "
+            "from internal disambiguation/plumbing categories. Read-only."
+        ),
+        input_model=_AuthorListPaletteInput,
+        handler=lambda wb, b: list_authoring_palette(
+            wb.project,
+            tier=b.tier,
+            root_sense=b.root_sense,
+            query=b.query,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_preview_overlay_pack",
+        description=(
+            "Preview the exact pack.yaml, lexicon.yaml, categories.yaml, rules.yaml, and "
+            "project.yaml snippet for a new project-local overlay pack without writing to disk. "
+            "Read-only."
+        ),
+        input_model=_AuthorPreviewOverlayInput,
+        handler=lambda wb, b: preview_overlay_pack(
+            b.name,
+            requires=b.requires,
+            description=b.description,
+        ),
         read_only=True,
         idempotent=True,
     ),

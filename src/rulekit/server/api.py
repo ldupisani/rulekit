@@ -23,6 +23,16 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..authoring import (
+    build_word_card,
+    list_authoring_palette,
+    preview_dry_run_ripple,
+    preview_overlay_pack,
+    preview_word_addition,
+    preview_word_card_edits,
+    suggest_word_placement,
+    triage_passage,
+)
 from ..numeric import exact_value
 from ..data.packs import PackError
 from ..data.project import Project, load_project
@@ -281,6 +291,72 @@ class PerturbBody(BaseModel):
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
+class AuthorWordSuggestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+    analogues: list[str] = Field(default_factory=list, max_length=16)
+    senses: list[str] | None = Field(default=None, max_length=8)
+    sentences: list[str] = Field(default_factory=list, max_length=8)
+    include_internal: bool = False
+
+
+class AuthorWordPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+    senses: list[str] = Field(min_length=1, max_length=8)
+    categories: list[str] = Field(default_factory=list, max_length=32)
+    plural: str | None = Field(default=None, max_length=128)
+    verb_forms: dict[str, str] | None = None
+    canary_limit: int = Field(default=40, ge=0, le=200)
+    specimen_count: int = Field(default=4, ge=0, le=10)
+    run_canary: bool = True
+
+
+class AuthorDryRunRippleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    overrides: dict[str, str] = Field(min_length=1, max_length=24)
+    canary_limit: int = Field(default=80, ge=0, le=200)
+    specimen_count: int = Field(default=4, ge=0, le=10)
+    run_canary: bool = True
+
+
+class AuthorApplyPatchBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    overrides: dict[str, str] = Field(min_length=1, max_length=24)
+
+
+class AuthorTriageBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    expected_value: str | int | float | None = None
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class AuthorWordCardPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=128)
+    add_categories: list[str] = Field(default_factory=list, max_length=32)
+    remove_categories: list[str] = Field(default_factory=list, max_length=32)
+    add_senses: list[str] = Field(default_factory=list, max_length=8)
+    plural: str | None = Field(default=None, max_length=128)
+    canary_limit: int = Field(default=40, ge=0, le=200)
+    run_canary: bool = True
+
+
+class AuthorOverlayScaffoldBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=2, max_length=41)
+    requires: list[str] | None = Field(default=None, max_length=16)
+    description: str | None = Field(default=None, max_length=500)
+
+
 class ServerState:
     def __init__(self, project_root: Path):
         self.project_root = project_root
@@ -294,6 +370,7 @@ class ServerState:
         # Generation/review I/O is independent from benchmark execution, but
         # two tabs must not interleave JSONL writes.
         self.generation_lock = threading.Lock()
+        self.doc_lock = threading.Lock()
         self._explore_lock = threading.Lock()
         self._explore_index: ExploreIndex | None = None
         self._editor_inspector: EditorInspector | None = None
@@ -2211,6 +2288,159 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 state.project, review_id, body.note.strip(), replacement_review_id=body.replacement_review_id,
             )
         return {"ok": True, "review": _review_action(close_review)}
+
+    @router.post("/author/word-suggest")
+    def author_word_suggest(body: AuthorWordSuggestBody):
+        try:
+            return suggest_word_placement(
+                state.project,
+                body.word,
+                analogues=body.analogues,
+                senses=body.senses,
+                sentences=body.sentences,
+                include_internal=body.include_internal,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/author/word-preview")
+    def author_word_preview(body: AuthorWordPreviewBody):
+        try:
+            return preview_word_addition(
+                state.project,
+                body.word,
+                senses=body.senses,
+                categories=body.categories,
+                plural=body.plural,
+                verb_forms=body.verb_forms,
+                canary_limit=body.canary_limit,
+                specimen_count=body.specimen_count,
+                run_canary=body.run_canary,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/author/dry-run-ripple")
+    def author_dry_run_ripple(body: AuthorDryRunRippleBody):
+        try:
+            return preview_dry_run_ripple(
+                state.project,
+                body.overrides,
+                canary_limit=body.canary_limit,
+                specimen_count=body.specimen_count,
+                run_canary=body.run_canary,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/author/apply-patch")
+    def author_apply_patch(body: AuthorApplyPatchBody):
+        resolved: list[tuple[Path, str]] = []
+        for raw, content in body.overrides.items():
+            path = _resolve_doc_path(raw)
+            resolved.append((path, content))
+        with state.doc_lock:
+            previous: dict[Path, str | None] = {
+                path: (path.read_text(encoding="utf-8") if path.exists() else None)
+                for path, _ in resolved
+            }
+            try:
+                for path, content in resolved:
+                    path.write_text(content, encoding="utf-8")
+                error = state.reload()
+            except Exception as exc:  # noqa: BLE001
+                error = f"{type(exc).__name__}: {exc}"
+            if error is not None:
+                for path, old in previous.items():
+                    if old is not None:
+                        path.write_text(old, encoding="utf-8")
+                    else:
+                        path.unlink(missing_ok=True)
+                state.reload()
+                return {"ok": False, "error": error, "written": [], "lint": []}
+            findings = lint_checks(state.registry)
+            return {
+                "ok": True,
+                "error": None,
+                "fingerprint": state.registry.fingerprint[:16],
+                "written": [str(path) for path, _ in resolved],
+                "lint": [
+                    {"level": f.level, "code": f.code, "message": f.message}
+                    for f in findings
+                    if f.level != "info"
+                ],
+            }
+
+    @router.post("/author/triage-passage")
+    def author_triage_passage(body: AuthorTriageBody):
+        try:
+            return triage_passage(
+                state.project,
+                body.text,
+                expected_value=body.expected_value,
+                reference_year=body.reference_year,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @read_route("/author/palette", explore_reads)
+    def author_palette(
+        tier: Literal["entry", "internal", "all"] = "entry",
+        root_sense: str | None = Query(default=None, max_length=64),
+        q: str = Query(default="", max_length=128),
+        limit: int = Query(default=150, ge=1, le=500),
+    ):
+        return list_authoring_palette(
+            state.project,
+            tier=tier,
+            root_sense=root_sense,
+            query=q,
+            limit=limit,
+        )
+
+    @read_route("/author/word-card", explore_reads)
+    def author_word_card(word: str = Query(min_length=1, max_length=128)):
+        try:
+            return build_word_card(
+                state.project,
+                word,
+                explore_index=state.explore_index(),
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/author/word-card/preview")
+    def author_word_card_preview(body: AuthorWordCardPreviewBody):
+        try:
+            return preview_word_card_edits(
+                state.project,
+                body.word,
+                add_categories=body.add_categories,
+                remove_categories=body.remove_categories,
+                add_senses=body.add_senses,
+                plural=body.plural,
+                canary_limit=body.canary_limit,
+                run_canary=body.run_canary,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/author/overlay-scaffold")
+    def author_overlay_scaffold(body: AuthorOverlayScaffoldBody):
+        try:
+            return preview_overlay_pack(
+                body.name,
+                requires=body.requires,
+                description=body.description,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @router.delete("/generation/review/{review_id}")
     def generation_review_delete(review_id: str):

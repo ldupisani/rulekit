@@ -462,6 +462,70 @@ def cmd_diff(args) -> int:
     return 0 if d.ship else 1
 
 
+def cmd_pack(args) -> int:
+    from .authoring.overlay import check_overlay_promotion, scaffold_overlay_pack
+
+    if args.pack_command == "init":
+        requires = list(args.requires or [])
+        if args.extends and not requires:
+            ext_path = Path(args.extends)
+            if (ext_path / "project.yaml").is_file():
+                requires = list(load_project_doc(ext_path).packs)
+            elif (Path("projects") / args.extends / "project.yaml").is_file():
+                requires = list(load_project_doc(Path("projects") / args.extends).packs)
+            else:
+                requires = [args.extends]
+        try:
+            result = scaffold_overlay_pack(
+                args.name,
+                Path(args.dest),
+                requires=requires or None,
+                description=args.description,
+                force=args.force,
+            )
+        except (ValueError, FileExistsError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(f"Created overlay pack '{result['name']}' at {result['pack_dir']}")
+            for path in result["written_files"]:
+                print(f"  + {path}")
+            print("\n" + result["project_yaml_snippet"].rstrip())
+        return 0
+
+    if args.pack_command == "check-promote":
+        project, _reg = _registry(args)
+        try:
+            report = check_overlay_promotion(Path(args.pack_dir), project)
+        except Exception as exc:  # noqa: BLE001
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            s = report["summary"]
+            status = "READY" if report["ready_for_promotion"] else "NEEDS WORK"
+            print(
+                f"Overlay '{report['pack_name']}' promotion check: {status} "
+                f"({s['words']} words, {s['categories']} categories, "
+                f"{s['premises']} premises, {s['asks']} asks)"
+            )
+            for finding in report["new_lint_findings"]:
+                print(f"  [{finding['level']}] {finding['code']}: {finding['message']}")
+            for issue in report["literal_issues"]:
+                print(f"  [literal] {issue}")
+            for gen in report["generation"]:
+                if gen["ok"]:
+                    print(f"  [gen ok] {gen['rule_id']}: {gen['specimen']}")
+                else:
+                    print(f"  [gen fail] {gen['rule_id']}: {gen['error']}")
+        return 0 if report["ready_for_promotion"] else 1
+
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rulekit")
     parser.add_argument("--project", default=".", help="project directory")
@@ -542,6 +606,37 @@ def main(argv: list[str] | None = None) -> int:
         help="Model Context Protocol stdio server for rule exploration, generation, and review",
     )
     p.set_defaults(fn=cmd_mcp)
+
+    p = sub.add_parser(
+        "pack",
+        help="scaffold and validate project-local overlay packs",
+    )
+    pack_sub = p.add_subparsers(dest="pack_command", required=True)
+
+    p_init = pack_sub.add_parser("init", help="scaffold a new project-local overlay pack")
+    p_init.add_argument("name", help="overlay pack name (lowercase letters, digits, hyphens)")
+    p_init.add_argument(
+        "--requires",
+        nargs="+",
+        help="base packs to require (default: core-english arithmetic)",
+    )
+    p_init.add_argument(
+        "--extends",
+        help="project name or directory whose pack list to extend (e.g. curated)",
+    )
+    p_init.add_argument("--dest", default="packs", help="destination parent directory (default: packs)")
+    p_init.add_argument("--description", help="short pack description")
+    p_init.add_argument("--force", action="store_true", help="overwrite an existing pack directory")
+    p_init.add_argument("--json", action="store_true", help="output JSON")
+    p_init.set_defaults(fn=cmd_pack)
+
+    p_promote = pack_sub.add_parser(
+        "check-promote",
+        help="validate an overlay pack against the configured base project before upstreaming",
+    )
+    p_promote.add_argument("pack_dir", help="path to the overlay pack directory")
+    p_promote.add_argument("--json", action="store_true", help="output JSON")
+    p_promote.set_defaults(fn=cmd_pack)
 
     args = parser.parse_args(argv)
     return args.fn(args)

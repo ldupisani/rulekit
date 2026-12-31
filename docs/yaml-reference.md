@@ -167,7 +167,10 @@ before granting a role. See “Lexical admission” in the [methodology](methodo
 
 ### Taxonomy and members
 
-`categories` maps a category name to a definition with one `parent`.
+`categories` maps a category name to a definition with one `parent` and an
+optional `authoring_tier` (`entry` or `internal`) used by the curated
+Authoring Palette to separate high-signal entry-point categories from internal
+disambiguation or plumbing categories.
 `members` adds [lexical](glossary.md#lexicon) surfaces to categories. Descendant membership is
 available through ancestors, subject to sense/root validation. When an entry
 declares `sub_senses`, a category member may use qualified `word#sub_sense`

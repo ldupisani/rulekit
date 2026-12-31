@@ -436,6 +436,7 @@ async function saveCurrentDoc({ rerunTrace = true } = {}) {
   $("fingerprint").textContent = res.fingerprint;
   updateUnsavedIndicator();
   window.RulekitExplore?.reload();
+  window.RulekitAuthor?.reload();
   window.RulekitEditorHelp?.onRegistryReloaded(res.fingerprint);
   for (const f of res.lint) {
     lintBox.append(el("div", `lint-item ${f.level}`, `[${f.code}] ${f.message}`));
@@ -678,6 +679,15 @@ function renderAnswer(t) {
             : "declined",
       );
   b.replaceChildren(valueNode, reason);
+  if (!isAnswer) {
+    const fixBtn = el("button", "author-triage-cta", "Diagnose & Fix in Author →");
+    fixBtn.type = "button";
+    fixBtn.onclick = () => {
+      const txt = $("trace-input")?.value?.trim() || state.readingText || "";
+      window.RulekitAuthor?.openTriage(txt);
+    };
+    b.append(fixBtn);
+  }
   if (isAnswer) showAssumptions(b, t.answer);
 }
 
@@ -2121,7 +2131,7 @@ function returnToAnalyzeFromExplore() {
 }
 
 function setView(which) {
-  for (const view of ["reading", "generate", "reviews", "explore", "semantic", "field", "proof", "nearmiss", "perturb"]) {
+  for (const view of ["reading", "generate", "reviews", "explore", "author", "semantic", "field", "proof", "nearmiss", "perturb"]) {
     $(view)?.classList.toggle("hidden", which !== view);
     $(`view-${view}`)?.classList.toggle("on", which === view);
   }
@@ -2135,7 +2145,9 @@ function setView(which) {
   document.body.classList.toggle("generate-mode", which === "generate");
   document.body.classList.toggle("reviews-mode", which === "reviews");
   document.body.classList.toggle("explore-mode", which === "explore");
+  document.body.classList.toggle("author-mode", which === "author");
   if (which === "explore") window.RulekitExplore?.activate();
+  if (which === "author") window.RulekitAuthor?.activate();
   if (which === "reviews") loadReviews();
   else {
     clearTimeout(state.reviewTimer);
@@ -5980,6 +5992,10 @@ function collectLocalPaletteItems(q) {
     { kind: "View", label: "Analyze · Semantic Field", detail: "FactStore epistemic roles", action: () => setView("semantic") },
     { kind: "View", label: "Analyze · Deictic Field", detail: "Deictic axes and arbitration", action: () => setView("field") },
     { kind: "View", label: "Explore · Grammar & Graph", detail: "Categories, word uses, rules, SVG graph", action: () => setView("explore") },
+    { kind: "View", label: "Author · Add Word (“Behaves Like…”)", detail: "Suggest categories & preview shadow patch", action: () => window.RulekitAuthor?.openWordWizard() },
+    { kind: "View", label: "Author · Passage Triage", detail: "Diagnose declined passages across 4 stages", action: () => window.RulekitAuthor?.openTriage() },
+    { kind: "View", label: "Author · Dry-Run Ripple", detail: "Shadow compile, readiness & scoped canary", action: () => { setView("author"); window.RulekitAuthor?.setTab("ripple"); } },
+    { kind: "View", label: "Author · Word Card & Overlays", detail: "Cross-file Word Card, Palette & overlay scaffold", action: () => { setView("author"); window.RulekitAuthor?.setTab("card"); } },
     { kind: "View", label: "Generate · Premise Specimens", detail: "Synthesize and review premise rules", action: () => { setGenerateTab("premise"); setView("generate"); } },
     { kind: "View", label: "Generate · Ask Scenarios", detail: "Synthesize and review ask rules", action: () => { setGenerateTab("ask"); setView("generate"); } },
     { kind: "View", label: "Reviews & Impact", detail: "Review ledger & regression gate", action: () => setView("reviews") },
@@ -6118,6 +6134,18 @@ document.querySelectorAll(".example-pill").forEach((btn) => {
     runTrace();
   };
 });
+if ($("editor-dryrun-btn")) {
+  $("editor-dryrun-btn").onclick = () => {
+    if (!state.currentDoc) {
+      setStatus("Open a pack YAML file in the editor first", "err");
+      return;
+    }
+    window.RulekitAuthor?.runDryRunOverrides(
+      { [state.currentDoc]: $("editor").value },
+      `YAML Editor (${state.currentDoc.split("/").slice(-2).join("/")})`,
+    );
+  };
+}
 $("save-btn").onclick = saveDoc;
 $("save-retest-btn").onclick = saveAndRetest;
 if ($("editor-back-btn")) $("editor-back-btn").onclick = editorHistoryBack;
@@ -6141,6 +6169,7 @@ $("view-reading").onclick = () => setView("reading");
 $("view-generate").onclick = () => setView("generate");
 $("view-reviews").onclick = () => setView("reviews");
 $("view-explore").onclick = () => setView("explore");
+if ($("view-author")) $("view-author").onclick = () => setView("author");
 $("view-semantic").onclick = () => setView("semantic");
 $("view-field").onclick = () => setView("field");
 $("view-proof").onclick = () => setView("proof");
@@ -6158,6 +6187,35 @@ window.RulekitCurrentTrace = () => ({
   text: $("trace-input")?.value?.trim() || "",
   trace: state.trace || null,
 });
+window.RulekitAuthorHost = {
+  switchToAuthor: () => setView("author"),
+  openExplore: (mode, query) => window.RulekitEditorBridge?.openExplore(mode, query),
+  openSource: (source) => navigateToEditorSource(source),
+  openAnalyzeText: (text) => {
+    if ($("trace-input")) $("trace-input").value = text;
+    setView(state.lastAnalyzeView || "reading");
+    runTrace();
+  },
+  getEditorDraft: () => (state.currentDoc ? { path: state.currentDoc, content: $("editor").value } : null),
+  onProjectMutated: (res) => {
+    if (res?.fingerprint) {
+      state.projectFingerprint = res.fingerprint;
+      $("fingerprint").textContent = res.fingerprint;
+    }
+    if (state.currentDoc && (res?.written || []).includes(state.currentDoc)) {
+      openDoc(state.currentDoc, null, { skipUnsavedConfirm: true });
+    }
+    window.RulekitExplore?.reload();
+    window.RulekitAuthor?.reload();
+    window.RulekitEditorHelp?.onRegistryReloaded(res?.fingerprint || "");
+    state.generationRevision++;
+    state.generationReady = false;
+    state.generationPremisesReady = false;
+    state.generationAsksReady = false;
+    state.generationExplorationReady = false;
+    if ($("trace-input")?.value?.trim()) runTrace();
+  },
+};
 
 if ($("gen-tab-premise")) $("gen-tab-premise").onclick = () => setGenerateTab("premise");
 if ($("gen-tab-ask")) $("gen-tab-ask").onclick = () => setGenerateTab("ask");

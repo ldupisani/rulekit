@@ -218,6 +218,18 @@
       status.textContent = displayMode === "graph"
         ? "Enter a category, word, or rule ID to explore its graph."
         : emptyHints[mode];
+      if (mode === "category" && displayMode === "list") {
+        const bar = el("div", "explore-node-row");
+        bar.style.marginTop = "8px";
+        bar.append(
+          el("span", "dim", "Not sure where to start?"),
+          button("Browse Curated Entry-Point Palette →", () => {
+            window.RulekitAuthorHost?.switchToAuthor?.();
+            window.RulekitAuthor?.setTab("card");
+          }),
+        );
+        results.append(bar);
+      }
       return;
     }
 
@@ -393,7 +405,10 @@
   function renderWord(payload) {
     const detail = section(payload.word);
     const wordActions = el("div", "explore-node-row");
-    wordActions.append(button("View in Graph", () => visit("word", payload.word, { display: "graph" })));
+    wordActions.append(
+      button("View in Graph", () => visit("word", payload.word, { display: "graph" })),
+      button("Open Word Card →", () => window.RulekitAuthor?.openWordCard(payload.word)),
+    );
     detail.append(wordActions);
     if (!payload.known) detail.append(el("p", "dim", "No lexical form or rule literal found."));
     for (const form of payload.forms) {

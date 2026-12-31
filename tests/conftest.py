@@ -34,11 +34,16 @@ def _inside_repo(path: Path) -> bool:
     return path == REPO or REPO in path.parents
 
 
-def _cached_load_pack(root: Path) -> LoadedPack:
+def _cached_load_pack(
+    root: Path,
+    *,
+    overrides: dict[Path, bytes] | None = None,
+    build_sources: bool = True,
+) -> LoadedPack:
     """Parse each shared vocabulary/rule pack once, including transitive dependencies."""
     root = root.resolve()
-    if not _CACHE_ENABLED or root not in _PACK_ROOTS:
-        return _load_pack(root)
+    if overrides is not None or not build_sources or not _CACHE_ENABLED or root not in _PACK_ROOTS:
+        return _load_pack(root, overrides=overrides, build_sources=build_sources)
     if root not in _shared_packs:
         _shared_packs[root] = _load_pack(root)
     return _shared_packs[root]

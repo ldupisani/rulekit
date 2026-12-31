@@ -123,16 +123,20 @@ def _json_keys(value):
     return True
 
 
-def _document(path, content):
+def _document(path, content, *, build_sources: bool = True):
     key = (str(path), hashlib.sha256(content).hexdigest())
     cached = cache.get("yaml", key)
     if cached is not None:
         raw, expanded, rows = cached
         index = SourceIndex()
-        for table, name, line, column, kind, label in rows:
-            getattr(index, table)[_tuple_key(name)] = SourceRef(path, line, column, kind, label)
+        if build_sources:
+            for table, name, line, column, kind, label in rows:
+                getattr(index, table)[_tuple_key(name)] = SourceRef(path, line, column, kind, label)
     else:
-        raw = parse_pack_yaml(content.decode())
+        if build_sources:
+            raw = parse_pack_yaml(content.decode())
+        else:
+            raw = YAML(typ="safe").load(content.decode())
         if not isinstance(raw, dict):
             raise PackError(f"{path}: not a mapping document")
         expanded = {}
@@ -144,27 +148,57 @@ def _document(path, content):
     except Exception as exc:
         raise PackError(f"{path}: {exc}") from exc
     if cached is None:
-        index = index_document(path, raw, doc)
-        if cache.enabled() and _json_keys(raw) and _json_keys(expanded):
-            cache.put("yaml", key, (raw, expanded, _source_rows(index)))
+        if build_sources:
+            index = index_document(path, raw, doc)
+            if cache.enabled() and _json_keys(raw) and _json_keys(expanded):
+                cache.put("yaml", key, (raw, expanded, _source_rows(index)))
+        else:
+            index = SourceIndex()
     return doc, index
 
 
-def load_pack(root: Path) -> LoadedPack:
+def load_pack(
+    root: Path,
+    *,
+    overrides: dict[Path, bytes] | None = None,
+    build_sources: bool = True,
+) -> LoadedPack:
     root = root.resolve()
+    resolved_overrides = (
+        {Path(p).resolve(): data for p, data in overrides.items()}
+        if overrides
+        else {}
+    )
     manifest_path = root / "pack.yaml"
     if not manifest_path.exists():
         raise PackError(f"{root}: no pack.yaml")
-    manifest = PackDoc.model_validate(_read_yaml(manifest_path))
+    manifest_bytes = resolved_overrides.get(manifest_path.resolve())
+    if manifest_bytes is not None:
+        raw_manifest = (
+            parse_pack_yaml(manifest_bytes.decode("utf-8"))
+            if build_sources
+            else YAML(typ="safe").load(manifest_bytes.decode("utf-8"))
+        )
+        if not isinstance(raw_manifest, dict):
+            raise PackError(f"{manifest_path}: not a mapping document")
+        manifest = PackDoc.model_validate(raw_manifest)
+    else:
+        manifest = PackDoc.model_validate(_read_yaml(manifest_path))
     pack = LoadedPack(name=manifest.name, root=root, manifest=manifest)
 
     hasher = hashlib.sha256()
     for path in sorted(root.rglob("*.yaml")):
+        resolved = path.resolve()
         if path == manifest_path:
-            hasher.update(path.read_bytes())
+            hasher.update(manifest_bytes if manifest_bytes is not None else path.read_bytes())
             continue
-        content = path.read_bytes()
-        doc, index = _document(path, content)
+        is_overridden = resolved in resolved_overrides
+        content = resolved_overrides[resolved] if is_overridden else path.read_bytes()
+        doc, index = _document(
+            path,
+            content,
+            build_sources=build_sources and not is_overridden,
+        )
         hasher.update(content)
         pack.source_index.merge(index)
 

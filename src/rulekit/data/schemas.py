@@ -177,6 +177,7 @@ class CategoryDef(StrictModel):
         str, Literal["singular", "plural"]
     ] = Field(default_factory=dict, description="Optional grammatical-number requirement per semantic role in selectional_roles.")
     surface_only: bool = Field(default=False, description="When true, verb category membership stays strictly on explicitly listed surface forms instead of inheriting across finite/bare inflections.")
+    authoring_tier: Literal["entry", "internal"] | None = Field(default=None, description="Optional authoring palette classification: 'entry' for public semantic families recommended when placing new words, or 'internal' for narrow grammatical plumbing.")
     notes: str | None = Field(default=None, description="Author notes documenting semantic scope, boundaries, and rationale for this category.")
 
     @model_validator(mode="after")

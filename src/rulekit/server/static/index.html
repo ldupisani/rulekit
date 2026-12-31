@@ -31,6 +31,7 @@
   <nav id="view-toggle" class="workspace-nav" aria-label="Primary workspaces">
     <button type="button" id="ws-analyze-btn" class="on">Analyze</button>
     <button type="button" id="view-explore">Explore</button>
+    <button type="button" id="view-author">Author</button>
     <button type="button" id="view-generate">Generate</button>
     <button type="button" id="view-reviews">Reviews &amp; Impact</button>
   </nav>
@@ -79,6 +80,7 @@
       <a class="editor-help" href="/help/getting-started" target="_blank" rel="noopener">Getting started ↗</a>
       <a class="editor-help" href="/help/glossary" target="_blank" rel="noopener">Glossary ↗</a>
       <a class="editor-help" href="/help/yaml-reference" target="_blank" rel="noopener">YAML reference ↗</a>
+      <button type="button" id="editor-dryrun-btn" title="Shadow-compile unsaved YAML buffer and run pre-save ripple &amp; canary checks">Dry-Run Ripple</button>
       <button type="button" id="save-btn">Save + validate</button>
       <button type="button" id="save-retest-btn" disabled>Save + retest pinned</button>
       <span id="save-result"></span>
@@ -157,6 +159,183 @@
       </div>
       <div id="reading-span-chart" class="vis-panel hidden"></div>
     </div>
+
+    <section id="author" class="hidden" aria-labelledby="author-title">
+      <div class="author-heading">
+        <div>
+          <h1 id="author-title">Guided Pack Authoring</h1>
+          <p class="dim author-subtitle">Add words by analogy, diagnose declined passages, shadow-compile draft edits before saving, and inspect unified Word Cards or overlay scaffolds.</p>
+        </div>
+        <div class="author-subtabs" role="tablist" aria-label="Authoring workflows">
+          <button type="button" id="author-tab-word" class="on" role="tab" aria-selected="true" aria-controls="author-panel-word">Add Word</button>
+          <button type="button" id="author-tab-triage" role="tab" aria-selected="false" aria-controls="author-panel-triage">Passage Triage</button>
+          <button type="button" id="author-tab-ripple" role="tab" aria-selected="false" aria-controls="author-panel-ripple">Dry-Run Ripple</button>
+          <button type="button" id="author-tab-card" role="tab" aria-selected="false" aria-controls="author-panel-card">Word Card &amp; Overlays</button>
+        </div>
+      </div>
+
+      <div id="author-status" class="author-status dim" role="status" aria-live="polite"></div>
+
+      <!-- Sub-panel 1: Add Word ("Behaves Like...") -->
+      <div id="author-panel-word" class="author-panel" role="tabpanel" aria-labelledby="author-tab-word">
+        <div class="author-split">
+          <form id="author-word-form" class="author-card author-form">
+            <div class="pane-title">1. Describe the word</div>
+            <label>
+              <span class="author-field-label">New or existing word</span>
+              <input id="author-word-input" type="text" maxlength="128" spellcheck="false" placeholder="e.g. feijoa, drone, reimburse">
+            </label>
+            <label>
+              <span class="author-field-label">Behaves like (comma-separated analogues)</span>
+              <input id="author-analogues-input" type="text" maxlength="256" spellcheck="false" placeholder="e.g. apple, orange">
+            </label>
+            <fieldset class="author-sense-fieldset">
+              <legend class="author-field-label">Senses (leave unchecked to infer from analogues)</legend>
+              <div class="author-sense-row">
+                <label><input type="checkbox" name="author-sense" value="noun"> noun</label>
+                <label><input type="checkbox" name="author-sense" value="verb"> verb</label>
+                <label><input type="checkbox" name="author-sense" value="adjective"> adjective</label>
+                <label><input type="checkbox" name="author-sense" value="adverb"> adverb</label>
+              </div>
+            </fieldset>
+            <label>
+              <span class="author-field-label">Plural override (optional, for nouns)</span>
+              <input id="author-plural-input" type="text" maxlength="128" spellcheck="false" placeholder="auto-guessed if blank">
+            </label>
+            <label>
+              <span class="author-field-label">Example sentence (optional — reveals near-miss category gates)</span>
+              <input id="author-sentence-input" type="text" maxlength="500" spellcheck="false" placeholder="e.g. Maya bought 6 feijoas at the market.">
+            </label>
+            <label class="author-inline-check">
+              <input id="author-include-internal" type="checkbox">
+              <span>Include internal plumbing categories</span>
+            </label>
+            <div class="author-btn-row">
+              <button type="submit" id="author-word-suggest-btn" class="primary">Suggest Placement</button>
+              <button type="button" id="author-word-preview-btn" disabled>Preview Dry-Run Ripple</button>
+              <button type="button" id="author-word-apply-btn" disabled>Apply Staged Patch</button>
+            </div>
+          </form>
+
+          <div class="author-stack">
+            <div id="author-word-collision" class="author-card hidden" aria-live="polite"></div>
+            <div id="author-word-suggestions" class="author-card">
+              <div class="pane-title">2. Recommended categories &amp; unlocked rules</div>
+              <p class="dim">Enter a word and one or more analogue words (or an example sentence) to compute category intersections, inherited ancestors, and unlocked rule counts.</p>
+            </div>
+            <div id="author-word-snippets" class="author-card hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel 2: Passage-First Triage -->
+      <div id="author-panel-triage" class="author-panel hidden" role="tabpanel" aria-labelledby="author-tab-triage">
+        <form id="author-triage-form" class="author-card author-triage-bar">
+          <div class="author-triage-inputs">
+            <label class="author-grow">
+              <span class="author-field-label">Passage that declined (or gave an unexpected result)</span>
+              <textarea id="author-triage-text" rows="3" maxlength="4000" spellcheck="false"
+                        placeholder="Paste a passage, e.g. Maya bought 6 feijoas. She gave 2 feijoas to Liam. How many feijoas does Maya have left?"></textarea>
+            </label>
+            <label class="author-expected-wrap">
+              <span class="author-field-label">Expected answer (optional)</span>
+              <input id="author-triage-expected" type="text" maxlength="64" spellcheck="false" placeholder="e.g. 4">
+            </label>
+          </div>
+          <div class="author-btn-row">
+            <button type="submit" id="author-triage-run-btn" class="primary">Diagnose 4-Stage Pipeline</button>
+            <button type="button" id="author-triage-from-analyze-btn">Use Active Analyze Text</button>
+          </div>
+        </form>
+        <div id="author-triage-results" class="author-stack">
+          <div class="author-card">
+            <p class="dim">Run triage to inspect Lexicon → Categories &amp; Frames → Premise Rules / Templates → Ask &amp; Consumer reachability and generate a starter YAML fix.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel 3: Pre-Save Dry-Run Ripple & Scoped Canary -->
+      <div id="author-panel-ripple" class="author-panel hidden" role="tabpanel" aria-labelledby="author-tab-ripple">
+        <div class="author-card author-ripple-toolbar">
+          <div class="author-btn-row">
+            <button type="button" id="author-ripple-from-editor-btn" class="primary">Dry-Run Current YAML Editor Draft</button>
+            <label class="author-inline-select">
+              <span class="dim">Canary scope</span>
+              <select id="author-ripple-canary-limit">
+                <option value="40" selected>Up to 40 probes</option>
+                <option value="80">Up to 80 probes</option>
+                <option value="0">Skip canary (fastest)</option>
+              </select>
+            </label>
+            <button type="button" id="author-ripple-apply-btn" disabled>Apply Staged Overrides to Disk</button>
+          </div>
+          <div id="author-ripple-source" class="dim mono"></div>
+        </div>
+        <div id="author-ripple-results" class="author-stack">
+          <div class="author-card">
+            <p class="dim">Preview a staged Add Word patch, Word Card edit, or unsaved YAML Editor buffer here to check conflicts, delta lint, 5-point rule readiness (including dead facts), sanity specimens, and scoped canary probes before writing to disk.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel 4: Unified Word Card, Authoring Palette & Overlay Pack Scaffold -->
+      <div id="author-panel-card" class="author-panel hidden" role="tabpanel" aria-labelledby="author-tab-card">
+        <div class="author-split">
+          <div class="author-stack">
+            <form id="author-card-form" class="author-card">
+              <div class="pane-title">Unified Word Card (cross-file virtual view)</div>
+              <div class="author-inline-form">
+                <input id="author-card-word-input" type="text" maxlength="128" spellcheck="false" placeholder="Inspect a word (e.g. apple, spend, gram)…">
+                <button type="submit" class="primary">Load Word Card</button>
+              </div>
+            </form>
+            <div id="author-card-body" class="author-stack">
+              <div class="author-card"><p class="dim">Load any word to see its lexicon entry, inflections, quarantine status, categories grouped by source YAML file, active selectional frames, compatibility tables, and rule exposure.</p></div>
+            </div>
+          </div>
+
+          <div class="author-stack">
+            <section class="author-card">
+              <div class="author-card-head">
+                <div class="pane-title" style="margin: 0;">Curated Authoring Palette</div>
+                <span id="author-palette-counts" class="dim mono"></span>
+              </div>
+              <div class="author-palette-controls">
+                <select id="author-palette-tier" aria-label="Category tier">
+                  <option value="entry" selected>Entry-point palette</option>
+                  <option value="internal">Internal plumbing</option>
+                  <option value="all">All categories</option>
+                </select>
+                <select id="author-palette-sense" aria-label="Root sense">
+                  <option value="">All senses</option>
+                  <option value="noun">noun</option>
+                  <option value="verb">verb</option>
+                  <option value="adjective">adjective</option>
+                  <option value="adverb">adverb</option>
+                </select>
+                <input id="author-palette-query" type="search" maxlength="128" spellcheck="false" placeholder="Filter categories…">
+              </div>
+              <div id="author-palette-list" class="author-palette-list"></div>
+            </section>
+
+            <section class="author-card">
+              <div class="pane-title">Project-Local Overlay Pack Scaffold</div>
+              <form id="author-overlay-form" class="author-form">
+                <div class="author-inline-form">
+                  <input id="author-overlay-name" type="text" maxlength="41" spellcheck="false" placeholder="pack-name (e.g. warehouse-ops)">
+                  <input id="author-overlay-requires" type="text" maxlength="128" spellcheck="false" value="core-english, arithmetic" placeholder="requires (comma-separated)">
+                </div>
+                <input id="author-overlay-desc" type="text" maxlength="300" spellcheck="false" placeholder="Optional description…">
+                <div class="author-btn-row">
+                  <button type="submit" class="primary">Preview Overlay Files</button>
+                </div>
+              </form>
+              <div id="author-overlay-preview" class="author-stack"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section id="explore" class="hidden" aria-labelledby="explore-title">
       <div class="explore-heading">
@@ -644,5 +823,6 @@
 <script src="/static/explore.js"></script>
 <script src="/static/editor.js"></script>
 <script src="/static/editor-help.js"></script>
+<script src="/static/author.js"></script>
 </body>
 </html>

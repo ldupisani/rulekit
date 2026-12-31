@@ -88,6 +88,58 @@ Implementation: [explorer index and verification](../src/rulekit/generation/rule
 and [graph canvas](../src/rulekit/server/static/explore-graph.js).
 Tests: [rule explorer](../tests/test_rule_explorer.py).
 
+## Guided Pack Authoring (`Author` workspace)
+
+Open the top-level **Author** workspace in the Designer to add vocabulary,
+diagnose declined passages, shadow-compile unsaved edits, inspect unified
+Word Cards, browse the curated [category taxonomy](glossary.md#taxonomy) palette, and
+preview project-local overlay packs. Every preview, suggestion, triage, and
+dry-run check compiles into an isolated in-memory shadow registry without
+mutating disk or the live server registry; disk writes happen only through the
+firewall-checked atomic save endpoints (`PUT /api/doc` or
+`POST /api/author/apply-patch`) or explicit CLI commands.
+
+- **Add Word (“Behaves Like…”):** supply a new or existing word alongside
+  analogue words (for example `apple, orange`) and an optional example sentence.
+  The wizard checks `quarantine.yaml` and [homograph](glossary.md#homograph)
+  collisions, computes analogue category intersections and near-miss category
+  gates, stages a multi-file YAML patch, and hands straight off to **Dry-Run
+  Ripple**.
+- **Passage Triage (“Why Did This Decline?”):** analyzes any passage across
+  four ordered layers — **1. Lexicon**, **2. Categories & Frames**, **3. Premise
+  Rules**, and **4. Ask & Consumer** — recommending category extensions before
+  new rules, ranking closest existing rules/templates, flagging dead facts with
+  zero querying [asks](glossary.md#premise-rule-and-ask-rule), and generating a
+  starter YAML scaffold plus `ask-coverage.yaml` stub. Declined verdicts in
+  **Analyze** link directly here via **Diagnose & Fix in Author →**.
+- **Dry-Run Ripple & Scoped Canary:** shadow-compiles staged patches or the
+  active unsaved **YAML Editor** buffer (**Dry-Run Ripple** button) to report
+  structural diffs, [blast radius](glossary.md#blast-radius), disjoint/polarity
+  conflicts, newly introduced overlap and lint findings, a 5-point rule
+  readiness checklist (including dead-fact reachability), locked-word sanity
+  [specimens](glossary.md#specimen), and a scoped canary replay of affected
+  `ask-coverage.yaml` probes and saved reviews before anything touches disk.
+- **Word Card, Curated Authoring Palette & Overlay Packs:** aggregates a word's
+  lexicon entry, [morphology](glossary.md#morphology-and-inflection), quarantine
+  status, direct categories grouped by source YAML file, inherited ancestors,
+  [selectional roles](glossary.md#selectional-roles-and-frames), compatibility
+  tables, and rule exposure in one view; filters the ~2,997 categories down to
+  high-signal `entry` vs. `internal` tiers; and previews project-local overlay
+  packs. Scaffold and promote overlays from the CLI with:
+
+```sh
+uv run rulekit pack init my-domain --requires core-english arithmetic
+uv run rulekit --project projects/curated pack check-promote packs/my-domain
+```
+
+Implementation: [authoring backend](../src/rulekit/authoring/__init__.py) and
+[Author workspace UI](../src/rulekit/server/static/author.js).
+Tests: [shadow & ripple](../tests/test_authoring_shadow_and_ripple.py),
+[word assist](../tests/test_authoring_word_assist.py),
+[passage triage](../tests/test_authoring_triage.py),
+[word card & overlays](../tests/test_authoring_card_and_overlay.py), and
+[API/MCP parity](../tests/test_authoring_mcp_and_api.py).
+
 ## Edit YAML safely
 
 The editor exposes existing YAML documents from loaded packs. Datasets,
@@ -377,6 +429,13 @@ uv run rulekit --project projects/curated mcp
 | `explore_rule` | Inspect one pattern or [ask rule](glossary.md#premise-rule-and-ask-rule)'s match positions, authored literals, referenced categories, and `where` conditions with YAML source links. |
 | `explore_graph` | Return a bounded, [deterministic](glossary.md#deterministic) node-link subgraph (`nodes`, `edges`, ternary `frame` nodes, and expandable `overflows`) rooted on a `word`, `category`, or `rule`, with edge-family filters and overflow paging (`expand_bucket` / `offset`). |
 | `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
+| `author_suggest_word_placement` | Recommend categories, [inflections](glossary.md#morphology-and-inflection), and quarantine/collision warnings for a word by analogy and example sentences. Read-only. |
+| `author_preview_word_addition` | Build a staged multi-file YAML patch for a word and evaluate it in an isolated shadow registry with delta lint, sanity specimens, and scoped canary. Read-only. |
+| `author_dry_run_ripple` | Shadow-compile arbitrary unsaved pack YAML overrides and report structural diffs, blast radius, conflicts, delta lint, 5-point rule readiness (including dead facts), and scoped canary results. Read-only. |
+| `author_triage_passage` | Run 4-stage passage triage across Lexicon, Categories & Frames, Premise Rules/Templates, and Ask & Consumer reachability with starter YAML scaffolds. Read-only. |
+| `author_get_word_card` | Aggregate one word's cross-file lexicon entry, inflections, quarantine status, categories grouped by source file, selectional frames, compatibility tables, and rule exposure. Read-only. |
+| `author_list_palette` | Browse the curated Authoring Palette separating `entry` categories from `internal` disambiguation/plumbing categories. Read-only. |
+| `author_preview_overlay_pack` | Preview the files and `project.yaml` snippet for a project-local overlay pack without writing to disk. Read-only. |
 | `generation_review_evidence` | Inspect `premise_coverage` and `ask_coverage` alongside the underlying variation groups and replay summaries. |
 | `generation_resolve_review` | Close an issue with a note and an optional `replacement_review_id`. |
 
