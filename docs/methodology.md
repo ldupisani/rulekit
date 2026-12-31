@@ -406,6 +406,21 @@ comparison uses the reader for explicit squared units. Keep the competing
 readings available. Certify the original reader only when a distinct
 question demonstrates its contribution.
 
+Before consolidating readers, [replay the removal audit](validation.md#reader-overlaps).
+Compare the participant bindings, unit family, time, qualifiers, evidence,
+assumptions, exact result and proof. Retain an independent example that
+distinguishes each surviving primary reader, including refusals that would
+otherwise become commitments. A replacement fact may be supplemental.
+Check which evidence actually participates in the proof.
+
+Use a named form when one resolution contract covers the alternatives.
+Share a grammar template across distinct contracts when they need separate
+attribution, local assumption permissions or participant bindings. Preserve
+each form's generation controls. Recheck the old surface, a changed referent
+or time, and the missing-source case before resolving superseded evidence.
+An explicit interpretation belongs to its original question and registry.
+Reconfirm it and independently verify the result after a registry change.
+
 Run `uv run rulekit --project projects/curated lint` for missing, stale or
 duplicate declarations and `uv run pytest tests/test_premise_ask_coverage.py`
 to replay the examples. The contract is authoring data and never participates

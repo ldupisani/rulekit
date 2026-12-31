@@ -3796,6 +3796,7 @@ rules:
       collection: [refers]
     emits:
       - fact: totality_transfer
+        temporal_perspective: "{verb.surface}"
         source: "{who}"
         destination: "{destination}"
         verb: "{verb}"
@@ -3915,6 +3916,7 @@ rules:
       - attribute_compatible: {attribute: prep, noun: destination}
     emits:
       - fact: totality_transfer
+        temporal_perspective: "{verb.surface}"
         source: "{who}"
         destination: "{destination}"
         verb: "{verb}"
@@ -3975,6 +3977,7 @@ rules:
       - attribute_compatible: {attribute: prep, noun: destination}
     emits:
       - fact: totality_transfer
+        temporal_perspective: "{verb.surface}"
         source: "{who}"
         destination: "{destination}"
         verb: "{verb}"
@@ -6098,59 +6101,6 @@ rules:
         - {slot: n, type: number}
     emits: []
 
-  - id: arithmetic/stated-currency-holding
-    phase: read
-    description: >
-      A direct currency holding such as "Aven has 20 dollars". This explicit
-      rule gives the Designer a bounded premise target for building answerable
-      currency asks without copying a question or benchmark example into the
-      generator. It is deliberately limited to one complete, unqualified,
-      proper-name sentence; the generic learner retains ownership of richer
-      common-noun, qualified, partitive, temporal, and coordinated readings.
-    match:
-      sentence:
-        - {slot: who, type: name, at_start: true}
-        - {slot: verb, cat: plain_have_state, finite_form: true}
-        - {slot: amount, cat: currency, counted: true, bare: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, verb]
-    consumes: [amount]
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        verb: "{verb}"
-
-  - id: arithmetic/stated-count-holding
-    phase: read
-    question_assumption: true
-    description: >
-      A direct counted holding such as "Aven has 12 apples". This explicit
-      target lets the Designer create exact multi-holder evidence without
-      inventing a sentence template. It is deliberately limited to one
-      complete, unqualified, proper-name sentence; the generic learner retains
-      ownership of richer common-noun, qualified, partitive, temporal, and
-      coordinated readings.
-    match:
-      sentence:
-        - {slot: who, type: name, at_start: true}
-        - {slot: verb, cat: plain_have_state, finite_form: true}
-        - {slot: amount, type: counted, bare: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
-      - slot_not_category: {slot: amount, cat: mass_quantity_noun}
-    consumes: [amount]
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        verb: "{verb}"
-
   - id: arithmetic/zero-quantity-holding
     phase: read
     independent_clause: true
@@ -8100,62 +8050,6 @@ rules:
         value: amount
         temporal_perspective: "{act.surface}"
         verb: "{act}"
-
-  - id: arithmetic/finite-event-duration
-    phase: read
-    generation_profiles:
-      - slots: {who: duration_holder, act: event_duration_verb, amount: time_unit}
-    generation_quantities:
-      - {slot: amount, values: [2, 3, 5]}
-    description: >
-      "The race lasted 3 seconds." / "The concert lasted 2 hours." — records
-      a named event's elapsed duration for recall and unit conversion.
-    match:
-      sentence:
-        - {slot: who, cat: duration_holder, uncounted: true, number: singular, referential: true, at_start: true, generation_forms: [the race, the meeting, the speech, the game]}
-        - {slot: act, cat: event_duration_verb, finite_form: true}
-        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true, generation_forms: [2 minutes, 3 minutes, 5 minutes]}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, act]
-    consumes: [act, amount]
-    bindings:
-      act: {subject: who, dobj: amount}
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        temporal_perspective: "{act.surface}"
-        verb: "{act}"
-
-  - id: arithmetic/stated-data-storage-capacity
-    phase: read
-    generation_profiles:
-      - slots: {who: data_storage_device, verb: data_storage_state_verb, amount: data_storage_unit}
-    generation_quantities:
-      - {slot: amount, values: [2, 4, 8]}
-    description: >
-      "The drive holds 2 gigabytes." / "The disk stores 4 megabytes." — records
-      a storage device's stated data capacity for binary-1024 unit conversion.
-    match:
-      sentence:
-        - {slot: who, cat: data_storage_device, uncounted: true, number: singular, referential: true, at_start: true}
-        - {slot: verb, cat: data_storage_state_verb, finite_form: true}
-        - {slot: amount, cat: data_storage_unit, counted: true, bare: true, value_positive: true, generation_forms: [2 gigabytes, 4 gigabytes, 8 gigabytes, 2 megabytes, 4 megabytes, 8 megabytes]}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, verb]
-    consumes: [amount]
-    bindings:
-      verb: {subject: who, dobj: amount}
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        temporal_perspective: "{verb.surface}"
-        verb: "{verb}"
 
   - id: arithmetic/collective-partitive-acquisition-singular
     phase: read
@@ -10431,7 +10325,7 @@ asks:
         - {slot: item, type: plural}
         - {slot: aux, type: auxiliary}
         - {role: definite_article, consume_skipped: true}
-        - {slot: container, cat: quantity_interior_location, referential: true, number: singular}
+        - {slot: container, cat: quantity_interior_location, referential: true, number: singular, generation_bare_reference: true}
         - {slot: verb, cat: container_content_state_verb, bare_form: true}
         - opt: &opening_marker
             - {slot: marker_link, cat: infinitival_marker}
@@ -10439,6 +10333,9 @@ asks:
             - {slot: marker_prep, cat: start_marker_preposition}
     generation:
       omit_slots: [marker]
+      standalone:
+        domains: {contents: [coins, beads, buttons], vessel: [jar, box, bag]}
+        question: {item: '@contents', aux: does, container: '@vessel', verb: contain}
     where:
       - unbound: [marker]
       - number_compatible: [container, aux]
@@ -10450,6 +10347,7 @@ asks:
       measure_qualifier: "{item.qualifier}"
       verb: "{verb}"
       sum_measure_variants: "true"
+      evidence_temporal_perspective: "{aux.surface}"
       evidence_reference_time_required: "true"
 
   - id: ask/how-many-container-observed-capacity
@@ -13603,66 +13501,6 @@ asks:
     where:
       - number_compatible: [aux, who]
       - bound_requires_category: {bound: who, slot: who, cat: enduring_structure_noun}
-    satisfies:
-      verb: [subject]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-      evidence_temporal_perspective: "{aux.surface}"
-
-  - id: ask/how-many-data-units-does-device-hold
-    generation:
-      slot_categories: {who: data_storage_device}
-      scenario:
-        domains: {dev: [drive, disk, server], n: [2, 4, 8]}
-        question: {unit: megabytes, aux: does, who: 'the @dev', verb: hold}
-        steps:
-          - rule: arithmetic/stated-data-storage-capacity
-            slots: {who: 'the @dev', verb: holds, amount: '@n gigabytes'}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: data_storage_unit, number: plural, uncounted: true, bare: true, generation_forms: [gigabytes, megabytes, kilobytes]}
-        - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {slot: verb, cat: data_storage_state_verb, bare_form: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [aux, who]
-      - bound_requires_category: {bound: who, slot: who, cat: data_storage_device}
-    satisfies:
-      verb: [subject, dobj]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-      evidence_temporal_perspective: "{aux.surface}"
-
-  - id: ask/how-many-duration-units-did-event-last
-    generation:
-      slot_categories: {unit: time_unit, who: duration_holder}
-      scenario:
-        domains: {ev: [meeting, game, speech], n: [2, 3, 5]}
-        question: {unit: seconds, aux: did, who: 'the @ev', verb: last}
-        steps:
-          - rule: arithmetic/finite-event-duration
-            slots: {who: 'the @ev', act: lasted, amount: '@n minutes'}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: duration_measure, number: plural, uncounted: true, bare: true, generation_forms: [seconds, minutes, hours]}
-        - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {slot: verb, cat: event_duration_verb, bare_form: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [aux, who]
-      - bound_requires_category: {bound: who, slot: who, cat: duration_holder}
     satisfies:
       verb: [subject]
     resolves:

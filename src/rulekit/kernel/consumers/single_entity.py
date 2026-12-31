@@ -156,9 +156,15 @@ def _recall_scope_agrees(ctx):
             return False
         if material:
             return row.measure_qualifier == material
+        if query.get("evidence_reference_time_required") == "true":
+            return row.measure.split("[", 1)[0] == measure and (
+                not query.get("measure_qualifier") or row.measure_qualifier == query["measure_qualifier"]
+            )
         return row.measure in operands or (length and reg.word_in_category(row.measure, "length_measure"))
 
     rows = [row for row in ctx.store.by_kind(Quantity) if relevant(row)]
+    if query.get("evidence_reference_time_required") == "true" and len({r.time for r in rows}) > 1:
+        return False  # No reference selected one of the competing snapshots.
     # A change to a monetary balance cannot be converted implicitly or
     # projected into a different tense without an anchored opening.
     if reg.word_in_category(query.get("verb", ""), "possession_state") and auxiliary:

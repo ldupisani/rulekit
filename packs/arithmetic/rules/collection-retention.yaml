@@ -210,6 +210,32 @@ rules:
   - {<<: *collection, measure: '{theme}', value: amount, completeness: exclusion, offset: excluded}
 
 templates:
+  joint-event-count:
+    parameters:
+      subject: &roster {slot: holders, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true}
+      roles: &questionRoles {verb: [subject, dobj], prep: [object], source_in: [object], p: [object]}
+      query: &eventQuery {consumer: collection-event, holders: '{holders.name_list}', measure: '{item}', verb: '{verb}'}
+    rule:
+      match:
+        question:
+        - &how {lit: how, at_start: true}
+        - &many {lit: many}
+        - &items {slot: item, cat: tangible_inventory_item, uncounted: true, number: plural, bare: true}
+        - &aux {slot: aux, cat: do_support_auxiliary, generation_forms: [did]}
+        - {parameter: subject}
+        - &activity {slot: verb, cat: joint_event_infinitive, bare_form: true}
+        - opt:
+          - {slot: p, cat: group_total_preposition}
+          - {slot: agg, cat: prepositional_group_total_marker}
+        - *sourceSite
+        - *sourceDay
+        - *sourcePeriod
+        - *sourcePart
+        - &end {lit: '?', consume_skipped: true}
+      where: &time [*sourceTime]
+      satisfies: {parameter: roles}
+      resolves: {parameter: query}
+
   retained-portion:
     parameters:
       portion: []
@@ -314,28 +340,9 @@ variants:
     consumes: [share]
     share: share
 
-asks:
+ask_variants:
 - id: ask/joint-event-count
-  match:
-    question:
-    - &how {lit: how, at_start: true}
-    - &many {lit: many}
-    - &items {slot: item, cat: tangible_inventory_item, uncounted: true, number: plural, bare: true}
-    - &aux {slot: aux, cat: do_support_auxiliary, generation_forms: [did]}
-    - &roster {slot: holders, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true}
-    - &activity {slot: verb, cat: joint_event_infinitive, bare_form: true}
-    - &total
-      opt:
-      - {slot: p, cat: group_total_preposition}
-      - {slot: agg, cat: prepositional_group_total_marker}
-    - *sourceSite
-    - *sourceDay
-    - *sourcePeriod
-    - *sourcePart
-    - &end {lit: '?', consume_skipped: true}
-  where: &time [*sourceTime]
-  satisfies: &questionRoles {verb: [subject, dobj], prep: [object], source_in: [object], p: [object]}
-  resolves: &eventQuery {consumer: collection-event, holders: '{holders.name_list}', measure: '{item}', verb: '{verb}'}
+  template: joint-event-count
   generation:
     <<: &askGeneration {slot_categories: {item: fruit}, prefer_omit_slots: [place, source_period, source_part, source_day]}
     standalone:
@@ -344,23 +351,11 @@ asks:
       question: {item: '@fruit', aux: did, holders: '@first and @second', verb: pick}
 
 - id: ask/discourse-joint-event-count
-  match:
-    question:
-    - *how
-    - *many
-    - *items
-    - *aux
-    - &group {slot: people, cat: discourse_subject_group_pronoun}
-    - *activity
-    - *total
-    - *sourceSite
-    - *sourceDay
-    - *sourcePeriod
-    - *sourcePart
-    - *end
-  where: *time
-  satisfies: {<<: *questionRoles, people: [refers]}
-  resolves: &groupQuery {<<: *eventQuery, holders: '{people.group_members}'}
+  template: joint-event-count
+  arguments:
+    subject: &group {slot: people, cat: discourse_subject_group_pronoun}
+    roles: {<<: *questionRoles, people: [refers]}
+    query: &groupQuery {<<: *eventQuery, holders: '{people.group_members}'}
   generation: &context
     <<: *askGeneration
     context_required: true
@@ -370,6 +365,7 @@ asks:
     - rule: arithmetic/group-collection-result
       bindings: {theme: measure, items: measure}
 
+asks:
 - id: ask/collection-member-count
   generation:
     <<: *askGeneration

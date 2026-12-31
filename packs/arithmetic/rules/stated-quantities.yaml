@@ -1,0 +1,94 @@
+format: rulekit/rules@1
+# Keep distinct attribution and generation targets. The simple sentence
+# boundaries leave coordinated, qualified and dated readings to their owners.
+templates:
+  stated-holding:
+    parameters:
+      amount: {slot: amount, cat: currency, counted: true, bare: true}
+      local: false
+      restrictions: []
+    rule:
+      phase: read
+      question_assumption: {parameter: local}
+      match:
+        sentence:
+          - {slot: who, type: name, at_start: true}
+          - {slot: verb, cat: plain_have_state, finite_form: true}
+          - {parameter: amount}
+          - &end {lit: ".", consume_skipped: true}
+      where:
+        - {number_compatible: [who, verb]}
+        - {parameter: restrictions}
+      consumes: [amount]
+      emits:
+        - &quantity {fact: quantity, entity: "{who}", measure: "{amount}", value: amount, verb: "{verb}"}
+
+  finite-measurement:
+    parameters:
+      subject: data_storage_holder
+      subjects: null
+      predicate: {slot: verb, cat: data_storage_state_verb, finite_form: true}
+      unit: data_storage_unit
+      forms: []
+      profile: {who: data_storage_device, verb: data_storage_state_verb, amount: data_storage_unit}
+      values: [2, 4, 8]
+      action: verb
+      consumes: [amount]
+      bindings: {verb: &roles {subject: who, dobj: amount}}
+      lemma: "{verb}"
+      perspective: "{verb.surface}"
+    rule:
+      phase: read
+      generation_profiles: [{slots: {parameter: profile}}]
+      generation_quantities: [{slot: amount, values: {parameter: values}}]
+      match:
+        sentence:
+          - {slot: who, cat: {parameter: subject}, uncounted: true, number: singular, referential: true,
+             at_start: true, generation_forms: {parameter: subjects}}
+          - {parameter: predicate}
+          - {slot: amount, cat: {parameter: unit}, counted: true, bare: true, value_positive: true,
+             generation_forms: {parameter: forms}}
+          - *end
+      where:
+        - number_compatible: [who, {parameter: action}]
+      consumes: {parameter: consumes}
+      bindings: {parameter: bindings}
+      emits:
+        - <<: *quantity
+          verb: {parameter: lemma}
+          temporal_perspective: {parameter: perspective}
+
+variants:
+  - id: arithmetic/stated-currency-holding
+    template: stated-holding
+    description: A named holder's plain monetary balance in a declared currency.
+  - id: arithmetic/stated-count-holding
+    template: stated-holding
+    description: A named holder's plain count, also available as a question-local assumption.
+    arguments:
+      local: true
+      amount: {slot: amount, type: counted, bare: true}
+      restrictions:
+        - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+        - slot_not_category: {slot: amount, cat: mass_quantity_noun}
+  - id: arithmetic/stated-data-storage-capacity
+    template: finite-measurement
+    description: The stated digital capacity of a medium, device or facility is a state.
+    arguments:
+      forms: [2 gigabytes, 4 gigabytes, 8 gigabytes, 2 megabytes, 4 megabytes, 8 megabytes]
+  - id: arithmetic/finite-event-duration
+    template: finite-measurement
+    description: A finite event's elapsed time belongs to its occurrence.
+    arguments:
+      subject: duration_holder
+      subjects: [the race, the meeting, the speech, the game]
+      predicate: {slot: act, cat: event_duration_verb, finite_form: true}
+      unit: duration_measure
+      forms: [2 minutes, 3 minutes, 5 minutes]
+      profile: {who: duration_holder, act: event_duration_verb, amount: time_unit}
+      values: [2, 3, 5]
+      action: act
+      consumes: [act, amount]
+      bindings: {act: *roles}
+      lemma: "{act}"
+      perspective: "{act.surface}"

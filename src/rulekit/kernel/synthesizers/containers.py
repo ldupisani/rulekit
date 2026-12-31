@@ -340,6 +340,7 @@ def _container_totality_transfer_synth(
             source="synth/container-totality-transfer",
             sentence=-1,
             assumption=transfer.provenance.assumption,
+            temporal_perspective=transfer.provenance.temporal_perspective,
         )
         out.append(
             Quantity(

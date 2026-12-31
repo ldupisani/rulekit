@@ -98,7 +98,7 @@ def test_phase4_new_premise_rules_generate_cleanly(curated, rule_id):
 @pytest.mark.parametrize(
     "ask_id",
     [
-        "ask/how-many-data-units-does-device-hold",
+        "ask/how-many-measure-units-does-entity-verb",
         "ask/how-many-duration-units-did-event-last",
     ],
 )

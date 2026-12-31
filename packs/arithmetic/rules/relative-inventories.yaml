@@ -15,34 +15,6 @@ asks:
   where: [{number_compatible: [who, aux]}]
   resolves: {consumer: relative-item-total, mode: replenished, entity: '{who}', measure: '{item}'}
   satisfies: {end: [subject], with: [object]}
-- id: ask/inventory-count-in-total
-  match:
-    question:
-    - {lit: how, at_start: true}
-    - {lit: many}
-    - {slot: item, type: plural, bare: true}
-    - {slot: aux, type: future_modal}
-    - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true}
-    - {slot: act, cat: inventory_account_verb, bare_form: true}
-    - {slot: prep, cat: group_total_preposition}
-    - {slot: total, cat: prepositional_group_total_marker}
-    - {lit: '?', consume_skipped: true}
-  where: [{number_compatible: [who, aux]}, {slot_not_category: {slot: who, cat: plural}}]
-  resolves: {consumer: relative-item-total, entity: '{who}', measure: '{item}', verb: '{act}'}
-  satisfies: {act: [subject], prep: [object]}
-- id: ask/relative-production-count
-  match:
-    question:
-    - {lit: how, at_start: true}
-    - {lit: many}
-    - {slot: item, type: plural, bare: true}
-    - {slot: aux, type: auxiliary}
-    - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true}
-    - {slot: act, cat: inventory_production_action, bare_form: true}
-    - {lit: '?', consume_skipped: true}
-  where: [{number_compatible: [who, aux]}]
-  resolves: {consumer: relative-item-total, entity: '{who}', measure: '{item}', verb: '{act}'}
-  satisfies: {act: [subject]}
 rules:
 - id: arithmetic/remaining-relative-receipt
   generation_profiles:
@@ -513,7 +485,53 @@ variants:
        position: '{delta.span_start}', sign: sign(direction), fraction: 1, verb: '{act}'}
     - {fact: batch_evidence, kind: item-relation, entity: '{who}', measure: '{third}', value: 0,
        position: '{factor.span_start}', container: '{standard}', fraction: factor, verb: '{act}'}
+ask_variants:
+- id: ask/inventory-count-in-total
+  template: relative-inventory-count
+  generation:
+    standalone:
+      domains: &growing {source: [gardener, farmer], crop: [carrots, potatoes, peppers]}
+      question: {item: '@crop', aux: will, who: 'the @source', act: grow, prep: in, total: total}
+  arguments:
+    auxiliary: future_modal
+    predicate: inventory_account_verb
+    total:
+      - {slot: prep, cat: group_total_preposition}
+      - {slot: total, cat: prepositional_group_total_marker}
+    restrictions: [{slot_not_category: {slot: who, cat: plural}}]
+    roles: {act: [subject], prep: [object]}
+- id: ask/relative-production-count
+  template: relative-inventory-count
+  generation:
+    standalone:
+      domains: *growing
+      question: {item: '@crop', aux: did, who: 'the @source', act: grow}
+
 templates:
+  relative-inventory-count:
+    parameters:
+      auxiliary: auxiliary
+      predicate: inventory_production_action
+      total: []
+      restrictions: []
+      roles: {act: [subject]}
+    rule:
+      match:
+        question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, type: plural, bare: true}
+        - {slot: aux, type: {parameter: auxiliary}}
+        - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true}
+        - {slot: act, cat: {parameter: predicate}, bare_form: true}
+        - {parameter: total}
+        - {lit: '?', consume_skipped: true}
+      where:
+      - {number_compatible: [who, aux]}
+      - {parameter: restrictions}
+      resolves: {consumer: relative-item-total, entity: '{who}', measure: '{item}', verb: '{act}'}
+      satisfies: {parameter: roles}
+
   continued-item-comparison:
     parameters:
       difference: []

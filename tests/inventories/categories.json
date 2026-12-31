@@ -17185,6 +17185,21 @@
     "phone",
     "server"
   ],
+  "data_storage_holder": [
+    "card",
+    "center",
+    "chip",
+    "computer",
+    "desktop",
+    "disk",
+    "drive",
+    "laptop",
+    "memory",
+    "netbook",
+    "phone",
+    "server",
+    "smartphone"
+  ],
   "data_storage_state_verb": [
     "held",
     "hold",

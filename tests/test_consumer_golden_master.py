@@ -511,6 +511,11 @@ GOLDEN = [
      'single-entity-elided-measure', 'decline', None, "no quantity known for 'tom' of 'apple' (ask ask/how-"),
     ('gsm8k', 'The bird eats 2 berries per day. How many berries does the bird eat in 3 meters?',
      'rate-span', 'decline', None, "no conversion from 'meter' to the rate's 'day' — can"),
+    ('curated', 'Nora practices 45 minutes a day. How many minutes can Nora practice in 1 week?',
+     'rate-span', 'decline', None, 'the activity needs its own stated cadence'),
+    ('curated', 'Nora practices 45 minutes a day. Nora practices 5 days a week. Nora runs 6 days a week. '
+     'How many minutes can Nora practice in 1 week?',
+     'rate-span', 'decline', None, 'the span has competing rate bridges'),
     ('gsm8k', 'Rob earns 10 dollars per hour. How much does Rob earn?',
      'rate-span', 'decline', None, "no unique 'hour' span known for 'rob' to pair with t"),
     ('curated',

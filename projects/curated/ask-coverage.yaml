@@ -682,6 +682,14 @@ targets:
     arithmetic/stock-with-absent-subtype:
       - ask: ask/how-many-entity
         premise: "Nora has 12 red pens and no blue pens."
+        question: "How many blue pens does Nora have?"
+        expect: 0
+        verification: recall
+        variations:
+          - {question: "How many green pens does Nora have?", expect: null}
+          - {question: "How many blue pens does Mira have?", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Nora has 12 red pens and no blue pens."
         question: "How many red pens does Nora have?"
         expect: 12
     arithmetic/current-dimension-amount:
@@ -725,11 +733,29 @@ targets:
         question: "Is Mira a teacher?"
         expect: "yes"
     arithmetic/personal-role-at-definite-location-in-area:
+      - ask: ask/city-of-role-location
+        premise: "Mira is a teacher at the school in Chicago."
+        question: "In which city is the school where Mira is a teacher?"
+        expect: chicago
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "In which city is the school where Nora is a teacher?", expect: null}
+          - {question: "In which city was the school where Mira was a teacher?", expect: null}
       - ask: ask/is-membership
         premise: "Mira is a teacher at the school in Chicago."
         question: "Is Mira a teacher?"
         expect: "yes"
     arithmetic/personal-role-at-indefinite-location-in-area:
+      - ask: ask/city-of-role-location
+        premise: "Mira is a teacher at a school in Chicago."
+        question: "In which city is the school where Mira is a teacher?"
+        expect: chicago
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "In which city is the school where Nora is a teacher?", expect: null}
+          - {question: "In which city was the school where Mira was a teacher?", expect: null}
       - ask: ask/is-membership
         premise: "Mira is a teacher at a school in Chicago."
         question: "Is Mira a teacher?"
@@ -745,11 +771,29 @@ targets:
         question: "Is Mira a president?"
         expect: "yes"
     arithmetic/office-role-at-definite-location-in-area:
+      - ask: ask/city-of-role-location
+        premise: "Mira is president at the school in Chicago."
+        question: "In which city is the school where Mira is president?"
+        expect: chicago
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "In which city is the school where Nora is president?", expect: null}
+          - {question: "In which city was the school where Mira was president?", expect: null}
       - ask: ask/is-membership
         premise: "Mira is president at the school in Chicago."
         question: "Is Mira a president?"
         expect: "yes"
     arithmetic/office-role-at-indefinite-location-in-area:
+      - ask: ask/city-of-role-location
+        premise: "Mira is president at a school in Chicago."
+        question: "In which city is the school where Mira is president?"
+        expect: chicago
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "In which city is the school where Nora is president?", expect: null}
+          - {question: "In which city was the school where Mira was president?", expect: null}
       - ask: ask/is-membership
         premise: "Mira is president at a school in Chicago."
         question: "Is Mira a president?"
@@ -1089,7 +1133,7 @@ targets:
         variations:
           - {question: "How many seconds does the race last?", expect: null}
     arithmetic/stated-data-storage-capacity:
-      - ask: ask/how-many-data-units-does-device-hold
+      - ask: ask/how-many-measure-units-does-entity-verb
         premise: "The drive holds 2 gigabytes."
         question: "How many megabytes does the drive hold?"
         expect: 2048
@@ -1098,7 +1142,7 @@ targets:
         variations:
           - {premise: "The disk holds 4 kilobytes.", question: "How many bytes does the disk hold?", expect: 4096}
           - {question: "How many megabytes does the server hold?", expect: null}
-      - ask: ask/how-many-data-units-does-device-hold
+      - ask: ask/how-many-measure-units-does-entity-verb
         premise: "The drive holds 2 gigabytes."
         question: "How many gigabytes does the drive hold?"
         expect: 2

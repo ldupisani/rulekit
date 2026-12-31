@@ -117,7 +117,7 @@ def member_payment(ctx):
     return stated(ctx, row, row.per_member, "member-payment", unit=row.measure)
 
 
-def _extent(ctx, row, category, role):
+def _extent(ctx, row, category, role, *, supporting=()):
     if not row or unscoped(ctx):
         return decline("one stated extent must match the requested reference")
     source = row.unit if isinstance(row, JourneyLeg) else row.measure
@@ -125,7 +125,7 @@ def _extent(ctx, row, category, role):
     factor = conversion_factor(ctx.reg, source, unit, category=category)
     if factor is None:
         return decline("there is no stated conversion to this unit")
-    return stated(ctx, row, row.value, role, unit=unit, factor=factor)
+    return stated(ctx, row, row.value, role, unit=unit, factor=factor, supporting=supporting)
 
 
 @consumer("stated-duration", time_scoped=True)
@@ -225,12 +225,17 @@ def measured_event(ctx):
         ("measurement_mass_verb", "mass_unit"),
         ("power_consumption_verb", "power_unit"),
         ("data_storage_state_verb", "data_storage_unit"),
+        ("operating_frequency_verb", "frequency_measure"),
         ("endurance_state_verb", "duration_measure"),
         ("motion", "duration_measure"),
     ) if ctx.reg.word_in_category(q.get("verb", ""), predicate)
         and ctx.reg.word_in_category(q["measure"], unit)), None)
     if not family:
         return None
+    # A general container or transitive question can also reach this lookup.
+    # Require a compatible holder even when the typed question did not win.
+    if family == "data_storage_unit" and not ctx.reg.word_in_category(q["entity"], "data_storage_holder"):
+        return decline("digital capacity requires a storage medium, device or facility")
     ref = ctx.query_reference()
     observations = [r for r in ctx.store.by_kind(Quantity)
                     if r.entity_ref == ref and r.verb == q["verb"]
@@ -239,9 +244,20 @@ def measured_event(ctx):
         return None
     # A material-qualified observation cannot answer an unqualified ask.
     # Letting this fall through to an event sum would discard the qualifier.
-    row = select(ctx, (r for r in observations if not r.measure_qualifier
-                       and finite_source_agrees(ctx, r, aux.surface)),
-                 "measured-event")
+    candidates = [r for r in observations if not r.measure_qualifier
+                  and finite_source_agrees(ctx, r, aux.surface)]
+    # One device may repeat its operating setting. The fold gives each
+    # mention an occurrence, but their values are not additive. Preserve
+    # all witnesses and never collapse separate durations or time labels.
+    supporting = ()
+    if family == "frequency_measure" and len(candidates) > 1:
+        if (len(candidates) != len(observations)
+                or len({(r.measure, r.measure_sub_sense, r.value, r.time) for r in candidates}) != 1
+                or any(r.time or r.period_unit or r.activity_modifier for r in candidates)):
+            return decline("competing operating measurements require one supported reading")
+        supporting = candidates[1:]
+        candidates = candidates[:1]
+    row = select(ctx, candidates, "measured-event")
     if row:
         from .stated import has_uncounted_entity_mutation
 
@@ -260,7 +276,7 @@ def measured_event(ctx):
             metric_categories=metric_cats,
         ):
             return decline("measured event property was altered by an uncounted change")
-    return _extent(ctx, row, family, "measured-event")
+    return _extent(ctx, row, family, "measured-event", supporting=supporting)
 
 
 @consumer("stated-axis", time_scoped=True)

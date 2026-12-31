@@ -137,8 +137,8 @@ def rate_span(ctx: ConsumerContext):
         # A text-stated bridge takes priority over the generic
         # reg.conversions table (a day is 24 HOURS in general, but
         # THIS machine only runs 4 of them) — checked first, and only
-        # a UNIQUE bridge is trusted; anything else falls through to
-        # the untouched single-rate path below, byte-for-byte.
+        # a UNIQUE bridge is trusted. A calendar conversion establishes
+        # elapsed time, never the number of active days in a schedule.
         bridges = [
             r2 for r2 in ctx.store.by_kind(Rate)
             if r2 is not rate
@@ -146,6 +146,17 @@ def rate_span(ctx: ConsumerContext):
             and r2.measure == rate.per
             and r2.per == span_unit
         ]
+        if len(bridges) > 1:
+            return Answer("decline", None, "the span has competing rate bridges")
+        if (ctx.reg.word_in_category(measure, "duration_measure")
+                and ctx.reg.word_in_category(rate.verb, "timed_activity_verb")):
+            from .composed_duration import cadence_fits, complete_activity_schedule
+            from ..reporting_periods import duration_fits
+
+            if (not bridges or not complete_activity_schedule(ctx, (rate, bridges[0]))
+                    or not duration_fits(rate.value, rate.measure, rate.per, ctx.reg)
+                    or not cadence_fits(bridges[0], ctx.reg)):
+                return Answer("decline", None, "the activity needs its own stated cadence")
         if len(bridges) == 1:
             bridge = bridges[0]
             k = apply_rate(bridge, span_value, ctx.log, source="rate-span-bridge")

@@ -3622,6 +3622,10 @@ categories:
   data_storage_device:
     parent: noun
     notes: Computational devices or media that hold or store measured digital storage.
+  data_storage_holder:
+    parent: noun
+    includes: [data_storage_device, computing_device]
+    notes: A medium, computer or facility can be the holder when a storage predicate explicitly links it to a digital unit.
   data_storage_state_verb:
     parent: verb
     notes: Predicates stating a storage device's digital capacity ('holds 2 gigabytes', 'stores 4 megabytes').
@@ -10720,6 +10724,7 @@ members:
   - zettabit
   - zettabyte
   data_storage_device: [card, chip, computer, disk, drive, memory, phone, server]
+  data_storage_holder: [center]
   data_storage_state_verb: [held, hold, holds, store, stored, stores]
   sextuple_scale_verb: [sextuple, sextupled, sextuples, sextupling]
   semiannual_period_adverb: [biannually, semiannually]

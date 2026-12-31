@@ -4175,6 +4175,17 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # rather than fold the stated count as a real holding.
             if not negated_clause:
                 count_prov = prov if is_state else _count_provenance(prov, verb, subject, dobj, reg)
+                # Date a container snapshot before admission. A later observation
+                # of the same contents can have a different value. Do not stamp
+                # other predicates or extrapolate from the temporal ordering.
+                count_time = observation.label if observation else time_label
+                if (is_state and not count_time and len(event_times) == 1
+                        and reg.unit_in_category(subject, "quantity_interior_location")
+                        and reg.word_in_category(verb_lemma, "container_content_state_verb")):
+                    point = event_times[0]
+                    if (point.event == event_id(reading.sentence_index, verb.uid)
+                            and point.entity == _lemma(subject) and point.obj == _lemma(dobj)):
+                        count_time = point.marker
                 facts.append(
                     Quantity(
                         provenance=replace(count_prov, temporal=observation) if observation else count_prov,
@@ -4190,7 +4201,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         value=float(dobj.features["value"]),
                         verb=verb_lemma,
                         occurrence=occurrence,
-                        time=observation.label if observation else time_label,
+                        time=count_time,
                         measurement_axis=_observed_axis(reading, dobj, reg) if is_state else None,
                     )
                 )

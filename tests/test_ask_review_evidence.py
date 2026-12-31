@@ -212,11 +212,30 @@ def _check_form_verifications(curated, by_original):
             assert query["unit"] == "moles"
             assert curated.registry.plural_to_singular[query["unit"]] == "mole"
             query = {**query, "unit": "mole"}
+        if old["resolves"] == "rev-5f09c993078c4f6c":
+            from rulekit.kernel.temporal import factual_perspective
+
+            # This archived passive recorded the normalized tense. The
+            # shared grammar records the embedded copula itself.
+            assert before["target_ask"] == "ask/logic-embedded-copular-reduced-passive"
+            field = "evidence_temporal_perspective"
+            assert after["query"][field] == "is"
+            assert factual_perspective(after["query"][field], curated.registry) == query[field] == "present"
+            query = {**query, field: after["query"][field]}
         assert query == after["query"]
         check = after["verification"]
         assert check["expected"] == before["answer"]["value"] == after["answer"]["value"]
         assert set(before["verification"]["declines"]) <= set(check["declines"])
-        assert check["shared_with"] is None and not check["alternatives"]
+        if before["target_ask"] == "ask/logic-embedded-copular-reduced-passive":
+            # The location-only description remains shared. The agent-bearing
+            # contrast in reader-overlaps.yaml separately requires this reader.
+            assert check["shared_with"] == before["verification"]["shared_with"] == "ask/logic-embedded-copular"
+            alternate, = check["alternatives"]
+            assert alternate["reader"] == check["shared_with"]
+            assert alternate["status"] == "same_contract" and alternate["value"] == check["expected"]
+            assert not alternate["differences"] and not alternate["deficiencies"]
+        else:
+            assert check["shared_with"] is None and not check["alternatives"]
         if after["consumer"] in {"recurring-goal-shortfall", "installment-balance"}:
             assert after["answer"]["proof"][-1]["sources"]
             assert check["expected_assumptions"] == [a["id"] for a in after["answer"]["assumptions"]]
@@ -226,7 +245,7 @@ def _check_form_verifications(curated, by_original):
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
         forms[old["id"]] = after["ask_form"]
     assert Counter(forms.values()) == {
-        "default": 10, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
+        "default": 11, "named-owner": 4, "direct": 1, "possessed": 1, "coordinated": 1,
     }
     return forms
 
@@ -763,6 +782,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     }
     successors = {
         **separated,
+        "ask/how-many-data-units-does-device-hold": "ask/how-many-measure-units-does-entity-verb",
         "ask/stated-equal-bill-group-modal": "ask/stated-equal-bill-group",
         "ask/how-old-is-possessed": "ask/how-old-is-explicitly-possessed",
         "ask/stated-discard-percentage": "ask/stated-event-percentage",
@@ -772,7 +792,14 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         )},
     }
     moved = [g for g in evidence["groups"] if g["target_ask"] in successors]
-    assert len(moved) == 8 + len(separated) and {g["target_ask"] for g in moved} == set(successors)
+    assert {g["target_ask"] for g in moved} == set(successors)
+    # Generated and independently verified copies of the same storage
+    # document were separate historical groups.
+    storage = [g for g in moved if g["target_ask"] == "ask/how-many-data-units-does-device-hold"]
+    assert len(storage) == 2 and {history[g["canonical_review_id"]]["origin"] for g in storage} == {
+        "generated", "verification",
+    }
+    assert len(moved) - len(storage) == 8 + len(separated)
     for group in moved:
         old = history[group["canonical_review_id"]]
         assert group["replay_status"] == "retired" and not old.get("replacement_review_id")
@@ -783,6 +810,9 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
                   and r["ask_scenario"]["text"] == previous["text"])
         assert fresh["origin"] == "verification" and not fresh.get("updates_review_id")
         assert fresh["ask_scenario"]["verification"]["expected"] == previous["answer"]["value"]
+        if group["target_ask"] == "ask/how-many-data-units-does-device-hold":
+            assert fresh["ask_scenario"]["ask_form"] == "storage"
+            assert fresh["ask_scenario"]["query"] == previous["query"]
         if group["target_ask"] in separated:
             scenario = fresh["ask_scenario"]
             controls = scenario["verification"]["local_sources"]

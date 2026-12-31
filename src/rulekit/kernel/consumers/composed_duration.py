@@ -16,6 +16,23 @@ from ..reporting_periods import duration_fits
 from ..reference_identity import constrains
 
 
+def complete_activity_schedule(ctx, rates, durations=()):
+    """Account for every original operand, including competing cadence mentions."""
+    rows = [*durations, *rates]
+    operands = [(r, rate_operands(r)) for r in rates]
+    operands += [(r, [r.value, r.fraction]) for r in durations]
+    return bool(rows and ctx.query.get('verb') and
+                closed_evidence(ctx, rows, operands, additional_kinds=('attributive_count',))
+                and all(r.entity == ctx.query['entity'] and predicates_compatible(
+                    r.verb, ctx.query['verb'], r.measure, ctx.reg) for r in rows))
+
+
+def cadence_fits(rate, reg):
+    maximum = reg.conversions.get((rate.per, rate.measure))
+    return (rate.value > 0 and float(rate.value).is_integer()
+            and (maximum is None or rate.value <= maximum))
+
+
 @consumer('scheduled-activity-duration')
 def scheduled(ctx):
     durations = ctx.store.by_kind(BatchEvidence)
@@ -23,11 +40,7 @@ def scheduled(ctx):
     rows = [*durations, *rates]
     if len(durations) > 1 or any(r.kind != 'activity-duration' for r in durations):
         return Answer('decline', None, 'one explicit activity schedule is required')
-    operands = [(r, rate_operands(r)) for r in rates]
-    operands += [(r, [r.value, r.fraction]) for r in durations]
-    if (not rows or not closed_evidence(ctx, rows, operands, additional_kinds=('attributive_count',))
-            or any(r.entity != ctx.query['entity'] or not predicates_compatible(
-                r.verb, ctx.query['verb'], r.measure, ctx.reg) for r in rows)):
+    if not complete_activity_schedule(ctx, rates, durations):
         return Answer('decline', None, 'all stated rates must belong to the requested activity and participant')
     if durations:
         duration = durations[0]
@@ -50,9 +63,7 @@ def scheduled(ctx):
         if len(following) != 1:
             return Answer('decline', None, 'cadences must form one complete chain')
         rate = following[0]
-        maximum = ctx.reg.conversions.get((rate.per, rate.measure))
-        if (rate.value <= 0 or not float(rate.value).is_integer()
-                or maximum is not None and rate.value > maximum):
+        if not cadence_fits(rate, ctx.reg):
             return Answer('decline', None, 'active periods must fit their enclosing period')
         value = apply_rate(rate, value, ctx.log, source='scheduled-active-cadence')
         period = rate.per

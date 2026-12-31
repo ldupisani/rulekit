@@ -161,6 +161,32 @@ Generated surfaces still need [human inspection](methodology.md#verifying-clean-
 Strict generation logs include the seeds and sentences for changed generative
 premises. Asks and non-generative readers need their own coverage evidence.
 
+## Reader overlaps
+
+Run the focused controls when changing a reader. For consolidation, also
+run the full comparison against the active review history and the direct,
+relation, frame and dependent examples in the coverage inventory.
+
+```sh
+uv run pytest tests/test_reader_overlaps.py tests/test_scoped_measurement_generation.py
+uv run python -m rulekit.validation.reader_overlaps --output /tmp/rulekit-reader-overlaps.json
+```
+
+The audit solves each document with the complete registry, then disables
+the named ask or the declared premise separately. Reviewed scenarios keep
+their reference year and interpretation. The report lists other commitments
+with their readers, queries, changed fields, added fact sources and gaps.
+`same_contract` compares the normalized query and answer contract.
+`facts_changed` also checks the underlying evidence, including its scope.
+
+Investigate new and stale entries in the [overlap inventory](../projects/curated/reader-overlaps.yaml).
+Check every changed answer in the complete registry first. A conflict or gap
+after premise removal can demonstrate why that premise is needed. A required
+decline that becomes an answer needs a specific protecting example. Any such
+bypass after ask removal fails the audit. Keep a contrasting example for
+each primary ask. The inventory is authoring evidence only and has no role
+in reader selection or certification.
+
 ## Run records and caches
 
 For the [DEV-train reporting breakdown](methodology.md#reporting-benchmark-disagreements),

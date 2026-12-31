@@ -1,0 +1,150 @@
+# Authoring only. A surviving value cannot confer verification on another reader.
+asks:
+  ask/attributed-quantity-event-count:
+    ask/how-many-entity-common-noun: [scope_changed]
+  ask/calculation-arrange:
+    ask/how-many-there: [scope_changed]
+  ask/calculation-conversion:
+    ask/how-many-units-is-entity: [scope_changed]
+    ask/unit-convert-how-many-in: [scope_changed]
+  ask/calculation-measured:
+    ask/rate-cost-converted: [scope_changed]
+  ask/calculation-profile:
+    ask/stated-axis-extent: [scope_changed]
+  ask/collection-member-count:
+    ask/how-many-entity: [scope_changed]
+  ask/discourse-joint-event-count:
+    ask/how-many-combined: [scope_changed]
+  ask/earn-span:
+    ask/how-much-bare-entity: [scope_changed]
+  ask/how-many-container-content-state:
+    ask/how-many-entity-common-noun: [scope_changed]
+    ask/how-many-measure-units-does-entity-verb: [scope_changed]
+  ask/how-many-entity-start-state:
+    ask/how-many-entity: [scope_changed]
+  ask/how-many-there-combined:
+    ask/how-many-there: [scope_changed]
+  ask/inventory-count-in-total:
+    ask/how-many-entity: [scope_changed]
+  ask/joint-event-count:
+    ask/how-many-combined-named-list: [same_value]
+  ask/logic-embedded-copular-reduced-passive:
+    ask/logic-embedded-copular: [same_contract]
+  ask/relative-production-count:
+    ask/how-many-entity-common-noun: [scope_changed]
+  ask/scheduled-activity-duration-direct:
+    ask/how-many-rate-span: [scope_changed]
+contrasts:
+  ask/attributed-quantity-event-count:
+    text: "The conveyor dropped 5 parcels. The conveyor dropped 3 parcels in total. How many parcels did the conveyor drop?"
+    expected: null
+    without: 5
+  ask/calculation-arrange:
+    text: "In how many ways can 6 people be arranged in a row?"
+    expected: 720
+  ask/calculation-conversion:
+    text: "The length is 9 meters. What is the length?"
+    expected: 9
+  ask/calculation-measured:
+    text: "A cube has a side of 3 meters. Filling the cube costs $45 per cubic meter. How much does it cost to fill the cube?"
+    expected: 1215
+  ask/calculation-profile:
+    text: "A person is 28 years old. Use the 220 minus age estimate for maximum heart rate. The target is 50 percent of that estimate. What is the estimated target heart rate?"
+    expected: 96
+  ask/collection-member-count:
+    text: "Nora and Sam picked pears together at the park and took home 12 pears total yesterday. They took home half of the pears they picked at the park. If Nora picked 4 more pears at the park than Sam, how many pears did Sam pick at the park?"
+    expected: 10
+  ask/discourse-joint-event-count:
+    text: "Nora and Sam picked pears together and took home 12 pears total yesterday. Nora and Sam picked pears together and took home 8 pears total today. How many pears did they take home today?"
+    expected: 8
+  ask/earn-span:
+    text: "Nora earns 12 dollars an hour for gardening. How much does Nora earn in 1 hour?"
+    expected: 12
+  ask/how-many-container-content-state:
+    text: "The jar contains 20 coins. How many coins does the jar contain?"
+    expected: 20
+  ask/how-many-entity-start-state:
+    text: "Tomas ate 12 grapes and had 30 grapes left. How many grapes did Tomas have in the beginning?"
+    expected: 42
+  ask/how-many-there-combined:
+    text: "Nora has 8 green books and 4 red books. Iris has three fourths as many green books and twice as many red books. How many books are there in total?"
+    expected: 26
+  ask/inventory-count-in-total:
+    text: "The store has 4 roses, 5 tulips, and twice as many daisies as tulips and roses combined. How many flowers does the store have in total?"
+    expected: 27
+  ask/joint-event-count:
+    text: "Mira and Leo collected shells together and took home 20 shells total yesterday. How many shells did Mira and Leo take home in total yesterday?"
+    expected: 20
+  ask/logic-embedded-copular-reduced-passive:
+    text: "The Orion is a building built by Nora. Is it true that the Orion is a building built by Nora?"
+    expected: "yes"
+  ask/relative-production-count:
+    text: "A gardener grew 30 roses, 6 fewer tulips and twice as many lilies as tulips. How many flowers did the gardener grow?"
+    expected: 102
+  ask/scheduled-activity-duration-direct:
+    text: "Nora practices the piano for 10 minutes a day and the guitar for three times as long. She practices 5 days a week. How many minutes does she practice in 2 weeks?"
+    expected: 400
+# Sources that appear after removal, including supplemental evidence.
+premises:
+  arithmetic/acquired-batch-counted: [fold]
+  arithmetic/acquired-batch-more: [fold]
+  arithmetic/activity-active-cadence: [fold]
+  arithmetic/activity-scoped-wage-rate: [fold]
+  arithmetic/bounded-completed-service: [fold]
+  arithmetic/budget-allocation-opening: [arithmetic/resource-budget-opening]
+  arithmetic/counted-service-activity: [fold]
+  arithmetic/current-dimension-amount: [fold]
+  arithmetic/distributive-cohort-membership: [fold]
+  arithmetic/distributive-object-unit-price: [fold]
+  arithmetic/existential-inventory-trailing-location: [arithmetic/existential-premise-bare-conjoined]
+  arithmetic/finite-event-duration: [fold]
+  arithmetic/fixed-purchase-line: [fold, fold:purchase-target]
+  arithmetic/fronted-located-class-population: [arithmetic/existential-premise-bare]
+  arithmetic/holder-population-bare: [arithmetic/existential-premise-bare]
+  arithmetic/indexed-cohort-membership: [fold]
+  arithmetic/individual-total-of: [fold]
+  arithmetic/initial-collection-population: [fold]
+  arithmetic/located-class-population: [arithmetic/existential-premise]
+  arithmetic/location-contains-population: [fold]
+  arithmetic/observed-account-rate: [fold]
+  arithmetic/office-role-at-definite-location: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/office-role-at-definite-location-in-area: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/office-role-at-indefinite-location: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/office-role-at-indefinite-location-in-area: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/personal-role-at-definite-location: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/personal-role-at-definite-location-in-area: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/personal-role-at-indefinite-location: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/personal-role-at-indefinite-location-in-area: [logic/ground-copular-is, logic/ground-copular-is/intersective]
+  arithmetic/postpositive-unit-price: [fold]
+  arithmetic/qualified-container-content-per-unit: [fold]
+  arithmetic/sale-with-supplemental-receipt: [fold]
+  arithmetic/stated-age: [fold]
+  arithmetic/stated-count-holding: [fold]
+  arithmetic/stated-currency-holding: [arithmetic/stated-count-holding]
+  arithmetic/stated-data-storage-capacity: [fold]
+  arithmetic/stated-operating-frequency: [fold]
+  arithmetic/stated-possessed-location-content: [fold]
+  arithmetic/stock-with-absent-subtype: [fold]
+  logic-arithmetic/dated-location-arrival: [logic/ground-verbal]
+# Removing these premises exposes a contradictory or incomplete reading.
+# They are controls for keeping the original source.
+premise_risks:
+  conflict:
+    - arithmetic/discount-flat-noun
+    - arithmetic/discount-flat-off
+    - arithmetic/monetary-levy-on-payer
+    - arithmetic/possessed-metric-decrease
+    - arithmetic/possessed-metric-increase
+    - arithmetic/stated-flat-fee-surcharge
+    - arithmetic/stated-flat-surcharge
+    - arithmetic/stated-flat-tip
+    - arithmetic/transfer-owned-subtype
+    - logic-arithmetic/universal-all-have-adjustment
+    - logic-arithmetic/universal-location-exit-absence
+    - logic-arithmetic/universal-location-exit-impossibility
+  incomplete:
+    - arithmetic/initial-collection-population
+    - arithmetic/postpositive-unit-price
+protected_declines:
+  arithmetic/stated-task-target:
+    - "Mira had 10 lawns to mow. Mira painted 3 lawns. How many lawns are left?"
