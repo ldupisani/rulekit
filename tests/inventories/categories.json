@@ -7050,6 +7050,18 @@
   "class_restriction_preposition": [
     "at"
   ],
+  "clausal_affirming_adjective": [
+    "accurate",
+    "certain",
+    "clear",
+    "correct",
+    "known",
+    "true"
+  ],
+  "clausal_affirming_noun": [
+    "case",
+    "fact"
+  ],
   "clausal_attitude_verb": [
     "acknowledge",
     "acknowledged",
@@ -34358,6 +34370,12 @@
   ],
   "negative_correlative_determiner": [
     "neither"
+  ],
+  "negative_frequency_adverb": [
+    "hardly",
+    "rarely",
+    "scarcely",
+    "seldom"
   ],
   "negative_indefinite_object": [
     "nothing"

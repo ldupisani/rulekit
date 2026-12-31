@@ -1,0 +1,70 @@
+format: rulekit/rules@1
+# The paid work a stated money goal requires. The goal and the price are
+# separate evidence; neither asserts completed work or money already held.
+# A price names its unit but not always its activity, so the question must
+# name work that is performed for pay. Buying or resting earns nothing.
+templates:
+  required-work-question:
+    parameters:
+      item: {slot: item, cat: service_object, number: plural, bare: true, uncounted: true}
+      work: {slot: work, cat: service_activity_verb, bare_form: true}
+      requirement:
+        - {slot: aux, type: auxiliary}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
+        - {slot: need, cat: infinitival_requirement_predicate, bare_form: true}
+        - {slot: marker, cat: infinitival_marker}
+      conditions:
+        - {number_compatible: [who, aux]}
+        - &paid-activity
+          verb_roles_compatible: {verb: work, roles: {actor: [who], theme: [item]}, allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
+      satisfaction: {need: [subject], marker: [anchor, object], work: [subject]}
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {lit: many}
+          - {parameter: item}
+          - {parameter: requirement}
+          - {parameter: work}
+          - {lit: '?', consume_skipped: true}
+      where: {parameter: conditions}
+      satisfies: {parameter: satisfaction}
+      resolves: {consumer: required-work, entity: '{who}', item: '{item}', verb: '{work}'}
+ask_variants:
+  - id: ask/required-work-units
+    template: required-work-question
+    generation:
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [worker]
+        domains: {price: [5, 10], goal: [60, 80, 120]}
+        variants: [[{one: lawn, items: lawns, work: mow}, {one: car, items: cars, work: wash}]]
+        question: {item: '@items', aux: does, who: '@worker', need: need, marker: to, work: '@work'}
+        steps:
+          - rule: arithmetic/unit-tariff
+            slots: {who: '@worker', quote: charges, amount: '$@price', for: for, each: each, item: '@one'}
+          - rule: arithmetic/goal-desire-quantity
+            slots: {who: '@worker', want: wants, verb: save, item: '$@goal'}
+  - id: ask/required-work-units-modal
+    template: required-work-question
+    arguments:
+      requirement: &modal-requirement
+        - {slot: need, cat: path_requirement_modal}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
+      conditions: [*paid-activity]
+      satisfaction: &modal-satisfaction {work: [subject]}
+  - id: ask/required-work-time
+    template: required-work-question
+    arguments:
+      item: &paid-time {slot: item, cat: duration_measure, number: plural, bare: true, uncounted: true}
+      work: &paid-time-verb {slot: work, cat: scheduled_activity_verb, bare_form: true}
+      conditions: [{number_compatible: [who, aux]}]
+  - id: ask/required-work-time-modal
+    template: required-work-question
+    arguments:
+      item: *paid-time
+      work: *paid-time-verb
+      requirement: *modal-requirement
+      conditions: []
+      satisfaction: *modal-satisfaction

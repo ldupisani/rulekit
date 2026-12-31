@@ -101,6 +101,33 @@ templates:
       disambiguates: [get, {parameter: pricing.senses}]
       satisfies: {get: [subject], every: [collection]}
 
+  # Every step of the account is a result a question can name. A stated
+  # period must be the one the usage was observed in.
+  tariff-result:
+    parameters:
+      question: []
+      result: total
+      conditions: []
+      satisfaction: {}
+      senses: []
+      end: '?'
+      measure: ''
+      tier: '{tier}'
+    rule:
+      match:
+        question:
+        - {parameter: question}
+        - opt:
+          - opt: [{slot: during, cat: reporting_period_preposition}]
+          - {slot: period, cat: wage_rate_period_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: past_deictic_period_attribute, all_qualifiers: true}
+        - {lit: {parameter: end}, consume_skipped: true}
+      where: {parameter: conditions}
+      satisfies: {parameter: satisfaction}
+      disambiguates: {parameter: senses}
+      resolves: {consumer: threshold-block-total, entity: '{owner}', result: {parameter: result}, measure: {parameter: measure},
+                 tier: {parameter: tier}, period: '{period}', period_qualifier: '{period.qualifier}'}
+      generation: {prefer_omit_slots: [during]}
+
 variants:
 - {id: arithmetic/fixed-block-with-excess-rate, template: fixed-block}
 - id: arithmetic/fixed-block-with-stated-excess-rate
@@ -267,3 +294,71 @@ asks:
   satisfies:
     owner:
     - refers
+ask_variants:
+- id: ask/tariff-income-total
+  template: tariff-result
+  arguments:
+    tier: ''
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: past_copula}
+    - &owned {slot: owner, cat: possessive_determiner}
+    - {lit: total, consume_skipped: true}
+    - {slot: income, cat: income_resource_noun, uncounted: true, bare: true}
+    conditions: [{number_compatible: [income, be]}]
+    satisfaction: {owner: [refers], be: [subject]}
+    senses: [income]
+- id: ask/tariff-income-earned
+  template: tariff-result
+  arguments:
+    tier: ''
+    question:
+    - {lit: how, at_start: true}
+    - {lit: much}
+    - &aux {slot: aux, cat: past_factual_auxiliary}
+    - &earner {slot: owner, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: earn, cat: periodic_income_verb, bare_form: true}
+    conditions: &agreement [{number_compatible: [owner, aux]}]
+    satisfaction: {earn: [subject, object]}
+- id: ask/excess-income-earned
+  template: tariff-result
+  arguments:
+    result: excess-pay
+    question:
+    - {lit: how, at_start: true}
+    - {lit: much}
+    - *aux
+    - *earner
+    - {slot: earn, cat: periodic_income_verb, bare_form: true}
+    - {lit: from}
+    - &tier {slot: tier, cat: rate_tier_noun, uncounted: true, bare: true}
+    conditions: *agreement
+    satisfaction: {earn: [subject, object]}
+- id: ask/excess-activity-time
+  template: tariff-result
+  arguments:
+    result: excess-time
+    measure: '{unit}'
+    question:
+    - {lit: how, at_start: true}
+    - {lit: many}
+    - {slot: unit, cat: shift_duration_unit, uncounted: true, bare: true, number: plural}
+    - {lit: of}
+    - *tier
+    - *aux
+    - *earner
+    - {slot: work, cat: scheduled_activity_verb, bare_form: true}
+    conditions: *agreement
+    satisfaction: {work: [subject]}
+- id: ask/computed-excess-income
+  template: tariff-result
+  arguments:
+    result: excess-pay
+    end: .
+    question:
+    - {slot: compute, cat: compute_verb}
+    - *owned
+    - *tier
+    - {slot: income, cat: income_resource_noun, uncounted: true, bare: true, generation_forms: [pay, income]}
+    satisfaction: {owner: [refers]}
+    senses: [compute, tier, income]

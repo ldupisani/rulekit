@@ -1004,6 +1004,41 @@ def _separated_by_additional_marker(
     )
 
 
+def unasserted_clause(reading: Reading, reg: Registry) -> frozenset[int]:
+    """Units of a clause whose truth its own sentence withholds.
+
+    "It is not true that there are 5 apples" names a count without stating it,
+    whichever reader would recognise the inner clause. Reported speech keeps
+    its separate attribution.
+    """
+    units = reading.units
+    for idx, unit in enumerate(units):
+        if unit.sense() != "verb":
+            continue
+        qual = _in_attitude_complement(reading, idx, reg)
+        if qual is not None and qual.scope == "epistemic":
+            governor = next((i for i in range(idx - 1, -1, -1) if _lemma(units[i]) == qual.marker), None)
+            if governor is not None:
+                return frozenset(u.uid for u in units[governor + 1:])
+    return frozenset()
+
+
+def _denied_affirmation(reading: Reading, i: int, reg: Registry) -> ClauseQualification | None:
+    """"It is not true (that) ..." withholds the clause just as "false" does.
+
+    A denied evaluation ("It is not bad that ...") still presupposes it.
+    """
+    units = reading.units
+    if not any(reg.word_in_category(units[i].features.get("fold", ""), category)
+               for category in ("clausal_affirming_adjective", "clausal_affirming_noun")):
+        return None
+    copula = next((u for u in reversed(units[:i])
+                   if reg.word_in_category(u.features.get("fold", ""), "copula")), None)
+    if copula is None or not _statement_denied(reading, copula, reg):
+        return None
+    return ClauseQualification("epistemic", _lemma(units[i]))
+
+
 def _in_attitude_complement(
     reading: Reading, verb_idx: int, reg: Registry
 ) -> ClauseQualification | None:
@@ -1029,6 +1064,8 @@ def _in_attitude_complement(
             u = units[i]
             if u.surface in (".", "?", "!", ";", ","):
                 return None
+            if seen_subject and (denied := _denied_affirmation(reading, i, reg)) is not None:
+                return denied
             if u.sense() in {"verb", "imperative"}:
                 if not seen_subject:
                     return None
@@ -1057,7 +1094,7 @@ def _in_attitude_complement(
                     c -= 1
                 if c >= 0 and reg.word_in_category(units[c].features.get("fold", ""), "copula"):
                     return ClauseQualification("epistemic", _lemma(u))
-            if u.sense() in {"name", "pronoun", "noun", "article", "determiner", "adjective", "possessive"}:
+            if u.sense() in {"name", "pronoun", "noun", "article", "determiner", "adjective", "possessive", "existential"}:
                 seen_subject = True
                 continue
             return None
@@ -1079,6 +1116,8 @@ def _in_attitude_complement(
             return ClauseQualification("epistemic", _lemma(u))
         if u.sense() == "noun" and reg.word_in_category(_lemma(u), "clausal_nonfactive_noun"):
             return ClauseQualification("epistemic", _lemma(u), speaker=_owner(u))
+        if (denied := _denied_affirmation(reading, i, reg)) is not None:
+            return denied
         if u.sense() in {"verb", "imperative"}:
             u_lemma = _lemma(u)
             u_fold = u.features.get("fold", "")
@@ -1608,6 +1647,11 @@ def _clause_negated(reading: Reading, verb: Unit, reg: Registry) -> bool:
 
     Decline-only: this never computes negated semantics, it only withholds
     the ordinary (positive) fold's contribution."""
+    return any(True for _ in _clause_negators(reading, verb, reg))
+
+
+def _clause_negators(reading: Reading, verb: Unit, reg: Registry):
+    """Positions of the negation tokens sharing a clause with `verb`."""
     units = reading.units
     for idx, unit in enumerate(units):
         lemma = unit.features.get("lemma", unit.features.get("fold", ""))
@@ -1618,7 +1662,8 @@ def _clause_negated(reading: Reading, verb: Unit, reg: Registry) -> bool:
             or reg.word_in_category(lemma, "negative_correlative_determiner")
             or reg.word_in_category(lemma, "negative_correlative_conjunction")
         ):
-            return True
+            yield idx
+            continue
         # "no longer has 5 apples" — zero quantifier + ceased-state comparative
         # negates the following verb's continuing holding.
         if (
@@ -1626,8 +1671,38 @@ def _clause_negated(reading: Reading, verb: Unit, reg: Registry) -> bool:
             and reg.word_in_category(lemma, "zero_quantifier")
             and reg.word_in_category(_lemma(units[idx + 1]), "ceased_state_comparative")
         ):
-            return True
-    return False
+            yield idx
+
+
+def _statement_denied(reading: Reading, verb: Unit, reg: Registry) -> bool:
+    """Whether `verb` is itself denied, so its rate or price is not a fact.
+
+    "does not pay rent and earns $5 per hour" denies only the paying. Do-support
+    ties a negator to one bare verb, so a coordinated or separate clause keeps
+    its own polarity when its verb is finite. Any other negator in the clause
+    withholds the statement, as it does for a quantity.
+    """
+    units = reading.units
+    at = units.index(verb)
+
+    def separate(idx):
+        first, last = sorted((idx, at))
+        if not idx or not reg.unit_in_category(units[idx - 1], "do_support_auxiliary") or not any(
+                u.sense() == "conjunction" or u.surface == "," for u in units[first + 1:last]):
+            return False
+        return idx > at or (verb.features.get("fold") != _lemma(verb)
+                            and any(u.sense() == "verb" for u in units[idx + 1:at]))
+
+    if any(not separate(idx) for idx in _clause_negators(reading, verb, reg)):
+        return True
+    # "rarely earns" denies the ordinary rate. The adverb qualifies the next verb.
+    return any(
+        next((u for u in units[idx + 1:]
+              if u.sense() == "verb" and not _crosses_clause_boundary(reading, u, verb)), verb) is verb
+        for idx, unit in enumerate(units)
+        if unit.sense() == "adverb" and reg.unit_in_category(unit, "negative_frequency_adverb")
+        and not _crosses_clause_boundary(reading, unit, verb)
+    )
 
 
 def _is_conditional_subordinator_unit(units: list[Unit], idx: int, reg: Registry) -> bool:
@@ -3721,6 +3796,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             and dobj.sense() == "noun"
             and reg.word_in_category(_lemma(dobj), "currency_unit")
         )
+        if is_price_verb and dobj_is_currency and _statement_denied(reading, verb, reg):
+            continue  # a denied price is neither a price nor a holding
         if is_price_verb and dobj_is_currency:
             # "ITEM cost(s) $PRICE each" — the ITEM is the SUBJECT (not the
             # object of buy, increment 10's shape) and 'cost' carries the
@@ -3811,6 +3888,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # 'per NOUN' rate marker) is untouched — it falls through to the
             # existing state-verb Quantity/Membership/Predication path below,
             # exactly as before this change.
+            if _statement_denied(reading, verb, reg):
+                continue
             facts.append(
                 Price(
                     provenance=prov,
@@ -3934,7 +4013,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 # a compound rate is not a balance.
                 numerator = float(dobj.features["value"])
                 denominator = float(compound_span.features["value"])
-                if not _feasible_activity_rate(verb_lemma, dobj, compound_span, reg):
+                # A denied total supplies no rate, and its count stays unused.
+                if _statement_denied(reading, verb, reg) or not _feasible_activity_rate(verb_lemma, dobj, compound_span, reg):
                     continue
                 facts.append(
                     Rate(
@@ -3957,7 +4037,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and dobj.features.get("value_kind") == "count"
                 and dobj.sense() == "noun"
             ):
-                if not _feasible_activity_rate(verb_lemma, dobj, unit_noun, reg):
+                if _statement_denied(reading, verb, reg) or not _feasible_activity_rate(verb_lemma, dobj, unit_noun, reg):
                     continue
                 # the article/per form is a RATE FACT ("$18 an hour"); it
                 # never folds into holdings, but the rate-span consumer can

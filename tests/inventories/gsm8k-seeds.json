@@ -1398,6 +1398,7 @@
   "arithmetic/unit-price-with-cohort-discount": 2092,
   "arithmetic/unit-price-with-measured-cohort-discount": 2093,
   "arithmetic/unit-production-cost": 2094,
+  "arithmetic/unit-tariff": 1423,
   "arithmetic/unknown-purchased-contents": 2095,
   "arithmetic/unoccupied-fraction-and-remainder-use": 2096,
   "arithmetic/unqualified-subset-attribute-share": 2097,

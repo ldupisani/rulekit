@@ -67,6 +67,16 @@ def rate_span(ctx: ConsumerContext):
     rate = rates[0]
     if error := unsupported_rate_modality(ctx, rate):
         return Answer("decline", None, error)
+    if ctx.query.get("purpose"):
+        from ..rate_steps import StepError, purpose_of
+
+        try:
+            purpose = purpose_of(ctx, rate, ctx.query["purpose"], ctx.query.get("purpose_qualifier"))
+        except StepError as error:
+            return Answer("decline", None, str(error))
+        if bool(purpose.attribute) != bool(ctx.query.get("purpose_qualifier")):
+            return Answer("decline", None, "the question and the recurring cost need the same purpose")
+        ctx.log.consumed_batch_keys.add(purpose.key())
     collective = collective_rate_subject(ctx, rate)
     if ctx.query.get("subject_number") == "singular" and collective:
         return Answer("decline", None, "an individual ask cannot use a collective rate")

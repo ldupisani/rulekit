@@ -59,7 +59,7 @@ def test_implicit_duration_unit_preserves_activity(item):
 def test_every_legacy_rate_ask_declares_scope_and_activity(project):
     asks = [a for a in project.registry.asks
             if a.resolves.get("consumer") in {"rate-span", "rate-span-inverse"}]
-    assert len(asks) == 10
+    assert len(asks) == 11
     for ask in asks:
         for name in ("subject_number", "entity_owner", "entity_qualifier", "verb"):
             assert "evidence_" + name in ask.resolves, ask.id

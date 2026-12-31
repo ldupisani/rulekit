@@ -50,10 +50,16 @@ def evidence_complete(
     expected,
     *,
     additional_kinds: tuple[str, ...] = (),
+    covered: tuple[int, tuple[int, ...]] | None = None,
 ) -> bool:
-    """Return True when every unit is covered and every numeric mention matches ``expected``."""
+    """Return True when every unit is covered and every numeric mention matches ``expected``.
+
+    ``covered`` names one sentence and the units a folded fact accounts for there.
+    """
+    sentence, units = covered or (None, ())
     return not (
-        uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+        any(index != sentence or unit.uid not in units for index, unit in
+            uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed))
         or audit_numeric_mentions(
             (*ctx.premises, ctx.question),
             expected,

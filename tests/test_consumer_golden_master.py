@@ -539,6 +539,8 @@ GOLDEN = [
      'rate-span-inverse', 'decline', None, 'the plural rate subject needs a resolved population'),
     ('gsm8k', 'The bird eats 2 berries per day. How many berries do the large birds eat in 4 days?',
      'rate-span', 'decline', None, 'the rate subject qualifier needs matching scoped evi'),
+    ('curated', 'Aven spends $40 per month on tennis supplies. How much does Aven spend on supplies in 5 months?',
+     'rate-span', 'decline', None, 'the question and the recurring cost need the same pu'),
     ('gsm8k', "The bird eats 2 berries per day. How many berries does Tom's bird eat in 4 days?",
      'rate-span', 'decline', None, 'the owned rate subject needs matching scoped evidenc'),
     ('gsm8k', 'A bird eats 2 berries per day. Tom has 3 birds. How long does it take the bird to eat 10 berries?',

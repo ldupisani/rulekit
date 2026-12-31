@@ -354,7 +354,7 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     process_part_remainder as _process_part_remainder,
     population_rate_total as _population_rate_total,
     periodic_resource_balance as _periodic_resource_balance,
-    cyclic_saving_average as _cyclic_saving_average,
+    required_work as _required_work,
     stored_resource_loss as _stored_resource_loss,
     material_region_remainder as _material_region_remainder,
     uniform_content_distribution as _uniform_content_distribution,

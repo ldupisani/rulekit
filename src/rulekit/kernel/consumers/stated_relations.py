@@ -252,8 +252,7 @@ def rate(ctx):
                 if r.kind == "activity-duration" and r.marker == q["per"]
                 and r.container == q["activity"]]
     else:
-        rows = [r for r in ctx.store.by_kind(Rate)
-                if r.per == q["per"] and r.denominator is None]
+        rows = [r for r in ctx.store.by_kind(Rate) if r.per == q["per"]]
     row = select(ctx, (r for r in rows if (r.entity, r.verb, r.measure)
                         == (q["entity"], q["verb"], q["measure"])), "stated-rate")
     if not row and not q.get("activity"):
@@ -264,6 +263,18 @@ def rate(ctx):
         return decline("the rate must be stated on the requested basis")
     if isinstance(row, BatchEvidence):
         ctx.log.consumed_batch_keys.add(row.key())
+    elif row.denominator is not None:
+        # "36 lawns in 9 months" states a total. Its own interval supplies
+        # the divisor, so no wider or narrower period is extrapolated. A
+        # negation, modal or extra condition stays outside the exact footprint.
+        from ..learn import simple_rate_evidence_units
+        from ..rate_steps import one_period
+
+        source = next((p for p in ctx.premises if p.sentence_index == row.provenance.sentence), None)
+        footprint = simple_rate_evidence_units(source, row, ctx.reg) if source else ()
+        if not footprint or uncovered_units(source, footprint):
+            return decline("the counted interval must be one complete, unconditional statement")
+        return stated(ctx, row, one_period(row, ctx.log, source="rate-one-period"), "rate", unit=row.measure)
     return stated(ctx, row, row.value, "rate", unit=row.measure)
 
 

@@ -188,6 +188,15 @@ Executable examples and boundaries: [general mixtures](../tests/test_general_mix
 
 ## Recurring costs and complementary saving windows
 
+[Rate steps](../src/rulekit/kernel/rate_steps.py) each perform one
+conversion and report the facts and numbers they used. A recurring cost
+covers an extent of time for its own purpose. A counted interval gives the
+average for one of its own periods. A money goal and a price per unit give
+the number of paid units, and decline when that count is not whole. The
+questions about a single step and the saving account below use the same steps,
+so the order in which the facts are stated does not matter. A price "for
+each" still has to follow the activities it covers.
+
 A periodic expense, active-period duration, saving intention, and uniform
 task tariff establish an average over the complementary saving window.
 Offered activities are `ServiceScope` evidence, not completed work or income.
@@ -207,9 +216,11 @@ goods as activity names. Period owners, activity modifiers, and measurements
 must agree; extra periods, negation, outside-period costs, and incomplete
 duration evidence still decline.
 
-Implementation: [cyclic budgets](../packs/arithmetic/rules/cyclic-budgets.yaml)
-and [saving average](../src/rulekit/kernel/consumers/cyclic_saving_average.py).
+Implementation: [cyclic budgets](../packs/arithmetic/rules/cyclic-budgets.yaml),
+[required work questions](../packs/arithmetic/rules/required-work.yaml) and the
+[required work consumer](../src/rulekit/kernel/consumers/required_work.py).
 Executable [paraphrases](glossary.md#paraphrase) and boundaries:
+[chained rate steps](../tests/test_chained_rate_steps.py),
 [scoped periodic expenses](../tests/test_scoped_periodic_expenses.py).
 
 ## Measured resource remainders
@@ -864,6 +875,11 @@ excess usage in the same reporting period. The excess rate prices only usage
 above that threshold. Usage below the block requires an explicit prorating
 policy. This differs from a percentage premium on a continuing base rate.
 
+A question can ask for any step of this account: the time above the block, the
+pay for that time, or the whole amount. Its rule names the result, and the
+shared question template adds an optional past period, which must be the one
+the usage was observed in. Every result still requires the complete account.
+
 A measured unit quote can recover a purchase quantity from the decrease in cash
 on hand for the single stated shopping purpose. The purpose supplies intent,
 not an asserted purchase event or an extra quantitative operand. A scaled mass
@@ -881,7 +897,8 @@ Implementation: [threshold blocks](../src/rulekit/kernel/consumers/threshold_blo
 [measured values](../src/rulekit/kernel/consumers/measured_value_account.py),
 and [grouped availability](../src/rulekit/kernel/consumers/grouped_availability.py).
 Invented analogues, [paraphrases](glossary.md#paraphrase) and refusal boundaries live in
-[scoped composition tests](../tests/test_scoped_quantity_compositions.py).
+[scoped composition tests](../tests/test_scoped_quantity_compositions.py)
+and [tariff account results](../tests/test_tariff_account_results.py).
 
 ## Calendar schedules and staged quantity accounts
 

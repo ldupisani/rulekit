@@ -2593,6 +2593,11 @@ categories:
       Habitual or epistemic sentence adverbs ("usually", "normally", "often",
       "rarely", "probably", "perhaps", "maybe") that qualify a tendency or
       uncertainty rather than asserting an exact one-time episodic count.
+  negative_frequency_adverb:
+    parent: adverb
+    notes: >
+      Adverbs denying that a statement ordinarily holds ("rarely earns").
+      "Usually" affirms the ordinary case and "barely" affirms the amount.
   approximation_adverb:
     parent: adverb
     notes: >
@@ -3836,6 +3841,14 @@ categories:
     parent: adjective
     notes: Predicative truth-negating or epistemic adjectives in extraposed that-clauses ('It is 
       false/wrong/impossible/possible/probable that ...').
+  clausal_affirming_adjective:
+    parent: adjective
+    notes: >
+      Adjectives that affirm an extraposed that-clause ("It is true that ...").
+      Denying one withholds the clause. Evaluations such as "bad" presuppose it.
+  clausal_affirming_noun:
+    parent: noun
+    notes: Nouns that affirm an extraposed that-clause ("It is the case that ...").
   semi_modal_better_adverb:
     parent: adverb
     notes: Adverb forming the deontic semi-modal 'had better <bare V>' construction.
@@ -6734,6 +6747,7 @@ members:
   quantity_bound_comparative: [fewer, less, more]
   upper_bound_particle: [up]
   batch_iteration_unit: [time]
+  negative_frequency_adverb: [hardly, rarely, scarcely, seldom]
   non_episodic_quantity_adverb:
   - absurdly
   - allegedly
@@ -10900,6 +10914,8 @@ members:
   - tempted
   - unqualified
   - unwilling
+  clausal_affirming_adjective: [accurate, certain, clear, correct, known, 'true']
+  clausal_affirming_noun: [case, fact]
   clausal_nonfactive_adjective:
   - absurd
   - advisable

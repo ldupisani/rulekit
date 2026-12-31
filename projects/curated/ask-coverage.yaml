@@ -4232,6 +4232,37 @@ targets:
         question: "Calculate her total income."
         expect: 390
         verification: projection
+      - ask: ask/tariff-income-earned
+        premise: "The gardener charges £200 for 20 hours of work per week. The gardener receives an additional £12 for every hour of overtime. The gardener worked 24 hours last week."
+        question: "How much did the gardener earn last week?"
+        expect: 248
+        verification: projection
+        variations:
+          - {question: "How much did the gardener earn last month?", expect: null}
+      - ask: ask/excess-income-earned
+        premise: "The gardener charges £200 for 20 hours of work per week. The gardener receives an additional £12 for every hour of overtime. The gardener worked 24 hours last week."
+        question: "How much did the gardener earn from overtime?"
+        expect: 48
+        verification: projection
+        variations:
+          - {question: "How much did the gardener earn from work?", expect: null}
+      - ask: ask/excess-activity-time
+        premise: "The gardener charges £200 for 20 hours of work per week. The gardener receives an additional £12 for every hour of overtime. The gardener worked 24 hours last week."
+        question: "How many hours of overtime did the gardener work last week?"
+        expect: 4
+        verification: projection
+        variations:
+          - {question: "How many hours of overtime did the gardener work last month?", expect: null}
+      - ask: ask/tariff-income-total
+        premise: "Nora earns $300 if she works for 30 hours a week and gets an extra $18 for every hour of overtime. Nora worked 40 hours last week."
+        question: "What was her total income last week?"
+        expect: 480
+        verification: projection
+      - ask: ask/computed-excess-income
+        premise: "Nora earns $300 if she works for 30 hours a week and gets an extra $18 for every hour of overtime. Nora worked 40 hours last week."
+        question: "Calculate her overtime pay."
+        expect: 180
+        verification: projection
     arithmetic/purchase-with-excess-discount:
       - ask: ask/marginal-discount-total-0
         premise: "A book costs $25. Mira bought 9 books and received a 20% discount for every book bought that exceeds 6."
@@ -5854,6 +5885,13 @@ targets:
         verification: projection
         assumptions: ["activity-enclosing-cycle"]
     arithmetic/periodic-purpose-expense:
+      - ask: ask/how-much-purpose-rate-span
+        premise: "Aven spends $40 per week on fuel."
+        question: "How much does Aven spend on fuel in 5 weeks?"
+        expect: 200
+        verification: projection
+        variations:
+          - {question: "How much does Aven spend on clothes in 5 weeks?", expect: null}
       - ask: ask/cyclic-saving-average-tasks-funding-goal
         premise: "Dena spends $60 per month on clothes. Her season is 3 months long. She wants to save during the remaining months by washing cars. She charges $5 for each."
         question: "How many jobs does Dena need to average per month to afford her clothes?"
@@ -5911,6 +5949,16 @@ targets:
         verification: projection
         assumptions: ["activity-enclosing-cycle"]
     arithmetic/periodic-income-source: *arithmetic-purchase-intent-priced-target
+    arithmetic/unit-tariff:
+      - ask: ask/required-work-units
+        premise: "Aven charges $8 for each car. Aven wants to save $96."
+        question: "How many cars does Aven need to wash?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "Aven charges $6 for each car. Aven wants to save $96.", expect: 16}
+          - {premise: "Aven charges $8 for each car.", expect: null}
+          - {question: "How many lawns does Aven need to mow?", expect: null}
     arithmetic/service-tariff: *arithmetic-purchase-intent-priced-target
     arithmetic/coordinated-service-tariffs: *arithmetic-purchase-intent-priced-target
     arithmetic/service-tariff-counted:

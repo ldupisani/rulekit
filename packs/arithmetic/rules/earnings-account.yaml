@@ -137,6 +137,27 @@ rules:
     emits:
       - {fact: earning_rate, entity: '{who}', measure: '{amount}', per: '{item}', value: amount, verb: '{verb}', basis: service}
 
+  - id: arithmetic/unit-tariff
+    phase: read
+    description: >
+      A charge for each unit of work states the same rate as a charge per
+      unit. It establishes no completed work and no earned money.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
+        - {slot: quote, cat: service_tariff_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true}
+        - {slot: for, cat: transaction_price_preposition}
+        - {slot: each, cat: distributive_quantifier}
+        - {slot: item, cat: service_object, bare: true, number: singular, uncounted: true}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [who, quote]
+    satisfies: {for: [object], each: [collection]}
+    consumes: [amount, quote]
+    emits:
+      - {fact: rate, entity: '{who}', measure: '{amount}', per: '{item}', value: amount, verb: '{quote}'}
+
   - id: arithmetic/coordinated-service-declaration
     phase: read
     description: >

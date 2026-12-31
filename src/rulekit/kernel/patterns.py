@@ -3893,6 +3893,9 @@ def run_rules(
 ) -> list[RuleMatchResult]:
     """Match ALL rules of the phase against the sentence; no short-circuit."""
     results: list[RuleMatchResult] = []
+    from .learn import unasserted_clause
+
+    unasserted = frozenset() if is_question else unasserted_clause(reading, reg)
     sentence_folds = {u.features.get("fold") for u in reading.units}
     if reading.operand_span:
         sentence_folds.add(("\0syntax", reading.operand_span.kind))
@@ -3901,6 +3904,8 @@ def run_rules(
             continue
         for m in match_all(reading, seq, reg, overlapping=rule.overlapping,
                            sentence_initial=rule.sentence_initial):
+            if unasserted and unasserted.issuperset(m.consumed):
+                continue  # a rule reading the whole construction may still match
             m.rule = rule
             m.specificity = specificity(m, reg)
             effective_slots = project_references(

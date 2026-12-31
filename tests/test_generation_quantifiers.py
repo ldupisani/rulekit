@@ -168,6 +168,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/recipient-content-each": ((4,), "each"),
     "arithmetic/uniform-container-stock": ((10,), "each"),
     "arithmetic/uniform-service-tariff": ((4,), "each"),
+    "arithmetic/unit-tariff": ((4,), "each"),
     "arithmetic/named-group-shopping-intention": ((1, 0), "both"),
     "arithmetic/named-group-item-shopping-intention": ((1, 0), "both"),
     "arithmetic/named-group-new-item-shopping-intention": ((1, 0), "both"),

@@ -13106,6 +13106,48 @@ asks:
       validated_source_bindings:
         aux: aux
 
+  - id: ask/how-much-purpose-rate-span
+    # A stated purpose must match the recurring cost's own purpose. The total
+    # for one heading never answers for another or for all spending.
+    match:
+      question:
+        - {lit: how}
+        - {lit: much}
+        - {slot: aux, generation_forms: [does], type: auxiliary}
+        - {slot: who, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: verb, generation_forms: [spend], cat: spend_verb, bare_form: true}
+        - {slot: on, cat: spend_target_prep}
+        - {slot: target, cat: recurring_expense_target, uncounted: true, generation_all_numbers: true}
+        - {lit: in}
+        - {slot: span, cat: duration_measure, counted: true, value_min: 1}
+    where:
+      - number_compatible: [who, aux]
+    resolves:
+      consumer: rate-span
+      entity: "{who}"
+      evidence_subject_number: "{who.number}"
+      evidence_entity_qualifier: "{who.qualifier}"
+      evidence_entity_owner: "{who.owner}"
+      evidence_verb: "{verb}"
+      measure: currency
+      verb: "{verb}"
+      purpose: "{target}"
+      purpose_qualifier: "{target.qualifier}"
+      span_unit: "{span}"
+      span_value: "{span.value}"
+    generation:
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [buyer]
+        domains: {rate: [30, 40, 60], periods: [2, 3, 5]}
+        variants:
+          - [{target: clothes}, {target: fuel}]
+        question: {aux: does, who: '@buyer', verb: spend, on: 'on', target: '@target', span: '@periods months'}
+        steps:
+          - rule: arithmetic/periodic-purpose-expense
+            slots: {who: '@buyer', spend: spends, amount: '$@rate', period: month, on: 'on', target: '@target'}
+
   - id: ask/how-much-rate-span-modal
     # Modal currency-rate question. As in the "how many" form, the required
     # "in SPAN" tail keeps it separate from purchase-capacity questions.
