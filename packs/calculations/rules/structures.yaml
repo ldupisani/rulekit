@@ -53,7 +53,9 @@ rules:
         - slot: function
           span: true
           syntax:
-            - '~binding_introducer fn:symbol ( variable:symbol ) = expr:span'
+            - '~binding_introducer $functionDefinition'
+            - '$functionDefinition'
+            - '~binding_introducer fn:symbol ( x:symbol , t:symbol ) = expr:span for ~real_scalar x:symbol and t:symbol'
     consumes: [function]
     emits: [{fact: declaration, kind: function}]
 

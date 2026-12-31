@@ -26,6 +26,7 @@ ATOMS = {
     "series",
     "set",
     "indexed",
+    "partialIndex",
     "formula",
     "scalar",
     "species",
@@ -281,7 +282,7 @@ def _structural_marker(role, word, lexicon, members):
         return any(word in members.get(k, ()) for k in ("copula", "copular_infinitive"))
     senses = {
         "article": {"article"},
-        "interrogative": {"interrogative", "conjunction"},
+        "interrogative": {"interrogative", "conjunction", "wh_which"},
         "pronoun": {"pronoun", "article", "existential", "complementizer"},
         "auxiliary": {"modal", "auxiliary"},
         "connector": {"conjunction", "preposition", "particle", "rate"},

@@ -49,7 +49,7 @@ sources:
   groups: [[group], [permutation]]
   topology: [topology, set]
   algebra: [[equation], [system]]
-  calculus: [function]
+  calculus: [[function], [mathObject]]
 antecedents:
   motion: body
   contact: body

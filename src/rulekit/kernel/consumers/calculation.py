@@ -20,6 +20,8 @@ from ..calculations import (
     logic,
     structures,
     symbolic,
+    scope,
+    mathematics,
 )
 from ...numeric import ExactNumber
 from ..evaluate import EvaluationError
@@ -64,6 +66,7 @@ OPERATIONS = {
     "frequency": finite.frequency,
     "groups": structures.groups,
     "topology": structures.topology,
+    "mathematics": mathematics.calculate,
     "calculus": symbolic.calculus,
     "algebra": symbolic.algebra,
 }
@@ -227,7 +230,6 @@ def operands(ctx):
     if [r.provenance.sentence for r in rows] != list(range(len(ctx.premises))):
         raise ValueError("each declaration must be independently established")
     sources = []
-    seen = []
     contexts = ctx.reg.notation.contexts[ctx.query["operation"]]
     inputs = [_input(ctx, row) for row in rows]
     kinds = {kind for kind, _ in inputs}
@@ -262,6 +264,10 @@ def operands(ctx):
         states.check_scope(data, inputs)
     _identify(ctx, rows, inputs, data)
     bind_antecedents(ctx.reg.notation, rows, ctx.log.journal)
+    if ctx.query["operation"] == "mathematics" or (
+        ctx.query["operation"] == "calculus" and rows
+    ):
+        return scope.resolve(ctx, rows, inputs, data)
     for row, (kind, supplied) in zip(rows, inputs):
         if (
             "figure" in data
@@ -278,15 +284,6 @@ def operands(ctx):
         if kind == data.get("requires") and ("owner" in data or "owner" in supplied):
             if supplied.get("owner") != data.get("owner") and ctx.query["operation"] == "mechanical":
                 raise ValueError("the requested measurement belongs to a different subject")
-        seen.append(kind)
-        if kind == "function":
-            if seen.count("function") != 1:
-                raise ValueError("multiple function definitions")
-            if "expr" in data:
-                if data.pop("expr") != supplied["fn"]:
-                    raise ValueError("the function is not in scope")
-            if "fn" in data and data.pop("fn") != supplied["fn"]:
-                raise ValueError("the function is not in scope")
         if kind in ("point", "globe"):
             supplied = {kind + "_" + supplied["label"]: (supplied["x"], supplied["y"])}
         fields = {

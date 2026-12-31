@@ -1,9 +1,10 @@
 """Scoped polynomial algebra. Only validated trees cross the symbolic boundary."""
 
 from fractions import Fraction as F
-from math import factorial, sin, cos, exp
+from math import factorial
 import re
 
+from . import mathematics, objects
 from .values import require
 from ..formal import expression, tokens as formal_tokens
 from .adapter import compute
@@ -160,6 +161,10 @@ def algebra(ctx, d):
     # Parameter-dependent discriminants are conditional expressions, never
     # verified numerical roots. Keep the existing exact polynomial renderer.
     p = equation(d["lhs"], d["rhs"])
+    if any(x in term and len(set(term)) > 1 for term in p):
+        return mathematics.run(
+            "rearrange", objects.relation(d["lhs"], d["rhs"], x, ctx.reg), source, variable=x
+        )
     a, b = p.pop((x, x), F(0)), p.pop((x,), F(0))
     require(all(x not in k for k in p))
     if any(p):
@@ -175,6 +180,11 @@ def algebra(ctx, d):
 
 def calculus(ctx, d):
     op = d["action"]
+    if op in ("term", "initialValue"):
+        return mathematics.calculate(ctx, d)
+    if "fn" in d:
+        obj = objects.function(d, ctx.reg)
+        require(len(obj.names) == 1, "one independent variable required")
     seq = tokens(d["expr"])
     require(
         len(seq) != 1 or not seq[0].isalpha() or "variable" in d,
@@ -182,32 +192,46 @@ def calculus(ctx, d):
     )
     functions = ctx.reg.notation.terms["functionSymbol"]
     fn = functions.get((seq[0],))
+    if op in {"limit", "value", "derivative", "second", "integral", "definite"} and (
+        "/" in seq or any((w,) in functions for w in seq)
+    ):
+        if "fn" in d:
+            var = obj.names[0]
+        else:
+            names = {w for w in seq if w.isalpha() and (w,) not in functions}
+            if "variable" in d:
+                names.add(d["variable"])
+            require(len(names) == 1)
+            var = next(iter(names))
+            obj = objects.function(dict(variable=var, expr=d["expr"]), ctx.reg)
+        opts = {k: objects.number(d[k]) for k in ("lower", "upper", "point") if k in d}
+        if op != "value":
+            opts["variable"] = var
+        result = mathematics.run(op, obj, d["expr"], **opts)
+        if op == "limit" and fn == "sin" and "/" in seq:
+            from dataclasses import replace
+
+            return replace(
+                result, conventions=(("radian-limit", "Use radians for the trigonometric limit."),)
+            )
+        return result
     if fn:
         require(
-            len(seq) in (4, 6)
+            len(seq) == 4
             and seq[1] == "("
             and seq[3] == ")"
             and seq[2].isalpha()
             and len(seq[2]) == 1
             and d.get("variable", seq[2]) == seq[2]
         )
-        quotient = len(seq) == 6
-        require(not quotient or seq[4:] == ["/", seq[2]])
-        x = F(d["point"])
-        if op == "limit" and x == 0 and quotient and fn == "sin":
-            return Computed(
-                1, conventions=(("radian-limit", "Use radians for the trigonometric limit."),)
-            )
-        if op == "taylor":
-            order = int(d["order"])
-            require(0 <= order <= 12 and x == 0 and not quotient)
-            p = {}
-            for i in range(order + 1):
-                c = {"exp": 1, "sin": (0, 1, 0, -1)[i % 4], "cos": (1, 0, -1, 0)[i % 4]}[fn]
-                p[(seq[2],) * i] = F(c, factorial(i))
-            return render(p) + f" + O({seq[2]}^{order + 1})"
-        require(op in ("value", "limit"))
-        return {"exp": exp, "sin": sin, "cos": cos}[fn](x) / (x if quotient else 1)
+        require(op == "taylor" and F(d["point"]) == 0)
+        order = int(d["order"])
+        require(0 <= order <= 12)
+        p = {}
+        for i in range(order + 1):
+            c = {"exp": 1, "sin": (0, 1, 0, -1)[i % 4], "cos": (1, 0, -1, 0)[i % 4]}[fn]
+            p[(seq[2],) * i] = F(c, factorial(i))
+        return render(p) + f" + O({seq[2]}^{order + 1})"
     p = polynomial(d["expr"])
     names = {x for k in p for x in k}
     require(len(names) <= 1 and ("variable" not in d or names <= {d["variable"]}))

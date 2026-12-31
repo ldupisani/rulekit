@@ -6,6 +6,7 @@ rules:
         - slot: gasState
           span: true
           syntax:
+            - '$hypothesis ^indefinite model:gasModel @gaseous_material $occupiesVolume at $gasTemperature phase=gas'
             - '$hypothesis $gasAmount $gasMaterial $occupiesVolume at $gasTemperature'
             - '$hypothesis $gasAmount $gasMaterial at $gasTemperature $occupiesVolume'
             - '$hypothesis $gasAmount $gasMaterial $occupiesVolume'

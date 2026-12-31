@@ -1,0 +1,124 @@
+format: rulekit/notation@1
+sources:
+  mathematics: [[mathObject, equation], [function], [body], [gasState, stateMeasurement, mathObject]]
+letter_terms: [cartesianAxis]
+terms:
+  poolMembers: {volunteer: volunteers}
+  cartesianAxis: {vertical: y, horizontal: x}
+  moment: {expectation: expected value, variance: variance}
+  halfPlane: {left: left, right: right}
+  intervalOp: {intersection: intersection, union: union}
+  matrixOp: {determinant: determinant, rank: rank, inverse: inverse}
+  fieldOp: {curl: curl, divergence: divergence}
+  functionOp: {factor: factor, expand: expand, simplify: simplify}
+  rootDomain: {real: reals, complex: complex numbers, integer: integers}
+  sign: {negative: negative, positive: positive}
+term_categories:
+  poolMembers: selection_member
+  moment: distribution_statistic
+  halfPlane: half_plane_direction
+  intervalOp: interval_operation
+  matrixOp: matrix_invariant
+  fieldOp: field_operation
+  functionOp: function_transformation
+  rootDomain: root_domain
+  sign: number_sign
+fragments:
+  functionDefinition: ['fn:symbol ( variable:span ) = expr:span']
+domains:
+  matrixLabel: [A, B, M]
+  coordinate: [x, z, t]
+  signalRate: [1, 2, 3]
+  amplitude: [2, 3, 4]
+generation:
+  mathematics:
+    - question: {action: determinant, label: '@matrixLabel'}
+      steps: &matrix [{mathObject: {object: matrix, label: '@matrixLabel', rows: '[@small,1],[1,@small]'}}]
+    - question: {action: rank, label: '@matrixLabel'}
+      steps: *matrix
+    - question: {action: inverse, label: '@matrixLabel'}
+      steps: *matrix
+    - question: {action: eigenvalues, label: '@matrixLabel'}
+      steps: *matrix
+    - question: {action: compose, fn: f, inner: g, point: '@small'}
+      steps:
+        - function: {fn: f, variable: x, expr: 'x^2 + @small'}
+        - function: {fn: g, variable: z, expr: 'z + @high'}
+      missing: 1
+    - question: {action: partial, fn: h, variable: x}
+      steps: &surface [{function: {fn: h, variable: 'x,y', expr: '@small*x*y + y^2'}}]
+    - question: {action: gradient, fn: h, point: '@amplitude,1'}
+      steps: *surface
+    - question: {action: divergence, fn: F}
+      steps: &field [{mathObject: {object: field, fn: F, variable: 'x,y,z', expr: '@small*x*y,y*z,z*x'}}]
+    - question: {action: curl, fn: F}
+      steps: *field
+    - question: {action: roots, variable: x, domain: complex}
+      steps: &roots [{equation: {lhs: 'x^3', rhs: '@small'}}]
+    - question: {action: satisfies, variable: x, point: '@amplitude'}
+      steps: *roots
+    - question: {action: squareRoot, label: '@coordinate', power: 2}
+      steps: [{mathObject: {object: assumption, label: '@coordinate'}}]
+    - question: {action: inequality, fn: f, variable: x, domain: integer, sign: negative}
+      steps: &poly [{function: {fn: f, variable: x, expr: 'x^2 - @small'}}]
+    - question: {action: factor, fn: f}
+      steps: *poly
+    - question: {action: expand, fn: f}
+      steps: [{function: {fn: f, variable: x, expr: '(x + @small)^2'}}]
+    - question: {action: simplify, fn: f}
+      steps: [{function: {fn: f, variable: x, expr: '(x^2 - @small*x)/x'}}]
+    - question: {action: maximum, owner: '@projectile'}
+      steps: [{body: {owner: '@projectile', axisUnit: m, variable: t, elapsedUnit: s, expr: '@crossingRate*t - 5*t^2'}}]
+    - question: {action: intersections, circleRef: C, lineRef: L}
+      steps:
+        - mathObject: {object: circle, label: C, x: 0, y: 0, radius: '@high'}
+        - mathObject: {object: line, label: L, axis: vertical, offset: '@small'}
+      missing: 1
+    - question: {action: intersection, first: A, second: B}
+      steps: &intervals [{mathObject: {object: intervals, first: A, second: B, left: '[0,@high]', right: '(@small,@amount]'}}]
+    - question: {action: union, first: A, second: B}
+      steps: *intervals
+    - question: {action: expectation, label: X}
+      steps: &normal [{mathObject: {object: distribution, label: X, mean: '@high', deviation: '@small'}}]
+    - question: {action: variance, label: X}
+      steps: *normal
+    - question: {action: probability, label: X, threshold: '@high', comparison: lt}
+      steps: *normal
+    - question: {action: necessary, label: q, truth: yes}
+      steps: &implication
+        - mathObject: {object: propositions, first: p, second: q}
+        - mathObject: {object: implication, left: p, right: q, given: p, truth: yes}
+    - question: {action: possible, label: p, truth: no}
+      steps: *implication
+    - question: {action: combinations}
+      steps: [{mathObject: {object: selection, count: '@small', total: '@high', population: volunteer}}]
+    - question: {action: sequence, fn: a, variable: n}
+      steps: [{mathObject: {object: recurrence, fn: a, variable: n, rate: '@amplitude', initial: '@small', start: 0, step: 1}}]
+    - question: {action: solution, fn: y, variable: t}
+      steps: [{mathObject: {object: ode, fn: y, variable: t, rate: '-@signalRate', initial: '@small', start: 0}}]
+    - question: {action: laplace, fn: f}
+      steps: &signal [{mathObject: {object: signal, variable: t, start: 0, fn: f, expr: 'exp(-@signalRate*t)'}}]
+    - question: {action: convergence}
+      steps: *signal
+    - question: {action: poles, fn: G}
+      steps: &transfer [{mathObject: {object: transfer, fn: G, variable: s, expr: '@high/(s + @small)'}}]
+    - question: {action: gain, fn: G}
+      steps: *transfer
+    - question: {action: wave, fn: u, lhs: u_tt, rhs: u_xx, coefficient: '@high'}
+      steps: &wave [{function: {fn: u, x: x, t: t, expr: 'sin(x)*cos(@small*t)'}}]
+    - question: {action: slice, fn: u, variable: x, point: 0}
+      steps: *wave
+    - question: {action: summation, variable: n, lower: 1}
+      steps: [{mathObject: {object: series, fn: b, variable: n, numerator: 1, base: '@small'}}]
+    - question: {action: heatedVolume}
+      steps:
+        - gasState: {model: ideal_gas, phase: gas, volume: '@amount', volumeUnit: liter, temperature: '@absoluteT', temperatureUnit: kelvin}
+      local: {mathObject: {object: heating, final: 400, finalScale: kelvin}}
+    - question: {action: squareRoot, label: '@coordinate', power: 2}
+      steps: [{mathObject: {object: assumption, label: '@coordinate'}}]
+      local: {mathObject: {object: sign, label: '@coordinate', sign: negative}}
+    - question: {action: roots, domain: real, sign: positive}
+      steps: [{equation: {lhs: 'x^2', rhs: '@small'}}]
+    - question: {action: combinations}
+      steps: [{mathObject: {object: selection, count: '@small', total: '@high', population: volunteer}}]
+      local: {mathObject: {object: inclusion}}

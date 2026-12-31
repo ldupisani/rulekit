@@ -27,6 +27,7 @@ ATOMS = dict(
     date="2024-07-18",
     quoted='"rain"',
     indexed="Z_6",
+    partialIndex="u_zz",
     name="Nora",
     span="x",
     set="{1,2}",

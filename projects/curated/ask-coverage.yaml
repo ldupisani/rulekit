@@ -8472,3 +8472,8 @@ calculations:
     question: "What is the derivative of g?"
     reuse: "What is g(1)?"
     bindings: [{p: 't^3 - 2t'}, {p: 't^2 + 4t + 1'}]
+  mathematics:
+    statement: "Let A = [[{n},1],[1,{n}]]."
+    question: "What is the determinant of A?"
+    reuse: "What is the rank of A?"
+    bindings: [{n: '3'}, {n: '5'}]

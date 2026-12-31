@@ -33,6 +33,9 @@ def build(node, env, denominators):
     if len(node) == 2:
         return sp.Rational(*node)
     op, lhs, rhs = node
+    if op == "call":
+        arg = build(rhs, env, denominators)
+        return {"sin": sp.sin, "cos": sp.cos, "exp": sp.exp}[lhs](arg)
     a, b = build(lhs, env, denominators), build(rhs, env, denominators)
     if op == "/":
         check(b != 0, "division by zero")
@@ -166,6 +169,10 @@ def transform(operation, value, variable, divisors):
 
 
 def execute(operation, trees, symbols, target, bindings, options):
+    if operation == "mathematics":
+        from _math_worker import evaluate
+
+        return evaluate(trees, symbols, options, build, scalar, check)
     env = {k: sp.Symbol(k, real=True) for k in symbols}
     env.update({k: sp.Rational(*v) for k, v in bindings.items()})
     divisors = []
@@ -207,6 +214,9 @@ def execute(operation, trees, symbols, target, bindings, options):
 if __name__ == "__main__":
     _limits()
     import sympy as sp
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
     try:
         result = json.dumps(execute(**json.loads(sys.stdin.buffer.read(12289))), allow_nan=False)

@@ -39,6 +39,12 @@ def ask_availability(project):
                     "contexts": [],
                 },
             )
+            if family in {"mathematics", "algebra", "calculus"}:
+                from ..kernel.calculations.capabilities import CAPABILITIES
+
+                contract = CAPABILITIES.get(row["operation"])
+                if contract:
+                    row["capability"] = contract.public()
             row["supported_modes"] = sorted(set(row["supported_modes"]).union(plan.modes))
             context = [step.production.rule_id for step in plan.steps]
             if context and context not in row["contexts"]:
@@ -223,7 +229,8 @@ def _render(reg, part, rng, bindings):
     line = re.sub(r" ([,%)])", r"\1", line)
     line = line.replace("( ", "(") if style == "latex" else re.sub(r"([$(]) ", r"\1", line)
     line = line.replace(" ^ ", "^").replace(" - ", "-").replace(" / ", "/")
-    if ":" not in part.production.sequence[0]:
+    first = part.production.sequence[0]
+    if ":" not in first or first.partition(":")[2] in grammar.term_categories:
         line = line[:1].upper() + line[1:]
     return line
 

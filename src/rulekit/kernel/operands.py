@@ -176,6 +176,8 @@ def _atoms(kind, pos, tokens, folded, source, reg):
                 kind != "integer" or "." not in digits
             ):
                 yield start + 1, ("-" if raw in ("-", "−") else "") + digits
+    elif kind == "partialIndex" and re.fullmatch(r"[A-Za-z]_[A-Za-z]{1,3}",raw):
+        yield pos+1,raw
     elif kind == "indexed" and re.fullmatch(r"[A-Z]_[0-9]{1,3}", raw):
         yield pos + 1, raw
     elif kind == "symbol" and len(raw) == 1 and raw.isascii() and raw.isalpha():

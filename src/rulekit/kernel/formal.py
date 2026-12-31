@@ -155,11 +155,12 @@ class Expression:
         return (a * b if sign == 1 else a / b), terms
 
 
-def expression(words, variables=()):
+def expression(words, variables=(), *, functions=None):
     """Parse one complete expression. Juxtaposition is limited to known variables."""
+    functions = functions or {}
     seq = []
     for w in words:
-        if w.isalpha() and len(w) > 1 and all(c in variables for c in w):
+        if w not in functions and w.isalpha() and len(w) > 1 and all(c in variables for c in w):
             seq.extend(w)
         else:
             seq.append(w)
@@ -179,6 +180,10 @@ def expression(words, variables=()):
 
     def primary():
         w = take()
+        if w in functions:
+            if peek() not in ("(", "{"):
+                raise ValueError("a function requires a delimited argument")
+            return Expression(functions[w], (primary(),))
         if w in ("(", "{"):
             child = parse(1)
             if take() != (")" if w == "(" else "}"):
@@ -200,7 +205,7 @@ def expression(words, variables=()):
     def parse(minimum):
         left = primary()
         while peek():
-            implicit = peek() in variables or peek() == "("
+            implicit = peek() in variables or peek() in functions or peek() == "("
             op = "*" if implicit else peek()
             precedence = {"=": 0, "+": 1, "-": 1, "*": 2, "/": 2, "^": 4}.get(op, -1)
             if precedence < minimum:

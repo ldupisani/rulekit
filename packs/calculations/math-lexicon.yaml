@@ -1,0 +1,23 @@
+format: rulekit/lexicon@1
+entries:
+  "rank": {senses: [noun]}
+  "gradient": {senses: [noun]}
+  "curl": {senses: [noun]}
+  "divergence": {senses: [noun]}
+  "partial derivative": {senses: [noun]}
+  "reals": {senses: [noun]}
+  "complex numbers": {senses: [noun]}
+  "cartesian coordinates": {senses: [noun]}
+  "expected value": {senses: [noun]}
+  "normally distributed": {senses: [adjective]}
+  "standard deviation": {senses: [noun]}
+  "less than": {senses: [adjective]}
+  "nonnegative": {senses: [adjective]}
+  "closed form": {senses: [noun]}
+  "function": {senses: [noun]}
+  "laplace transform": {senses: [noun]}
+  "transform": {senses: [noun]}
+  "poles": {senses: [noun]}
+  "dc gain": {senses: [noun]}
+  "transfer function": {senses: [noun]}
+  "infinity": {senses: [noun]}

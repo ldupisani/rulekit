@@ -1498,6 +1498,12 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         except UnknownExplorationTarget as exc:
             raise HTTPException(404, str(exc)) from exc
 
+    @read_route("/explore/mathematics", explore_reads)
+    def explore_mathematics():
+        from ..kernel.calculations.capabilities import inventory
+
+        return {"operations": inventory(state.project.registry.notation)}
+
     @read_route("/explore/matrix", explore_reads)
     def explore_matrix(
         table: MatrixTable = "selectional_roles",

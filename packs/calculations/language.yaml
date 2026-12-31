@@ -10,17 +10,17 @@ article_omissions:
   definite: ['target:property', 'target:axis', 'action:statisticOp']
 skeleton:
   article: [a, an, the]
-  interrogative: [what, how, when, who, many, much]
+  interrogative: [what, how, when, who, many, much, which, where]
   copula: [is, are, was, be]
   auxiliary: [do, does, did, can, will, would, must]
   pronoun: [it, its, them, their, these, this, that, there, either]
   connector: [and, or, of, at, in, to, by, from, with, for, "on", over, if, as, per, under, through, above, along, across, after, among, around, between, given, "off"]
   negator: [not]
-  quantifier: [each, both]
+  quantifier: [each, both, every]
 # Cardinality and repetition are quantities, not grammatical exceptions.
 number_terms: {cardinal: cardinal, repetitions: multiplier}
 terms:
-  cardinal: {'1': one, '2': two, '6': six}
+  cardinal: {'1': one, '2': two, '3': three, '6': six}
   repetitions: {'1': once, '2': twice}
 preferred_gates:
   angular_degree_unit: degrees

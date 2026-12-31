@@ -1,0 +1,107 @@
+format: rulekit/categories@1
+categories:
+  matrix_invariant: {parent: noun}
+  matrix_spectrum: {parent: noun}
+  scalar_gradient: {parent: noun}
+  field_operation: {parent: noun}
+  coordinate_derivative: {parent: noun}
+  principal_radical: {parent: noun}
+  real_scalar: {parent: adjective}
+  root_domain: {parent: noun}
+  number_sign: {parent: adjective}
+  equation_solution: {parent: noun}
+  equation_satisfaction: {parent: verb, surface_only: true}
+  function_transformation: {parent: verb, surface_only: true}
+  coordinate_system: {parent: noun}
+  locus_center: {parent: noun}
+  locus_intersection: {parent: verb, surface_only: true}
+  interval_operation: {parent: noun}
+  common_point: {parent: noun}
+  half_plane_direction: {parent: adjective}
+  die_observation: {parent: noun}
+  distribution_statistic: {parent: noun}
+  normal_distribution: {parent: adjective}
+  distribution_spread: {parent: noun}
+  strictly_greater: {parent: verb, surface_only: true}
+  strictly_less: {parent: adjective}
+  logical_variables: {parent: noun}
+  material_implication: {parent: verb, surface_only: true}
+  selection_participle: {parent: verb, surface_only: true}
+  selected_group: {parent: noun}
+  selection_member: {parent: noun}
+  designated_member: {parent: adjective}
+  mandatory_selection: {parent: verb, surface_only: true}
+  changed_state: {parent: adjective}
+  temperature_increase: {parent: verb, surface_only: true}
+  substance_amount: {parent: noun}
+  nonnegative_index: {parent: adjective}
+  discrete_index: {parent: noun}
+  discrete_indices: {parent: noun}
+  general_term: {parent: noun}
+  function_object: {parent: noun}
+  causal_transform: {parent: adjective}
+  laplace_operation: {parent: noun}
+  transform_result: {parent: noun}
+  transform_convergence: {parent: verb, surface_only: true}
+  control_poles: {parent: noun}
+  static_gain: {parent: noun}
+  input_output_map: {parent: noun}
+  continuous_parameter: {parent: adjective}
+  time_parameter: {parent: noun}
+  infinite_bound: {parent: noun}
+  sequence_terms: {parent: noun}
+  positive_index: {parent: adjective}
+  selected_groups: {parent: noun}
+members:
+  selected_groups: [teams]
+  matrix_invariant: ["determinant", "rank", "inverse"]
+  matrix_spectrum: ["eigenvalues"]
+  scalar_gradient: ["gradient"]
+  field_operation: ["curl", "divergence"]
+  coordinate_derivative: ["partial derivative"]
+  principal_radical: ["square root"]
+  real_scalar: ["real"]
+  root_domain: ["reals", "integers", "complex numbers"]
+  number_sign: ["negative", "positive"]
+  equation_solution: ["solution"]
+  equation_satisfaction: ["satisfy"]
+  function_transformation: ["factor", "expand", "simplify"]
+  coordinate_system: ["cartesian coordinates"]
+  locus_center: ["center"]
+  locus_intersection: ["intersect"]
+  interval_operation: ["intersection", "union"]
+  common_point: ["intersection"]
+  half_plane_direction: ["right", "left"]
+  die_observation: ["score"]
+  distribution_statistic: ["expected value", "variance"]
+  normal_distribution: ["normally distributed"]
+  distribution_spread: ["standard deviation"]
+  strictly_greater: ["exceeds"]
+  strictly_less: ["less than"]
+  logical_variables: ["propositions"]
+  material_implication: ["implies"]
+  selection_participle: ["chosen"]
+  selected_group: ["team"]
+  selection_member: ["volunteer"]
+  designated_member: ["particular"]
+  mandatory_selection: ["included"]
+  changed_state: ["new"]
+  temperature_increase: ["rises"]
+  substance_amount: ["amount"]
+  nonnegative_index: ["nonnegative"]
+  discrete_index: ["integer"]
+  discrete_indices: ["integers"]
+  general_term: ["closed form"]
+  function_object: ["function"]
+  causal_transform: ["unilateral"]
+  laplace_operation: ["laplace transform"]
+  transform_result: ["transform"]
+  transform_convergence: ["converge"]
+  control_poles: ["poles"]
+  static_gain: ["dc gain"]
+  input_output_map: ["transfer function"]
+  continuous_parameter: ["continuous"]
+  time_parameter: ["time"]
+  infinite_bound: ["infinity"]
+  sequence_terms: ["terms"]
+  positive_index: ["positive"]

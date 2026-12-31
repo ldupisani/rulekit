@@ -3635,7 +3635,7 @@ function selectedGenerationForm(ask) {
 
 function generationFormLabel(form) {
   const scope = form.clarification ? "needs clarification" : form.scope;
-  return [form.operation.replaceAll("_", " "), scope].join(" · ");
+  return [form.capability?.family, form.operation.replaceAll("_", " "), scope].filter(Boolean).join(" · ");
 }
 
 function updateGenerationForms(ask) {
@@ -3661,6 +3661,8 @@ function updateGenerationForms(ask) {
   const sources = form?.contexts.map((group) => group.join(" + ")).join(" or ");
   info.textContent = [
     labels.join(" · "),
+    form?.capability && "Result · " + form.capability.result,
+    form?.capability && "Check · " + form.capability.verification,
     form?.local_source && "Question-local evidence · " + form.local_source,
     sources && "Premises · " + sources,
     form?.clarification && "Confirm the assumption in Analyze.",

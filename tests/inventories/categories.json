@@ -6895,6 +6895,9 @@
   "causal_conjunction": [
     "because"
   ],
+  "causal_transform": [
+    "unilateral"
+  ],
   "causation_verb": [
     "cause",
     "caused",
@@ -6946,6 +6949,9 @@
     "get",
     "receive",
     "take"
+  ],
+  "changed_state": [
+    "new"
   ],
   "character_sequence": [
     "string"
@@ -11090,6 +11096,9 @@
     "produced",
     "produces"
   ],
+  "common_point": [
+    "intersection"
+  ],
   "commutative_property": [
     "abelian"
   ],
@@ -14036,6 +14045,9 @@
     "tonne",
     "tun"
   ],
+  "continuous_parameter": [
+    "continuous"
+  ],
   "contracted_copula_clitic": [
     "'s"
   ],
@@ -15122,6 +15134,9 @@
     "yoctometer",
     "zeptometer"
   ],
+  "control_poles": [
+    "poles"
+  ],
   "conventionally_capitalized_modifier": [
     "western"
   ],
@@ -15168,6 +15183,9 @@
     "carried",
     "lifted"
   ],
+  "coordinate_derivative": [
+    "partial derivative"
+  ],
   "coordinate_point": [
     "point"
   ],
@@ -15176,6 +15194,9 @@
     "midpoint",
     "slope",
     "slope of the line"
+  ],
+  "coordinate_system": [
+    "cartesian coordinates"
   ],
   "coordinated_count_action": [
     "bought",
@@ -17546,6 +17567,9 @@
   "descent_particle": [
     "down"
   ],
+  "designated_member": [
+    "particular"
+  ],
   "desktop_supply": [
     "bead",
     "button",
@@ -17586,6 +17610,9 @@
   "device_interruption": [
     "failure",
     "reboot"
+  ],
+  "die_observation": [
+    "score"
   ],
   "die_throw_activity": [
     "rolling"
@@ -18088,6 +18115,12 @@
     "finds",
     "found"
   ],
+  "discrete_index": [
+    "integer"
+  ],
+  "discrete_indices": [
+    "integers"
+  ],
   "discrete_mixture_component": [
     "glass bead",
     "plastic bead"
@@ -18470,6 +18503,13 @@
   ],
   "distribution_rank": [
     "percentile"
+  ],
+  "distribution_spread": [
+    "standard deviation"
+  ],
+  "distribution_statistic": [
+    "expected value",
+    "variance"
   ],
   "distributive_quantifier": [
     "each",
@@ -20013,6 +20053,12 @@
     "equally sized",
     "equally-sized"
   ],
+  "equation_satisfaction": [
+    "satisfy"
+  ],
+  "equation_solution": [
+    "solution"
+  ],
   "equative_bound_interrogative": [
     "many",
     "much"
@@ -20699,6 +20745,10 @@
     "widow",
     "wife",
     "woman"
+  ],
+  "field_operation": [
+    "curl",
+    "divergence"
   ],
   "fifteenfold_adverb": [
     "fifteenfold"
@@ -22658,6 +22708,14 @@
   "function_limit": [
     "limit"
   ],
+  "function_object": [
+    "function"
+  ],
+  "function_transformation": [
+    "expand",
+    "factor",
+    "simplify"
+  ],
   "functional_state_action": [
     "work",
     "worked",
@@ -22750,6 +22808,9 @@
     "vase",
     "vessel",
     "vial"
+  ],
+  "general_term": [
+    "closed form"
   ],
   "generation_participle": [
     "generated"
@@ -23086,6 +23147,10 @@
     "shovels",
     "wash",
     "washes"
+  ],
+  "half_plane_direction": [
+    "left",
+    "right"
   ],
   "halve_scale_verb": [
     "halve",
@@ -26058,6 +26123,9 @@
     "mass",
     "object"
   ],
+  "infinite_bound": [
+    "infinity"
+  ],
   "infinitival_marker": [
     "to"
   ],
@@ -26769,6 +26837,9 @@
     "early",
     "late"
   ],
+  "input_output_map": [
+    "transfer function"
+  ],
   "inquiry_cognition_verb": [
     "knew",
     "know",
@@ -27265,6 +27336,10 @@
   "interruption_source_device": [
     "pump",
     "router"
+  ],
+  "interval_operation": [
+    "intersection",
+    "union"
   ],
   "intervention_means_preposition": [
     "by",
@@ -28969,6 +29044,9 @@
   "labelled_outcomes": [
     "numbered"
   ],
+  "laplace_operation": [
+    "laplace transform"
+  ],
   "last_sale_descriptor": [
     "final",
     "last"
@@ -29658,6 +29736,12 @@
   "locative_source_preposition": [
     "from"
   ],
+  "locus_center": [
+    "center"
+  ],
+  "locus_intersection": [
+    "intersect"
+  ],
   "lodging_capacity_verb": [
     "house",
     "housed",
@@ -29706,6 +29790,9 @@
   "logical_value": [
     "false",
     "true"
+  ],
+  "logical_variables": [
+    "propositions"
   ],
   "loose_collection_measure": [
     "hand",
@@ -30298,6 +30385,9 @@
     "warehouse",
     "workshop"
   ],
+  "mandatory_selection": [
+    "included"
+  ],
   "manner_compatible_verb": [
     "jump",
     "jumped",
@@ -30769,6 +30859,9 @@
   "material_identity": [
     "substance"
   ],
+  "material_implication": [
+    "implies"
+  ],
   "material_removal_purpose": [
     "assignment",
     "breakfast",
@@ -30903,6 +30996,14 @@
   ],
   "material_sufficiency_attribute": [
     "enough"
+  ],
+  "matrix_invariant": [
+    "determinant",
+    "inverse",
+    "rank"
+  ],
+  "matrix_spectrum": [
+    "eigenvalues"
   ],
   "meal_application": [
     "meal"
@@ -36414,6 +36515,9 @@
   "nonillionfold_adverb": [
     "nonillionfold"
   ],
+  "nonnegative_index": [
+    "nonnegative"
+  ],
   "nonpast_relative_period_attribute": [
     "current",
     "next"
@@ -36595,11 +36699,18 @@
   "normal_direction": [
     "normally"
   ],
+  "normal_distribution": [
+    "normally distributed"
+  ],
   "north_coordinate": [
     "latitude"
   ],
   "number_representation": [
     "numeral"
+  ],
+  "number_sign": [
+    "negative",
+    "positive"
   ],
   "numeral_base": [
     "base"
@@ -45631,6 +45742,9 @@
     "soup",
     "sugar"
   ],
+  "positive_index": [
+    "positive"
+  ],
   "possession_base": [
     "have"
   ],
@@ -46901,6 +47015,9 @@
   ],
   "prime_property": [
     "prime"
+  ],
+  "principal_radical": [
+    "square root"
   ],
   "prior_period_adverb": [
     "before"
@@ -51568,6 +51685,9 @@
     "potato",
     "tomato"
   ],
+  "real_scalar": [
+    "real"
+  ],
   "realized_ability_adjective": [
     "able"
   ],
@@ -54698,6 +54818,11 @@
     "classroom",
     "room"
   ],
+  "root_domain": [
+    "complex numbers",
+    "integers",
+    "reals"
+  ],
   "route_segment_unit": [
     "flight",
     "section"
@@ -55393,6 +55518,9 @@
     "rice",
     "sugar"
   ],
+  "scalar_gradient": [
+    "gradient"
+  ],
   "scalar_magnitude": [
     "magnitude"
   ],
@@ -55782,6 +55910,18 @@
     "wheelchair",
     "woodblock",
     "wool"
+  ],
+  "selected_group": [
+    "team"
+  ],
+  "selected_groups": [
+    "teams"
+  ],
+  "selection_member": [
+    "volunteer"
+  ],
+  "selection_participle": [
+    "chosen"
   ],
   "self_named_count_action": [
     "jump",
@@ -56196,6 +56336,9 @@
   ],
   "sequence_singular_anaphor": [
     "it"
+  ],
+  "sequence_terms": [
+    "terms"
   ],
   "sequence_values": [
     "values"
@@ -58762,6 +58905,9 @@
   "stated_partition_attribute": [
     "specified"
   ],
+  "static_gain": [
+    "dc gain"
+  ],
   "stationary_condition": [
     "critical"
   ],
@@ -59009,6 +59155,12 @@
   ],
   "strict_inclusion": [
     "proper"
+  ],
+  "strictly_greater": [
+    "exceeds"
+  ],
+  "strictly_less": [
+    "less than"
   ],
   "student_quantity_holder": [
     "abbot",
@@ -59325,6 +59477,9 @@
   ],
   "subset_selections": [
     "selections"
+  ],
+  "substance_amount": [
+    "amount"
   ],
   "subtraction_operator": [
     "minus"
@@ -62723,6 +62878,9 @@
   "temperature_degree_unit": [
     "degree"
   ],
+  "temperature_increase": [
+    "rises"
+  ],
   "temperature_noun": [
     "temperature"
   ],
@@ -63054,6 +63212,9 @@
   ],
   "time_measure": [
     "age"
+  ],
+  "time_parameter": [
+    "time"
   ],
   "time_per_distance": [
     "pace"
@@ -64138,6 +64299,12 @@
     "watermelon",
     "woodblock",
     "wool"
+  ],
+  "transform_convergence": [
+    "converge"
+  ],
+  "transform_result": [
+    "transform"
   ],
   "transitive_decrease": [
     "decrease",

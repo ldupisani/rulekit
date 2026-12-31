@@ -1,0 +1,78 @@
+format: rulekit/rules@1
+rules:
+  - id: calculation/mathematical-object
+    match:
+      sentence:
+        - slot: mathObject
+          span: true
+          syntax:
+            - '~binding_introducer label:symbol = [ rows:span ] object=matrix'
+            - 'in ~coordinate_system , ~binding_introducer fn:symbol ( variable:span ) = ( expr:span ) object=field'
+            - '~binding_introducer label:symbol be ^indefinite ~real_scalar ~scalar_number object=assumption'
+            - 'label:symbol is sign:sign object=sign'
+            - 'left:symbol = a:num and right:symbol = b:num object=parameters'
+            - '~circle_shape_noun label:symbol ~singular_present_possession ~locus_center ( x:num , y:num ) and ~circle_radius_noun radius:num object=circle'
+            - '~geometric_line label:symbol ~singular_present_possession ~algebraic_equality axis:cartesianAxis = offset:num object=line'
+            - '~binding_introducer first:symbol = left:span and second:symbol = right:span object=intervals'
+            - '^indefinite ~unbiased_trial sides:cardinal - ~face_count ~single_die is ~die_throw_participle ~repetitions.1 object=trial'
+            - '^indefinite ~unbiased_trial sides:integer - ~face_count ~single_die is ~die_throw_participle ~repetitions.1 object=trial'
+            - '~binding_introducer label:symbol be ^marker.source_possessive ~die_observation object=score'
+            - '~binding_introducer label:symbol be ~normal_distribution with ~stat_mean mean:num and ~distribution_spread deviation:num object=distribution'
+            - '~binding_introducer first:symbol and second:symbol be ~logical_variables object=propositions'
+            - '~state_hypothesis left:symbol ~material_implication right:symbol and given:symbol is truth:truth object=implication'
+            - '^indefinite ~selected_group of count:integer ~counted_people is ~selection_participle from total:integer ~distinguishable population:poolMembers object=selection'
+            - '~cardinal.1 ~designated_member ~selection_member must be ~mandatory_selection object=inclusion'
+            - '^marker.source_possessive @temperature_noun ~temperature_increase to final:scalar finalScale:unit.temperature at ~invariant_quantity @pressure_property with ~zero_quantifier ~measured_change in ~substance_amount object=heating'
+            - '~binding_introducer fn:symbol ( start:integer ) = initial:num and fn:symbol ( variable:symbol + step:integer ) = rate:num fn:symbol ( variable:symbol ) for every ~nonnegative_index ~discrete_index variable:symbol object=recurrence'
+            - '~binding_introducer fn:symbol be ^indefinite ~function_object of variable:symbol with fn:symbol ′ ( variable:symbol ) = rate:num fn:symbol ( variable:symbol ) and fn:symbol ( start:num ) = initial:num object=ode'
+            - 'for variable:symbol ≥ start:num , ~binding_introducer fn:symbol ( variable:symbol ) = expr:span object=signal'
+            - '^definite ~continuous_parameter - ~time_parameter ~input_output_map is fn:symbol ( variable:symbol ) = expr:span object=transfer'
+            - 'for ~positive_index ~discrete_indices variable:symbol , ~binding_introducer fn:symbol ( variable:symbol ) = numerator:num / base:num ^ variable:symbol object=series'
+    consumes: [mathObject]
+    emits: [{fact: declaration, kind: mathObject}]
+
+asks:
+  - id: ask/calculation-mathematics
+    match:
+      question:
+        - slot: mathematics
+          span: true
+          syntax:
+            - '+ what is ^definite action:matrixOp of label:symbol'
+            - '+ what are ^definite ~matrix_spectrum of label:symbol action=eigenvalues'
+            - '+ what is ^definite action:fieldOp of fn:symbol'
+            - '+ what is fn:symbol ( inner:symbol ( point:num ) ) action=compose'
+            - '+ what is ^definite ~coordinate_derivative of fn:symbol with ~differentiation_reference to variable:symbol action=partial'
+            - '+ what is ^definite ~scalar_gradient of fn:symbol at ( point:span ) action=gradient'
+            - '+ action:functionOp fn:symbol'
+            - '+ what is ^definite ~principal_radical of label:symbol ^ power:integer action=squareRoot'
+            - '+ ~solution_instruction ^definite ~algebraic_equality for variable:symbol over ^definite domain:rootDomain action=roots'
+            - '+ what is ^definite sign:sign ~equation_solution of ^definite ~algebraic_equality action=roots domain=real'
+            - '+ does variable:symbol = point:num ~equation_satisfaction ^definite ~algebraic_equality action=satisfies'
+            - '+ which ~real_scalar variable:symbol ~equation_satisfaction ^definite ~algebraic_equality action=roots domain=real'
+            - '+ for which ~real_scalar variable:symbol is fn:symbol ( variable:symbol ) sign:sign action=inequality domain=real'
+            - '+ for which domain:rootDomain variable:symbol is fn:symbol ( variable:symbol ) sign:sign action=inequality'
+            - '+ what is ^definite ~upper_extremum @trajectory_quantity of ^definite owner:@trajectory_body action=maximum'
+            - '+ what is ^definite ~upper_extremum @trajectory_quantity in ^definite ~initial_sequence_ordinal endUnit:elapsedSI action=maximum'
+            - '+ where do circleRef:symbol and lineRef:symbol ~locus_intersection action=intersections'
+            - '+ which ~common_point is to ^definite side:halfPlane of ^definite axis:cartesianAxis - @motion_axis action=intersections'
+            - '+ what is ^definite action:intervalOp of first:symbol and second:symbol'
+            - '+ what is ^definite action:moment of label:symbol'
+            - '+ what is ^definite ~probability_measure ^marker.clause_link label:symbol ~strictly_greater threshold:num comparison=gt action=probability'
+            - '+ what is ^definite ~probability_measure ^marker.clause_link label:symbol is ~strictly_less threshold:num comparison=lt action=probability'
+            - '+ must label:symbol be truth:truth action=necessary'
+            - '+ can label:symbol be truth:truth action=possible'
+            - '+ how many ~selected_groups are ~admissible_outcome action=combinations'
+            - '+ what is ^marker.source_possessive ~changed_state @volume_quantity_attribute action=heatedVolume'
+            - '+ what is ^definite ~general_term of fn:symbol ( variable:symbol ) action=sequence'
+            - '+ what is fn:symbol ( variable:symbol ) action=solution'
+            - '+ what is ^definite ~causal_transform ~laplace_operation of fn:symbol action=laplace'
+            - '+ where does ^marker.distal ~transform_result ~transform_convergence action=convergence'
+            - '+ what are ^definite ~control_poles of fn:symbol action=poles'
+            - '+ what is ^definite ~static_gain of fn:symbol action=gain'
+            - '+ does fn:symbol ~equation_satisfaction ^definite ~algebraic_equality lhs:partialIndex = coefficient:num rhs:partialIndex action=wave'
+            - '+ what is fn:symbol ( variable:symbol , point:num ) action=slice'
+            - '+ what is ^definite ~stat_sum from variable:symbol = lower:integer to ~infinite_bound action=summation'
+            - '+ what is ^definite ~stat_sum of ^definite ~initial_sequence_ordinal upper:cardinal ~sequence_terms action=summation'
+            - '+ what is ^definite ~stat_sum of ^definite ~initial_sequence_ordinal upper:integer ~sequence_terms action=summation'
+    resolves: {consumer: calculation, operation: mathematics}

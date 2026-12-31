@@ -61,7 +61,7 @@ def approved(project, row):
 def test_all_declaration_types_are_replayable_with_their_own_context(curated):
     kinds = set().union(*curated.registry.notation.sources.values())
     rows = [r for r in list_rule_availability(curated) if r.id.startswith("calculation/")]
-    assert len(rows) == len(kinds) == 98
+    assert len(rows) == len(kinds) == 99
     for row in rows:
         assert row.supported
         for seed in [4, 81]:
@@ -81,6 +81,7 @@ BATCHES = [
     "invoice scale measured finance",
     "sets overlap probability logic frequency",
     "algebra calculus groups topology",
+    "mathematics",
 ]
 
 
@@ -291,7 +292,7 @@ def test_all_reviewable_forms_can_reuse_their_verified_suppliers(curated, tmp_pa
             reviewed = generate_ask_scenario(project, scenario_mode="validated_premises", **args)
             assert reviewed.answer["committed"] and reviewed.minimal
             assert {r["validated_review_id"]: r["sentence"] for r in reviewed.premises} == originals
-    assert count == 129
+    assert count == 168
 
 
 def test_mechanics_reviews_keep_scalar_motion_and_reuse_one_height_law(project):
@@ -475,19 +476,19 @@ def test_evidence_drafts_preserve_variants_and_do_not_write_reviews(project):
 
     work = evidence_worklist(project)
     assert not review_path(project).exists() and not work["reviewed"]
-    assert len(work["paths"]) == 441
-    assert Counter(r["seed"] for r in work["paths"]) == {17: 147, 29: 147, 43: 147}
-    assert len({(r["ask"], r["form"], r["path"]) for r in work["paths"]}) == 130
-    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 129
+    assert len(work["paths"]) == 558
+    assert Counter(r["seed"] for r in work["paths"]) == {17: 186, 29: 186, 43: 186}
+    assert len({(r["ask"], r["form"], r["path"]) for r in work["paths"]}) == 169
+    assert len({(r["ask"], r["form"]) for r in work["paths"]}) == 168
     assert Counter(r["contrast"] for r in work["paths"] if r["contrast"]) == {
         "odd-repeated-low": 15, "descending-repeated-high": 15,
         "year-boundary": 6, "leap-boundary": 6, "excluded-middle": 3,
         "unchanged": 3, "decrease": 3,
     }
-    assert Counter(r["batch"] for r in work["drafts"]) == {1: 128, 2: 46, 3: 32, 4: 49, 5: 26}
+    assert Counter(r["batch"] for r in work["drafts"]) == {1: 173, 2: 54, 3: 32, 4: 49, 5: 26}
     assert sum(bool(d.get("dependencies")) for d in work["drafts"]) == 44
     ids = {r["candidate"]["id"] for r in work["drafts"]}
-    assert len(ids) == 281
+    assert len(ids) == 334
     for row in work["paths"]:
         assert set(row["occurrences"]) <= ids
     for d in work["drafts"]:

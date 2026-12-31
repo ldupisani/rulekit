@@ -11,7 +11,7 @@ import sys
 from ..formal import Expression
 
 
-def _tree(node, names, budget, depth=0, power=1):
+def _tree(node, names, budget, depth=0, power=1, *, calls=False):
     budget[0] -= 1
     if not isinstance(node, Expression) or depth > 32 or budget[0] < 0:
         raise ValueError("invalid or deeply nested expression")
@@ -22,6 +22,12 @@ def _tree(node, names, budget, depth=0, power=1):
             raise ValueError("undeclared symbol")
         q = Fraction(node.op)
         return [q.numerator, q.denominator]
+    if calls and len(node.children) == 1 and node.op in {"sin", "cos", "exp"}:
+        return [
+            "call",
+            node.op,
+            _tree(node.children[0], names, budget, depth + 1, power, calls=True),
+        ]
     if len(node.children) != 2 or node.op not in {"+", "-", "*", "/", "^", "="}:
         raise ValueError("unsupported operator")
     if node.op == "=" and depth:
@@ -35,8 +41,8 @@ def _tree(node, names, budget, depth=0, power=1):
         raise ValueError("nested power outside budget")
     return [
         node.op,
-        _tree(a, names, budget, depth + 1, exponent),
-        _tree(b, names, budget, depth + 1, power),
+        _tree(a, names, budget, depth + 1, exponent, calls=calls),
+        _tree(b, names, budget, depth + 1, power, calls=calls),
     ]
 
 
@@ -61,7 +67,7 @@ def _run(request):
 
 
 def compute(operation, expressions, symbols, *, target=None, bindings=None, **options):
-    """The only bridge into the worker. All numbers cross as exact integer pairs."""
+    """Primitive equation requests. All numbers cross as exact integer pairs."""
     if operation not in {"solve", "system", "derivative", "second", "integral", "critical"}:
         raise ValueError("unsupported operation")
     if options.keys() - {"domain", "direction", "order", "after", "polynomial", "isolate"}:
@@ -103,4 +109,56 @@ def compute(operation, expressions, symbols, *, target=None, bindings=None, **op
     ).encode()
     if len(request) > 12_288:
         raise ValueError("expression size outside budget")
+    return json.loads(_run(request))
+
+
+def evaluate(action, obj, **options):
+    """Typed requests only. No source text, dynamic imports or callable names."""
+    from .capabilities import CAPABILITIES
+    from .objects import MathObject
+
+    contract = CAPABILITIES.get(action)
+    if (
+        contract is None
+        or not isinstance(obj, MathObject)
+        or obj.kind != contract.objects[0]
+        or len(obj.trees) > contract.budget
+        or options.keys() - set(contract.options)
+    ):
+        raise ValueError("unsupported mathematical contract")
+    if any(type(i) is not int or not 0 <= i <= 36 for i in obj.shape) or len(obj.shape) > 8:
+        raise ValueError("invalid mathematical shape")
+    enums = {
+        "domain": {"real", "complex", "integer"},
+        "sign": {"positive", "negative", "real"},
+        "comparison": {"gt", "lt"},
+        "side": {"left", "right"},
+    }
+    encoded = {}
+    for name, value in options.items():
+        if isinstance(value, str) and (
+            (name in enums and value in enums[name]) or (name == "variable" and value in obj.names)
+        ):
+            encoded[name] = value
+        elif name not in enums and name != "variable" and isinstance(value, (int, Fraction)):
+            if max(value.numerator.bit_length(), value.denominator.bit_length()) > 512:
+                raise ValueError("constraint exceeds budget")
+            encoded[name] = [value.numerator, value.denominator]
+        else:
+            raise ValueError("unknown mathematical constraint")
+    budget = [256]
+    request = json.dumps(
+        dict(
+            operation="mathematics",
+            symbols=obj.names,
+            target=None,
+            bindings={},
+            trees=[_tree(e, obj.names, budget, calls=True) for e in obj.trees],
+            options=dict(action=action, shape=obj.shape, **encoded),
+        ),
+        sort_keys=True,
+        allow_nan=False,
+    ).encode()
+    if len(request) > 12288:
+        raise ValueError("request exceeds budget")
     return json.loads(_run(request))

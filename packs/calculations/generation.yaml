@@ -1,7 +1,7 @@
 format: rulekit/notation@1
 # Sampler domains only. @name:domain shares one draw across a document.
 operation_fields: {geometry: [target], text: [action, count]}
-spelling: {ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
+spelling: {"dc gain": "DC gain", "laplace transform": "Laplace transform", "cartesian coordinates": "Cartesian coordinates", ph: pH, bmi: BMI, i: I, earth: Earth, "hardy - weinberg": "Hardy - Weinberg", cartesian: Cartesian}
 domains:
   small: [3, 4, 5, 6]
   projectile: [ball, stone, rocket]

@@ -290,9 +290,9 @@ Each question retains its own selection criteria and verification.
 The [worker](../src/rulekit/kernel/calculations/_worker.py) constructs SymPy
 objects from validated arithmetic trees, declared single-letter symbols and
 exact integer pairs. It receives no source prose, Python expressions or raw
-LaTeX. Operations cover finite real linear and quadratic solutions, square
-linear systems of up to six variables and polynomial calculus through degree
-12. A rational equation must reduce to a supported numerator. Every candidate
+LaTeX. The original operations cover finite real linear and quadratic
+solutions, square linear systems of up to six variables and polynomial
+calculus through degree 12. A rational equation must reduce to a supported numerator. Every candidate
 is checked against the original equation and all original denominator
 restrictions. Inconsistent systems, free variables in numerical results,
 unverified branches and exceeded budgets produce a decline. Parameterized
@@ -312,6 +312,66 @@ record preserves the full solution list, units, substitutions, restrictions
 and simultaneous bindings. The expanded proof links these steps to the
 terminal calculation's evidence. Reviews pin the evidence chain and compare
 the symbolic record independently when it was present at review time.
+
+## Scoped mathematical objects
+
+A [declaration](../packs/calculations/rules/mathematics.yaml) introduces
+an object or condition. A question selects an operation and identifies its
+inputs. The declaration can be used again by a different question. For example,
+given “Let M = [[4,1],[1,4]].”, the determinant is 15, the rank is 2, and
+the eigenvalues are 3 and 5 with multiplicity one each.
+
+The [scope resolver](../src/rulekit/kernel/calculations/scope.py) binds
+objects before expressions cross the worker boundary. The ordinary deictic
+journal records the candidates. Names are case-sensitive. Two definitions
+of the requested function leave the reading unresolved. With distinct
+functions, each argument list binds its own variables. For “Let f(t) = t².
+Let g(t) = t + 1.”, asking for f(3) cites only f. Asking for f(g(3)) cites
+both declarations and returns 16. A local condition cannot be discarded
+to force a match.
+
+| Evidence | Question or operation | Required checks |
+| --- | --- | --- |
+| Real variable and optional sign | Principal square root of its square | An unrestricted real gives an absolute value. A conditional sign belongs only to that question. |
+| Equation | Solve over the reals, integers or complex numbers, check a substitution, select a signed root | Explicit domains allow bounded polynomial roots through degree six. Recheck original denominators. A symbolic linear coefficient needs zero and nonzero cases. |
+| Function | Compose, transform, differentiate, integrate, take a limit, query a sign or evaluate a gradient | Use declared parameters and their order, retain excluded points and compare both one-sided limits. Trigonometric arguments use radians. |
+| Matrix or Cartesian field | Rank, determinant, inverse, spectrum, divergence, curl | Rational matrices have at most six rows and columns. Spectra use at most four of each. Inverses must pass both products and spectra must reconstruct the characteristic polynomial. Fields have three ordered components. |
+| Circle and axis-parallel line, or two real intervals | Intersect, select a half-plane, take a union | Check both loci, endpoint inclusion and uniqueness of a restricted point. |
+| Distribution, finite selection or implication | Moments, threshold probabilities, counts, necessity and possibility | Bind the score to the preceding fair trial, require positive normal spread, respect mandatory members and test countermodels. |
+| Geometric sequence or series | Term, closed form, partial sum and infinite sum | Check the initial index and recurrence. Require convergence for an infinite series. |
+| Differential law, causal signal or transfer function | First-order homogeneous linear initial-value problem, wave-equation check, unilateral Laplace transform, convergence region, poles and DC gain | Check residuals, initial data and transform region. The transform reader currently accepts real affine exponents. |
+| Height law or ideal gas state | Peak over elapsed time, volume after heating | Check stationary time and interval endpoints. For heating, require fixed pressure and amount, one sample and a rising absolute temperature. |
+
+An undefined point, a proven empty solution set and an unsupported operation
+have different outcomes. For example, “Let f(t) = (t² − 4)/(t − 2).”
+excludes 2 from the original domain. The result of f(2) is explicitly
+undefined, while the two-sided limit is 4. An unresolved branch or
+incomplete evidence produces a decline. Symbolic expressions are display
+data. They never become input programs.
+
+### Inspecting coverage
+
+The Designer's **Generate → Ask Scenarios** selector includes
+`ask/calculation-mathematics`. Choose **Smallest answerable** to generate
+the typed premises or **Answerable from validated premises** to require reviewed evidence.
+The form details show the result type and mathematical check. Use
+`GET /api/explore/mathematics` to inspect operation contracts, actual readers,
+specializations and generated form IDs for the loaded project. A missing
+generation plan is visible as an empty list. A question like “What is b(3)?”
+can specialize function evaluation to a recurrence when the matching
+declaration supplies that interpretation.
+
+Keep three checks distinct when extending this inventory.
+
+1. Exercise the syntax and reject malformed or unbound expressions before
+   calling the [adapter](../src/rulekit/kernel/calculations/adapter.py).
+2. Give the operation a [contract](../src/rulekit/kernel/calculations/capabilities.py)
+   and an independent test. Test a second question against the same statement,
+   plus an ambiguous or incompatible case.
+3. Generate through the [ordinary plans](../packs/calculations/mathematics.yaml).
+   Review each premise in its original context and verify the exact result,
+   linked occurrences, alternatives and removals for each selected example.
+   A generated form alone carries no review approval.
 
 ## Operations and boundaries
 
@@ -489,7 +549,7 @@ then remove the supplier. The coverage inventory is test input only. The Designe
 samples the declared generation plans independently. Inspect individual readings in Analyze,
 including their question frames and assumptions.
 
-Run `pytest -q tests/test_calculation_scope.py tests/test_calculation_generation.py`
+Run `pytest -q tests/test_calculation_scope.py tests/test_calculation_generation.py tests/test_scoped_mathematics.py`
 for paired uses, boundaries, generation, scoped replay and Designer checks.
 The inventory gate in `tests/test_premise_ask_coverage.py` checks that every
 calculation family is represented. A passing example certifies its tested
