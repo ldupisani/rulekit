@@ -1,12 +1,12 @@
 # Clause scope and question assumptions
 
-Clause markers affect what a sentence asserts. A comparative standard,
-conditional premise, goal infinitive, relative clause, and reported statement
+Clause markers affect what a sentence asserts. A [comparative](glossary.md#comparative) standard,
+conditional premise, goal [infinitive](glossary.md#infinitive), [relative clause](glossary.md#relative-clause), and reported statement
 cannot all be treated as independent factual sentences.
 
 RuleKit supports explicit constructions through grammar and conservative
 clause routing. It does not provide a general-purpose English clause tree or
-a general theory of factive predicates.
+a general theory of [factive](glossary.md#factive) [predicates](glossary.md#predicate).
 
 ## Question-local assumptions
 
@@ -16,9 +16,9 @@ preventing a convenient text split from changing its meaning. Declared
 question-assumption permission governs supported promotions.
 
 Pack-defined `question_assumption_introducer` markers also support a leading
-participial assumption followed by a comma and a question. Promotion requires
+[participial](glossary.md#participle) assumption followed by a comma and a question. Promotion requires
 one complete read rule with `question_assumption: true`; an arbitrary embedded
-clause does not qualify. The unchanged-pace projection grammar uses this for
+clause does not qualify. The unchanged-pace [projection](glossary.md#recall-and-projection) grammar uses this for
 `assuming`, alongside a conditional or a standalone ability statement. The
 continuation licenses a projection rather than asserting completed work.
 
@@ -37,11 +37,11 @@ Examples and isolation tests are in
 
 [Obligation binding](../src/rulekit/kernel/obligations.py) checks supported
 clause boundaries when assigning arguments. Specific relative-clause and
-complementizer constructions carry their own licensing conditions. A token's
-lexical sense does not imply that every subordinating construction is supported.
+[complementizer](glossary.md#complementizer) constructions carry their own licensing conditions. A [token](glossary.md#token-span-and-slot)'s
+[lexical](glossary.md#lexicon) sense does not imply that every subordinating construction is supported.
 
-Supported independent conjoined clauses are split conservatively. Shared
-subjects, relative clauses, comparisons, and noun-phrase conjunctions must
+Supported independent [conjoined](glossary.md#coordination) clauses are split conservatively. Shared
+subjects, [relative clauses](glossary.md#relative-clause), comparisons, and noun-phrase [conjunctions](glossary.md#conjunction-and-disjunction) must
 retain their construction-specific interpretation. A conjunction category is
 not permission to assert both sides of every conditional or disjunction.
 
@@ -53,7 +53,7 @@ Tests: [conjoined relations](../tests/test_conjoined_relation.py) and
 
 ## Comparison clauses
 
-A repeated standard predicate must agree with the main activity where the
+A repeated standard [predicate](glossary.md#predicate) must agree with the main activity where the
 comparison grammar requires that agreement. Supported do-support and omitted
 standard predicates inherit that same activity; an explicitly different
 activity is not silently discarded.
@@ -69,27 +69,27 @@ Tests: [comparison paraphrases and boundaries](../tests/test_composed_question_f
 ## Goals, reports, and limits
 
 A goal or intended event is represented separately from a completed event.
-Understanding an infinitive does not establish that it happened. Similarly,
+Understanding an [infinitive](glossary.md#infinitive) does not establish that it happened. Similarly,
 the presence of an embedded clause does not by itself establish its truth.
 Unsupported embeddings require a suitable meaning-preserving reader; splitting
 at a marker is not a substitute for an assertion contract.
 
 Tests for supported goal constructions are in
 [generic goal predicates](../tests/test_generic_goal_predicates.py).
-Broader logical implication and negation belong to the opt-in
+Broader logical [implication](glossary.md#implication-and-entailment) and negation belong to the opt-in
 [logic model](logic-arithmetic.md), not unconditional quantity learning.
 
 ## Reusable measurement premises
 
 A complete proposition has one premise grammar across standalone, leading
 conditional and attached uses. A reference in the subject position requires
-a compatible antecedent. The governing question may introduce that subject
+a compatible [antecedent](glossary.md#antecedent). The governing question may introduce that subject
 for a trailing clause. Its property request supplies no measured value.
 A dependent expression can borrow a subject from its host. An input phrase
-without an independent predicate stays in the local question frame.
+without an independent [predicate](glossary.md#predicate) stays in the local question frame.
 
 Check equivalent readings against the same explicit standalone subject.
-Verify the supplying rule and original span, change or remove the subject,
+Verify the supplying rule and original [span](glossary.md#token-span-and-slot), change or remove the subject,
 measurement and restriction separately, and disable the supplier. A
 hypothetical occurrence can support its own ask only. Standalone review
 requires a separate asserted example and replay.

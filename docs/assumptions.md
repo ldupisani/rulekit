@@ -3,7 +3,7 @@
 A question can ask for a stated observation, a consequence of the observations,
 or a consequence that needs another premise. Only the last case calls for an
 answer assumption. An explicit hypothetical clause still belongs to the
-question and retains its own provenance.
+question and retains its own [provenance](glossary.md#provenance).
 
 ## Selecting a reading
 
@@ -14,7 +14,7 @@ report each one beside the result. The specialised `purchase_reading` and
 `retention_reading` settings retain their own selection and evidence checks.
 
 The [selection code](../src/rulekit/kernel/assumptions.py) runs after the
-answer guards. Its generic confirmation covers the conjunction of pending
+answer guards. Its generic confirmation covers the [conjunction](glossary.md#conjunction-and-disjunction) of pending
 conditions for this calculation. A new question, participant, date, earlier
 reading or source amount requires another decision. Where two different
 values can be calculated, present the supported alternatives individually.
@@ -22,7 +22,7 @@ An empty option list asks for missing evidence. A confirmation can never
 repair conflicting facts or an unaccounted quantity.
 
 In the Designer, choose **Review assumptions** on a conditional answer.
-Follow each source in the deictic field. The CLI accepts
+Follow each source in the [deictic](glossary.md#deixis) field. The CLI accepts
 `--interpretation review-assumptions` on `solve` and `diagnose`. Pass back
 the returned option ID with `--interpretation` for the same input.
 For example, try the following synthetic problem.
@@ -43,7 +43,7 @@ asks about the gain alone.
   Reconcile the buyer, item, transaction and amount before adding costs.
   Keep the payment and price as separate evidence even when charged once.
 - An inventory needs enough stock at every withdrawal. Use dates attached to
-  the predicates. Keep competing timelines open when they cannot be ordered.
+  the [predicates](glossary.md#predicate). Keep competing timelines open when they cannot be ordered.
 - A pronoun may refer to two personal holders or to a larger group that also
   includes an institution. Use one selected roster for both the sum and
   the denominator. A named pair already supplies that roster.
@@ -68,10 +68,10 @@ ordinary reading reproduces the declared result.
 
 | Area | Interpretation | Check before applying it |
 | --- | --- | --- |
-| Money | `charge-settlement` | A bill establishes an obligation. For a resulting balance, check whether the payer settled it once from this account. Keep explicit non-payment and the opening balance separate. |
+| Money | `charge-settlement` | A bill establishes an [obligation](glossary.md#obligation). For a resulting balance, check whether the payer settled it once from this account. Keep explicit non-payment and the opening balance separate. |
 | Money | `surcharge-on-quoted-item` | A separate fee can apply once to a unique compatible item price. Check the currency, the time and whether the question asks for the price before the fee. |
 | Rates | `recurring-interval` | A frequency may admit different intervals. Reading the amount under the original label needs no choice. Counting complete intervals or translating the label to a denominator does. |
-| Inventory | `binary-produce-quality` | An explicit complement excludes exactly the named subset. Calling all remaining produce good or fresh requires a binary classification of that same collection at that time. |
+| Inventory | `binary-produce-quality` | An explicit [complement](glossary.md#complement) excludes exactly the named subset. Calling all remaining produce good or fresh requires a binary classification of that same collection at that time. |
 | Inventory | `additional-containers-same-content` | Use product and lot identity for additional purchases. Matching container names alone do not identify their contents. |
 | Inventory | `closed-quota-chain` | Check every intermediate contributor’s actual output and reporting period before multiplying stated requirements. |
 | Inventory | `distinct-supply-per-period` | Compare uses with distinct physical units and preserve explicit replacement. |
@@ -82,9 +82,9 @@ ordinary reading reproduces the declared result.
 | Inventory | `required-correction-completed` | A required correction may still be pending. Check whether it actually happened before the closing count. |
 | Inventory | `reused-supply` | Select reuse for this stay. A stated replacement blocks this reading. |
 | Inventory | `shared-lot-fully-used` | Ask whether the named participants used all and only the purchased lot. Check leftovers, contributions and additional participants. |
-| Inventory | `uniform-outer-contents` | In a nested partition, an unmarked inner count applies to each outer container under the word-problem convention. A collective marker counts it once. Check each partition separately. |
+| Inventory | `uniform-outer-contents` | In a nested partition, an unmarked inner count applies to each outer container under the word-problem convention. A [collective](glossary.md#collective-and-distributive) marker counts it once. Check each partition separately. |
 | Inventory | `uniform-remaining-contents` | An average over the remaining holders is available from a total and count. An individual value also requires equal contents or an explicit allocation. |
-| Inventory | `zero-opening-balance` | Compare a receipt with a holding after that receipt. An unknown initial quantity or an impossible intermediate balance defeats the projection. |
+| Inventory | `zero-opening-balance` | Compare a receipt with a holding after that receipt. An unknown initial quantity or an impossible intermediate balance defeats the [projection](glossary.md#recall-and-projection). |
 | Measurement | `equal-component-sizes` | Check that the fraction measures the same whole and the parts have equal size. Equal counts alone do not establish equal area or mass. |
 | Measurement | `explicitly-depicted-components` | Distinguish properties of a represented object from the parts visible in the specific depiction. |
 | Measurement | `ordinary-component-count` | Treat typical component counts as defaults for the stated objects. Explicit missing parts or variants override the default. |
@@ -98,7 +98,7 @@ ordinary reading reproduces the declared result.
 | Money | `closed-savings-account` | Identify the opening balance, saving period, income sources and withdrawals. Do not let the absence of an amount settle an explicitly unknown balance. |
 | Money | `complete-budget-expenses` | Account for known expenses between the opening and closing balances. Confirm whether the unnamed cost explains all of the residual. |
 | Money | `complete-purchase-list` | Check which purchases the owned total includes and remove a price to expose missing operands. |
-| Money | `deposit-from-stated-proceeds` | Tie the deposit to a receipt or a bounded sales session. A rival source needs clarification. |
+| Money | `deposit-from-stated-proceeds` | Tie the deposit to a receipt or a bounded sales session. A rival source needs [clarification](glossary.md#clarification). |
 | Money | `expenditure-classification` | Check the [product, modifier and payment conditions](yaml-reference.md#spending-classifications) on each line. Confirm included and excluded charges for this buyer and question, with each settlement counted once. A stated heading needs no convention. |
 | Money | `income-increase-applies-to-base` | Check whether the raise is the whole change in income for the quoted period. |
 | Money | `offer-count-covered-by-quote` | Link the quote to the exact lot, quantity and offer period. A separate quantity can describe another purchase. |
@@ -106,7 +106,7 @@ ordinary reading reproduces the declared result.
 | Money | `purchase-total-includes-continuation` | Check whether the total extends to a later lot. An exhausted total cannot establish a free lot. |
 | Money | `regular-price-for-unspecified-members` | Check each member’s eligibility. Unspecified eligibility can change the price, even if a single regular price is quoted. |
 | Money | `single-purchase-cash-difference` | Use the existing bounded purchase policy as a reference. Keep explicit allocation, accepted interpretation and unresolved expenses distinct. |
-| Money | `single-purchase-tender` | Change requires a compatible purchase and tender. A question pronoun open between payer and payment recipient can designate the payer only within this settlement. Vary the paid item, date, recipient or site independently. |
+| Money | `single-purchase-tender` | Change requires a compatible purchase and tender. A question pronoun open between payer and payment [recipient](glossary.md#semantic-role) can designate the payer only within this settlement. Vary the paid item, date, recipient or site independently. |
 | Money | `unchanged-expense-amount` | Match the expense bundle and both periods. A shared label alone gives no equality of amounts. |
 | Money | `uniform-lot-price` | One lot cost determines an average. Ask whether each item actually costs that amount. |
 | Participants | `equal-member-contributions` | Establish whether groups or individuals are sharing the cost. Equal group sizes can hide different interpretations. |
@@ -119,7 +119,7 @@ ordinary reading reproduces the declared result.
 | Participants | `one-item-per-recipient` | Retain the recipient group as evidence. Require a stated allotment or disclose a one-per-person convention for this plan. |
 | Population | `complete-source-partition` | Require exhaustive, non-overlapping sources for the same total. A residual may cover several unmentioned sources. |
 | Population | `complete-visible-count` | Preserve direct counted amounts by observer and occasion. Check exhaustiveness for the specific group before inferring the unseen count. |
-| Population | `screening-complement` | Check whether everyone was screened, the exclusions are disjoint and everyone else actually entered. |
+| Population | `screening-complement` | Check whether everyone was screened, the exclusions are [disjoint](glossary.md#disjoint) and everyone else actually entered. |
 | Time | `activity-enclosing-cycle` | Determine how often the named activity occurs in the larger cycle. Check partial cycles and seasonal gaps. |
 | Time | `annual-daily-earnings` | Bind each person to a work calendar. Separate workdays, paid days, the year and any leap day. |
 | Time | `constant-stated-output-rate` | Keep an ability separate from the observed rate. Apply the rate only to supported active intervals for this worker and task. |

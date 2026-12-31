@@ -30,8 +30,8 @@ Implementation and boundaries: [reference identity](../src/rulekit/kernel/refere
 ## A whole is not one of its parts
 
 A bare total cannot automatically become a count of red items, one owner's
-items, or a particular sample. A later omitted modifier may inherit a class
-only through a validated, unique discourse reference. Explicit rival classes,
+items, or a particular sample. A later omitted [modifier](glossary.md#modifier) may inherit a class
+only through a validated, unique [discourse](glossary.md#discourse) reference. Explicit rival classes,
 whole-total language, and unrelated events must remain visible.
 
 Implementation: [item references](../src/rulekit/kernel/item_references.py),
@@ -44,7 +44,7 @@ Implementation: [item references](../src/rulekit/kernel/item_references.py),
 A rate or price being present does not show that an answer used it. Conversely,
 a fact consumed as a per-unit rate must not also be added as an ordinary stock
 quantity. Record actual use at the operation that consumes evidence, and keep
-original facts and their provenance inspectable.
+original facts and their [provenance](glossary.md#provenance) inspectable.
 
 Implementation: [arithmetic log](../src/rulekit/kernel/evaluate.py),
 [accounting guards](../src/rulekit/kernel/guards.py), and
@@ -53,7 +53,7 @@ Implementation: [arithmetic log](../src/rulekit/kernel/evaluate.py),
 ## Taxonomy does not establish an exhaustive population
 
 Knowing that two types belong to a category does not establish that they are
-all the category's members in a question. Named conjunctions, declared
+all the category's members in a question. Named [conjunctions](glossary.md#conjunction-and-disjunction), declared
 partitions, and explicit totality evidence can establish a closed scope;
 category membership alone cannot. An unknown third class cannot silently
 vanish from a remainder or aggregate.
@@ -66,7 +66,7 @@ Implementation: [totals](../src/rulekit/kernel/totals.py),
 
 Silence does not establish negation. Failure to read a sentence is not an
 inference that its conclusion is uncertain. Missing location evidence is not
-proof that a person is elsewhere. Unknown and contradicted witnesses remain
+proof that a person is elsewhere. Unknown and contradicted [witnesses](glossary.md#witness) remain
 different outcomes, and contradictory evidence cannot be resolved by picking
 the most convenient branch.
 
@@ -77,10 +77,10 @@ Implementation: [logical verdicts](../src/rulekit/kernel/consumers/logic_verdict
 
 ## Time and hypothetical scope cannot be reconstructed from a lemma
 
-Lemmatizing a predicate does not preserve all tense or event information.
+Lemmatizing a [predicate](glossary.md#predicate) does not preserve all tense or event information.
 Explicit temporal labels support exact selection; arbitrary ordering needs
 additional evidence. A goal is not a completed event, and a question assumption
-is not an actual holding. Derived values must preserve relevant provenance.
+is not an actual holding. Derived values must preserve relevant [provenance](glossary.md#provenance).
 
 Implementation: [temporal evidence](../src/rulekit/kernel/temporal.py),
 [clause scope](complementizers.md), [synthesis](../src/rulekit/kernel/saturate.py),

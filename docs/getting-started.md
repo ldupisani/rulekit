@@ -23,7 +23,7 @@ the navigation bar above.
 
 ## 1. How RuleKit reads English
 
-RuleKit is a **deterministic** reading engine. Unlike a language model, it
+RuleKit is a **[deterministic](glossary.md#deterministic)** reading engine. Unlike a language model, it
 never guesses from statistics or intuition. Every word sense, grammatical
 relationship, and sentence pattern comes from plain-text **YAML** files
 grouped into **packs**.
@@ -32,19 +32,19 @@ When you enter a short passage in the Designer — for example, *"Sienna stashed
 6 medallions. How many medallions did Sienna stash?"* — and click **Read**,
 RuleKit works through four transparent stages:
 
-1. **Dictionary lookup.** RuleKit checks its **lexicon** for each word's part
-   of speech (noun, verb, adjective, preposition, auxiliary, and so on), its
+1. **Dictionary lookup.** RuleKit checks its **[lexicon](glossary.md#lexicon)** for each word's part
+   of speech (noun, verb, adjective, preposition, [auxiliary](glossary.md#auxiliary), and so on), its
    singular/plural number, and its base dictionary form. Capitalized personal
    names like *Sienna* or *Rowan* do not need dictionary entries; RuleKit
-   recognizes them automatically as proper names.
-2. **Phrase grouping (*condensation*).** Before any sentence rule runs,
+   recognizes them automatically as [proper names](glossary.md#common-noun-and-proper-name).
+2. **Phrase grouping (*[condensation](glossary.md#condensation)*).** Before any sentence rule runs,
    RuleKit groups words that function as a single grammatical phrase. For
    instance, *6 medallions* is grouped into one counted noun phrase (`count=6`,
-   head noun `medallion`), and *the baker* becomes one definite noun phrase.
-3. **Rule matching.** Each declarative sentence is matched against **premise
+   [head noun](glossary.md#head-noun) `medallion`), and *the baker* becomes one [definite](glossary.md#determiner) noun phrase.
+3. **Rule matching.** Each [declarative](glossary.md#declarative-and-interrogative) sentence is matched against **premise
    rules** that describe grammatical constructions and emit structured
    **facts** (such as *"Sienna has a quantity of 6 medallions"*). The question
-   sentence is matched against **ask rules**, which turn the English question
+   sentence is matched against **[ask rules](glossary.md#premise-rule-and-ask-rule)**, which turn the English question
    into a structured lookup request.
 4. **Answering — or safely declining.** RuleKit calculates the answer strictly
    from the facts recorded in step 3. If a sentence is ungrammatical, ambiguous,
@@ -53,7 +53,10 @@ RuleKit works through four transparent stages:
 ### Grammar-to-RuleKit glossary
 
 You will see several RuleKit terms in the Designer and in YAML files. This
-table translates each one into everyday English grammar:
+table translates the core ones into everyday English grammar — for full
+plain-English definitions of linguistic, logical, and engine terminology
+(such as *[homograph](glossary.md#homograph)*, *[copula](glossary.md#copula)*, *[deixis](glossary.md#deixis)*, or *[partitive](glossary.md#partitive)*), see the
+[Terminology glossary](glossary.md):
 
 | RuleKit term | Plain-English grammar meaning | Where you write or see it |
 | --- | --- | --- |
@@ -80,9 +83,9 @@ while keeping the **YAML Editor** drawer open on the left.
 
 | Workspace | What you use it for |
 | --- | --- |
-| **Analyze** | Type or paste any English sentences and click **Read** to watch RuleKit parse them. Inspect the **Span Chart** (words, obligations, winning rules, emitted facts), **Proof & Summary** (step-by-step derivation and **Provenance DAG**), **Near-Miss** (why a rule almost matched), and **What-If Probe** (swap one word at a time to test boundaries). |
+| **Analyze** | Type or paste any English sentences and click **Read** to watch RuleKit parse them. Inspect the **[Span](glossary.md#token-span-and-slot) Chart** (words, [obligations](glossary.md#obligation), winning rules, emitted facts), **Proof & Summary** (step-by-step derivation and **[Provenance DAG](glossary.md#provenance)**), **Near-Miss** (why a rule almost matched), and **What-If Probe** (swap one word at a time to test boundaries). |
 | **Explore** | Browse the grammar you already have before writing anything new. Switch between **Categories** (**List**, **Matrix**, **Graph**), **Word uses** (**List**, **Sense Prism**, **Graph**), and **Rules** (**List**, **Blueprint**, **Graph**). |
-| **Generate** | Ask RuleKit to invent brand-new random English sentences from any premise rule (**Premise Specimens**) or full question scenarios (**Ask Scenarios**). This is the fastest way to spot whether a rule is too loose or produces unnatural English. |
+| **Generate** | Ask RuleKit to invent brand-new random English sentences from any [premise rule](glossary.md#premise-rule-and-ask-rule) (**Premise [Specimens](glossary.md#specimen)**) or full question scenarios (**Ask Scenarios**). This is the fastest way to spot whether a rule is too loose or produces unnatural English. |
 | **Reviews & Impact** | Inspect saved human review notes and compare regression results before and after your edits. |
 
 ### Inspecting category relationships
@@ -94,12 +97,12 @@ columns. The selectors distinguish matching categories from comparisons
 outside the filter. Choose **Automatic** to release a pin. Changing the
 search, table or role resets both pins.
 
-For example, select **theme** and compare `cultivation_quantity_verb` with
+For example, select **[theme](glossary.md#semantic-role)** and compare `cultivation_quantity_verb` with
 `plantable_quantity_object` and then `output_quantity_product`. The first
 target is declared. The second sits outside the narrowed verb frame.
 Select the cell to inspect the effective definition and the broader parent
 it replaced. **Shared members** means some words can satisfy both categories.
-Only an explicit disjointness declaration or its inheritance establishes
+Only an explicit [disjointness](glossary.md#disjoint) declaration or its inheritance establishes
 that the categories exclude each other. An asterisk marks a frame that
 requires explicit selection by the rule.
 
@@ -164,7 +167,7 @@ mechanics to read and write every file in RuleKit:
    ```
 4. **Compact inline blocks `{...}`:**
    A small group of key–value pairs can be written on one line inside curly
-   braces. RuleKit uses this constantly for sentence tokens so a rule reads
+   braces. RuleKit uses this constantly for sentence [tokens](glossary.md#token-span-and-slot) so a rule reads
    down the page like a clean vertical sentence diagram:
    ```yaml
    - {slot: act, cat: tutorial_storing_verb, finite_form: true}
@@ -182,7 +185,7 @@ own. Wrap these four kinds of values in single or double quotes (`'...'` or
 
 | Value | Wrong (YAML misreads it) | Right (quoted) | Why |
 | --- | --- | --- | --- |
-| Slot placeholders | `entity: {who}` | `entity: '{who}'` | Unquoted `{...}` starts a nested YAML block instead of text. |
+| [Slot](glossary.md#token-span-and-slot) placeholders | `entity: {who}` | `entity: '{who}'` | Unquoted `{...}` starts a nested YAML block instead of text. |
 | Question marks and colons | `{lit: ?}` | `{lit: '?'}` | A bare `?` is reserved YAML syntax. |
 | Boolean-like English words | `[yes, no, on, off]` | `['yes', 'no', 'on', 'off']` | YAML parsers can read bare `yes`/`no`/`on`/`off` as `true`/`false`. |
 | Text containing `: ` | `notes: e.g.: a box` | `notes: "e.g.: a box"` | A colon followed by a space looks like a nested key. |
@@ -193,9 +196,9 @@ Every RuleKit YAML file begins with a `format:` line that tells RuleKit what
 kind of document it is. For everyday authoring, you will work mostly with three
 document formats:
 
-- `format: rulekit/lexicon@1` — dictionary words and their inflections.
+- `format: rulekit/lexicon@1` — dictionary words and their [inflections](glossary.md#morphology-and-inflection).
 - `format: rulekit/categories@1` — word families, hierarchy, and verb/noun compatibility.
-- `format: rulekit/rules@1` — premise rules (`rules:`) and ask rules (`asks:`).
+- `format: rulekit/rules@1` — [premise rules](glossary.md#premise-rule-and-ask-rule) (`rules:`) and ask rules (`asks:`).
 
 Unknown field names are rejected at validation time rather than silently
 ignored — so if you misspell a key (for instance `sence:` instead of `senses:`),
@@ -217,13 +220,13 @@ counted number of collectibles — and answer questions about them:
   - *"The giraffe stashed 6 medallions. How many medallions did the giraffe stash?"* (*giraffe* is an animal, not a person)
   - *"Sienna stashed 6 apples. How many apples did Sienna stash?"* (*apple* is not in our collectible category)
 
-We will build this in four small, clean steps: **lexicon → categories → premise
-rule → ask rule**.
+We will build this in four small, clean steps: **[lexicon](glossary.md#lexicon) → categories → premise
+rule → [ask rule](glossary.md#premise-rule-and-ask-rule)**.
 
 ### Step 1: Declare your words in a lexicon
 
 First, teach RuleKit our new noun (*medallion*) and verb (*stash*) along with
-its inflected forms. (Words like *the*, *away*, *baker*, *lantern*, *stow*,
+its [inflected](glossary.md#morphology-and-inflection) forms. (Words like *the*, *away*, *baker*, *lantern*, *stow*,
 *how*, *many*, *do*, *does*, and *did* are already in `packs/core-english`.)
 
 ```yaml
@@ -250,17 +253,17 @@ Notice how each grammatical detail maps directly onto English morphology:
   while singular subjects add `-s`/`-es` (*"Sienna stashes"*, *"the baker
   stows"*). Giving the base form `number: plural` and the `-s` form
   `number: singular` is how RuleKit enforces subject–verb agreement. The base
-  form also works automatically after auxiliaries (*"did Sienna stash"*).
+  form also works automatically after [auxiliaries](glossary.md#auxiliary) (*"did Sienna stash"*).
 - **Inflected verb forms (`verb: {lemma: ...}`):** Links `stashes` and `stashed`
-  back to their dictionary headword `stash`. Notice that `stashed` leaves
+  back to their dictionary [headword](glossary.md#lemma) `stash`. Notice that `stashed` leaves
   `number` unset because English past tense agrees with *both* singular and
   plural subjects (*"Sienna stashed"* and *"they stashed"*). Setting
   `past_participle: true` also lets RuleKit recognize *"has stashed"*.
 
 > **Tip — words with two meanings (`sub_senses`):** What if a single noun has
-> two distinct meanings (for instance, a countable object vs. an uncountable
-> substance, or two unrelated homonyms)? You can split it under `sub_senses:`
-> on the lexicon entry (giving each sub-sense a short tag and `base_sense: noun`
+> two distinct meanings (for instance, a countable object vs. an [uncountable](glossary.md#mass-noun)
+> substance, or two unrelated [homonyms](glossary.md#homonym))? You can split it under `sub_senses:`
+> on the [lexicon](glossary.md#lexicon) entry (giving each [sub-sense](glossary.md#sub-sense) a short tag and `base_sense: noun`
 > plus `countability: count` or `mass`), then place `word#tag` into separate
 > categories. See [Lexicon](yaml-reference.md#lexicon) for examples.
 
@@ -269,7 +272,7 @@ Notice how each grammatical detail maps directly onto English morphology:
 Never hard-code content words like *medallion* or *stash* directly inside a
 sentence rule. Instead, group words that play the same grammatical role into
 **categories**. If you add *keepsake* or *trinket* later, you only add it to
-the lexicon and to `members:` — every rule using the category picks it up
+the [lexicon](glossary.md#lexicon) and to `members:` — every rule using the category picks it up
 automatically.
 
 ```yaml
@@ -302,7 +305,7 @@ Here is what each piece declares:
   role. Here, `actor: person` (an existing category in `core-english`) says the
   subject must be a person, and `theme: tutorial_collectible` says the direct
   object must be a collectible.
-- **`members:`:** Lists the dictionary lemmas belonging to each category. Because
+- **`members:`:** Lists the dictionary [lemmas](glossary.md#lemma) belonging to each category. Because
   `medallion` declared `plural: medallions` and `stash` is the lemma of
   `stashes` and `stashed`, RuleKit automatically knows all of their ordinary
   forms belong to the category too.
@@ -362,11 +365,11 @@ Read the rule from top to bottom like a sentence diagram:
 
 1. **Identity and documentation (`id`, `phase`, `description`):**
    Every rule needs a unique `id` (conventionally `topic/short-name`),
-   `phase: read` for ordinary declarative sentences, and a plain-English
+   `phase: read` for ordinary [declarative](glossary.md#declarative-and-interrogative) sentences, and a plain-English
    `description` explaining the construction.
 2. **The sentence pattern (`match: sentence:`):**
-   Each line is one **token** in left-to-right order:
-   - **`who` (the subject):** `type: entity` accepts either a proper name
+   Each line is one **[token](glossary.md#token-span-and-slot)** in left-to-right order:
+   - **`who` (the subject):** `type: entity` accepts either a [proper name](glossary.md#common-noun-and-proper-name)
      (*Sienna*, *Rowan*) or a common noun phrase (*the baker*).
      `common_noun_cat: person` limits the common-noun path to people;
      `referential: true` requires a definite/identified reference (so *"the
@@ -378,13 +381,13 @@ Read the rule from top to bottom like a sentence diagram:
      `stashes`, `stashed`, `stow`, `stows`, or `stowed`; `finite_form: true`
      requires a conjugated main verb (excluding non-finite forms like
      *"stashing"*).
-   - **`opt: [{lit: away}]` (optional verb particle):** Makes the particle
+   - **`opt: [{lit: away}]` (optional verb [particle](glossary.md#particle)):** Makes the particle
      *away* optional so one rule cleanly covers both *"Sienna stashed 6
      medallions"* and *"Sienna stashes away 6 medallions"*.
    - **`item` (the direct object):** `cat: tutorial_collectible` matches our
      collectible nouns; `counted: true` requires an attached count (*6
      medallions*, *4 lanterns*); `bare: true` keeps unexpected trailing
-     modifiers out of the slot.
+     [modifiers](glossary.md#modifier) out of the slot.
    - **`{lit: ., consume_skipped: true}`:** Matches the closing period.
 3. **Cross-slot grammar checks (`where:`):**
    - `number_compatible: [who, act]` checks English subject–verb agreement
@@ -397,32 +400,32 @@ Read the rule from top to bottom like a sentence diagram:
      baker* or *the giraffe* against `person`.
 4. **Accounting for the sentence (`consumes:` and `satisfies:`):**
    - `consumes: [who, act, item]` marks those matched slots as accounted for.
-   - `satisfies: {act: [subject, object]}` tells RuleKit's obligation checker
+   - `satisfies: {act: [subject, object]}` tells RuleKit's [obligation](glossary.md#obligation) checker
      that this rule supplied both the grammatical `subject` and direct `object`
      expected by the verb in `act`.
 5. **Recording the fact (`emits:`):**
    Emits a `quantity` fact. The quoted templates `'{who}'` and `'{item}'` pull
-   the normalized subject (`sienna` or `baker`) and singular noun lemma
+   the normalized subject (`sienna` or `baker`) and singular noun [lemma](glossary.md#lemma)
    (`medallion` or `lantern`), while `value: item` pulls the numeric count (`6`).
 
 #### Common slot flags at a glance
 
 | Flag or field | Plain-English meaning |
 | --- | --- |
-| `lit: word` / `lit: [a, b]` | Match an exact grammatical word (article, preposition, punctuation, particle). |
-| `type: name` | Match a proper name (e.g., *Sienna*). |
+| `lit: word` / `lit: [a, b]` | Match an exact grammatical word (article, preposition, punctuation, [particle](glossary.md#particle)). |
+| `type: name` | Match a [proper name](glossary.md#common-noun-and-proper-name) (e.g., *Sienna*). |
 | `type: entity` | Match a proper name, a resolved pronoun, or a common noun phrase (filter the common noun with `common_noun_cat:`). |
 | `cat: <category>` | Match any word belonging to that category (or one of its child categories). |
 | `counted: true` / `uncounted: true` | Require a number attached to the noun (*6 medallions*) or forbid one (*medallions*). |
 | `number: singular` / `plural` | Require singular or plural grammatical number. |
 | `referential: true` | Require an identified noun phrase (*the baker*, *Sienna*) rather than a bare singular (*baker*). |
-| `bare: true` | Forbid extra unparsed modifiers or prepositional phrases from riding along inside the slot. |
+| `bare: true` | Forbid extra unparsed [modifiers](glossary.md#modifier) or prepositional phrases from riding along inside the [slot](glossary.md#token-span-and-slot). |
 | `finite_form: true` / `bare_form: true` | Require a conjugated verb (*stashes*, *stashed*) vs. an uninflected base verb (*stash* after *did/does/to*). |
 | `at_start: true` | Anchor the token to the very first word of the sentence or question. |
 
 ### Step 4: Write an ask rule
 
-A premise rule records facts, but RuleKit still needs an **ask rule** to
+A [premise rule](glossary.md#premise-rule-and-ask-rule) records facts, but RuleKit still needs an **ask rule** to
 recognize the question and route it to an answer calculator (`consumer`):
 
 ```yaml
@@ -466,9 +469,9 @@ With those four short blocks compiled together, here is what RuleKit does:
 | Passage | Result | Why |
 | --- | --- | --- |
 | *"Sienna stashed 6 medallions. How many medallions did Sienna stash?"* | **6** | Both rules match; `single-entity` resolves `sienna` / `medallion`. |
-| *"Sienna stashes away 6 medallions. How many medallions does Sienna stash away?"* | **6** | The optional `away` particle matches in both the premise and the question. |
+| *"Sienna stashes away 6 medallions. How many medallions does Sienna stash away?"* | **6** | The optional `away` [particle](glossary.md#particle) matches in both the premise and the question. |
 | *"Rowan stowed 4 lanterns. How many lanterns did Rowan stow?"* | **4** | Second verb and second noun in the categories work with no extra rule. |
-| *"The baker stows away 3 lanterns. How many lanterns does the baker stow away?"* | **3** | Definite common noun *the baker* belongs to `person`. |
+| *"The baker stows away 3 lanterns. How many lanterns does the baker stow away?"* | **3** | [Definite](glossary.md#determiner) [common noun](glossary.md#common-noun-and-proper-name) *the baker* belongs to `person`. |
 | *"Sienna stash 6 medallions. How many medallions does Sienna stash?"* | **Declines** | `number_compatible: [who, act]` rejects singular *Sienna* + plural *stash*. |
 | *"The giraffe stashed 6 medallions. How many medallions did the giraffe stash?"* | **Declines** | *giraffe* is not in `person`. |
 | *"Sienna stashed 6 apples. How many apples did Sienna stash?"* | **Declines** | *apple* is not in `tutorial_collectible`. |
@@ -482,11 +485,11 @@ follow this five-step loop:
    schema, compilation, or lint diagnostics it reports (remember: invalid edits
    roll back automatically).
 2. **Read positive and boundary examples in Analyze.**
-   - Open **Reading Trace → Span Chart** to confirm your words got the parts of
-     speech you expected, every grammatical obligation arc is green (`✓`), your
+   - Open **Reading Trace → [Span](glossary.md#token-span-and-slot) Chart** to confirm your words got the parts of
+     speech you expected, every grammatical [obligation](glossary.md#obligation) arc is green (`✓`), your
      rule won (green bar), and the emitted fact (blue bar) has the exact
      `entity`, `measure`, and `value` you intended.
-   - Switch to **Proof & Summary → Provenance DAG** to see the visual chain
+   - Switch to **Proof & Summary → [Provenance DAG](glossary.md#provenance)** to see the visual chain
      from each sentence to its facts and final answer.
 3. **Diagnose unexpected declines with Near-Miss and Rule Blueprint.**
    - If your test sentence declined instead of matching, switch to the
@@ -497,22 +500,22 @@ follow this five-step loop:
      Blueprint**, with your actual sentence mapped token-by-token underneath
      each slot. Click the **`← Back`** button at the top of Explore whenever
      you want to return to your analysis.
-4. **Probe boundaries and blast radius.**
+4. **Probe boundaries and [blast radius](glossary.md#blast-radius).**
    - Open **What-If Probe** in **Analyze** to swap a single word in your
      sentence (for example, changing *baker* to *table* or *medallions* to
      *apples*) and confirm the reading flips to a decline right where it should.
-   - Whenever you add or reclassify a word in the lexicon, open **Explore →
+   - Whenever you add or reclassify a word in the [lexicon](glossary.md#lexicon), open **Explore →
      Word uses** (**Sense Prism** or **Graph**) and **Explore → Categories**
      (**Matrix** or **Graph**) to see every rule and compatibility relationship
      that word now participates in.
 5. **Verify clean generation in Generate.**
-   - Switch to **Generate → Premise Specimens**, pick your rule, and generate
+   - Switch to **Generate → Premise [Specimens](glossary.md#specimen)**, pick your rule, and generate
      half a dozen random sentences. Read them with an English editor's eye.
    - This step catches subtle over-broadness instantly: for example, if Step 2
      had used `living_agent` instead of `person`, the generator would quickly
      show you *"The giraffe hoarded 35 lanterns."* — alerting you to tighten
      the actor category before shipping.
-   - Finally, test your ask rule under **Generate → Ask Scenarios** (try both
+   - Finally, test your [ask rule](glossary.md#premise-rule-and-ask-rule) under **Generate → Ask Scenarios** (try both
      *Smallest answerable* and *Deliberately missing evidence* modes) to verify
      that it answers when evidence is present and declines when evidence is
      absent.
@@ -527,26 +530,28 @@ Keep these habits in mind as your rules grow beyond your first example:
 
 | Do this | Avoid this | Why it matters |
 | --- | --- | --- |
-| Use `lit:` only for grammatical skeleton words (articles, prepositions, auxiliaries, verb particles, punctuation). | Hard-coding content nouns or verbs like `{lit: medallions}` or `{lit: stashed}` inside a rule. | Rules should capture reusable English syntax; vocabulary belongs in categories. |
+| Use `lit:` only for grammatical skeleton words (articles, prepositions, [auxiliaries](glossary.md#auxiliary), verb [particles](glossary.md#particle), punctuation). | Hard-coding content nouns or verbs like `{lit: medallions}` or `{lit: stashed}` inside a rule. | Rules should capture reusable English syntax; vocabulary belongs in categories. |
 | Reuse existing categories (`person`, `do_support_auxiliary`, `ownable_quantity_object`, …) and compose with `parent:` or `includes:`. | Copying lists of words into brand-new duplicate categories. | Duplicate lists drift over time and break shared compatibility checks. |
 | Express what *does* fit using categories and `selectional_roles`. | Piling up `slot_not_category` exclusions to block individual awkward words. | Negative exclusions are brittle and should be used sparingly in generic form only. |
-| Test every new rule with at least two different contexts plus cases that *should* decline. | Testing only the one sentence you had in mind when writing the rule. | Precision comes before coverage: a clean decline beats a confident wrong answer. |
-| Check **Explore → Word uses** and **Generate** after editing the lexicon or a category. | Assuming a lexicon addition only affects the rule you are currently writing. | Adding a word to a shared category immediately exposes it to every rule using that category or its ancestors. |
+| Test every new rule with at least two different contexts plus cases that *should* decline. | Testing only the one sentence you had in mind when writing the rule. | Precision comes before coverage: a clean decline beats a [confident wrong](glossary.md#safe-decline) answer. |
+| Check **Explore → Word uses** and **Generate** after editing the [lexicon](glossary.md#lexicon) or a category. | Assuming a lexicon addition only affects the rule you are currently writing. | Adding a word to a shared category immediately exposes it to every rule using that category or its ancestors. |
 | Always quote `'{slot}'` templates, `'?'`, and YAML boolean words (`'yes'`, `'no'`, `'on'`, `'off'`). | Writing unquoted `{who}` or `?` and wondering why syntax validation fails. | YAML treats bare braces, question marks, and boolean words as syntax rather than text. |
 
 ### Where to go next
 
+- [Terminology glossary](glossary.md) — plain-English definitions for
+  linguistic, logical, and RuleKit engine terms referenced throughout the docs.
 - [Selectional frames guide](selectional-frames.md) — step-by-step walkthrough
   of `selectional_roles`, inheritance, `explicit_frame_only` (`*`),
-  `frame_categories`, `require_declared_frame`, and reading the Selectional
-  Roles matrix.
+  `frame_categories`, `require_declared_frame`, and reading the [Selectional
+  Roles](glossary.md#selectional-roles-and-frames) matrix.
 - [YAML reference](yaml-reference.md) — complete catalog of every document
-  format, match-token flag, cross-slot predicate, fact type, template, and
-  consumer (use **Live schemas** in the header above to see the exact fields
+  format, match-token flag, cross-slot [predicate](glossary.md#predicate), fact type, template, and
+  [consumer](glossary.md#consumer) (use **Live schemas** in the header above to see the exact fields
   enforced by the running engine).
 - [Designer and review workbench](authoring-workbench.md) — full guide to
   Explorer graphs, generation contracts, human reviews, and regression checks.
-- [Architecture](architecture.md) — how RuleKit's reading, synthesis, and
+- [Architecture](architecture.md) — how RuleKit's reading, [synthesis](glossary.md#synthesizer), and
   answering pipeline works under the hood.
 - [Testing methodology](methodology.md) — clean-generation verification,
   literal reviews, and precision discipline.

@@ -13,12 +13,12 @@ contexts. The same source can support multiple operations.
 
 | Family | Declaration kinds | Existing capability or reason for a specialist |
 | --- | --- | --- |
-| geometry | dimensions + solid + legs + cube + cubeRate | Shared geometry properties and axis recall. Preserve shape and dimension. |
+| geometry | dimensions + solid + legs + cube + cubeRate | Shared geometry properties and axis [recall](glossary.md#recall-and-projection). Preserve shape and dimension. |
 | statistics | sequence | Share numeric lists with list-statistic. Require one list and preserve duplicates. |
 | expression | binding | Local variable bindings and ordered operations require symbol identity. |
 | relative | change | Share arithmetic. Keep direction and the original percentage base. |
-| arrange | population + selection + seating | Existing existential counts overlap. Keep selection, distinctness and seating separate. |
-| integer | scalar + pair | Number theory overlaps. A declared scalar or pair supplies the missing argument. |
+| arrange | population + selection + seating | Existing [existential](glossary.md#existential-and-universal) counts overlap. Keep selection, distinctness and seating separate. |
+| integer | [scalar](glossary.md#scalar) + pair | Number theory overlaps. A declared scalar or pair supplies the missing argument. |
 | radix | numeral | Retain source and destination bases as separate roles. |
 | rational | ratio + fraction | Keep written denominator and ratio order before reduction. |
 | text | string | Preserve quoted payloads. Spelling and punctuation are part of the data. |
@@ -37,7 +37,7 @@ contexts. The same source can support multiple operations.
 | scale | lot / recipe | Require the same measured resource and disclose proportional scaling. |
 | sets | set | Finite carriers require nested sets and named members. |
 | overlap | classCount + overlap / preference / exams | Check overlaps against both counts and distinguish totals from unions. |
-| logic | logical + valuation | Keep propositional valuations separate from ordinary discourse assertions. |
+| logic | logical + valuation | Keep [propositional](glossary.md#propositional) valuations separate from ordinary [discourse](glossary.md#discourse) assertions. |
 | probability | probability / coin + independence / die / dice | Use the specified sample space and explicit independence. |
 | frequency | prevalence + equilibrium + alleles / copies + count / parents + inheritance | Keep population, copy counts and inheritance models distinct. |
 | groups | group / permutation | Retain finite carriers and element identity. |
@@ -50,7 +50,7 @@ contexts. The same source can support multiple operations.
 1. Record the selected reader and value for each document before changing ownership.
 2. Preserve case-sensitive symbols, signed values, lists with duplicates,
    quoted payloads, source ranges and finite parse limits.
-3. Require a real premise match with provenance for each typed assertion.
+3. Require a real premise match with [provenance](glossary.md#provenance) for each typed assertion.
 4. Select asks from the same registry as other questions. A conditional
    must use a complete admissible premise and retain the original host.
 5. Resolve dependent operands against unique earlier evidence. Trace the
@@ -63,10 +63,10 @@ contexts. The same source can support multiple operations.
    equivalence. Include the proof, assumptions and source identities.
 
 The migrated reader retained all 571 baseline reader and value pairs.
-Removal checks cover count recall, axis recall and unit conversion.
+Removal checks cover count [recall](glossary.md#recall-and-projection), axis recall and unit conversion.
 The ordinary price reader supplies both purchasing and invoice questions.
 The focused tests also exercise wrong owners, reversed and repeated
-antecedents, local attachments, conflicting lists and quoted punctuation.
+[antecedents](glossary.md#antecedent), local attachments, conflicting lists and quoted punctuation.
 
 ## Retiring the notation exceptions
 
@@ -83,12 +83,12 @@ now reuse statements about savings, recipes, lot prices, running, set
 overlap, event probability and allele frequency. A condition keeps its
 hypothetical status even when the same statement can be asserted on its
 own. The [scope tests](../tests/test_notation_inventory.py) check both
-orders, competing evidence, missing context and the original text spans.
+orders, competing evidence, missing context and the original text [spans](glossary.md#token-span-and-slot).
 
 The migration replay used two syntax examples per original expansion.
 Of 1,808 examples, 1,784 preserved the operand fields and 16 moved the
-condition into local evidence. Eight malformed ordinal examples were
+condition into local evidence. Eight malformed [ordinal](glossary.md#cardinal-and-ordinal) examples were
 rejected and replayed with the correct suffix. A separate end-to-end
 replay at seed 17 preserved the reader, answer and assumptions for all
-159 previously answerable generated forms. The two clarification forms
+159 previously answerable generated forms. The two [clarification](glossary.md#clarification) forms
 were outside that answer comparison.

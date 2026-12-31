@@ -1,13 +1,13 @@
 # Semantic graph projection
 
-Semantic projection exposes the meaning structures the reader actually emitted.
+Semantic [projection](glossary.md#recall-and-projection) exposes the meaning structures the reader actually emitted.
 It is separate from numeric answering and from human review. A partial graph
 must remain partial; a harness adapter or display cannot invent absent meaning.
 
 ## Runtime representation
 
 `SemanticGraphNode` and `SemanticGraphEdge` represent supported nodes, types,
-roles, and edges with provenance. Pack rules declare the language frames and
+roles, and edges with [provenance](glossary.md#provenance). Pack rules declare the language frames and
 vocabulary. Unknown roles, unsupported attachment, and missing scope remain
 missing rather than being guessed from word order or sentence plausibility.
 
@@ -18,7 +18,7 @@ and [role boundaries](../projects/pmb/packs/role-boundary/pack.yaml).
 
 The output is not a general-purpose semantic parser for arbitrary English.
 A schema field or recognized noun does not establish support for the sentence's
-argument, modifier, quantifier, or embedded-clause structure.
+argument, [modifier](glossary.md#modifier), [quantifier](glossary.md#quantifier), or embedded-clause structure.
 
 ## Harness adapters
 
@@ -46,7 +46,7 @@ Implementation: [projection harness](../src/rulekit/harness/projection.py),
 | Incorrect | The prediction introduces unsupported structure |
 
 Node/edge normalization and role alignment belong to the declared adapter.
-A correct lexical edge does not excuse an invented role or attachment.
+A correct [lexical](glossary.md#lexicon) edge does not excuse an invented role or attachment.
 Coverage and completeness must be reported separately from edge precision.
 Unsupported gold structure is tracked by the adapter rather than treated as
 permission to fabricate a runtime edge.
@@ -57,8 +57,8 @@ Tests: [COGS](../tests/test_cogs_projection.py),
 
 ## Inspection and review
 
-The Designer presents projected nodes, edges, source spans, and available
-provenance. A graph view is diagnostic evidence, not a second inference
+The Designer presents projected nodes, edges, source [spans](glossary.md#token-span-and-slot), and available
+[provenance](glossary.md#provenance). A graph view is diagnostic evidence, not a second inference
 engine. Review records retain the facts actually emitted and cannot silently
 upgrade an earlier review to a richer graph after code changes.
 
@@ -67,7 +67,7 @@ See [the workbench reference](authoring-workbench.md) and
 
 ## Evaluation and integration boundary
 
-Projection corpus policies, calibration contamination, and licence filters are
+[Projection](glossary.md#recall-and-projection) corpus policies, calibration contamination, and licence filters are
 specified in [the corpus reference](corpora.md) and committed builders.
 Protected TEST/generalization access is aggregate-only, separately authorized,
 and ledgered by [the projection firewall](../src/rulekit/cli.py).

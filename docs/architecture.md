@@ -1,8 +1,8 @@
 # RuleKit architecture
 
 RuleKit reads controlled English, records explicit meaning, and answers only
-when the evidence supports a commitment. It is deterministic: a small Python
-kernel executes declarative language and domain knowledge from YAML packs.
+when the evidence supports a commitment. It is [deterministic](glossary.md#deterministic): a small Python
+kernel executes [declarative](glossary.md#declarative-and-interrogative) language and domain knowledge from YAML packs.
 There is no LLM in the runtime path.
 
 This document describes the application, its boundaries, and where extensions
@@ -40,7 +40,7 @@ project.yaml + YAML packs
 | --- | --- | --- |
 | Data | Strict schemas, pack loading, compilation, source locations | `src/rulekit/data/` |
 | Kernel | Reading, identities, facts, inference, answering, guards | `src/rulekit/kernel/` |
-| Consumers | Named, reusable operations over queries and evidence | `src/rulekit/kernel/consumers/` |
+| [Consumers](glossary.md#consumer) | Named, reusable operations over queries and evidence | `src/rulekit/kernel/consumers/` |
 | Generation | Seeded realization, round trips, reviews and evidence replay | `src/rulekit/generation/` |
 | Harness | Dataset adapters, judges, snapshots and protected split controls | `src/rulekit/harness/` |
 | Designer | Local FastAPI service and vanilla JavaScript UI | `src/rulekit/server/` |
@@ -48,8 +48,8 @@ project.yaml + YAML packs
 
 ## Architectural boundaries
 
-Language knowledge belongs in packs: vocabulary, inflections, categories,
-semantic roles, conversions, constants, and sentence constructions. Python
+Language knowledge belongs in packs: vocabulary, [inflections](glossary.md#morphology-and-inflection), categories,
+[semantic roles](glossary.md#semantic-role), conversions, constants, and sentence constructions. Python
 implements reusable operations on that data, not lists of words or branches
 for individual questions.
 
@@ -64,7 +64,7 @@ but a corpus adapter is not another parser.
 
 Precision takes precedence over coverage. Unsupported language, ambiguous
 references, contradictory evidence, incomplete accounting, or an unsupported
-query should produce a visible decline or clarification, not a guessed answer.
+query should produce a visible decline or [clarification](glossary.md#clarification), not a guessed answer.
 
 ## Configuration and compilation
 
@@ -81,10 +81,10 @@ The registry fingerprint identifies the loaded pack bytes. Source indexes
 retain original file and line locations, including template variants and
 category-inclusion routes.
 
-One category hierarchy describes taxonomy. Nominal inclusion unions compose
+One category hierarchy describes [taxonomy](glossary.md#taxonomy). Nominal inclusion unions compose
 reusable member families without multiple inheritance. Category-owned verb
 frames and measure/holder relationships describe admissible roles; grammar
-rules map their slots to those roles. All are shared by matching, generation,
+rules map their [slots](glossary.md#token-span-and-slot) to those roles. All are shared by matching, generation,
 and source-backed explanations. Their syntax and distinctions are documented
 in the [category reference](yaml-reference.md#categories-and-relationships).
 
@@ -100,31 +100,31 @@ into premises and a question. Explicitly licensed conditional-question
 constructions retain their scope; there is no general prose repair service.
 
 For each sentence, the reader tokenizes, annotates numeric structures and
-candidate senses, disambiguates, attaches grammatical obligations, condenses
+candidate senses, disambiguates, attaches grammatical [obligations](glossary.md#obligation), condenses
 licensed phrases, and binds their roles. Tracing records reversible decisions;
 benchmark execution omits expensive snapshots without changing semantics.
 
 ### 2. Build and saturate the premise store
 
 Read-phase pattern rules match analyzed units and emit typed facts. General
-structural learning contributes facts independently. Provenance records the
+structural learning contributes facts independently. [Provenance](glossary.md#provenance) records the
 sentence, rule, and relevant evidence.
 
-The store is saturated with declarative joins and registered algorithmic
-synthesizers. Facts are deduplicated, and inference stops when no new facts
+The store is [saturated](glossary.md#saturation) with [declarative](glossary.md#declarative-and-interrogative) joins and registered algorithmic
+[synthesizers](glossary.md#synthesizer). Facts are deduplicated, and inference stops when no new facts
 are added. A bounded round limit makes non-termination an error. This is
 additive inference, not a general truth-maintenance or retraction system.
 
 ### 3. Resolve document context
 
-A bounded document loop resolves supported personal references, possessors,
-measure anaphora, and exact plural subject groups. Changed readings are
-rematched and the store rebuilt and saturated. Resolution uses explicit
-compatibility and deictic arbitration; ties stay unresolved.
+A bounded document loop resolves supported personal references, [possessors](glossary.md#possessive-and-possessor),
+measure [anaphora](glossary.md#anaphora), and exact plural subject groups. Changed readings are
+rematched and the store rebuilt and [saturated](glossary.md#saturation). Resolution uses explicit
+compatibility and [deictic](glossary.md#deixis) arbitration; ties stay unresolved.
 
 Participant identity preserves nominal heads, owners, qualifiers and labels.
-A bare reference can select a uniquely compatible identity, but cannot erase
-competing owners or qualifiers. Subject groups come from discourse evidence,
+A [bare reference](glossary.md#bare-plural-and-bare-noun) can select a uniquely compatible identity, but cannot erase
+competing owners or qualifiers. Subject groups come from [discourse](glossary.md#discourse) evidence,
 not from collecting every quantity with the requested unit. An incidental
 object is not automatically a member of “they.”
 
@@ -132,18 +132,18 @@ object is not automatically a member of “they.”
 
 The question is analyzed against the document. Ask selection ranks consumed
 units, category specificity, then stable rule id. The selected ask produces a
-normalized query for a named consumer. An ask with explicit alternatives can
-request clarification instead of choosing an interpretation invisibly.
+normalized query for a named [consumer](glossary.md#consumer). An ask with explicit alternatives can
+request [clarification](glossary.md#clarification) instead of choosing an interpretation invisibly.
 
 Consumers use the query, facts, registry and reading evidence. They may return
-a scalar, a labelled numeric series, witness statuses, a logical verdict, a
+a [scalar](glossary.md#scalar), a labelled numeric series, [witness](glossary.md#witness) statuses, a logical [verdict](glossary.md#verdict), a
 proof, or a decline. They do not parse problem-specific prose.
 
 ### 5. Guard the commitment
 
 A proposed answer passes structural and evidence-accounting guards. Numeric
 answers require supported vocabulary and properly used operative values;
-witness and logical answers have their own supported-fragment checks. A veto
+[witness](glossary.md#witness) and logical answers have their own supported-fragment checks. A veto
 turns the commitment into a decline with an explanation. A dirty fact store
 cannot commit.
 
@@ -156,20 +156,20 @@ cannot commit.
 | `Decision` | Inspectable reading mutation |
 | `ReferenceIdentity` | Structured participant identity, including ownership |
 | `Fact`, `Provenance` | Typed evidence and its origin |
-| `FactStore` | Lookup, deduplication, agreement and collision quarantine |
+| `FactStore` | Lookup, deduplication, agreement and collision [quarantine](glossary.md#quarantine) |
 | `Document` | Readings, store, context resolution, logs and gaps |
-| `Answer`, `Result` | Outcome plus evidence, clarification or veto |
+| `Answer`, `Result` | Outcome plus evidence, [clarification](glossary.md#clarification) or veto |
 
 Facts are not flattened into generic triples. Quantities, relations, rates,
 goals, account entries, events, logical statements, and semantic graph edges
 have different identity and value contracts. Equal keys and equal values
 record agreement; equal keys and incompatible values quarantine the conflict.
 
-All matching read rules run. A structurally more specific match can shadow a
+All matching read rules run. A structurally more specific match can [shadow](glossary.md#shadowing) a
 less specific match only under the kernel's consumed-unit and specificity
 contract. There is no author-assigned priority to hide a conflict.
 
-Phrase captures retain their full unit spans. Articles and punctuation
+Phrase captures retain their full unit [spans](glossary.md#token-span-and-slot). Articles and punctuation
 absorbed inside a span add no specificity. A literal that explicitly
 requires one of those units still contributes structural evidence. This
 distinction keeps both a grounded proposition and a structured measurement
@@ -200,9 +200,9 @@ These are cooperating evidence models, not independent question solvers:
   require a complete compatible population before computing a remainder.
 - Goals and hypothetical changes remain distinct from actual holdings or
   completed events. Temporal queries require the relevant temporal evidence.
-- Dimensional algebra underlies compatible conversions and declarative
+- Dimensional algebra underlies compatible conversions and [declarative](glossary.md#declarative-and-interrogative)
   physical/chemical formulas; packs supply constants and quantity knowledge.
-- Opt-in logic packs represent quantified statements and finite evidence.
+- Opt-in logic packs represent [quantified](glossary.md#quantifier) statements and finite evidence.
   The logic/arithmetic bridge derives quantities only from supported
   membership and refinement evidence.
 
@@ -222,7 +222,7 @@ datasets, snapshots, project files, arbitrary paths, and escaping symlinks.
 Saving validates and recompiles, or rolls back. Retesting a pinned example
 compares the same text, not a newly generated replacement.
 
-Premise generation realizes one rule with seeded lexical choices and optional
+Premise generation realizes one rule with seeded [lexical](glossary.md#lexicon) choices and optional
 context. Ask generation supports independent asks, bounded answerable
 scenarios, intentional missing evidence, and questions based on validated
 premises. Every returned candidate round-trips through the ordinary runtime;
@@ -232,7 +232,7 @@ ask. Bounded searches report failures rather than claim exhaustive coverage.
 Human judgments are append-only authoring evidence. Valid examples can be
 folded into structural coverage and replayed against current code. Regressed
 means previously accepted evidence no longer meets its recorded contract;
-it is not a new human verdict. Tombstones and evidence exclusions control
+it is not a new human [verdict](glossary.md#verdict). Tombstones and evidence exclusions control
 which records participate without rewriting history. Generation support,
 reader matching, a solver commitment, and human validity are different claims.
 
@@ -251,7 +251,7 @@ graphs are partial, not exact.
 
 DEV slices are inspectable under the methodology. Protected TEST and
 generalization looks require explicit authorization, return aggregates, and
-are ledgered. Projection split policies additionally reject partial protected
+are ledgered. [Projection](glossary.md#recall-and-projection) split policies additionally reject partial protected
 looks. The Designer's document browser must never expose corpus data.
 
 Snapshots retain registry fingerprints and stable outcomes. Diff gates detect
@@ -263,20 +263,20 @@ invented analogues and boundary cases, not copied benchmark prose.
 
 | Change | Location |
 | --- | --- |
-| Vocabulary, taxonomy, role compatibility, constants | YAML packs |
-| New construction emitting existing meaning | A premise rule and synthetic tests |
+| Vocabulary, [taxonomy](glossary.md#taxonomy), role compatibility, constants | YAML packs |
+| New construction emitting existing meaning | A [premise rule](glossary.md#premise-rule-and-ask-rule) and synthetic tests |
 | Repeated grammatical skeleton | Local rule/ask template variants |
-| Join of existing facts | Declarative synthesis |
+| Join of existing facts | [Declarative](glossary.md#declarative-and-interrogative) [synthesis](glossary.md#synthesizer) |
 | General algorithmic derivation | Registered kernel synthesizer |
 | New question surface | An ask producing an existing normalized query |
-| New query operation | A focused consumer with evidence guards |
+| New query operation | A focused [consumer](glossary.md#consumer) with evidence guards |
 | New fact kind | Model, emission, store/identity, accounting and serialization |
 | New corpus/gold format | Project builder and harness adapter |
 | New authoring operation | Generation or Designer, not runtime inference |
 
 `packs/core-english/` owns base language; `arithmetic/`, `physics/`,
 `chemistry/`, `logic/`, `logic-arithmetic/` and `reference/` add reusable
-domains. Core English owns the checked vocabulary quarantine. Projects may
+domains. Core English owns the checked vocabulary [quarantine](glossary.md#quarantine). Projects may
 also load local packs.
 
 ## Declared but not implemented
@@ -291,7 +291,7 @@ compile time rather than silently ignored:
 - `post-saturation` pattern rules and multi-sentence `sentences` match
   sequences fail with `CompileError` when compiled into a registry.
 - There is no general event-indexed provider or provenance-retraction loop.
-- Synthesizers and consumers are in-process registries, not external plugins.
+- [Synthesizers](glossary.md#synthesizer) and [consumers](glossary.md#consumer) are in-process registries, not external plugins.
 - Top-level library imports (`load_project`, `solve`, `analyze`, `Result`,
   `Answer`, `Project`, `Registry` from `rulekit`) form the minimal public
   facade; internal kernel modules are not a promised stable API.

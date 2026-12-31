@@ -1,7 +1,7 @@
 # Faster validation during development
 
 Run these commands from the repository root in a locked development environment.
-The coordinator uses a local Git checkout and POSIX process groups. The ordinary
+The [coordinator](glossary.md#coordination) uses a local Git checkout and POSIX process groups. The ordinary
 pytest and RuleKit commands remain available.
 
 | Command after `uv run python -m rulekit.validation` | What it does |
@@ -144,7 +144,7 @@ cannot reconstruct those edits.
   project lint, independent corpora and any other gates warranted by the change.
 
 The impact report combines both compiled registries, including template variants,
-category gates and exclusions, forms, shared fact types, consumers, declared
+category gates and exclusions, forms, shared fact types, [consumers](glossary.md#consumer), declared
 premise–ask links, candidate competitors and prior observed matches. It is
 deliberately conservative. Trace observations include ask matches, guard vetoes
 and declines. A previous trace cannot predict every newly admitted reading.
@@ -197,7 +197,7 @@ run's `dev-train.json` → `counts`. In Python, pass the actual slice name to
 `report.counts` and `to_snapshot()` raw even after review. The
 [approval tests](../tests/test_dev_gold_approvals.py) exercise both paths.
 
-The coordinator serializes its runs in `.rulekit-cache/runs`. Each directory
+The [coordinator](glossary.md#coordination) serializes its runs in `.rulekit-cache/runs`. Each directory
 records the file manifest, base, revision, command, timings, exit status and
 logs. It checks inputs while waiting, during each subprocess and before issuing
 a pass. Editing a tracked or relevant untracked file supersedes a run. Start a
@@ -223,7 +223,7 @@ IDs, counts and expectations before applying the regression gate. Keep the
 Review any additions, removals and identity changes reported for
 [`tests/inventories`](../tests/inventories). Edit only the justified entries.
 Retain existing rule seeds on insertion and record `witness_seed(rule_id)` for
-new witnesses. No validation command rewrites approved inventories or reviews.
+new [witnesses](glossary.md#witness). No validation command rewrites approved inventories or reviews.
 
 ## Review rebuild benchmark
 
@@ -254,11 +254,11 @@ rules in the original competition order. The matcher can rule out impossible
 start positions using minimum lengths and anchors. It still considers
 skippable units, optional branches and overlapping matches. Phrase lookup
 preserves longest-first order. The reference run scans the full inventories.
-A preliminary pronoun match is never a final selection. Binding, obligation
+A preliminary pronoun match is never a final selection. Binding, [obligation](glossary.md#obligation)
 accounting, evidence changes and reader removal stay local to each solve.
 
 Availability checks can stop at the first compatible assignment. Repeated
-uses of a slot replay its ordered prefix and extend it as needed. A negative
+uses of a [slot](glossary.md#token-span-and-slot) replay its ordered prefix and extend it as needed. A negative
 result requires exhausting the possibilities. Measure and holder categories
 restrict licensed pairs before count expansion. Intermediate domains are
 bounded and shared only within one catalogue build for the same registry.

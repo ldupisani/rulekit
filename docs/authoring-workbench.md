@@ -6,14 +6,14 @@ validation evidence; they do not become runtime premises or training labels.
 
 ## Inspect a reading
 
-The Designer exposes reading decisions, obligations, matched rules and
+The Designer exposes reading decisions, [obligations](glossary.md#obligation), matched rules and
 bindings, emitted facts, collisions, deficiencies, query interpretation,
 answers, and available proof or semantic views. Source indexes connect
 compiled rules and template variants to their authored YAML.
 
-Deictic and semantic views display supported evidence rather than infer missing
+[Deictic](glossary.md#deixis) and semantic views display supported evidence rather than infer missing
 context for presentation. The views distinguish an unresolved reference from
-one with a justified antecedent.
+one with a justified [antecedent](glossary.md#antecedent).
 
 Implementation: [server API](../src/rulekit/server/api.py),
 [Designer](../src/rulekit/server/static/app.js), and
@@ -37,14 +37,14 @@ lint findings. A draft can be valid YAML and still fail these checks.
 ## Explore categories, word uses, and rules
 
 Open **Explore → Categories** to browse a category's parent and children,
-membership unions, compatibility relationships, and selectional roles. **Used
-together** filters to rules that reference both categories and shows the slot
-or predicate behind each reference.
+membership unions, compatibility relationships, and [selectional roles](glossary.md#selectional-roles-and-frames). **Used
+together** filters to rules that reference both categories and shows the [slot](glossary.md#token-span-and-slot)
+or [predicate](glossary.md#predicate) behind each reference.
 
 Open **Word uses** to find a written form in the active project's pattern and
-ask rules. Reading's **Explore word** control opens the same view (or jumps
+[ask rules](glossary.md#premise-rule-and-ask-rule). Reading's **Explore word** control opens the same view (or jumps
 straight to Graph view). Include other forms to follow declared noun or verb
-morphology within the same sense. **Focused uses** shows positions confirmed by
+[morphology](glossary.md#morphology-and-inflection) within the same sense. **Focused uses** shows positions confirmed by
 a trace first, then literals and specific category matches. **Broad matches**
 holds open slots and spans. **Rule conditions** shows category references,
 exclusions, and lookaheads, including optional continuations that must stay
@@ -56,15 +56,15 @@ authored literals, referenced categories, and `where` conditions with YAML
 source links.
 
 Switch the display toggle from **List** to **Graph** to explore bounded,
-deterministic node-link subgraphs rooted on any category, word, or rule in a
+[deterministic](glossary.md#deterministic) node-link subgraphs rooted on any category, word, or rule in a
 layered `Words → Categories → Rules` layout (or optional **Radial ego** view).
-Preset lenses (**Focused**, **Taxonomy**, **Blast radius**, **All**) and
+Preset lenses (**Focused**, **[Taxonomy](glossary.md#taxonomy)**, **[Blast radius](glossary.md#blast-radius)**, **All**) and
 edge-family toggles filter membership, taxonomy (`parent` / `includes`),
 selectional and ternary adposition/attachment frames, contrast (`disjoint` /
 `antonym`), compatibility tables, focused rules, broad matches, conditions and
 exclusions, and derived co-uses. High-degree hubs emit clickable overflow
 clusters (`+N more`) for incremental paging instead of truncating silently.
-Clicking any node or edge highlights provenance paths to and from the root and
+Clicking any node or edge highlights [provenance](glossary.md#provenance) paths to and from the root and
 opens a docked inspector drawer with YAML source links and inline **Verify this
 use** checks. Double-clicking a node expands its 1-hop neighborhood; saving
 YAML edits in Designer reloads the active graph against the new registry
@@ -75,12 +75,12 @@ context. A confirmation means the ordinary matcher captured the written form at
 that position. Explorer remembers confirmed traces in the running session for
 the loaded project revision and reference year. The position explains when
 example generation cannot use the written form, including when agreement or
-a required determiner rules out its available renderings. **Check trace**
+a required [determiner](glossary.md#determiner) rules out its available renderings. **Check trace**
 remains available for possible reader uses. **Generate example** searches on
 demand and returns a confirmation only after the ordinary reader captures the
 form at the chosen position. When multiple question forms share the slot and
 position, Explorer can generate the preferred compatible form and reports
-which form matched. A modifier search that reaches its work budget reports
+which form matched. A [modifier](glossary.md#modifier) search that reaches its work budget reports
 that separately from finding incompatible fillers. Neither action writes
 exploration or review events.
 
@@ -108,11 +108,11 @@ Tests: [authoring documentation](../tests/test_authoring_docs.py) and
 
 Premise generation realizes a declared rule with seeded vocabulary and
 structural choices. Availability reports unsupported contracts explicitly.
-Optional branches, contextual premises, categories, slot constraints, and
+Optional branches, contextual premises, categories, [slot](glossary.md#token-span-and-slot) constraints, and
 source-backed compatibility checks participate in the generated evidence.
 
-Strict positives must round-trip to the intended rule. Controlled lexical or
-structural boundary specimens preserve the operation under examination while
+Strict positives must round-trip to the intended rule. Controlled [lexical](glossary.md#lexicon) or
+structural boundary [specimens](glossary.md#specimen) preserve the operation under examination while
 exposing its acceptance boundary. A failed bounded search is a reported
 failure, not proof that no example exists.
 
@@ -146,7 +146,7 @@ a calculation family. Each entry shows its bindings, preceding context,
 questions and existing review ID when available. Expand the question paths
 to see how each combination was verified, including alternative paths for
 the same form. **Review occurrence**
-opens a pending draft in **Premise Specimens**. Opening it saves nothing.
+opens a pending draft in **Premise [Specimens](glossary.md#specimen)**. Opening it saves nothing.
 Use **Check reviewed evidence** to inspect the compatible combinations,
 rejected joins, removal checks and any fallback readings. The
 [calculation review workflow](calculations.md#reviewing-calculation-evidence)
@@ -155,7 +155,7 @@ explains the distinction between an answerable example and a verified one.
 Open **Question evidence** to inspect a local condition and its owner.
 **Proof and source sentences** lists the statements used in each step.
 Where applicable the answer also includes exact values, structured results,
-conventions and clarification options. Confirm any clarification in Analyze
+conventions and [clarification](glossary.md#clarification) options. Confirm any clarification in Analyze
 on the original text. Inspecting a proposed option leaves it unconfirmed.
 
 An answerable scenario must pass through ordinary `solve`, commit an answer,
@@ -204,11 +204,11 @@ Tests: [ask scenarios](../tests/test_ask_scenario_generation.py) and
 Human judgments retain append-only edit, resolve, tombstone, and pinned-retest
 history. Retesting a record uses its recorded text; it must not replace that
 text with a newly generated sample. Previously accepted evidence can become
-regressed without inventing a new human verdict.
+regressed without inventing a new human [verdict](glossary.md#verdict).
 
 Premise, reading-origin, targetless, fact-level, ask, and scenario evidence have
 separate validity claims. A correct answer does not automatically validate
-all premises. Fact snapshots preserve provenance and inspectable references.
+all premises. Fact snapshots preserve [provenance](glossary.md#provenance) and inspectable references.
 Evidence exclusions and tombstones control reuse without erasing history.
 
 The **Needs attention** view explains recorded deficiencies, collisions,
@@ -243,7 +243,7 @@ repeatable comparison.
 admitted facts and reader diagnostics. A rule can match while a more
 specific reading supplies all the surviving facts. The retest reports
 that distinction and still requires review. New fact snapshots record
-temporal perspective, modality and assumption status. Older snapshots
+temporal perspective, [modality](glossary.md#modal) and assumption status. Older snapshots
 can check only the fields they captured. Ask retests compare the saved
 query, answer or decline, and any recorded assumptions independently.
 Premise replay alone makes no claim about how a question will be answered.
@@ -259,17 +259,17 @@ can still be recorded. Ask reviews check their target, query, and result;
 low-level reader observations remain inspectable and do not become judgments
 that all the premises are valid.
 
-In a premise retest, a single renamed slot can be recovered when the
+In a premise retest, a single renamed [slot](glossary.md#token-span-and-slot) can be recovered when the
 original key has disappeared. The draft must reproduce every pinned
 surface, the target bindings, the facts and the set of matching rules
-without new exceptions, collisions or unmet obligations. The original
+without new exceptions, collisions or unmet [obligations](glossary.md#obligation). The original
 snapshot and its coverage stay unchanged. The reviewer still supplies
 a fresh judgment.
 
 Ask retests preserve the saved reference year. Prior premise validations and
 minimality claims are not transferred to a new ask snapshot.
 Retests list unresolved references separately, using the reader's unmet
-reference obligations. A valid sentence can still require an antecedent in its
+reference obligations. A valid sentence can still require an [antecedent](glossary.md#antecedent) in its
 saved context. These observations remain in the original deficiency list and
 still block premise validation; the display does not supply missing evidence.
 
@@ -303,11 +303,11 @@ status with **Generation supported** to find rules you can sample now.
 
 Expand a row to compare the reviewed variations. Premises show generation mode,
 binding fields, surrounding sentences and emitted fact types. Asks distinguish
-scenario mode, interpretation, consumer, answer shape, query fields and premise
-rules. **Recorded bindings and evidence** shows the saved values. Optional slots
+scenario mode, interpretation, [consumer](glossary.md#consumer), answer shape, query fields and premise
+rules. **Recorded bindings and evidence** shows the saved values. Optional [slots](glossary.md#token-span-and-slot)
 describe the current grammar. Each replay uses its own recorded context.
 For example, a standalone question provides no validation for answering it
-with a preceding premise, a different referent or a different reference year.
+with a preceding premise, a different [referent](glossary.md#referent) or a different reference year.
 Generation availability and reviewed coverage are counted independently.
 
 For asks, use the evidence filter to separate question-only examples,
@@ -316,18 +316,18 @@ reader. Only passing examples contribute to these counts. A rule can have
 several examples, so the counts overlap. A missing-context check removes
 the premises. A contrasting example changes the document and requires a
 decline with both the original and fallback readers. Inspect the example
-for the exact control, expected value, source, premise attribution and
+for the exact control, expected value, source, premise [attribution](glossary.md#attribution) and
 confirmed choice.
 
 For each independently verified ask, replay removes the winning rule
 including its alternate forms. It repeats the controls and removes each
 successive winner until the ordinary reader declines. The first fallback
 remains available as `shared_with`. Expand the reviewed example to see
-each fallback's answer, changed fields and unresolved obligations.
+each fallback's answer, changed fields and unresolved [obligations](glossary.md#obligation).
 
 | Observation | Meaning for this example |
 | --- | --- |
-| Same observed contract | The normalized query, answer, proof, assumptions and clarification agree. |
+| Same observed contract | The normalized query, answer, proof, assumptions and [clarification](glossary.md#clarification) agree. |
 | Same value, different reasoning | The consumer or supporting evidence differs. |
 | Same value, different query scope | At least one query field beyond the consumer differs. |
 | Incomplete fallback reading | A committed fallback left obligations unresolved. |
@@ -373,9 +373,9 @@ uv run rulekit --project projects/curated mcp
 | --- | --- |
 | `explore_search` | Find a category name, a word or literal spelling, or a pattern/ask rule ID in the loaded project. |
 | `explore_category` | Page through `relationships`, `members`, `co_uses`, or `rules`. Use `related` in the rules section to require both categories. |
-| `explore_word` | Find evidence-ranked rule positions for a written form. Use `view` to select `focused`, `broad`, `conditions`, or `all`. The default shows focused uses when no route is specified. Results include per-view counts and generation preflight. Set `include_forms` for inflections and `include_memberships` for every category path. |
-| `explore_rule` | Inspect one pattern or ask rule's match positions, authored literals, referenced categories, and `where` conditions with YAML source links. |
-| `explore_graph` | Return a bounded, deterministic node-link subgraph (`nodes`, `edges`, ternary `frame` nodes, and expandable `overflows`) rooted on a `word`, `category`, or `rule`, with edge-family filters and overflow paging (`expand_bucket` / `offset`). |
+| `explore_word` | Find evidence-ranked rule positions for a written form. Use `view` to select `focused`, `broad`, `conditions`, or `all`. The default shows focused uses when no route is specified. Results include per-view counts and generation preflight. Set `include_forms` for [inflections](glossary.md#morphology-and-inflection) and `include_memberships` for every category path. |
+| `explore_rule` | Inspect one pattern or [ask rule](glossary.md#premise-rule-and-ask-rule)'s match positions, authored literals, referenced categories, and `where` conditions with YAML source links. |
+| `explore_graph` | Return a bounded, [deterministic](glossary.md#deterministic) node-link subgraph (`nodes`, `edges`, ternary `frame` nodes, and expandable `overflows`) rooted on a `word`, `category`, or `rule`, with edge-family filters and overflow paging (`expand_bucket` / `offset`). |
 | `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
 | `generation_review_evidence` | Inspect `premise_coverage` and `ask_coverage` alongside the underlying variation groups and replay summaries. |
 | `generation_resolve_review` | Close an issue with a note and an optional `replacement_review_id`. |
@@ -413,5 +413,5 @@ registry fingerprints, and history. They are an archive; the workbench no
 longer reads or writes them.
 
 Ordinary generation and review ledgers remain active in the parent
-`generation/` directory. Reviews, pinned retests, provenance, and benchmark
+`generation/` directory. Reviews, pinned retests, [provenance](glossary.md#provenance), and benchmark
 snapshot comparisons do not depend on campaign records or approvals.

@@ -1,6 +1,6 @@
 # Selectional frames guide
 
-A **selectional frame** is a compact contract attached to a verb category saying
+A **[selectional frame](glossary.md#selectional-roles-and-frames)** is a compact contract attached to a verb category saying
 *which kinds of nouns may fill each role* when that verb is used (who does the
 action, what it acts on, who receives it, and so on).
 
@@ -20,7 +20,7 @@ schema reference, see [YAML reference](yaml-reference.md).
 
 Suppose you write one general rule for sentences like *"The artisan engraved 3
 lanterns."* You want the rule to handle many verbs without copy-pasting the
-same pattern 20 times, so you let the verb slot match a broad category called
+same pattern 20 times, so you let the verb [slot](glossary.md#token-span-and-slot) match a broad category called
 `workshop_action`.
 
 Without frames, that one rule cannot tell which verbs go with which nouns:
@@ -46,7 +46,7 @@ rejected.
 
 | Group | Category | Words | Role in the Workshop |
 | --- | --- | --- | --- |
-| People | `workshop_actor` | `artisan`, `apprentice` *(plus proper names `Sienna`, `Rowan`)* | Living workers who can act |
+| People | `workshop_actor` | `artisan`, `apprentice` *(plus [proper names](glossary.md#common-noun-and-proper-name) `Sienna`, `Rowan`)* | Living workers who can act |
 | Fixture | `workshop_fixture` | `workbench` | Inanimate furniture (not an actor) |
 | Craft items | `craft_object` | `lantern`, `locket` | General items made in the workshop |
 | Gemstones | `gemstone` *(child of `craft_object`)* | `opal`, `topaz` | Specific kind of `craft_object` |
@@ -69,7 +69,7 @@ And just **four verbs**, each illustrating one frame behavior:
 A frame lives on a verb category in a `rulekit/categories@1` file. You never
 declare a frame inside a rule; rules only *reference* frames.
 
-First, here is the lexicon defining our pack-local Workshop words (*lantern*,
+First, here is the [lexicon](glossary.md#lexicon) defining our pack-local Workshop words (*lantern*,
 *stipend*, *engrave*, *facet*, and *catalog* are already declared in `packs/core-english`):
 
 ```yaml
@@ -85,7 +85,7 @@ entries:
   # earmark / engrave / facet / catalog / lantern / stipend are already supplied by core-english
 ```
 
-Now here are the categories and their **selectional frames**:
+Now here are the categories and their **[selectional frames](glossary.md#selectional-roles-and-frames)**:
 
 ```yaml
 format: rulekit/categories@1
@@ -279,7 +279,7 @@ verb_roles_compatible:
   allow_proper_name: [who]
 ```
 
-You can put **multiple slots** in one role list — for example, in a comparison
+You can put **multiple [slots](glossary.md#token-span-and-slot)** in one role list — for example, in a comparison
 rule like *"The artisan engraved more lanterns than the apprentice"*, you write
 `actor: [who, std]` so both people are checked against `actor`.
 
@@ -293,7 +293,7 @@ Let's trace `workshop/general-record` on our first two verbs:
 | --- | --- | --- | --- |
 | *"The artisan engraved 3 lanterns."* | `general_craft_verb` (`actor: workshop_actor`, `theme: craft_object`) | **Matches** | `artisan` ∈ `workshop_actor` and `lantern` ∈ `craft_object`. |
 | *"The artisan engraved 3 opals."* | `general_craft_verb` | **Matches** | `opal` ∈ `gemstone`, which has `parent: craft_object`. |
-| *"Sienna engraved 3 lanterns."* | `general_craft_verb` | **Matches** | Proper name `Sienna` is allowed by `allow_proper_name: [who]`. |
+| *"Sienna engraved 3 lanterns."* | `general_craft_verb` | **Matches** | [Proper name](glossary.md#common-noun-and-proper-name) `Sienna` is allowed by `allow_proper_name: [who]`. |
 | *"The workbench engraved 3 lanterns."* | `general_craft_verb` | **Rejected** | `workbench` ∈ `workshop_fixture`, not `workshop_actor`. |
 | *"The artisan engraved 3 stints."* | `general_craft_verb` | **Rejected** | `stint` ∈ `workshop_time`, not `craft_object`. |
 | *"The artisan faceted 3 opals."* | `gemstone_craft_verb` (`actor: workshop_actor`, `theme: gemstone`) | **Matches** | `facet` inherits `actor: workshop_actor` and narrows `theme` to `gemstone`; `opal` ∈ `gemstone`. |
@@ -388,14 +388,14 @@ parent of the other):
 - Frame A: `{actor: workshop_actor, theme: craft_object}`
 - Frame B: `{actor: workshop_fixture, theme: workshop_time}`
 
-One **single** complete frame must accept **every** mapped slot together. You
+One **single** complete frame must accept **every** mapped [slot](glossary.md#token-span-and-slot) together. You
 cannot validate `actor` against Frame A and `theme` against Frame B.
 
 ### 3. Proper names and plural pronouns need explicit opt-ins
 
-Common-noun categories like `workshop_actor` contain common nouns (`artisan`,
+Common-noun categories like `workshop_actor` contain [common nouns](glossary.md#common-noun-and-proper-name) (`artisan`,
 `apprentice`), not proper names (`Sienna`) or plural pronouns (`they`). On
-`verb_roles_compatible`, opt those slots in explicitly when the rule's slot type
+`verb_roles_compatible`, opt those [slots](glossary.md#token-span-and-slot) in explicitly when the rule's slot type
 permits them:
 
 - `allow_proper_name: [who]` — allows proper names (and resolved pronouns
@@ -409,16 +409,16 @@ permits them:
 ### 4. Sub-sense disambiguation uses *all* frames (without rejecting)
 
 When a noun has multiple declared `sub_senses`, the engine inspects *all*
-selectional frames on the verb (including `explicit_frame_only` ones) purely to
-help pick the compatible sub-sense. That helper never rejects a match — only
+[selectional frames](glossary.md#selectional-roles-and-frames) on the verb (including `explicit_frame_only` ones) purely to
+help pick the compatible [sub-sense](glossary.md#sub-sense). That helper never rejects a match — only
 `verb_roles_compatible` rejects.
 
 ---
 
 ## 9. Part 7 — Reading the Selectional Roles Matrix in Explore
 
-Open **Explore → Categories → Matrix → Selectional Roles** and choose a
-semantic role (for example, `theme`). Every row is a verb category, every column
+Open **Explore → Categories → Matrix → [Selectional Roles](glossary.md#selectional-roles-and-frames)** and choose a
+[semantic role](glossary.md#semantic-role) (for example, `theme`). Every row is a verb category, every column
 is a noun category, and each cell shows how that verb category's frame relates
 to that noun category:
 
@@ -428,8 +428,8 @@ to that noun category:
 | `↑` | **Inherited** | This verb category did not declare `theme:` itself, so it inherits this target from an ancestor via `parent:` (e.g., `grant_allotment_verb × workshop_fund` inherits from `fund_allotment_verb`, shown as `↑*`). |
 | `∩` | **Shared members** | The noun category in this column is not the exact target, but it shares words with the frame's target (for example, `general_craft_verb × gemstone` shares `opal`/`topaz`, so `engrave` accepts gemstones). |
 | `×` | **Outside frame** | The verb category has a `theme:` frame, and this noun category has **no** words allowed by it (for example, `gemstone_craft_verb × workshop_time` is `×`). |
-| `⊥` | **Disjoint** | The categories are explicitly declared `disjoint_with` each other. |
-| `*` *(suffix)* | **Explicit-frame-only** | Appended to `✓*`, `↑*`, `∩*`, or `×*` whenever the frame comes from an `explicit_frame_only: true` category (directly or inherited). It reminds you that this frame is **asleep by default** and only takes effect in rules naming that family in `frame_categories:`. |
+| `⊥` | **[Disjoint](glossary.md#disjoint)** | The categories are explicitly declared `disjoint_with` each other. |
+| `*` *(suffix)* | **[Explicit-frame-only](glossary.md#explicit-frame-only)** | Appended to `✓*`, `↑*`, `∩*`, or `×*` whenever the frame comes from an `explicit_frame_only: true` category (directly or inherited). It reminds you that this frame is **asleep by default** and only takes effect in rules naming that family in `frame_categories:`. |
 
 ### Concrete example from the Workshop matrix (`theme` role)
 
@@ -456,4 +456,4 @@ than being totally outside each other.
 | A narrower group of verbs needs a stricter object than its parent | Create a child category with `parent:` pointing to the broader category and override just the narrowed role in `selectional_roles:`. |
 | The same verb has a **special-purpose** meaning in one rule family that would break other rules if always on | Set `explicit_frame_only: true` on the special category, and opt in with `frame_categories:` in the rules that want it. |
 | A specialized rule should *only* match verbs that explicitly carry one of its expected frames | Add `require_declared_frame: true` alongside `frame_categories:`. |
-| A rule's subject slot can hold a proper name (`Sienna`) as well as a common noun (`the artisan`) | Add `allow_proper_name: [who]` to `verb_roles_compatible`. |
+| A rule's subject [slot](glossary.md#token-span-and-slot) can hold a [proper name](glossary.md#common-noun-and-proper-name) (`Sienna`) as well as a common noun (`the artisan`) | Add `allow_proper_name: [who]` to `verb_roles_compatible`. |

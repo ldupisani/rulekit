@@ -43,8 +43,8 @@ Unknown fields are normally errors, not ignored configuration.
 | --- | --- | --- |
 | `rulekit/project@1` | `name, packs, suite, datasets, splits, projection` | Select runtime packs and evaluation data |
 | `rulekit/pack@1` | `name, version, requires, activation, description` | Pack manifest |
-| `rulekit/lexicon@1` | `entries` | Words, senses and morphology |
-| `rulekit/categories@1` | `categories, members, grammatical_roles` and relationship tables | Taxonomy and compatibility |
+| `rulekit/lexicon@1` | `entries` | Words, senses and [morphology](glossary.md#morphology-and-inflection) |
+| `rulekit/categories@1` | `categories, members, grammatical_roles` and relationship tables | [Taxonomy](glossary.md#taxonomy) and compatibility |
 | `rulekit/numbers@1` | Numeric surface maps | Number/fraction/operator knowledge |
 | `rulekit/obligations@1` | `roles` | Grammatical needs |
 | `rulekit/rules@1` | `rules, asks, templates, variants, ask_variants` | Reading and question constructions |
@@ -56,7 +56,7 @@ Unknown fields are normally errors, not ignored configuration.
 | `rulekit/geometry@1` | `formulas` | Shape-bound formulas |
 | `rulekit/calendar@1` | `span_units, months` | Calendar data |
 | `rulekit/elements@1` | `masses, materials, phases` | Atomic masses, material formulas and phase symbols. Each element needs a declared mass. |
-| `rulekit/contractions@1` | `expansions` | Explicit contractions |
+| `rulekit/contractions@1` | `expansions` | Explicit [contractions](glossary.md#contraction) |
 | `rulekit/reference@1` | `tables` | Typed reference records |
 | `rulekit/quarantine@1` | `words` | Withheld vocabulary and reasons |
 | `rulekit/guards@1` | `guards` | Registered guard settings |
@@ -64,7 +64,7 @@ Unknown fields are normally errors, not ignored configuration.
 
 This inventory is checked against `KIND_MODELS` in tests. Complete field
 shapes are available in Live schemas rather than a second handwritten schema.
-Fact emissions, synthesis fields, reference rows, and guard settings have
+Fact emissions, [synthesis](glossary.md#synthesizer) fields, reference rows, and guard settings have
 intentional extensibility; acceptance there does not imply that arbitrary
 fields have runtime meaning.
 
@@ -98,8 +98,8 @@ incompatible declarations can fail loading or compilation.
 `[suite.yaml, mixed-suite.yaml]`. Paths are relative to the project. All
 case IDs must be unique across those files. Answer `datasets` identify Parquet
 paths and question/answer columns; `splits` select a source, optional MD5
-bucket, and an optional aggregate-only firewall. A `projection` project
-instead specifies a COGS/PMB adapter and projection splits. Projection cannot
+bucket, and an optional aggregate-only [firewall](glossary.md#evaluation-firewall). A `projection` project
+instead specifies a COGS/PMB adapter and [projection](glossary.md#recall-and-projection) splits. Projection cannot
 be combined with answer datasets or a suite.
 
 Project evaluation settings do not grant permission to inspect protected
@@ -118,26 +118,26 @@ entries:
 
 An entry declares `senses`; it may also declare `plural` (one surface or a
 list), surface `number`, verb `lemma`, `anaphoric_form`, `lexical_phrase`,
-and `notes`. Morphological fields are sense-scoped: a plural requires a noun
-sense, verb information requires a verb sense, and an anaphoric form requires
+and `notes`. [Morphological](glossary.md#morphology-and-inflection) fields are sense-scoped: a plural requires a noun
+sense, verb information requires a verb sense, and an [anaphoric](glossary.md#anaphora) form requires
 a pronoun sense.
 
-`verb.past_participle: true` explicitly admits a participial surface whose
+`verb.past_participle: true` explicitly admits a [participial](glossary.md#participle) surface whose
 form is invariant or irregular. Runtime matching and generation share this
 check alongside productive participles; no word exceptions belong in Python.
 
 `verb.number` overrides surface `number` for explicit verb agreement and
-generation. This permits a noun/verb homograph to keep its singular noun
+generation. This permits a noun/verb [homograph](glossary.md#homograph) to keep its singular noun
 reading while declaring a plural finite verb form. Both paths use
 `LexiconEntry.number_for_sense`; an unmarked past form remains number-neutral.
 
 `verb.finite: false` declares a non-finite surface whose shape alone is
 insufficient evidence. Reading, expense learning and generation share the
-same form check; a merged perfect auxiliary keeps its own finite surface.
+same form check; a merged [perfect](glossary.md#aspect) [auxiliary](glossary.md#auxiliary) keeps its own finite surface.
 
-`lexical_phrase: true` gives a multiword expression one lexical sense. Nouns,
+`lexical_phrase: true` gives a multiword expression one [lexical](glossary.md#lexicon) sense. Nouns,
 adjectives and adverbs keep the identity of the whole expression. A verb phrase
-also declares its verb lemma so that forms such as “listened to” and “listen to”
+also declares its verb [lemma](glossary.md#lemma) so that forms such as “listened to” and “listen to”
 identify the same activity.
 
 Declared hyphenated noun plurals retain their canonical identity and require
@@ -150,14 +150,14 @@ agreement follows the selected reading.
 are different checks. Use this shared contract for pronoun/possessive
 relations instead of adding gender-specific word lists to a construction.
 
-`sub_senses` distinguishes same-POS homonyms under one lexical entry (for
+`sub_senses` distinguishes same-POS [homonyms](glossary.md#homonym) under one lexical entry (for
 example, a currency denomination vs. a mass unit, or a counted living animal
-vs. a mass culinary substance). Each sub-sense declares `base_sense` (which
+vs. a mass culinary substance). Each [sub-sense](glossary.md#sub-sense) declares `base_sense` (which
 must appear in `senses`), optional `countability` (`count` or `mass`), optional
 `number`, and `notes`. Plural inheritance respects `countability`: a
 `mass`-only sub-sense does not propagate onto distinct plural surfaces.
 
-Check quarantine before adding vocabulary. Compilation rejects a withheld
+Check [quarantine](glossary.md#quarantine) before adding vocabulary. Compilation rejects a withheld
 surface both as a dictionary entry and as a declared plural, even across
 packs. Keep `words: {}` when there are no pending exclusions. A quarantine
 tag records a hypothesis. Review the sense, category reach and local evidence
@@ -168,14 +168,14 @@ before granting a role. See “Lexical admission” in the [methodology](methodo
 ### Taxonomy and members
 
 `categories` maps a category name to a definition with one `parent`.
-`members` adds lexical surfaces to categories. Descendant membership is
+`members` adds [lexical](glossary.md#lexicon) surfaces to categories. Descendant membership is
 available through ancestors, subject to sense/root validation. When an entry
 declares `sub_senses`, a category member may use qualified `word#sub_sense`
-syntax so membership belongs strictly to that sub-sense (and participates in
+syntax so membership belongs strictly to that [sub-sense](glossary.md#sub-sense) (and participates in
 `disjoint_with` separation independently of sibling sub-senses). Unqualified
 `word` entries apply to all sub-senses sharing that root sense.
 
-For semantic noun categories, list the singular lemma and declare its plural
+For semantic noun categories, list the singular [lemma](glossary.md#lemma) and declare its plural
 forms once in the lexicon. A declaration such as `snail: {senses: [noun],
 plural: snails}` makes both forms members of any category containing `snail`,
 including ancestor categories and nominal `includes` unions. Category
@@ -185,14 +185,14 @@ mapping; the engine does not guess them from spelling.
 
 Use `sheep: {senses: [noun], plural: sheep}` when the same spelling can
 denote one or several. The reader keeps both `number_options` until evidence
-selects a number for that occurrence. A singular slot can match “a sheep”
+selects a number for that occurrence. A singular [slot](glossary.md#token-span-and-slot) can match “a sheep”
 and a plural slot can match “two sheep”. Neither can rely on the spelling
 alone. Generation may propose either use and must pass the ordinary reader
 in context. See “Number and reference” in [the deixis guide](deixis.md).
 
 Reserve `invariant_unit_label` for measure labels such as `hertz` that keep
 the same form across counts. An article alone cannot introduce a participant
-from a unit label. For regularly inflected units, declare the lemma and its
+from a unit label. For regularly [inflected](glossary.md#morphology-and-inflection) units, declare the lemma and its
 plural once. Use a surface category such as `~plural_mole_unit` where a
 notation production specifically needs the plural spelling “moles”.
 
@@ -223,9 +223,9 @@ category definitions, rather than in alphabetic category files or a benchmark
 pack. A word may have several justified roles: a container may also be an
 ownable object and an interior location. Neither lexical recognition nor a
 basic noun sense grants every arithmetic role. Ambiguous people/device heads
-do not become personal-pronoun antecedents merely because one reading is human.
+do not become personal-pronoun [antecedents](glossary.md#antecedent) merely because one reading is human.
 An animate-subject constraint also does not grant a verb a quantitative use;
-quantitative predicates require their own category membership.
+quantitative [predicates](glossary.md#predicate) require their own category membership.
 The [shared vocabulary tests](../tests/test_shared_vocabulary_categories.py)
 check these distinctions and ordinary inflections. Core English also compiles
 without optional science or benchmark packs.
@@ -238,7 +238,7 @@ their members cannot belong to the other family. The compiler makes this
 relation symmetric and carries it through descendants and included families.
 Unknown or non-noun targets, overlapping families, and shared members fail
 compilation, including contradictions introduced by extension packs. Missing
-membership and sibling categories alone never establish separation. Consumers
+membership and sibling categories alone never establish separation. [Consumers](glossary.md#consumer)
 opt into this proof explicitly; it does not close a category's vocabulary.
 
 ### Nominal family composition
@@ -256,7 +256,7 @@ categories:
 ```
 
 The union includes members of descendants and additions from extension
-packs. It does not import category flags, selectional frames, or a second
+packs. It does not import category flags, [selectional frames](glossary.md#selectional-roles-and-frames), or a second
 parent. Unknown references, non-noun categories, and inclusion/membership
 cycles fail compilation. Source explanations retain the original declaration.
 
@@ -267,7 +267,7 @@ Existing reusable families include `person`, `educational_institution`,
 | Role | Families |
 | --- | --- |
 | Student-count holder | People and educational institutions |
-| Earning / activity-initiation actor | Intentional agents |
+| Earning / activity-initiation actor | Intentional [agents](glossary.md#semantic-role) |
 | Production actor | Intentional agents and production devices |
 | Allocation recipient | Intentional agents |
 | Institutional population holder | Geographic areas and organizations |
@@ -282,36 +282,36 @@ examples through an undocumented typicality filter.
 
 ### Category-owned verb frames
 
-Verb categories inherit across finite and bare verb inflections declared via
-`verb.lemma` in the lexicon (excluding non-finite `-ing` / past-participle
+Verb categories inherit across finite and bare verb [inflections](glossary.md#morphology-and-inflection) declared via
+`verb.lemma` in the [lexicon](glossary.md#lexicon) (excluding non-finite `-ing` / past-participle
 forms). Set `surface_only: true` on a verb category when membership must stay
 strictly on its explicitly listed forms (for tense-, aspect-, agreement-, or
 participle-locked gates such as `copula`, `past_tense_clause_verb`, or
-`duration_verb`). Closed-class function-word categories should keep one
+`duration_verb`). [Closed-class](glossary.md#closed-class-and-open-class-words) function-word categories should keep one
 canonical category per grammatical role rather than creating rule-local
 duplicate wrappers.
 
 An exact surface check accepts the full written form or the recorded
-written head of a condensed perfect. A canonical lemma alone cannot satisfy
-that check. Apply `finite_form`, `past_participle` and agreement predicates
+written head of a [condensed](glossary.md#condensation) [perfect](glossary.md#aspect). A canonical [lemma](glossary.md#lemma) alone cannot satisfy
+that check. Apply `finite_form`, `past_participle` and agreement [predicates](glossary.md#predicate)
 separately when the construction requires them.
 
 A literal choice can pin a grammatical category while retaining the
-specificity of one literal. For example, the following token also captures
-the overt copula for `"{copula.surface}"`.
+specificity of one literal. For example, the following [token](glossary.md#token-span-and-slot) also captures
+the overt [copula](glossary.md#copula) for `"{copula.surface}"`.
 
 ```yaml
 - {lit: [is, was], cat: singular_copula, slot: copula}
 ```
 
-The complete set must equal the surface-only category. The optional slot
+The complete set must equal the [surface-only](glossary.md#surface-only) category. The optional slot
 records the chosen unit. Additional slot constraints are invalid on this
 form. An operator ask can instead use
 `{lit: [sine, sin], operator_spelling: sine}` with `resolves.op` set to
 `sin`. Lint checks the two spellings, their shared sense and the resolved
 abbreviation. An unrelated option, stale category or changed opcode fails.
 
-Verb categories may declare `selectional_roles`, mapping semantic role names
+Verb categories may declare `selectional_roles`, mapping [semantic role](glossary.md#semantic-role) names
 to noun categories. Children inherit roles and may narrow their targets to
 descendants. Optional `selectional_role_numbers` constrain each role to
 singular or plural; children cannot contradict inherited requirements.
@@ -347,8 +347,8 @@ and its declared lemma. `frame_categories` optionally restricts the family.
 `require_declared_frame: true` rejects a verb with no applicable declared
 frame; without it, the historical no-frame path is open.
 
-For coordinated clauses, `allow_ellipsis` lists mapped **slot names** that
-may be absent. An explicit complement still has to fit the selected frame.
+For [coordinated](glossary.md#coordination) clauses, `allow_ellipsis` lists mapped **slot names** that
+may be absent. An explicit [complement](glossary.md#complement) still has to fit the selected frame.
 For example, the second service in “charges $6 to wash a car and $3 to
 paint” can omit its object. Leave the unit empty until a unique service
 for that provider establishes it. The first object's unit does not carry
@@ -361,7 +361,7 @@ cost-account reading of “had lunch” selects an activity. Ordinary “had thr
 pencils” continues to use the verb's possession reading.
 
 Proper-name, plural-class and plural-pronoun permissions belong to the rule's
-reference policy, not the lexical taxonomy. They do not override a declared
+reference policy, not the lexical [taxonomy](glossary.md#taxonomy). They do not override a declared
 role-number requirement. Keep overlapping independent facets and negative
 exclusions explicit rather than recasting them as alternative senses.
 
@@ -371,15 +371,15 @@ These are fields on a `rulekit/categories@1` document:
 
 | Field | Relationship |
 | --- | --- |
-| `attribute_compatibility` | Descriptor category → noun categories (including adjective, comparative, preposition and nominal routes) |
+| `attribute_compatibility` | Descriptor category → noun categories (including adjective, [comparative](glossary.md#comparative), preposition and nominal routes) |
 | `adverb_verb_compatibility` | Adverb category → verb categories |
 | `measure_holder_compatibility` | Measure category → holder categories |
-| `partitive_measure_compatibility` | Partitive measure category → substance categories |
-| `expenditure_classes` | Product, modifier and transaction evidence for inclusion in or exclusion from a spending heading |
+| `partitive_measure_compatibility` | [Partitive](glossary.md#partitive) measure category → substance categories |
+| `expenditure_classes` | Product, [modifier](glossary.md#modifier) and transaction evidence for inclusion in or exclusion from a spending heading |
 | `adposition_roles` | Role name → one frame or alternative verb-hosted (`verb_category`) or nominal-hosted (`host_category`) preposition frames |
-| `subject_role_derivations` | Verb lemma → role and preserved prepositions |
+| `subject_role_derivations` | Verb [lemma](glossary.md#lemma) → role and preserved prepositions |
 | `context_synonyms` | Named gated surface equivalences |
-| `temporal_offsets` | Deictic temporal lemma → numeric offset |
+| `temporal_offsets` | [Deictic](glossary.md#deixis) temporal lemma → numeric offset |
 | `attrs` | Word → numeric attributes |
 | `formulas` | Word → typed derived attributes; explicit word definitions override category defaults |
 | `parameter_bindings` | Word → declared parameter equalities |
@@ -397,7 +397,7 @@ categories.
 
 | Field | Evidence required |
 |---|---|
-| Neither modifier field | The item has no modifier. |
+| Neither [modifier](glossary.md#modifier) field | The item has no modifier. |
 | `qualifier` | This modifier category must be present on the item. |
 | `preserving_qualifier` | The item is bare or carries a modifier in this category. |
 | `basis` | Restrict the relation to `purchase` or `payment`. Omission permits both. |
@@ -423,7 +423,7 @@ exclusion can settle that question while leaving the product's actual
 heading open. For instance, a pen may be excluded from a food total without
 deciding whether it is a school or office expense. Missing membership alone
 cannot justify an exclusion or a zero total. Conflicts, unidentified charges
-and possible subtotals require clarification.
+and possible subtotals require [clarification](glossary.md#clarification).
 
 The [classification convention](assumptions.md) belongs to the calculation.
 Its proof records the participating charges, price basis and exclusions.
@@ -447,7 +447,7 @@ dimensionless. Expressions support numeric constants, named inputs, arithmetic
 all be used. Addition requires equal dimensions; products and powers compose
 dimensions, and the result must match the declared dimension.
 
-An input may name another derived property or a scalar default. Compilation
+An input may name another derived property or a [scalar](glossary.md#scalar) default. Compilation
 rejects dependency cycles, binding cycles, incompatible dimensions, and unsafe
 expressions. Runtime evaluation uses the shared arithmetic logger, rejects
 missing or unused measurements, and checks declared equalities. Unit-bearing
@@ -467,7 +467,7 @@ must never follow from generic shape membership alone. Spatial dimension is
 a separate scalar: a solid's surface area has squared-length dimension while
 its volume has cubed-length dimension. An absent formula is unknown, not zero.
 
-Noun properties follow declared plural morphology; grammatical metadata on a
+Noun properties follow declared plural [morphology](glossary.md#morphology-and-inflection); grammatical metadata on a
 mixed-sense word does not become a property of its noun plural. Effective
 values, formula definitions, and origins are available through Registry's
 property accessors. SourceIndex retains editable declarations for authoring.
@@ -483,7 +483,7 @@ is `identity` or `qualifier`. The generator reads the same compiled property
 contract to choose compatible quantities and leaf parameters and omit unused
 optional parameter groups. `requires_committed_answer` keeps each generated
 property question subject to ordinary solve verification. Reader coverage can
-include output-unit variants even when generation omits those optional slots.
+include output-unit variants even when generation omits those optional [slots](glossary.md#token-span-and-slot).
 
 For example, a category-document fragment:
 
@@ -508,10 +508,10 @@ takes precedence, even when it fails a holder constraint.
 `polarity` is +1 or -1 for directional categories.
 `interchangeable` means members denote the same underlying measure;
 `superordinate` declares an author-vetted exhaustive subtype family.
-`coordinated_superordinate` instead admits an open class only under its
+`coordinated_superordinate` instead admits an [open class](glossary.md#closed-class-and-open-class-words) only under its
 explicit coordinated-evidence contract. It cannot coexist with
 `superordinate`. `dimension` identifies unit/dimension families for
-consumers that opt in. These flags have different purposes; ordinary
+[consumers](glossary.md#consumer) that opt in. These flags have different purposes; ordinary
 membership alone never licenses summing arbitrary siblings.
 
 ## Numbers and grammatical obligations
@@ -534,12 +534,12 @@ The Designer trace keeps the numeric `answer.value`. When available,
 `"1/3"`. Facts expose the same information by field name in `exact_fields`.
 Do not infer a denominator from an approximate result.
 
-An atomic numeric compound takes its own declared value during lexical
-condensation, independently of its components' numeric meanings. This does
+An atomic numeric compound takes its own declared value during [lexical](glossary.md#lexicon)
+[condensation](glossary.md#condensation), independently of its components' numeric meanings. This does
 not reinterpret an ordinary counted noun as a fraction.
 
 `rulekit/obligations@1` maps `roles` to `needs`, an optional subset
-`optional`, and per-need `direction` (`left, right, either`). Obligations
+`optional`, and per-need `direction` (`left, right, either`). [Obligations](glossary.md#obligation)
 belong to analyzed grammar. Do not suppress a missing role merely to obtain
 a numeric answer; use an explicit structural rule when the construction
 really supplies that role.
@@ -580,34 +580,34 @@ verbs belong in their category-owned frames.
 | `id` | Stable public identity; no authored priority |
 | `phase` | Use `read`; post-saturation patterns are not scheduled |
 | `match.sentence` | Ordered analyzed-unit pattern |
-| `where` | Shared semantic/morphological predicates |
-| `object_from_rate` | Name the `actor` and `predicate` slots and the `standalone` verb category. An omitted object outside this category needs one explicit earlier rate for this actor and activity. |
+| `where` | Shared semantic/morphological [predicates](glossary.md#predicate) |
+| `object_from_rate` | Name the `actor` and `predicate` [slots](glossary.md#token-span-and-slot) and the `standalone` verb category. An omitted object outside this category needs one explicit earlier rate for this actor and activity. |
 | `consumes` | Slots whose numeric values this construction accounts for |
-| `satisfies` | Slot → named obligations discharged structurally |
+| `satisfies` | Slot → named [obligations](glossary.md#obligation) discharged structurally |
 | `bindings` | Slot → need → actual target slot, for complete grammatical constructions |
 | `references` | Referring slot → actual target slot |
 | `emits` | Typed facts with slot templates or numeric expressions |
 | `overlapping` | Opt into adjacent overlapping match windows |
 | `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
 | `question_assumption` | `true` allows detached conditional promotion. `retained` keeps an anchored introductory literal inside the question-local premise. |
-| `independent_clause` | Opt a fact-emitting sentence reader into coordination and comma-boundary recovery. Both sides require full grammar coverage. A complete relation takes precedence over splitting a contrast. |
-| `requires_contrast_host` | An independent clause following a contrastive conjunction must remain attached to its host. Use this when detaching a restriction would lose its scope, as with a discount on the stated price. |
+| `independent_clause` | Opt a fact-emitting sentence reader into [coordination](glossary.md#coordination) and comma-boundary recovery. Both sides require full grammar coverage. A complete relation takes precedence over splitting a contrast. |
+| `requires_contrast_host` | An independent clause following a contrastive [conjunction](glossary.md#conjunction-and-disjunction) must remain attached to its host. Use this when detaching a restriction would lose its scope, as with a discount on the stated price. |
 | `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
 | `comparison_where` | Additional predicates for a complete comparison that emits a quantity followed by a relation. A failed predicate leaves the independent quantity and records the unresolved measure for questions that omit the object. An unsupported standard cannot supply a factor or result. |
 | `generation, generation_context, generation_where, generation_where_examples, generation_quantities, generation_profiles, generation_minimum_counts` | Authoring controls, described below |
 
-`satisfies` records structural satisfaction, not a referent. `references`
-retains a real target and checks its anaphoric compatibility. They cannot both
+`satisfies` records structural satisfaction, not a [referent](glossary.md#referent). `references`
+retains a real target and checks its [anaphoric](glossary.md#anaphora) compatibility. They cannot both
 claim the same slot's `refers` need. Neither permits arbitrary missing evidence
 to be ignored. `bindings: {each: {collection: holders}}` preserves the actual
-counted collection for a floating distributive. Its source need and both scalar
+counted collection for a floating [distributive](glossary.md#collective-and-distributive). Its source need and both [scalar](glossary.md#scalar)
 slots are checked at compile time; a bound need cannot also use `satisfies`.
 
-A reference target such as `site.owner` selects the explicit antecedent of
+A reference target such as `site.owner` selects the explicit [antecedent](glossary.md#antecedent) of
 a possessed `site` slot. In “John’s office”, that target is John. A bare
-office or a possessive pronoun with an unknown owner cannot supply it.
+office or a [possessive](glossary.md#possessive-and-possessor) pronoun with an unknown owner cannot supply it.
 
-An emitted fact is not automatically an answer. Consumers must use compatible
+An emitted fact is not automatically an answer. [Consumers](glossary.md#consumer) must use compatible
 evidence and guards must permit the commitment. Empty `emits` can preserve
 a complete nonnumeric frame without inventing quantities, but consuming
 values is not a general escape hatch for unsupported numeric prose.
@@ -632,8 +632,8 @@ surface prepositions interchangeable.
 ## Match tokens
 
 Choose a closed `role`, a grammatical `lit`, a named `slot` or an `opt`
-sequence. Slots use a built-in `type` or a category `cat`. Optional groups
-contain ordinary tokens. Tokens match analyzed and condensed units.
+sequence. [Slots](glossary.md#token-span-and-slot) use a built-in `type` or a category `cat`. Optional groups
+contain ordinary tokens. Tokens match analyzed and [condensed](glossary.md#condensation) units.
 
 A categories document can declare
 [grammatical roles](../packs/core-english/categories/grammatical-roles.yaml).
@@ -651,9 +651,9 @@ keeps the role on the token for inspection.
 Use `consume_skipped` to claim a normally skippable article. A single
 article inside `opt` licenses omission at that position. A larger group
 omits the whole construction. For example, “does it cost” is optional
-as a clause. Its expletive requires a named `capture_role: pronoun` and
+as a clause. Its [expletive](glossary.md#expletive) requires a named `capture_role: pronoun` and
 `satisfies` for `refers`. A binder needs a slot in `local_binders`.
-An anaphor still needs the rule's ordinary evidence for its antecedent.
+An [anaphor](glossary.md#anaphora) still needs the rule's ordinary evidence for its [antecedent](glossary.md#antecedent).
 See [calculation markers](calculations.md#grammatical-roles-and-reference)
 for the corresponding typed span grammar.
 
@@ -661,42 +661,42 @@ Common built-in types include `number, ordinal, fraction, multiplier, ratio, nam
 noun, plural, counted, possessed, qualified, verb, auxiliary, pronoun`.
 `ratio` accepts complete fractions and multipliers in a construction that identifies
 the quantity to scale. The rule supplies the reference and any value bounds.
-`ordinal` matches a productive numeric ordinal, separately from a cardinal
-count. Lexical ordinals remain pack-declared noun modifiers. Numeric ordinal
+`ordinal` matches a productive numeric [ordinal](glossary.md#cardinal-and-ordinal), separately from a cardinal
+count. [Lexical](glossary.md#lexicon) ordinals remain pack-declared noun [modifiers](glossary.md#modifier). Numeric ordinal
 slots currently have no Designer generation realizer.
 Structured types include `point, date, formula`. `proper_name` excludes a
 resolved pronoun; `common_noun` is narrower than a general entity.
-`bare_plural` and `generic_plural` describe generic class subjects, not
-arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
+`bare_plural` and `generic_plural` describe [generic](glossary.md#generic) class subjects, not
+arbitrary [definite](glossary.md#determiner) plural references. Live schemas lists all `SLOT_TYPES`.
 
 | Token fields | Purpose |
 | --- | --- |
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
 | `nominal_categories` | License a category as a standalone entity, for example a colour label. A group pronoun still needs a resolved roster for group reasoning. |
 | `counted, uncounted, possessed, qualified, attributive_counted, allow_head_count` | Structural noun requirements |
-| `singleton_event_of` | On a `type: counted` item, name a separate predicate slot. A single countable object licensed by that exact predicate supplies one unit for this event. Other slots still see an uncounted noun. |
+| `singleton_event_of` | On a `type: counted` item, name a separate [predicate](glossary.md#predicate) slot. A single countable object licensed by that exact predicate supplies one unit for this event. Other slots still see an uncounted noun. |
 | `unpossessed` | Exclude a category slot with a retained owner. Unlike `class_only`, this permits a label such as *Jar C*. Use a separate reader that carries the owner for *Mira’s desk*. |
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
 | `all_qualifiers` | Require every retained modifier to belong to `qualifier_cat`, including nested qualifiers |
-| `determined_plural` | Require an identified group even for a plural referential noun, as in a partitive selection |
+| `determined_plural` | Require an identified group even for a plural [referential](glossary.md#referent) noun, as in a [partitive](glossary.md#partitive) selection |
 | `referential, bare_reference_category, determinerless_category` | Referential completeness and explicit exceptions |
 | `bare, class_only, standalone, single_word` | Additional shape restrictions |
-| `numeric_sequence` | Use a named `span: true` with `list` or `components`. Both require at least two numeric counts. A list permits a final conjunction. Components require comma separators. Resolve the entire field with `"{slot.numeric_values}"` to preserve ordered operands, including repetitions. |
-| `integer, value_positive, value_min, value_max` | `integer` requires a whole number on a scalar number or counted noun. `value_positive` requires a finite value strictly above zero. |
+| `numeric_sequence` | Use a named `span: true` with `list` or `components`. Both require at least two numeric counts. A list permits a final [conjunction](glossary.md#conjunction-and-disjunction). Components require comma separators. Resolve the entire field with `"{slot.numeric_values}"` to preserve ordered operands, including repetitions. |
+| `integer, value_positive, value_min, value_max` | `integer` requires a whole number on a [scalar](glossary.md#scalar) number or counted noun. `value_positive` requires a finite value strictly above zero. |
 | `fraction_within_whole, word_fraction_within_whole, fraction_positive` | Part-of-whole and positivity contracts |
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
-| `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
+| `bare_form, finite_form, present_participle, past_participle` | Verb [morphology](glossary.md#morphology-and-inflection) |
 | `span, span_blocks` | Bounded span capture and category barriers |
 | `span_blocks_counted` | Exclude nouns merged with a count or numeric index. A standalone year can still appear inside a verbal description. |
-| `span_blocks_values` | `true` blocks any value. `operators` blocks fractions and multipliers unless the span begins with the complementizer of a factive report. It preserves bare years and comparison counts. |
-| `span_requires_noun` | With `span_head_number`, require a non-possessed common noun head with the specified number before any PP |
-| `span_blocks_progressive` | Refuse a leading verbal present participle in a copular complement while retaining article-led nominal descriptions |
-| `span_blocks_infinitive_after` | Block a leading infinitive only after a head in the specified verb category |
+| `span_blocks_values` | `true` blocks any value. `operators` blocks fractions and multipliers unless the span begins with the [complementizer](glossary.md#complementizer) of a [factive](glossary.md#factive) report. It preserves bare years and comparison counts. |
+| `span_requires_noun` | With `span_head_number`, require a non-possessed [common noun](glossary.md#common-noun-and-proper-name) head with the specified number before any PP |
+| `span_blocks_progressive` | Refuse a leading verbal [present participle](glossary.md#participle) in a [copular](glossary.md#copula) [complement](glossary.md#complement) while retaining article-led nominal descriptions |
+| `span_blocks_infinitive_after` | Block a leading [infinitive](glossary.md#infinitive) only after a head in the specified verb category |
 | `simple_tense` | Require a simple finite verb in the `present`, `past` or `either` tense, excluding merged perfects |
 | `span_head_number` | On a span, reject a conflicting known singular or plural noun head before the first preposition. Preserve the full captured phrase. |
 | `temporal_adjunct` | Requires a dedicated `span: true` slot. Capture a complete event-time phrase of up to four analysed units, including its determiners and attached day part. Use a compatible `generation_phrase` for standalone generation. Keep elapsed durations in their own `elapsed_time` slots. |
-| `calendar_role` | Use separate `span: true` slots for `origin` and `coordinate` around a singular copula. Both operands and the tense must agree in one complete assertion, such as “Yesterday was Sunday.” A successful read can constrain the story calendar. Event adjuncts remain local to their predicates. |
+| `calendar_role` | Use separate `span: true` slots for `origin` and `coordinate` around a singular copula. Both operands and the tense must agree in one complete assertion, such as “Yesterday was Sunday.” A successful read can constrain the story calendar. Event [adjuncts](glossary.md#adjunct) remain local to their predicates. |
 | `enumeration_cat` | Span-only: an exact singleton or conjunctive list of heads in this category |
 | `enumeration_counted` | Require one counted nominal per enumeration member; per-item emission retains its value and reference |
 | `enumeration_distinct_heads` | Require distinct nominal heads across the enumeration. Incompatible with `enumeration_shared_unit`. Leave off for lists distinguished by modifiers on one head. |
@@ -707,7 +707,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 
 A `referential` singular common noun generally needs a determiner or other
 identity-bearing structure; a proper name does not. `bare_reference_category`
-is a pack-owned exception, not permission to accept every bare noun.
+is a pack-owned exception, not permission to accept every [bare noun](glossary.md#bare-plural-and-bare-noun).
 
 `fraction_within_whole` bounds all fraction values to [0, 1].
 `word_fraction_within_whole` applies it to word/slash fractions, but exempts
@@ -720,9 +720,9 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
 Use `count_noun: true` for a slot requiring a declared count paradigm.
-This checks the noun lemma for a registered plural in both reading and
+This checks the noun [lemma](glossary.md#lemma) for a registered plural in both reading and
 generation. It works with `uncounted: true` when the noun has no numeral,
-as in “each magazine”. Grammatical singular alone also admits mass nouns.
+as in “each magazine”. Grammatical singular alone also admits [mass nouns](glossary.md#mass-noun).
 
 A counted singular unit can use `attributive_unit: true` when modifying
 another noun, either bare or as a qualified head. The unit stays singular
@@ -773,13 +773,13 @@ ordinary checks on the resulting example.
 
 ## Cross-slot predicates
 
-Each `where` entry declares one predicate. Slot names must belong to the
-construction. Most predicates require specific scalar types or category
+Each `where` entry declares one [predicate](glossary.md#predicate). [Slot](glossary.md#token-span-and-slot) names must belong to the
+construction. Most predicates require specific [scalar](glossary.md#scalar) types or category
 roots; compile the pack to validate these contracts.
 
 | Predicates | Use |
 | --- | --- |
-| `same_lemma, same_surface, same_phrase` | Match lexical, written, or phrase identity |
+| `same_lemma, same_surface, same_phrase` | Match [lexical](glossary.md#lexicon), written, or phrase identity |
 | `same_number, number_compatible` | Number identity or subject/verb agreement |
 | `whole_partition` | Require a whole population, a whole first allocation, and a whole second allocation from the remaining pool |
 | `subset_counts: [total, part]` | Both counts must be whole and nonnegative. The part cannot exceed this specific total. |
@@ -788,14 +788,14 @@ roots; compile the pack to validate these contracts.
 | `same_presence, mutually_exclusive` | Coupled or alternative optional branches. For mutually exclusive sibling branches, generation chooses one available branch or omits all of them. Explicit bindings take precedence. |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
 | `owner_matches` | Possessed argument belongs to the named owner |
-| `same_category_membership` | Bound slots share membership under a declared category. With `same_lemma_outside: true`, non-members must also share a lemma, allowing alternation only within the named family. |
+| `same_category_membership` | Bound slots share membership under a declared category. With `same_lemma_outside: true`, non-members must also share a [lemma](glossary.md#lemma), allowing alternation only within the named family. |
 | `category_contains, category_nonoverlap` | Collection membership / nonoverlapping categories |
 | `bound_requires_type, bound_requires_category, bound_rejects_category` | Optional controller conditions a target |
-| `bound_requires_form, category_requires_bound` | Morphology or presence depends on a controller |
+| `bound_requires_form, category_requires_bound` | [Morphology](glossary.md#morphology-and-inflection) or presence depends on a controller |
 | `verb_roles_compatible` | Map slots to category-owned complete verb frames |
 | `verb_role_compatible` | Legacy conditional facet or negative exclusion |
 | `measure_holder_compatible, partitive_compatible` | Apply category-owned measure relationships |
-| `attribute_compatible, modifier_host_compatible, adverb_verb_compatible` | Apply modifier relationships |
+| `attribute_compatible, modifier_host_compatible, adverb_verb_compatible` | Apply [modifier](glossary.md#modifier) relationships |
 | `polarity_compatible, proportional_delta_compatible` | Consistent direction and legal proportional magnitude |
 | `text_prefix_split` | Declared structural split of a text value |
 | `name_count, absent, slot_not_category, preceding_verb_category, unbound` | Structural boundaries. Sentence-wide `absent` checks lemmas and folded modifiers. |
@@ -822,7 +822,7 @@ noun-host predicate can enforce attachment restrictions on both readings.
 
 `bound_requires_category` can include `bound_cat` to activate the restriction
 only for controller words in that category. For example, third-person
-possessives can restrict a nearby relationship owner while first- and
+[possessives](glossary.md#possessive-and-possessor) can restrict a nearby relationship owner while first- and
 second-person possessives remain anchored to the speaker or addressee.
 
 The example `number_compatible: [who, verb]` checks agreement, not semantic
@@ -839,16 +839,16 @@ define each payload's runtime contract.
 
 String templates such as `'{who}'`, `'{item.qualified}'`, or
 `'{who.owner}'` render bound identities/attributes. Numeric fields such as
-`value: item` read a slot value; arithmetic expressions use the restricted
-evaluator, not Python execution. `sign(dir)` reads category polarity.
-`attr(slot, name)` can supply a whole numeric field from the bound lemma's
-declared scalar attribute. If the slot or attribute is missing, the rule
+`value: item` read a [slot](glossary.md#token-span-and-slot) value; arithmetic expressions use the restricted
+evaluator, not Python execution. `sign(dir)` reads category [polarity](glossary.md#polarity).
+`attr(slot, name)` can supply a whole numeric field from the bound [lemma](glossary.md#lemma)'s
+declared [scalar](glossary.md#scalar) attribute. If the slot or attribute is missing, the rule
 emits no facts.
 Not every unit property is a supported template attribute.
 
 `'{people.members}'` emits a tuple of canonical heads from a span with
 `enumeration_cat`. The compiler requires that gate; the matcher rejects
-mixed-category, modified, counted, and disjunctive lists. Named-holder asks
+mixed-category, modified, counted, and [disjunctive](glossary.md#conjunction-and-disjunction) lists. Named-holder asks
 use the same list grammar and require at least two names.
 On a plain name enumeration, `generation_name_pair: true` samples two
 distinct project names joined by a declared holder-list conjunction.
@@ -866,7 +866,7 @@ distinct identities. Generation rejects domains above 512 combinations.
 `'{group.group_members}'` reads the members resolved for a scalar group
 reference. In a `group_total` emission an omitted optional group leaves
 the total unscoped. An explicit reference awaiting resolution keeps the
-total out of the fact store until discourse binding supplies its members.
+total out of the fact store until [discourse](glossary.md#discourse) binding supplies its members.
 `'{group.group_measure}'` recovers an omitted measure from that same
 reference. Use it only in the `measure` field of a `group_total` with
 `members: '{group.group_members}'`. A preceding `allocation_ratio` with
@@ -875,7 +875,7 @@ source can supply the omitted resource.
 
 `'{resource.owner_identity}'` reads a resolved, unmodified owner identity
 from the structured reference; unresolved ownership renders empty and must
-be rejected by the consumer.
+be rejected by the [consumer](glossary.md#consumer).
 
 Keep identity and qualifiers in fields supported by the target fact.
 Do not encode several meanings into an opaque concatenated string when a
@@ -883,8 +883,8 @@ typed field exists. A count of people, an item amount, a goal, a credit limit,
 and an actual account entry are different commitments.
 
 Portioned-whole rules retain structured noun references on `batch_evidence`.
-Modifiers are composed using ordinary noun grammar and category-owned
-compatibility; product variants do not need atomic lexicon entries or alias
+[Modifiers](glossary.md#modifier) are composed using ordinary noun grammar and category-owned
+compatibility; product variants do not need atomic [lexicon](glossary.md#lexicon) entries or alias
 families. Later less-specific references may describe the one established
 population, while an extra or contradictory modifier declines. Nominal
 compounds retain both the modifier's head and its own qualifiers.
@@ -898,7 +898,7 @@ alone cannot distinguish this week from the previous week.
 Three scoped aggregation facts preserve information that ordinary quantities
 cannot express on their own:
 
-- `allocation_group` carries the source, resource, exhaustive named recipients,
+- `allocation_group` carries the source, resource, exhaustive named [recipients](glossary.md#semantic-role),
   and optional stated recipient count. Its consumer reuses ordinary receipt
   quantities, relations and holder totals.
 - `indexed_path_evidence` distinguishes a route's checkpoint population, known
@@ -913,10 +913,10 @@ cannot express on their own:
 
 Special emission metadata includes `temporal_perspective`,
 `distributive` (quantity/rate), and `container_count` (quantity).
-`attribution` attaches stated roles to the fact's provenance. It names the
+`attribution` attaches stated roles to the fact's [provenance](glossary.md#provenance). It names the
 `predicate` slot and can name `actor`, `subject` and `recipient` slots.
 
-`event_roles` associates participant slots with each predicate occurrence.
+`event_roles` associates participant slots with each [predicate](glossary.md#predicate) occurrence.
 For example, a transfer comparison can declare the following roles.
 
 ```yaml
@@ -929,10 +929,10 @@ The two verb slots retain separate coordinates. The roles explain which
 mention supplies the comparison and which supplies the current event.
 They do not by themselves establish a common actor.
 
-`open_actor_of: verb` on a referential entity slot names the predicate
+`open_actor_of: verb` on a [referential](glossary.md#referent) entity slot names the predicate
 governing that subject. Two forms of premise can use this declaration.
 A measured change must be independent of the actor in every effect field
-and pass the ordinary guards for every supported alternative. A comparative
+and pass the ordinary guards for every supported alternative. A [comparative](glossary.md#comparative)
 recipient transfer must declare both pairs of roles and require actor
 agreement. The unresolved form emits a pending comparison. Only a scoped
 interpretation of the stock account can assign that transfer to a giver.
@@ -950,16 +950,16 @@ of shoppers, buyers and customers without narrowing the reader to them.
 
 When marking genuine subject omission, use
 `preceding_verb_category: {slot: verb, cat: measurement_placement_verb, subject: shared}`.
-The finite predicate must follow a coordination boundary with no intervening
+The finite predicate must follow a [coordination](glossary.md#coordination) boundary with no intervening
 written subject. A simple preceding category check alone can match a suffix
 of a clause that contains its own subject.
 
-On a transfer, give both ledger entries the same attribution. The recipient's
+On a transfer, give both ledger entries the same [attribution](glossary.md#attribution). The recipient's
 reference and source span let the reader distinguish transfers to different
 people. A question naming a recipient requires evidence for that person.
 `recipient_count` names the slot carrying the group's stated value and
 requires a `recipient`. Use `site: [preposition, place]` for an occurrence's
-location. The adposition must license a spatial location for the predicate
+location. The [adposition](glossary.md#adposition) must license a spatial location for the predicate
 and place. Use `period` for the reference that qualifies a reporting period.
 When a comparison elides a verb, bind each count's own site or period
 explicitly even if both counts share the predicate. For a single quantity
@@ -994,7 +994,7 @@ reference stays open.
 
 “Then” records sequence alone. “A few hours later” records an approximate
 interval in hours. “After two hours” records an exact two-hour interval.
-A clause can put the adjunct before the actor (“A few hours later, Nora
+A clause can put the [adjunct](glossary.md#adjunct) before the actor (“A few hours later, Nora
 bought …”) or between the actor and the predicate (“Nora then bought …”).
 A count or cash balance can use the transaction with any of these modifiers.
 An exact duration calculation requires an exact amount and a resolved reference.
@@ -1024,13 +1024,13 @@ asks:
 ```
 
 `resolves` is a normalized query, not an expected answer. Its fields are
-defined by the named consumer; values are strings or lists of strings.
+defined by the named [consumer](glossary.md#consumer); values are strings or lists of strings.
 Consult an existing ask for that consumer before adding a new surface.
 The example is intentionally narrow and does not replace the richer
 agreement/role boundaries of production asks.
 
 Use `alternate_forms` to name additional question patterns with the same rule
-ID and resolution. Each form has its own `question` token sequence and
+ID and resolution. Each form has its own `question` [token](glossary.md#token-span-and-slot) sequence and
 optional `where`, `satisfies`, and `disambiguates` fields. Bind the slots
 the shared resolution needs. Forms inherit the rule's `generation` settings
 unless they supply their own. Set `prefer_for_generation: true` to try a
@@ -1039,14 +1039,14 @@ identify the matched form by name and use `default` for the main pattern.
 
 An ask can share `item: "{item.members}"` across a noun and an unqualified
 `enumeration_cat` span. The noun keeps its structured reference and returns
-one lemma. The span returns the ordered list of heads. Set
+one [lemma](glossary.md#lemma). The span returns the ordered list of heads. Set
 `enumeration_min_members` and `enumeration_distinct_heads` to require multiple
-distinct items. Coordination cannot discard a possessor, label or modifier.
+distinct items. [Coordination](glossary.md#coordination) cannot discard a [possessor](glossary.md#possessive-and-possessor), label or [modifier](glossary.md#modifier).
 
 For a total with an optional pronominal subject, pair
 `require_discourse_group: "{who}"` and `holders: "{who.group_members}"`.
 An omitted subject leaves a bare total. An unresolved explicit subject keeps
-the group requirement, so the consumer can ask for clarification or decline.
+the group requirement, so the consumer can ask for [clarification](glossary.md#clarification) or decline.
 A different slot cannot discharge that requirement.
 
 Use `generation.where` on an ask to restrict the examples the generator
@@ -1056,18 +1056,18 @@ The reader can still recognize a self-comparison and explain the decline
 after resolving both references. A constraint that applies to every reading
 belongs in the ask's own `where`.
 
-For an indefinite verbal question, the `where` predicate
+For an [indefinite](glossary.md#determiner) verbal question, the `where` [predicate](glossary.md#predicate)
 `unmarked_present: {verb: v, complement: p, required: true}` selects a
-simple present without an overt time anchor. Its complement with
-`required: false` keeps a dated or perfect reading separate. The verb must
+simple present without an overt time anchor. Its [complement](glossary.md#complement) with
+`required: false` keeps a dated or [perfect](glossary.md#aspect) reading separate. The verb must
 be a `singular_finite` slot and the complement a span. Independently exclude
 frequency and calendar markers in broader spans so the marked construction
 owns them. Use `{v.aspect}` to preserve the distinction between simple
-and merged perfect forms. Ground, existential and universal verbal rules
+and merged perfect forms. Ground, [existential](glossary.md#existential-and-universal) and universal verbal rules
 can specify `aspect: progressive` or `aspect: habitual`. For habitual
 predicates, retain any explicit `frequency` and `recurrence` in both
 emission and resolution. The absolute negative uses `frequency: none`
-with negative polarity. See the [activity rules](../packs/logic/rules/activities.yaml).
+with [negative polarity](glossary.md#polarity). See the [activity rules](../packs/logic/rules/activities.yaml).
 
 Class tendencies use `fact: generic` and `consumer: generic-verdict`. Use the
 same complete `cls` and `pred`, `genericity`, `predicate_kind`, property sign
@@ -1085,9 +1085,9 @@ following contracts.
 | --- | --- | --- |
 | `verbal`, `copular` | `quantified` | Class-wide or generic |
 | `practice`, `possession`, `location` | `quantified` | Existential, class-wide or generic |
-| `relative` | `conditional` | Unresolved or confirmed strict implication |
-| `disjunction` | `quantified_disjunction` | Unresolved or confirmed strict disjunction |
-| `occurrence` | `existential` | Grammar supplies a bounded or progressive witness |
+| `relative` | `conditional` | Unresolved or confirmed strict [implication](glossary.md#implication-and-entailment) |
+| `disjunction` | `quantified_disjunction` | Unresolved or confirmed strict [disjunction](glossary.md#conjunction-and-disjunction) |
+| `occurrence` | `existential` | Grammar supplies a bounded or progressive [witness](glossary.md#witness) |
 
 Use `span_location: attached` for a head with a terminal place restriction,
 `whole` for a location predicate, and `exclude_whole` for its property sibling.
@@ -1095,10 +1095,10 @@ An independently recorded terminal time anchor leaves the complete phrase key
 intact. The Designer’s **Premise meaning** selector applies only to one
 occurrence. Choosing how to read a question leaves every premise unchanged.
 
-A coordinated copular reader declares `group_subjects: [s1, s2]` with distinct
+A coordinated [copular](glossary.md#copula) reader declares `group_subjects: [s1, s2]` with distinct
 name slots, a shared `pred` span and one candidate atom per subject. The
 predicate's categories decide whether those atoms are licensed. A singular
-collective identity or reciprocal relation stays on the group. An unsupported
+[collective](glossary.md#collective-and-distributive) identity or [reciprocal](glossary.md#reflexive-and-reciprocal) relation stays on the group. An unsupported
 property cannot default to individual assertions.
 
 For an overtly coordinated activity or quantity, use a named enumeration
@@ -1108,7 +1108,7 @@ and a `group_claim` emission with `members: "{people.members}"`.
 as `each` or `marker` supplies a grammatical reading for an otherwise
 ambiguous activity. The `action` slot supplies perspective. The `prep`
 and `place` slots preserve a site. `allocation: equal` describes an explicit
-division of a whole among the stated recipients.
+division of a whole among the stated [recipients](glossary.md#semantic-role).
 
 A `group_total` uses `total_item` to identify its counted slot. For a
 fronted marker, bind the subject in `scope` (for example, `"{who}"`) to
@@ -1162,12 +1162,12 @@ question-local grammatical roles.
 `disambiguates: [slot, ...]` lets the selected construction commit the listed
 category slots to their category's root sense. Each slot must be unique,
 category-gated, and a single analyzed unit. Selection is recorded in the
-reader trace and removes obligations belonging only to discarded senses.
+reader trace and removes [obligations](glossary.md#obligation) belonging only to discarded senses.
 It does not select senses in unmatched prose or discharge an unrelated need.
 Read-phase sentence rules use the same field and validation contract. Statistical
 inquiries select their aggregate and frequency senses only inside a complete
 inquiry frame.
-The material-area ask uses this for the interrogative amount word, remainder
+The material-area ask uses this for the [interrogative](glossary.md#declarative-and-interrogative) amount word, remainder
 adjective, and square-unit modifier in a complete area question.
 
 Only one ask is selected. It wins by consumed units, category depth, and a
@@ -1224,14 +1224,14 @@ and variant.
 
 Generation is authoring support, not another grammar. Matching, generation
 availability, filler pruning, and the final round trip share the relevant
-slot and predicate contracts. A supported rule can still generate a bad
+[slot](glossary.md#token-span-and-slot) and [predicate](glossary.md#predicate) contracts. A supported rule can still generate a bad
 sentence: exposing that defect is one reason for human review.
 
 ### Generating open spans
 
 An ordinary `span: true` can read more phrases than a generator can safely
 produce. Use `generation_phrase` to define a small domain of examples for
-that span. The reader keeps its original boundaries and category checks.
+that [span](glossary.md#token-span-and-slot). The reader keeps its original boundaries and category checks.
 
 ```yaml
 - slot: pred
@@ -1243,15 +1243,15 @@ that span. The reader keeps its original boundaries and category checks.
       - {cat: noun, forms: [school, library]}
 ```
 
-Each part takes individual lexical `forms`, a `cat`, both together for
+Each part takes individual [lexical](glossary.md#lexicon) `forms`, a `cat`, both together for
 their intersection, or a `names` group. The project fixture file
 [`generation.yaml`](../projects/scratch/generation.yaml) supplies
 `name_groups` in addition to its default `names`. Missing groups block
-sampling. On scalar slots, `generation_names` selects a group for a name,
-proper name or entity. `generation_forms` selects preferred forms for a
+sampling. On [scalar](glossary.md#scalar) slots, `generation_names` selects a group for a name,
+[proper name](glossary.md#common-noun-and-proper-name) or entity. `generation_forms` selects preferred forms for a
 slot. A multiword compound must bind as one unit in the full reading.
 On a possessed category slot, `generation_counted_owners: [2 people, 3 people]`
-selects counted possessors. The reader must recover the owner's count
+selects counted [possessors](glossary.md#possessive-and-possessor). The reader must recover the owner's count
 and the possessed head separately. Supply forms compatible with the
 apostrophe-s construction.
 
@@ -1263,7 +1263,7 @@ surname prefixes and hyphens. The declaration specifies the spelling
 convention for this construction.
 
 The project can supply `structural_values.ordinal` with positive digit
-ordinals and `structural_values.scale_label` with uppercase single letters.
+[ordinals](glossary.md#cardinal-and-ordinal) and `structural_values.scale_label` with uppercase single letters.
 The surrounding assessment and preposition must license a label. An
 index identifies the relevant class or section independently of its count.
 Use `generation_comma_after: true` to place a comma at a particular binding.
@@ -1272,15 +1272,15 @@ and a percentage spelling can supply a fraction, ratio or percent slot.
 Quote these spellings in YAML. Ordinary number bounds and agreement still
 apply. The defaults for other rules do not gain these examples.
 On a category slot, the complete category remains available to the reader.
-These sampling choices supply no facts about the referent.
+These sampling choices supply no facts about the [referent](glossary.md#referent).
 A noun part can declare `number: singular` or `number: plural` to select
 forms through the registered noun paradigms. A missing form blocks sampling.
 A `same_phrase` constraint shares the entire canonical phrase across repeats,
-including modifiers. The reader still checks the realized sentence.
+including [modifiers](glossary.md#modifier). The reader still checks the realized sentence.
 
 Two matching options constrain agreement. `singular_finite: true` on
-a verb slot excludes bare plural presents and nonfinite forms.
-`plural_class: true` on a `proper_name` slot requires plural morphology
+a verb slot excludes [bare plural](glossary.md#bare-plural-and-bare-noun) presents and nonfinite forms.
+`plural_class: true` on a `proper_name` slot requires plural [morphology](glossary.md#morphology-and-inflection)
 when a capitalized class has no noun entry. Use it only when the surrounding
 construction also requires plural agreement.
 
@@ -1294,15 +1294,15 @@ reports an oversized domain.
 A named scalar grammatical literal can declare `capture_role`, for example
 `{lit: is, slot: wrapper, capture_role: verb}`. This is a **reader** constraint.
 The compiler checks the lexical role and the matcher checks the selected sense.
-Use the capture in `bindings` or `satisfies` only for an obligation established
+Use the capture in `bindings` or `satisfies` only for an [obligation](glossary.md#obligation) established
 by the complete construction.
 
-For a quantified construction, `local_binders: {cls: [continuation]}`
+For a [quantified](glossary.md#quantifier) construction, `local_binders: {cls: [continuation]}`
 binds the captured pronoun to the variable introduced by `cls` within the
 matched sentence. An empty list marks a local variable with no resumptive
-pronoun. The compiler requires disjoint bindings and rejects competing
+pronoun. The compiler requires [disjoint](glossary.md#disjoint) bindings and rejects competing
 `references` or `satisfies` declarations for the same reference. Use
-`references` for a definite antecedent. Keep all class and event restrictions
+`references` for a [definite](glossary.md#determiner) [antecedent](glossary.md#antecedent). Keep all class and event restrictions
 in the emitted fact. A binder alone proves no class membership.
 
 ### Evidence inside a question
@@ -1320,15 +1320,15 @@ question_consumers: [shared-account-cost]
 
 For “How much does each player pay if the players split the bill equally?”,
 the short ask selects the requested payer. The premise supplies the division
-policy. Both readers must match again after discourse resolution. A separate
+policy. Both readers must match again after [discourse](glossary.md#discourse) resolution. A separate
 condition before the question can supply other facts. The new suffix route
-accepts one boundary and at most three coordinated parts. An intact ask
+accepts one boundary and at most three [coordinated](glossary.md#coordination) parts. An intact ask
 that owns all the words takes precedence. Existing numeric recovery and
 retained introductions keep their own admission checks.
 
 A property ask may declare `question_subject: shape` when its nominal
-`shape` slot introduces the object being measured. An opt-in premise can
-then take that noun as the referent of an attached singular subject. The
+`shape` [slot](glossary.md#token-span-and-slot) introduces the object being measured. An opt-in premise can
+then take that noun as the [referent](glossary.md#referent) of an attached singular subject. The
 premise keeps its own slot name and category. For example, the first token
 of a side measurement can be written as follows.
 
@@ -1345,8 +1345,8 @@ ordinary reader and survive final ask selection. The frame records the
 written expression, its original span, the supplying reader and any
 borrowed host slot. See the section on evidence governed by one question in `docs/deixis.md`.
 
-Use `local_evidence` on an ask for dependent clauses. A participle, a
-controlled infinitive or a phrase such as “without losing resin” can require
+Use `local_evidence` on an ask for dependent clauses. A [participle](glossary.md#participle), a
+controlled [infinitive](glossary.md#infinitive) or a phrase such as “without losing resin” can require
 the grammar of the governing question. Declare the fields that the clause
 supplies and the roles it borrows. For example, the following declaration
 belongs to the explicit recovery template in `mixtures.yaml`.
@@ -1364,13 +1364,13 @@ local_evidence:
 ```
 
 - `anchors` selects the span of the realized slots. `through_end` extends
-  the span through the last constituent. Mark a grammatical connector with
+  the span through the last [constituent](glossary.md#constituent). Mark a grammatical connector with
   `connector_slot`, `initial_connector` or a preceding `connector` literal.
 - `borrow` retains the host's roles. `links` maps a controlled referring
-  slot to a borrowed antecedent. Ordinary discourse still resolves independent
+  slot to a borrowed [antecedent](glossary.md#antecedent). Ordinary discourse still resolves independent
   mentions. An optional source can use `when_bound`.
 - `fields` names existing `resolves` entries. Each field has one owner.
-  The core query excludes these entries. The consumer can select an event,
+  The core query excludes these entries. The [consumer](glossary.md#consumer) can select an event,
   goal, policy or state using `ctx.local(kind, role)`. A committed result
   must use every such constituent. Flat query clients retain the combined
   view. A local clause never directly supplies the value of the answer.
@@ -1400,14 +1400,14 @@ following step uses the question's `shape` slot and one shared side value.
 ```
 
 The keys select where the step appears. Each value replaces only its
-initial subject slot. The predicate and measured quantities come from
+initial subject slot. The [predicate](glossary.md#predicate) and measured quantities come from
 the same declared production in every position. A review of one variant
 certifies only the occurrence it actually exercised.
 
 ### Evidence for standalone questions
 
 Use `generation.standalone` when independent sampling of the question
-slots would break agreement or produce an ungrounded reference. For
+[slots](glossary.md#token-span-and-slot) would break agreement or produce an ungrounded reference. For
 example, `ask/current-sales-value` can use a speaker or addressee with
 a plural subject and a singular period.
 
@@ -1427,7 +1427,7 @@ ordinary slot generator. The production supplies no evidence or answer.
 When a scenario already has suitable independent slots, set
 `generation.scenario.surface: true` to reuse them instead.
 
-If a pronoun needs a story antecedent or another reader wins in isolation,
+If a pronoun needs a story [antecedent](glossary.md#antecedent) or another reader wins in isolation,
 use `context_required: true` with `context_strategy: evidence` and a
 linked `scenario`. The ordinary reader must recover the intended form and
 bindings from the complete document. A template variant can override the
@@ -1472,7 +1472,7 @@ as `$agent` must join distinct steps and stays within this plan. The
 generator aligns actual reads, checks the selected ask and query, and
 removes each premise in turn to verify necessity. Reviewed mode uses
 only replay-valid premises. A plan can use two distinct reviews of the same
-rule when they establish different properties of one witness. Structural
+rule when they establish different properties of one [witness](glossary.md#witness). Structural
 coverage still counts those reviews as one group. Evidence plans cannot
 be combined with `context_required` or `evidence_rules`.
 
@@ -1498,8 +1498,8 @@ generation:
 * `names` samples distinct project names. `domains` samples each value
   independently. Each list inside `variants` chooses one complete assignment
   of its roles, for example a singular denominator and its plural form.
-  A pronoun choice describes one invented discourse. It adds no gender
-  information to the lexicon. A role beginning with `@` has plan-local scope.
+  A pronoun choice describes one invented [discourse](glossary.md#discourse). It adds no gender
+  information to the [lexicon](glossary.md#lexicon). A role beginning with `@` has plan-local scope.
 * `question` and `slots` select surface forms in the registered patterns.
   `include` selects optional literals in the question or on the step that
   declares it. A step's `requires` lists the emitted evidence kinds that
@@ -1519,7 +1519,7 @@ generation:
   required evidence kinds and fields. Each alternative must satisfy the
   declared contract. The actual reader, occurrence and review ID stay
   attached to the source. Use an alternative only when its participant,
-  predicate, time and modality support the same inference. An optional
+  [predicate](glossary.md#predicate), time and [modality](glossary.md#modal) support the same inference. An optional
   bonus and an already earned bonus have different truth conditions.
 * On the plan, `review_bindings` maps existing variables to a shared role
   and a realization. Available realizations are `mention`, `singular`,
@@ -1536,19 +1536,19 @@ generation:
   question slot `money` resolves to the participant in slot `who` of step
   zero. Steps are numbered from zero, including continuations. Both slots
   must be supplied by the plan. The verifier checks the full written phrase,
-  including a separately bound possessive, and compares the resolved
-  identities and referent numbers after the ordinary document read.
+  including a separately bound [possessive](glossary.md#possessive-and-possessor), and compares the resolved
+  identities and [referent](glossary.md#referent) numbers after the ordinary document read.
   This check cannot supply a missing antecedent.
-* For ordinary clauses without a premise rule, supply `fold` as separate
+* For ordinary clauses without a [premise rule](glossary.md#premise-rule-and-ask-rule), supply `fold` as separate
   tokens and `facts` as the required multiset of ordinary fact kinds.
   The plan can only check the facts the document actually produces.
-  A competing rule that takes over a required fold blocks the attempt.
+  A competing rule that takes over a required [fold](glossary.md#fold) blocks the attempt.
 * Choose exactly one source of evidence. Use one to six `steps` for a
   linked document, `operands` for measurements after a question pattern,
   or `self_contained: true` when the question slots already contain every
   operand. `terminal: '?'` can close a question after trailing operands.
   Question-local facts stay out of the reusable premise pool.
-* Set `surface: true` to use the correlated slots for standalone specimens.
+* Set `surface: true` to use the correlated slots for standalone [specimens](glossary.md#specimen).
   For an ask whose reader or participant requires prior evidence, set
   `generation.context_required: true` and `generation.context_strategy: evidence`
   with a plan containing a named story step. Such a plan requires a full
@@ -1562,7 +1562,7 @@ generation:
   Binding, reader, scope and budget failures leave the ask ungenerated.
 
 An ask with `interpretations` defaults to `ask_only` and returns a
-clarification. Each evidence plan on that ask must name one declared
+[clarification](glossary.md#clarification). Each evidence plan on that ask must name one declared
 `interpretation`. Ordinary asks omit that field.
 
 ```yaml
@@ -1576,7 +1576,7 @@ generation:
 Pass the chosen ID as `interpretation` when generating a confirmed
 scenario. Availability reports modes per option. Generation and replay
 carry that choice through every read, including evidence removal. In
-this example the class-wide plan supplies a universal law. A separate
+this example the class-wide plan supplies a [universal](glossary.md#existential-and-universal) law. A separate
 existential plan can join membership and possession for one named
 witness. Neither plan may choose the interpretation for the caller.
 
@@ -1585,13 +1585,13 @@ witness. Neither plan may choose the interpretation for the caller.
 | `generation` | Meaning |
 | --- | --- |
 | `premise` | Default reviewable premise |
-| `contextual` | Reviewable with declared surrounding discourse |
+| `contextual` | Reviewable with declared surrounding [discourse](glossary.md#discourse) |
 | `reader-only` | Recognition support, not offered as a generated premise |
 | `safety` | Intercepts invalid/incomplete prose to prevent false fallbacks |
 
 `generation: contextual` requires `generation_context` with at least
 one of `before`, `after`, `host` or `question`. The first two are lists of
-`sentence` token sequences with optional `where` constraints.
+`sentence` [token](glossary.md#token-span-and-slot) sequences with optional `where` constraints.
 A same-sentence `host` supplies a `sentence`, optional `where` constraints
 and a `relation`. Its `repeat` list names bindings also used in preceding
 discourse. The generator checks the exact source of each contribution.
@@ -1623,11 +1623,11 @@ Removing the inventory or its reader must remove the answer.
 | Host relation | Required evidence |
 | --- | --- |
 | `preceding_verb` (default) | A distinct `rule_id` owns the prefix and the target checks `preceding_verb_category`. |
-| `clause` | A distinct prefix premise governs a linked clause, such as a coordinated repayment, partition or plan. |
+| `clause` | A distinct prefix premise governs a linked clause, such as a [coordinated](glossary.md#coordination) repayment, partition or plan. |
 | `list` | The `rule_id` identifies a header. Ordered `members` name any preceding entries in the supplied prefix. Each entry including the target starts at its own delimiter. `shared_member_units` checks the same qualified unit across counted slots, such as the currency of each price. |
-| `antecedent` | The host ends with the participant borrowed by the relative clause. |
+| `antecedent` | The host ends with the participant borrowed by the [relative clause](glossary.md#relative-clause). |
 | `report` | The target introduces a report. The host premise follows it in the same sentence. |
-| `quantity` | The ordinary fold accounts for the exact subject, predicate and counted object. |
+| `quantity` | The ordinary [fold](glossary.md#fold) accounts for the exact subject, [predicate](glossary.md#predicate) and counted object. |
 | `preposition` | The fold links the subject and event through the stated preposition to the target object. |
 
 The two folded hosts omit `rule_id`. A preposition host requires
@@ -1640,7 +1640,7 @@ the host's words a second time.
 The declared parts must cover the content in order without overlaps.
 A different match cannot fill a gap. `target_surface_links` maps a support slot to a
 target slot whose entire surface must recur, including list order.
-`target_owner_links` binds a support slot to the explicit possessor of
+`target_owner_links` binds a support slot to the explicit [possessor](glossary.md#possessive-and-possessor) of
 a generated target. For example, `{opening_who: metric}` uses the owner of
 “Cato’s balance” as the subject of the opening statement. The target must
 be a declared possessed slot. A missing owner or a conflicting binding
@@ -1648,7 +1648,7 @@ blocks generation. The ordinary reader still resolves all references.
 `target_identity_links` connects a context slot to
 the semantic identity of a target slot. Two entity slots also preserve the
 same surface, including grammatical number. List a linked context slot in
-`preserve_qualifiers` to require the same modifier on two qualified
+`preserve_qualifiers` to require the same [modifier](glossary.md#modifier) on two qualified
 nouns. Otherwise linked heads may carry different modifiers, as in
 “first month” and “next month”. Counted items can still take
 different quantities. `target_category_membership_links` can align features
@@ -1680,8 +1680,8 @@ to generation.
 `generation_quantities` filters existing numeric fillers. Each entry
 names a numeric `slot` and gives either an inclusive `min` and/or `max`,
 or a non-empty `values` list. A `when` mapping requires all its earlier
-slots to be present in the named categories. An optional `unit` matches
-the modifier of a sized holder. A missing controller leaves the preference
+[slots](glossary.md#token-span-and-slot) to be present in the named categories. An optional `unit` matches
+the [modifier](glossary.md#modifier) of a sized holder. A missing controller leaves the preference
 inactive. A rule cannot request an individual range with no available
 number. Number words and scales have separate inventories.
 
@@ -1713,7 +1713,7 @@ show both forms.
 
 Use `generation_where` for preferences that leave legitimate readings
 available. Use ordinary `where` for conditions needed for a sound reading.
-When an author explicitly locks a surface, generation can use that slot
+When an author explicitly locks a surface, generation can use that [slot](glossary.md#token-span-and-slot)
 even if a generation-only category preference or omission would exclude it
 from random examples. Reader agreement, role and fraction bounds still
 apply. Exploration samples the preferred domain.
@@ -1731,7 +1731,7 @@ needs fixing. Keep such sentences in negative tests. For instance, a dog
 catching balls is a valid alternative to sampling only human catchers.
 
 Lint requires a clean reading, an admitted fact from the target rule, no
-collisions or quarantined facts and at least one preference that would
+collisions or [quarantined](glossary.md#quarantine) facts and at least one preference that would
 exclude the example. Every preference needs evidence. A contextual rule
 requires all declared supporting sentences around the target and must meet
 `generation_context.required_fact_counts`. For a standalone rule, an example
@@ -1747,8 +1747,8 @@ An ask's `generation` is a mapping, not the premise enum:
 | --- | --- |
 | `context_required, context_strategy` | Require `evidence` or `conditional` context |
 | `recognition_only` | Allow question-only generation where a separate contextual reader owns the resolved answer. Exclude this reader from both answerable and reviewed-premise generation. |
-| `scenario` | Shared slot assignments for a bounded generated document or a question with local operands |
-| `evidence_rules` | Ordinary premise rule ids, slot → normalized-query-path `bindings` and optional slot → exact form `surfaces` |
+| `scenario` | Shared [slot](glossary.md#token-span-and-slot) assignments for a bounded generated document or a question with local operands |
+| `evidence_rules` | Ordinary [premise rule](glossary.md#premise-rule-and-ask-rule) ids, slot → normalized-query-path `bindings` and optional slot → exact form `surfaces` |
 | `slot_sources` | Project reference groups or reference years |
 | `slot_categories` | Narrow generated vocabulary while preserving reader structure |
 | `where` | Apply `number_compatible`, `same_lemma`, `bound_requires_category`, or `verb_roles_compatible` during ask generation |
@@ -1763,7 +1763,7 @@ Bindings contain no prewritten answer. `evidence` keeps the question intact;
 `conditional` embeds an ordinary premise in the supported conditional form.
 The full result must still solve through the intended ask.
 
-For example, an evidence step can bind a shared verb lemma and require
+For example, an evidence step can bind a shared verb [lemma](glossary.md#lemma) and require
 `surfaces: {verb: has}` for a singular premise supporting a plural question.
 The surface must be licensed by the premise grammar. The final document
 must still resolve to the requested query. A binding to `reference_year`
@@ -1779,9 +1779,9 @@ review is not sufficient for every ask.
 
 A generated premise's `target_status` reports a structural match;
 `clean_reading` additionally requires strict generation, no collisions, no
-reading deficiencies and no lexical relaxations. It is not a human judgment
+reading deficiencies and no [lexical](glossary.md#lexicon) relaxations. It is not a human judgment
 of meaning. Pinned premise reviews with machine gaps remain in need of
-attention even when their grammatical verdict is valid, and cannot supply
+attention even when their grammatical [verdict](glossary.md#verdict) is valid, and cannot supply
 clean reusable evidence. Review history remains unchanged.
 
 Project generation fixtures and append-only review/exploration records are
@@ -1804,10 +1804,10 @@ rules:
 ```
 
 Fact patterns bind variables and join shared bindings. `unless` checks the
-current store; it is not general natural-language negation. Saturation adds
+current store; it is not general natural-language negation. [Saturation](glossary.md#saturation) adds
 facts until a fixed point or the round limit. It does not retract earlier
 consequences if later evidence appears. Use only fact fields and literals
-supported by the synthesis runtime; arbitrary YAML keys are not new fact
+supported by the [synthesis](glossary.md#synthesizer) runtime; arbitrary YAML keys are not new fact
 semantics.
 
 ## Units and domain data
@@ -1821,17 +1821,17 @@ conversions:
 ```
 
 Use `substance` for a conversion valid only for that material.
-`scope: cadence` separates conventional rate projection from general exact
+`scope: cadence` separates conventional rate [projection](glossary.md#recall-and-projection) from general exact
 elapsed time. Do not let a substance-specific density or a conventional
 calendar factor become a global equivalence.
 
-Affine `scales` use `from, to, offset, factor` and compute
+[Affine](glossary.md#affine) `scales` use `from, to, offset, factor` and compute
 `to_value = (from_value + offset) * factor`. They are separate from
 multiplicative conversions.
 
 - `formulas` declares `dimensions` and entries with `quantity, expr, scope`
   (`question` or `document`). An optional `reference_surface` names the
-  lexicon entry for the surface where a formula's constant applies.
+  [lexicon](glossary.md#lexicon) entry for the surface where a formula's constant applies.
   For example, `reference_surface: earth` licenses “on Earth” for a
   formula using terrestrial gravity. An explicit different body blocks it.
 - Legacy `geometry` entries have `shape, quantity, expr`. Shared shape formulas
@@ -1847,7 +1847,7 @@ multiplicative conversions.
   exclusion contract, not a list to work around.
 
 Consult Live schemas for exact nesting and required types. Constants and
-domain relationships belong here, not in consumer word lists.
+domain relationships belong here, not in [consumer](glossary.md#consumer) word lists.
 
 ## Guard settings and reserved seams
 
@@ -1878,7 +1878,7 @@ availability, and an answer commitment are separate checks.
    this guide without replacing the current editor or losing unsaved text.
 3. Save + validate. Inspect source-linked errors and lint warnings.
 4. Read invented positive and negative examples. Inspect matched rules,
-   consumed values, facts, collisions, gaps, and the consumer's decline reason.
+   consumed values, facts, collisions, gaps, and the [consumer](glossary.md#consumer)'s decline reason.
 5. Generate the target where supported, capture human review, and retest the
    exact pinned text after edits. Test ambiguity and nonsensical neighbours.
 6. Run proportionate synthetic tests, curated regression and relevant lint.
@@ -1896,8 +1896,8 @@ Typical commands from a development checkout:
 
 | Symptom | First check |
 | --- | --- |
-| Word is unknown | Loaded packs, lexical sense, inflection, quarantine |
-| Valid word cannot fill a slot | Type/category route, morphology, role frame, all `where` predicates |
+| Word is unknown | Loaded packs, [lexical](glossary.md#lexicon) sense, [inflection](glossary.md#morphology-and-inflection), [quarantine](glossary.md#quarantine) |
+| Valid word cannot fill a [slot](glossary.md#token-span-and-slot) | Type/category route, morphology, role frame, all `where` [predicates](glossary.md#predicate) |
 | Rule matches but no answer | Fact payload, identity/scope, ask query and consumer requirements |
 | Competing facts disappear | Collision and specificity evidence; do not add priority |
 | Generator is blocked | Availability explanation, missing filler or unsupported structure |
@@ -1923,7 +1923,7 @@ Scoped proportional calculations also retain their population and role evidence:
   Unindexed shares reuse ordinary ownership counts for the same owner and member
   type. An indexed share still requires an explicitly matching indexed total.
   An explicit named owner of a plural subject or its preceding indexed collection
-  remains a discourse candidate after condensation. Later personal and possessive
+  remains a [discourse](glossary.md#discourse) candidate after [condensation](glossary.md#condensation). Later personal and [possessive](glossary.md#possessive-and-possessor)
   pronouns can refer to that owner; competing names remain ambiguous.
 - An `enumeration_cat` span can require `enumeration_min_members` (default 1).
   Joint totals require at least two named participants, leaving individual
@@ -1953,7 +1953,7 @@ Scoped proportional calculations also retain their population and role evidence:
   grammar in the same file. Culinary products, activities and portion measures
   enter through subcategories; the rules contain no culinary category gates. The same substance and unit can occur
   in both roles without becoming the same quantity. Unit conversion stays within
-  each role. Source-local numeric auditing explicitly includes measured modifiers
+  each role. Source-local numeric auditing explicitly includes measured [modifiers](glossary.md#modifier)
   such as an `8-ounce` serving; ordinary consumers retain their existing policy.
 - Located yield facts retain the collector, item, station, and site. Ordered site
   references resolve against the order of the two introduced sites; each rate
@@ -1966,7 +1966,7 @@ Scoped proportional calculations also retain their population and role evidence:
   Counts, threshold, buyer, item and discount scope must agree. Per-unit asks
   return a uniform paid price; mixed prices require an explicit average ask.
   Zero-unit purchases have no paid per-unit price.
-- Comparative purchase budgets reuse `expenditure` pricing and resource totals.
+- [Comparative](glossary.md#comparative) purchase budgets reuse `expenditure` pricing and resource totals.
   A stated pair price covers the pair. A requested item list must identify the
   complete referenced basket before a multiplier is applied. Category references
   use `purchase_collection_noun` and the shared `purchase_collection_contains`
@@ -1998,8 +1998,8 @@ subcategory alongside commercial organizations, and ordinary spatial places
 are also eligible. These gates describe the stated relationship, not employment.
 
 The rules emit qualified `Membership` for the role and an exact `Atom` for
-the complete role/location phrase. Indefinite locations retain their article
-in the predicate key and set `indef_obj`, preventing inheritance from a class
+the complete role/location phrase. [Indefinite](glossary.md#determiner) locations retain their article
+in the [predicate](glossary.md#predicate) key and set `indef_obj`, preventing inheritance from a class
 restricted to a particular place. A stated area remains in that key rather
 than being silently discarded. Existing declared role refinements remain
 responsible for deriving a broader role, such as teacher from head teacher.
@@ -2010,7 +2010,7 @@ Review-driven semantic boundaries also apply to generated premises:
 - Benefit receipt uses its own verb category; buying a benefit is not inferred.
   Discount fractions are bounded to one whole at the grammar boundary.
 - Acquisition and disposal use category-owned verb/theme frames. The acquired
-  batch consumer rechecks these frames after resolving pronouns and
+  batch [consumer](glossary.md#consumer) rechecks these frames after resolving pronouns and
   question-local removal, using the same declared item categories.
 - Situated roles exclude kinship terms and use organizations or declared
   activity sites. Ordinary role nouns require an article; office
@@ -2022,7 +2022,7 @@ Review-driven semantic boundaries also apply to generated premises:
 
 Event progressions retain the source fraction in `event-percent-step` evidence;
 `25% more` becomes a recurrence factor of `1 + 0.25` only in the consumer, after
-source-number auditing. A forecast verb or future modal marks a projection.
+source-number auditing. A forecast verb or future [modal](glossary.md#modal) marks a [projection](glossary.md#recall-and-projection).
 Projected terms may be fractional and are summed without rounding; unmarked
 actual counts must remain whole numbers. Initial, recurring, and queried effects
 must agree through the existing object-gated `context_synonyms` contract. The

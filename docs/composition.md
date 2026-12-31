@@ -1,6 +1,6 @@
 # Composition of typed evidence
 
-RuleKit composes facts through synthesis and query-specific consumers. The
+RuleKit composes facts through [synthesis](glossary.md#synthesizer) and query-specific [consumers](glossary.md#consumer). The
 operation must be licensed by the facts' meaning, identity, units, and scope.
 It does not search arbitrary arithmetic expressions for a plausible number.
 
@@ -9,18 +9,18 @@ It does not search arbitrary arithmetic expressions for a plausible number.
 | Evidence | Role in a calculation |
 | --- | --- |
 | `Quantity` | A participant's measured state or event amount |
-| `Relation` | An affine or proportional constraint between scoped quantities |
+| `Relation` | An [affine](glossary.md#affine) or proportional constraint between scoped quantities |
 | `Rate` | A measured amount per another unit, activity, or period |
 | `Price` | A price attached to an item and its supported pricing scope |
-| `GroupTotal` | An aggregate with its own scope and provenance |
+| `GroupTotal` | An aggregate with its own scope and [provenance](glossary.md#provenance) |
 | `BatchEvidence` | Operands belonging to a specific ordered or grouped structure |
 | `MixtureEvidence` | Sample measurements, component shares, and process evidence |
 | `RegionEvidence` | Resource scope, named geometric axes, and directly measured opening/removal amounts |
 
 A per-container content amount is not automatically a stock holding. A total
-is not automatically a new independent occurrence. Different consumers may
+is not automatically a new independent occurrence. Different [consumers](glossary.md#consumer) may
 use these facts, but they must preserve the distinctions in the model.
-An entity-less whole question cannot use a lone distributive content amount
+An entity-less whole question cannot use a lone [distributive](glossary.md#collective-and-distributive) content amount
 when no compatible population total has been established.
 
 Implementation: [fact model](../src/rulekit/kernel/model.py),
@@ -29,13 +29,13 @@ Implementation: [fact model](../src/rulekit/kernel/model.py),
 
 ## Synthesis and local arithmetic
 
-[Saturation](../src/rulekit/kernel/saturate.py) applies declarative joins and
-registered synthesizers to a fixpoint. Ordinary relation synthesis can resolve
+[Saturation](../src/rulekit/kernel/saturate.py) applies [declarative](glossary.md#declarative-and-interrogative) joins and
+registered [synthesizers](glossary.md#synthesizer) to a fixpoint. Ordinary relation synthesis can resolve
 forward and inverse constraints and then compose further relation steps.
-Derived quantities retain the relevant predicate, participant identity, item
-qualifier, and hypothetical provenance.
+Derived quantities retain the relevant [predicate](glossary.md#predicate), participant identity, item
+qualifier, and hypothetical [provenance](glossary.md#provenance).
 
-Consumers also compose typed operands locally. This keeps a query-specific
+[Consumers](glossary.md#consumer) also compose typed operands locally. This keeps a query-specific
 interpretation from becoming an unqualified global fact. Supported examples
 include rate chains, scheduled durations, successive process rates, resource
 balances, ordered batches, and mixture ledgers.
@@ -65,13 +65,13 @@ Implementation: [evaluation log](../src/rulekit/kernel/evaluate.py),
 
 `BatchEvidence` retains operands and ordering for one batch. A fraction applies
 only to that batch, not to the accumulated stock. Repeated equal counts remain
-distinct occurrences. The consumer shares fraction evaluation, resource-balance
+distinct occurrences. The [consumer](glossary.md#consumer) shares fraction evaluation, resource-balance
 arithmetic, numeric accounting, and source-coverage checks with other models.
 
 Two population contracts are supported:
 
-- **Ordered outcomes:** first/next batches must be disjoint and exhaust an
-  explicitly stated opening population. Positive and complement asks reuse
+- **Ordered outcomes:** first/next batches must be [disjoint](glossary.md#disjoint) and exhaust an
+  explicitly stated opening population. Positive and [complement](glossary.md#complement) asks reuse
   the same event counts.
 - **Independent acquisitions:** acquired batches add to stock without having
   to partition an opening population. Disposal and quality classification
@@ -100,18 +100,18 @@ and [acquisitions](../tests/test_acquired_batches.py).
 
 This model identifies the contents of the sole remaining holder in an exhaustive
 population. A known prefix records either an equal amount per holder or one
-collective subtotal. Those are separate evidence fields: a collective subtotal
+[collective](glossary.md#collective-and-distributive) subtotal. Those are separate evidence fields: a collective subtotal
 is subtracted once and is never multiplied by the prefix size.
 
 The population and prefix must leave exactly one holder. The remainder is the
 stated content total minus either the prefix count times its per-holder amount,
-or the explicit collective subtotal. The consumer checks whole counts,
+or the explicit collective subtotal. The [consumer](glossary.md#consumer) checks whole counts,
 nonnegative results, compatible holder/content identities and locations, and
 complete numeric and source coverage before returning a partition proof.
 
 Ordinary `Quantity` facts can establish a standalone population; `BatchEvidence`
 records the prefix and any combined population, and `GroupTotal` records the
-content total. Ordinal and terminal qualifiers identify holders even when their
+content total. [Ordinal](glossary.md#cardinal-and-ordinal) and terminal qualifiers identify holders even when their
 contents happen to be equal. A question-local conditional total retains its
 hypothetical scope.
 
@@ -127,7 +127,7 @@ Executable examples, including collective versus per-holder totals:
 [holder-remainder tests](../tests/test_holder_remainder.py).
 
 Initial-group evidence requires the same holder class as the stated population,
-a definite ordinal-before-count phrase, and compatible finite agreement. Floating
+a [definite](glossary.md#determiner) ordinal-before-count phrase, and compatible finite agreement. Floating
 distributives retain a real `collection` binding to that group. Located frames
 require anchored location references and pack-declared preposition/object
 compatibility; carrier locations and ordinary spatial locations have separate
@@ -201,7 +201,7 @@ does not by itself limit an unrelated recurring expense to that activity's
 season. Saving-for and affordability questions share the same goal contract.
 An expense can explicitly name its owned active period in a leading or
 trailing temporal phrase. Its duration may be stated separately, as a measured
-modifier of the period, or as a counted duration of that period. This links
+[modifier](glossary.md#modifier) of the period, or as a counted duration of that period. This links
 otherwise unrelated goods to the expense window without interpreting the
 goods as activity names. Period owners, activity modifiers, and measurements
 must agree; extra periods, negation, outside-period costs, and incomplete
@@ -209,7 +209,7 @@ duration evidence still decline.
 
 Implementation: [cyclic budgets](../packs/arithmetic/rules/cyclic-budgets.yaml)
 and [saving average](../src/rulekit/kernel/consumers/cyclic_saving_average.py).
-Executable paraphrases and boundaries:
+Executable [paraphrases](glossary.md#paraphrase) and boundaries:
 [scoped periodic expenses](../tests/test_scoped_periodic_expenses.py).
 
 ## Measured resource remainders
@@ -223,8 +223,8 @@ axis is converted before evaluating its formula, so area and volume conversions
 apply the unit factor to each axis.
 
 An active cut with omitted material needs an earlier fabrication scope for
-the same actor. Passive descriptions can refer to the sole stated stock;
-coordinated omissions inherit a unique same-sentence anchor. Direct usage
+the same actor. [Passive](glossary.md#passive-voice) descriptions can refer to the sole stated stock;
+[coordinated](glossary.md#coordination) omissions inherit a unique same-sentence anchor. Direct usage
 must identify the stock's owner. Multiple stocks, incompatible bases, unread
 conditions, oversized individual cuts, and negative remainders decline.
 Geometric subtraction accounts for area or volume; it does not construct a
@@ -232,13 +232,13 @@ cutting or packing layout.
 
 Separate ask constructions normalize “how much”, “how many units”, and
 “what area/volume/length/mass” to the same resource, quantity basis, and output
-unit. Both standalone and attached square/cubic modifiers preserve the power.
+unit. Both standalone and attached square/cubic [modifiers](glossary.md#modifier) preserve the power.
 A question may omit its physical basis only when all measured operands and
 declared shape formulas establish one common basis. Omitted output units still
 require one uniquely stated unit. Conversions follow declared unit paths and
 apply the factor to every geometric axis. Material modifiers such as an uncut
 remainder retain the same identity and measurement checks.
-Predicative length questions and dimension-noun questions with a remnant
+[Predicative](glossary.md#predicative) length questions and dimension-noun questions with a remnant
 modifier on the material use the same contract. Physical-length wording is
 gated to measured materials; it does not widen duration asks or infer a
 remaining side length from area or volume. Explicit length units permit
@@ -249,11 +249,11 @@ Implementation: [region rules](../packs/arithmetic/rules/material-regions.yaml),
 [resource remainder](../src/rulekit/kernel/consumers/material_region_remainder.py).
 
 Shape properties use the same inheritance and typed evaluation contract as
-other category properties. The resource consumer converts axes, then calls the
+other category properties. The resource [consumer](glossary.md#consumer) converts axes, then calls the
 shared property evaluator, including declared equal-side constraints and formula
 dependencies. An omitted spatial basis selects the shape's spatial measure:
 adding a perimeter, diagonal, or surface-area formula cannot make an existing
-area or volume balance ambiguous. Scalar spatial dimension and the physical
+area or volume balance ambiguous. [Scalar](glossary.md#scalar) spatial dimension and the physical
 dimension of a derived result remain separate.
 
 Implementation and boundaries: [property evaluator](../src/rulekit/kernel/properties.py),
@@ -267,11 +267,11 @@ remain required. A production-variety count checks distinct full product
 references, rather than multiplying the usage again. This extends the same
 measured-remainder asks to food ingredients and fabrication materials.
 
-An original-stock fraction may name the definite resource, refer to it by
+An original-stock fraction may name the [definite](glossary.md#determiner) resource, refer to it by
 pronoun, or omit it when the single measured stock and its actor establish the
 source. The nominal remainder forms select the current balance; an optional
 resource name must identify that same stock. Quantity references do not also
-license a collective plural-subject construction. Omitting a production goal does
+license a [collective](glossary.md#collective-and-distributive) plural-subject construction. Omitting a production goal does
 not change these bases. After depletion, a later sentence with an unqualified
 fraction cannot silently choose between the original amount and the current
 balance. A list that switches to the remainder cannot silently revert to the
@@ -283,7 +283,7 @@ unstated later event or date. Simple mass, volume and length unit questions
 also accept a period terminator while retaining their explicit physical
 measurement basis.
 
-Invented paraphrases, nonfood analogues, and decline boundaries:
+Invented [paraphrases](glossary.md#paraphrase), nonfood analogues, and decline boundaries:
 [fractional resource references](../tests/test_fractional_resource_references.py).
 
 Implementation: [fractional use grammar](../packs/arithmetic/rules/fractional-resource-use.yaml)
@@ -298,19 +298,19 @@ Other state counts can be excluded only when YAML category declarations prove
 their separation from that category. They remain in the fact store and retain
 full source and numeric accounting. Unknown membership, overlapping descriptions,
 duplicate counts, extra events and mixed relevant locations decline. A single subtype alone
-does not establish the category total. Negation selects the complement before
-division. This does not close the category's taxonomy or enable general
-superordinate totals from incidental mentions.
+does not establish the category total. Negation selects the [complement](glossary.md#complement) before
+division. This does not close the category's [taxonomy](glossary.md#taxonomy) or enable general
+[superordinate](glossary.md#superordinate) totals from incidental mentions.
 
-Coordinated counted lists retain every member, including lists longer than
+[Coordinated](glossary.md#coordination) counted lists retain every member, including lists longer than
 three items. A shared location may follow the first item or the entire list.
 An introductory `with` can supply a stated inventory, with an optional shared
 location after the list. This frame consumes the complete inventory fragment;
 it does not reinterpret accompaniment, absence, or instruments as holdings.
 The same inventory can be supplied as the current question's conditional
-antecedent, including an immediately preceding detached conditional sentence;
-its facts retain assumption provenance and never persist beyond that solve.
-Disjunctions, missing counts, and additional item-specific locations do not
+[antecedent](glossary.md#antecedent), including an immediately preceding detached conditional sentence;
+its facts retain assumption [provenance](glossary.md#provenance) and never persist beyond that solve.
+[Disjunctions](glossary.md#conjunction-and-disjunction), missing counts, and additional item-specific locations do not
 become a shared inventory.
 
 Implementation: [inventory asks](../packs/arithmetic/rules/category-populations.yaml),
@@ -323,10 +323,10 @@ and [category declarations](../tests/test_category_disjointness.py).
 The shared vocabulary classifies [flowers and fruit](../packs/core-english/categories/plants.yaml),
 [birds and insects](../packs/core-english/categories/animals.yaml), and
 [people](../packs/core-english/categories/agents.yaml). Birds and insects inherit
-animal membership. Botanical families are separate from living agents; birds
+animal membership. Botanical families are separate from living [agents](glossary.md#semantic-role); birds
 and insects are separate from each other and from people. These declarations
 do not separate all animals from people or infer separation from an unclassified
-noun. Lexical plurals reuse the same membership and separation evidence.
+noun. [Lexical](glossary.md#lexicon) plurals reuse the same membership and separation evidence.
 Vocabulary ownership and role boundaries are checked by the
 [core taxonomy tests](../tests/test_core_inventory_taxonomy.py).
 
@@ -335,7 +335,7 @@ Vocabulary ownership and role boundaries are checked by the
 An explicitly partitioned process can have one unknown part duration. Every
 other indexed part must have a duration, with compatible units and matching
 participant and process references. A relative duration uses the immediately
-preceding part and a compatible actor reference. Word and numeric ordinals
+preceding part and a compatible actor reference. Word and numeric [ordinals](glossary.md#cardinal-and-ordinal)
 share the existing ordinal-index machinery. The total may be asserted or an
 adjacent question-local condition; subtraction cannot produce a negative
 duration. No unspecified gaps, overlaps or concurrent work are inferred.
@@ -351,7 +351,7 @@ Implementation: [process grammar](../packs/arithmetic/rules/process-parts.yaml)
 and [duration remainder](../src/rulekit/kernel/consumers/process_part_remainder.py).
 
 An explicit unchanged-pace continuation supports a separate duration
-projection from a timed first component. The partition must state equal
+[projection](glossary.md#recall-and-projection) from a timed first component. The partition must state equal
 component sizes; a component count alone does not establish that equality.
 Without it, the decline records the missing equality in its reason and proof,
 separately from vocabulary or grammar deficiencies. The supported scope is
@@ -363,7 +363,7 @@ completed whole duration.
 
 Implementation: [projection grammar](../packs/arithmetic/rules/uniform-processes.yaml)
 and [equal-part projection](../src/rulekit/kernel/consumers/uniform_partition_duration.py).
-Paraphrases, generated surfaces and ambiguity boundaries are covered in
+[Paraphrases](glossary.md#paraphrase), generated surfaces and ambiguity boundaries are covered in
 [projection tests](../tests/test_uniform_partition_duration.py).
 
 ## Population-weighted periodic amounts
@@ -372,7 +372,7 @@ A reported per-member average and its population share establish a subgroup
 total. An explicit complementary group completes the binary partition. The
 population descriptions, any repeated count, stated observer, attribute,
 currency and periods must agree. Group sizes must be positive whole counts;
-missing complements and overlapping unnamed shares decline. The reported
+missing [complements](glossary.md#complement) and overlapping unnamed shares decline. The reported
 averages are per member, rather than a second aggregate amount. Inquiry and
 source-attribution clauses add context without asserting additional receipts.
 Total-amount and how-much questions share rate wording (per, each, every) and
@@ -381,14 +381,14 @@ conversions and population checks; mixed or missing period frames decline.
 A counted fraction-of-population clause can establish the whole directly.
 Its complementary rates remain tied to that same whole and sentence; a
 complete immediately adjacent conditional reuses question-scoped assumptions.
-Later definite plural references can reuse the uniquely stated population
+Later [definite](glossary.md#determiner) plural references can reuse the uniquely stated population
 without repeating its number. Calculation and determination activities preserve
 the same inquiry scope without asserting a computed result or another receipt.
 
 Implementation: [population rate grammar](../packs/arithmetic/rules/population-rates.yaml)
 and [weighted amounts](../src/rulekit/kernel/consumers/population_rate_total.py).
 
-Invented examples, paraphrases and ambiguity boundaries for these compositions
+Invented examples, [paraphrases](glossary.md#paraphrase) and ambiguity boundaries for these compositions
 live in [partitioned resource tests](../tests/test_partitioned_resource_questions.py).
 Counted wholes, assessment context and population-reference boundaries are covered
 in [population tests](../tests/test_population_partitive_rates.py).
@@ -397,12 +397,12 @@ in [population tests](../tests/test_population_partitive_rates.py).
 
 Indexed acquisitions and successive multi-period blocks form a contiguous
 sequence. Explicit block totals and per-period rates retain different scopes;
-actual partitive transfers subtract from the identified acquisition. A purpose
-clause with a modal purchase does not assert another completed transaction.
+actual [partitive](glossary.md#partitive) transfers subtract from the identified acquisition. A purpose
+clause with a [modal](glossary.md#modal) purchase does not assert another completed transaction.
 Participant, resource, period, collection source and transfer references must
 agree, and the question must identify the observed sequence's endpoint.
 
-A multi-period amount without an explicit total or rate requests clarification.
+A multi-period amount without an explicit total or rate requests [clarification](glossary.md#clarification).
 The ordinary caller interpretation selects a block-total or per-period reading;
 it cannot override explicit evidence or bypass identity and coverage checks.
 Multiple independently ambiguous blocks require explicit wording. A recurring
@@ -418,7 +418,7 @@ and [acquisition balance](../src/rulekit/kernel/consumers/periodic_resource_bala
 ## Reconstructing equal container contents
 
 An explicit equal-content stock can be reconstructed from a retained count
-and the entire remainder shared among a stated number of recipients with
+and the entire remainder shared among a stated number of [recipients](glossary.md#semantic-role) with
 known individual shares. The container count, retained amount, recipients,
 and share remain separate operands. Their identities and event order must
 agree; discrete contents must divide into whole counts. Equal contents are
@@ -429,13 +429,13 @@ and [uniform contents](../src/rulekit/kernel/consumers/uniform_content_distribut
 
 ## Allocation roles and equal shares
 
-Allocation recipients include living agents, organizations, devices, physical
+Allocation [recipients](glossary.md#semantic-role) include living agents, organizations, devices, physical
 stores, and financial accounts. Receipt eligibility does not grant intention,
 personal-pronoun eligibility, or the ability to collect and divide resources;
 nested collection grammar retains its separate actor role.
 
-Actual active transfers and passive distributions preserve the source pool,
-resource, units, and counted recipient class. The uniform-distribution consumer
+Actual active transfers and [passive](glossary.md#passive-voice) distributions preserve the source pool,
+resource, units, and counted recipient class. The uniform-distribution [consumer](glossary.md#consumer)
 also computes forward shares: subtract any explicit retention and divide by
 the recipient count. Ordinary monetary holdings remain `Quantity` facts and
 are adapted locally when an actual allocation identifies their use. Requirements,
@@ -456,15 +456,15 @@ Executable examples and boundaries: [measured resources and allocations](../test
 
 A completed purchase can retain its package count before a separate quote
 supplies the price. Ordinary `Quantity` facts retain typed measure and content
-references from the reader's partitive bindings. The comparison adapts them
+references from the reader's [partitive](glossary.md#partitive) bindings. The comparison adapts them
 locally into expenditure operands, preserving existing container-content
 derivations. `Price.per` and `Price.measure` retain the quoted package and
 currency. The existing expenditure-price evaluator computes the two item
 subtotals, which are subtracted in the requested direction. Each quote
 must match the contents and package; all purchases and quotes must belong to
 one complete ledger. A scoped quote cannot be counted as an ordinary item
-price by another consumer without explicit accounting.
-Both distributive package-first and content-first per-package quotes preserve
+price by another [consumer](glossary.md#consumer) without explicit accounting.
+Both [distributive](glossary.md#collective-and-distributive) package-first and content-first per-package quotes preserve
 that denominator; a price per package cannot become an unqualified item price.
 
 Implementation: [quote rules](../packs/arithmetic/rules/quoted-purchases.yaml)
@@ -473,24 +473,24 @@ and [item expenditure comparison](../src/rulekit/kernel/consumers/item_expenditu
 ## Successive allocations and a stored loss
 
 A received monetary pool may remain an ordinary `Quantity` until a local
-consumer composes it with ordered fractional allocations. A fraction of the
+[consumer](glossary.md#consumer) composes it with ordered fractional allocations. A fraction of the
 opening pool and a fraction of its remainder have distinct markers. Transfers
-retain the destination's owner and modifiers; they are not spending. The
+retain the destination's owner and [modifiers](glossary.md#modifier); they are not spending. The
 remaining balance must be explicitly located before a loss can use that
 store. Losing everything except a survivor subtracts the survivor from that
 balance. Missing locations, overlapping store descriptions, incompatible
 owners, extra events, and excessive survivor amounts decline.
 Work context need not name a location. Allocation destinations may be explicit
-without a possessive, but an account and a reserve description cannot silently
+without a [possessive](glossary.md#possessive-and-possessor), but an account and a reserve description cannot silently
 be treated as different stores. Destruction, consumption, and theft all support
-owner-relative loss when they identify the same stored pool. A definite store
+owner-relative loss when they identify the same stored pool. A [definite](glossary.md#determiner) store
 can refer to the unique earlier location; an indefinite store cannot establish
 that reference. An exception separated from the loss by another event is not
 silently assigned back to the loss.
 
 Implementation: [resource remainder rules](../packs/arithmetic/rules/resource-remainders.yaml)
 and [stored resource loss](../src/rulekit/kernel/consumers/stored_resource_loss.py).
-Executable analogues, paraphrases, and decline boundaries for these families:
+Executable analogues, [paraphrases](glossary.md#paraphrase), and decline boundaries for these families:
 [resource composition tests](../tests/test_resource_composition_families.py) and
 [alternate phrasings](../tests/test_resource_alternate_phrasings.py).
 
@@ -505,8 +505,8 @@ Explicit reporting periods must agree. Otherwise the question supplies the
 reporting period for the stated schedule. Reference forms, additional events,
 competing standards and partial accounts are checked before commitment.
 Reporting cadence may follow the activity context or its relative extent.
-Compatible conjuncts share one stated cadence; conflicting cadences decline.
-An explicit projection span multiplies the complete reporting-period account.
+Compatible [conjuncts](glossary.md#coordination) share one stated cadence; conflicting cadences decline.
+An explicit [projection](glossary.md#recall-and-projection) [span](glossary.md#token-span-and-slot) multiplies the complete reporting-period account.
 Its work duration remains an ordinary `Quantity` for existing duration queries.
 
 Implementation: [scoped rate grammar](../packs/arithmetic/rules/scoped-rates.yaml)
@@ -515,7 +515,7 @@ and [component totals](../src/rulekit/kernel/consumers/scoped_rate_total.py).
 ## Attendance across separate schedules
 
 A counted participant group in explicitly different activity groups supports
-an additive attendance schedule. Its distributive event count, preparation
+an additive attendance schedule. Its [distributive](glossary.md#collective-and-distributive) event count, preparation
 duration per event, and event duration remain separate operands. A matched
 plural reference is validated against that one participant group. The observer
 must match the participants' stated owner. Missing distribution, shared groups,
@@ -524,7 +524,7 @@ An optional calendar context uses the generic `timeperiod` category: “this
 week,” “this month,” “this year,” and “this semester” have the same role as
 “this season.” The event count is a total within that period, not a recurring
 rate to multiply by an unstated number of periods.
-Coordinated statements and comma-separated trailing questions use complete
+[Coordinated](glossary.md#coordination) statements and comma-separated trailing questions use complete
 grammar proofs on both sides. Readers must declare `independent_clause` for
 the new coordinate routing; this cannot promote an embedded statement merely
 because it precedes a question. Total markers retain their permitted
@@ -571,7 +571,7 @@ added. The remaining quota is capped at zero when it is already met.
 A question about missed work in the period when a condition occurred uses an
 explicit target and one completed observation at the same cadence. The
 observation retains its period and the condition stated as its reason. A
-weekday, named month, or an ordinal or relative period can identify the
+weekday, named month, or an [ordinal](glossary.md#cardinal-and-ordinal) or relative period can identify the
 observation. If several periods match the condition, the question must select
 one. The result is the shortfall for that period, capped at zero.
 
@@ -592,15 +592,15 @@ heads, unresolved standards, excess contributions and incompatible physical
 or monetary quantities decline. Directly observed source amounts also support
 source-specific totals without a target or an exhaustive source inventory;
 compatible units are converted before adding them.
-Category-validated source lists may retain explicit modifiers and arbitrary
+Category-validated source lists may retain explicit [modifiers](glossary.md#modifier) and arbitrary
 list lengths. Nominal changes such as a weight gain preserve their physical
-basis. A possessive quantity question must identify the same recipient and
+basis. A [possessive](glossary.md#possessive-and-possessor) quantity question must identify the same [recipient](glossary.md#semantic-role) and
 dimension; malformed possessives do not supply that reference.
 
 Implementation: [source contribution grammar](../packs/arithmetic/rules/source-contributions.yaml)
 and [source conservation](../src/rulekit/kernel/consumers/source_contribution_remainder.py).
 
-Invented examples, paraphrases, generation and ambiguity boundaries for these
+Invented examples, [paraphrases](glossary.md#paraphrase), generation and ambiguity boundaries for these
 families live in [scoped composition tests](../tests/test_scoped_schedule_compositions.py)
 and [alternate ledger tests](../tests/test_alternate_ledger_phrasings.py).
 
@@ -615,7 +615,7 @@ and explicit per-object amounts, including a single exceptional object. A plural
 group without an explicit per-member statement cannot silently supply one.
 
 The same component account describes collected, depicted or observed objects.
-An activity-qualified relative clause or participle identifies the population;
+An activity-qualified [relative clause](glossary.md#relative-clause) or [participle](glossary.md#participle) identifies the population;
 an omitted actor requires a unique, resolved participant across that account.
 Counting those objects' parts does not establish possession or an action on
 each part. Direct depiction questions count the explicitly described parts
@@ -647,13 +647,13 @@ order. A follow-up remainder pronoun requires one immediately preceding depleted
 holder and compatible reference forms. A ratio between qualified resources does
 not license an unqualified pool. Discrete shares and balances must be whole counts.
 
-Comparison links preserve holder order, including an elided repeated possession
+Comparison links preserve holder order, including an [elided](glossary.md#ellipsis) repeated possession
 clause. A bare joint count can inherit its resource only from one preceding
 ratio. Explicitly possessed withdrawals must match both the holder and resource.
 Remainder questions can ask what is left over or still available to spend within
 that account. Ellipsis does not repair malformed grammar or introduce another
 resource, owner or reporting period.
-The ratio consumer participates in ask selection only when an `AllocationRatio`
+The ratio [consumer](glossary.md#consumer) participates in ask selection only when an `AllocationRatio`
 exists, so these remainder surfaces also retain ordinary stock-account answers.
 
 Implementation: [share grammar](../packs/arithmetic/rules/named-share-balances.yaml)
@@ -664,8 +664,8 @@ and [personal balances](../src/rulekit/kernel/consumers/ratio_holder_remainder.p
 Named participants can have one explicitly individual target and deadline.
 A shared competition course also licenses an individual target; this reading is
 reported with the answer. Prefix averages are per stated observation period.
-Each participant's observed intervals must be disjoint, consecutive and complete
-up to the final interval. The consumer computes each required rate before taking
+Each participant's observed intervals must be [disjoint](glossary.md#disjoint), consecutive and complete
+up to the final interval. The [consumer](glossary.md#consumer) computes each required rate before taking
 their arithmetic mean. It does not infer unobserved progress or a shared group
 target. Numeric period labels are readable; their direct generation remains
 disabled until the generator can preserve their index. Rules that capture a
@@ -674,7 +674,7 @@ boundary.
 
 Implementation: [progress grammar](../packs/arithmetic/rules/completion-rates.yaml)
 and [required-rate mean](../src/rulekit/kernel/consumers/mean_required_rate.py).
-Paraphrases, other contexts and decline boundaries for these families live in
+[Paraphrases](glossary.md#paraphrase), other contexts and decline boundaries for these families live in
 [composition tests](../tests/test_payment_progress_compositions.py).
 
 ## Related composition contracts
@@ -694,7 +694,7 @@ between evidence and a coincidental arithmetic result is a
 `currency_measure` includes monetary dimensions and financial labels.
 `currency_unit` is its concrete denomination subset, required by counted
 transaction inputs. Cent/dollar conversion is declared in the ordinary unit
-conversion table; no foreign exchange is inferred. Legacy scalar `Price` facts
+conversion table; no foreign exchange is inferred. Legacy [scalar](glossary.md#scalar) `Price` facts
 retain their canonical denomination, while other denominations retain their
 explicit unit and must pass a consumed-conversion guard. Affordability converts
 both budget and selected unit price before division and refuses nonpositive
@@ -714,7 +714,7 @@ vocabulary links each counting unit to the goods it can measure. Itemized
 accounts use the same relationships for both unit prices and whole-line totals.
 An equal split needs an explicit group of payers and an equal-division statement.
 A group purchase can give one membership count for every group or identify
-every group by ordinal and give its count. For two groups, “one team has four
+every group by [ordinal](glossary.md#cardinal-and-ordinal) and give its count. For two groups, “one team has four
 players and the other has six” gives both counts. Each count keeps its team
 label, and the second count inherits the stated member type. Splitting the invoice among all
 members gives one per-person payment. If groups pay equal shares and each
@@ -731,18 +731,18 @@ and [cash transfers](../src/rulekit/kernel/consumers/cash_transaction_balance.py
 
 ## Relative inventories and measured partitions
 
-Cross-item comparisons retain their source and predicate. An omitted comparison
+Cross-item comparisons retain their source and [predicate](glossary.md#predicate). An omitted comparison
 standard can refer to the preceding item only within the same inventory clause.
-The consumer resolves those affine links before summing the requested declared
-category. Excluded items require a declared disjoint classification; absent
+The [consumer](glossary.md#consumer) resolves those [affine](glossary.md#affine) links before summing the requested declared
+category. Excluded items require a declared [disjoint](glossary.md#disjoint) classification; absent
 membership is not evidence of exclusion. Cycles, unknown standards, negative
 counts and unread events decline.
 An ordinary inventory statement keeps its existing `Quantity` representation.
-The comparison-standard particles remain grammatical alternations: the premise
+The comparison-standard [particles](glossary.md#particle) remain grammatical alternations: the premise
 generator cannot yet realize a particle category. All item and predicate
 vocabulary still uses category gates.
 
-A measured participant partition retains ordinal identities separately from
+A measured participant partition retains [ordinal](glossary.md#cardinal-and-ordinal) identities separately from
 the unit being measured. Known and relatively stated members must exhaust the
 initial ordinal prefix; an explicitly equal remaining group shares the residual.
 Population counts, measurement units and the requested remaining group must agree.
@@ -758,13 +758,13 @@ current contents. Capacity uses the shared shape formulas and unit conversions.
 A complete length, width and height specification for an unqualified container
 uses the rectangular-prism interpretation and reports it with the answer when
 the shape is unstated. Other descriptors require an explicit rectangular model
-or shape clarification. Incomplete or conflicting dimensions decline. Unspecified
+or shape [clarification](glossary.md#clarification). Incomplete or conflicting dimensions decline. Unspecified
 overflow and competing content streams decline. A measurement forecast instead
 applies an explicitly directed rate over the stated time to the same event,
 reporting a projected outcome rather than asserting a future observation.
 
 Counted distributions distinguish packages, wholes and their component units.
-Whole-package coverage rounds up only after establishing the complete recipient
+Whole-package coverage rounds up only after establishing the complete [recipient](glossary.md#semantic-role)
 count and units per recipient. A piece remainder subtracts the explicit serving
 roster, including an owner only when listed, and counts a named role once.
 For a stated provision purpose and complete recipient roster, explicitly
@@ -775,14 +775,14 @@ it. Other missing serving requirements request clarification; insufficient stock
 Implementation: [container state](../src/rulekit/kernel/consumers/container_content_state.py),
 [measurement projection](../src/rulekit/kernel/consumers/projected_measured_state.py),
 and [unit distribution](../src/rulekit/kernel/consumers/unit_distribution.py).
-Paraphrases and ambiguity boundaries live in
+[Paraphrases](glossary.md#paraphrase) and ambiguity boundaries live in
 [composition regressions](../tests/test_composed_quantity_accounts.py).
 
 ## Scoped affine comparison graphs
 
 Comparison nodes retain participant identity and, when relevant, the item class
-or ordinal observation period. Additive and multiplicative links use one shared
-affine graph. An inverse link can recover the standard's quantity from the
+or [ordinal](glossary.md#cardinal-and-ordinal) observation period. Additive and multiplicative links use one shared
+[affine](glossary.md#affine) graph. An inverse link can recover the standard's quantity from the
 subject. Conflicting paths decline. Unanchored components keep a symbolic
 origin: a difference can be determined when that origin cancels, without
 asserting either participant's absolute age.
@@ -796,10 +796,10 @@ the indexed suffix rather than discard it. Calendar month counts convert between
 declared month and year units without assigning a fixed day length to a month.
 
 A construction may use an already resolved pronoun as its reference target
-only through an explicit referential contract. The shared reference projector
-still checks the real antecedent, number, form agreement and conflicting links.
+only through an explicit [referential](glossary.md#referent) contract. The shared reference projector
+still checks the real [antecedent](glossary.md#antecedent), number, form agreement and conflicting links.
 An unresolved pronoun cannot establish another pronoun's identity.
-Patterns requiring a previously resolved possessor are marked reader-only
+Patterns requiring a previously resolved [possessor](glossary.md#possessive-and-possessor) are marked reader-only
 for standalone generation until their antecedent context can be realized.
 
 Implementation: [affine constraints](../src/rulekit/kernel/affine_graph.py),
@@ -816,7 +816,7 @@ complete holder set. Discrete stock and equal shares must remain whole counts.
 
 A counted purchase keeps its ordinary quantity and contents when it precedes
 an encounter. The encounter identifies its own participants. An attached
-“before” supplies an order between the two predicate occurrences. A relative
+“before” supplies an order between the two [predicate](glossary.md#predicate) occurrences. A relative
 clause can name the other participant's purchase and product while leaving
 their quantity open. The ratio calculation uses that product only when the
 comparison buyer and their counted purchase agree with it.
@@ -847,14 +847,14 @@ and denominations must agree. Numeric syntax admits leading decimal fractions
 with or without a registered currency symbol.
 
 Uniform grouped capacity excludes the unavailable groups before counting their
-units. Ordinal exclusions must fall within the declared structure and preserve any
+units. [Ordinal](glossary.md#cardinal-and-ordinal) exclusions must fall within the declared structure and preserve any
 explicit site owner. Available assignments also require explicit vacancy evidence; identical units alone do
 not establish vacancy. A request for a qualified subset needs its own evidence.
 
 Implementation: [threshold blocks](../src/rulekit/kernel/consumers/threshold_block_total.py),
 [measured values](../src/rulekit/kernel/consumers/measured_value_account.py),
 and [grouped availability](../src/rulekit/kernel/consumers/grouped_availability.py).
-Invented analogues, paraphrases and refusal boundaries live in
+Invented analogues, [paraphrases](glossary.md#paraphrase) and refusal boundaries live in
 [scoped composition tests](../tests/test_scoped_quantity_compositions.py).
 
 ## Calendar schedules and staged quantity accounts
@@ -866,7 +866,7 @@ sum pack-declared month lengths and distinct daily portions. An explicit year
 selects common or leap-year lengths; an unstated year uses the reported
 non-leap assumption. Joint annual savings uses the reported convention of 365
 earning days for both explicitly named participants. These conventions remain
-local interpretations rather than universal year/day or month/day conversions.
+local interpretations rather than [universal](glossary.md#existential-and-universal) year/day or month/day conversions.
 
 A unit earnings rate includes changes to both pay and work duration. Uniform
 product extents first expand the requested output before inverting its stated
@@ -888,8 +888,8 @@ same actor about the requested denomination. A logical assertion of the
 same plan can share that clause's evidence only while the exact linked
 facts survive admission. It cannot establish completion.
 
-A transfer reconstruction connects recipient
-outcomes through the shared affine graph, then adds the closing remainder.
+A transfer reconstruction connects [recipient](glossary.md#semantic-role)
+outcomes through the shared [affine](glossary.md#affine) graph, then adds the closing remainder.
 Sectioned stock reconstruction adds an observed section to a complementary
 section recovered from its exhaustive remaining list. Container, item, section,
 recipient and currency identities are checked before arithmetic; unrelated
@@ -915,12 +915,12 @@ eating retains its edible-object restriction, and food-specific remainder
 wording cannot identify an inedible whole. A single-actor fractional use without
 a per-whole component population can reuse the ordinary fractional-stock ledger
 through a local view. Its prior pool must match the actor, resource and any
-explicit qualifier; the original evidence and conflict metadata remain intact. Being an allocation recipient does
+explicit qualifier; the original evidence and conflict metadata remain intact. Being an allocation [recipient](glossary.md#semantic-role) does
 not imply being an intentional initiator or having personal-pronoun eligibility.
 
 Closed compositions share source coverage and numeric operand auditing through
 [composition evidence](../src/rulekit/kernel/composition_evidence.py).
-Consumers still establish admissible facts, identities, assumptions and account
+[Consumers](glossary.md#consumer) still establish admissible facts, identities, assumptions and account
 scope before calling those checks. Shared finalisation credits only the batch
 facts that the consumer validated. Older share accounts reuse source adapters
 and full question references rather than reconstructing a receipt's syntax.
@@ -949,7 +949,7 @@ through the arithmetic pack and evaluates declared shape properties using the
 same inherited formula and unit contracts as geometry and container capacity.
 In the rectangular width-by-height site construction, an unlabelled axis uses
 the other stated axis's unit, or the explicit quoted unit when neither axis
-labels its unit. Explicit physical-unit modifiers take priority over the site's
+labels its unit. Explicit physical-unit [modifiers](glossary.md#modifier) take priority over the site's
 noun. Other shape constructions state their parameter roles explicitly. Area
 and linear pricing bases stay distinct; extra dimensions, restrictions and
 unread conditions cannot be discarded.
@@ -973,15 +973,15 @@ Quantity plans compose connected ratios between **(unit, resource)** nodes.
 Physical conversions join only the same resource; equal dimensions do not
 identify different substances. Callers retain the distinction between capacity,
 required supplies and actual use. Supply capacity needs an explicit exact-use
-statement naming the same application before answering an actual recipient count.
+statement naming the same application before answering an actual [recipient](glossary.md#semantic-role) count.
 Scheduled carrying capacity and recurring prices use exact duration conversions
 and require whole schedule periods. Component work can use inherited part counts
 and a separate allowance for the rest of the object. Both requirements must apply
-to the activity asked about. Scoped container comparisons preserve ordinal identity,
+to the activity asked about. Scoped container comparisons preserve [ordinal](glossary.md#cardinal-and-ordinal) identity,
 apply resource-per-size limits, and round down to whole members before a stated
 within-group removal. They report the proportional filling and stocking default.
 Container populations retain their ordinary `Quantity` representation and are
-validated locally by the capacity consumer. The specialized grammar does not
+validated locally by the capacity [consumer](glossary.md#consumer). The specialized grammar does not
 take ownership of unrelated holding statements or unscoped resource amounts.
 
 Reporting accounts reconstruct an opening count from a closing count, timed
@@ -1022,8 +1022,8 @@ An answer can carry structured default assumptions alongside its value and
 explanation. Each assumption has a stable ID, a description and zero-based
 source sentence indices. These records belong to the answer, not to the fact
 store, and do not establish a premise or bypass a commitment guard. Explicit
-question-local hypothetical clauses retain their existing, separate provenance;
-a caller-confirmed clarification remains a clarification rather than an
+question-local hypothetical clauses retain their existing, separate [provenance](glossary.md#provenance);
+a caller-confirmed [clarification](glossary.md#clarification) remains a clarification rather than an
 automatic default. Failed calculations return no applied defaults.
 
 The CLI prints these records beside the result. Diagnostics expose them as
@@ -1038,14 +1038,14 @@ The implemented defaults include:
 
 | Calculation | Reported interpretation |
 | --- | --- |
-| Service supplements | An omitted distributive marker applies the stated tip per client or counted service; all clients can use one distinct client per completed service when no competing evidence appears. Explicit per-service receipts reuse completed work without inventing clients. |
-| Completion rates | Competition goals apply individually; an initial-interval average without a denominator is per stated period. An indefinite singular deadline denotes one period without inventing a numeric source mention. |
+| Service supplements | An omitted [distributive](glossary.md#collective-and-distributive) marker applies the stated tip per client or counted service; all clients can use one distinct client per completed service when no competing evidence appears. Explicit per-service receipts reuse completed work without inventing clients. |
+| Completion rates | Competition goals apply individually; an initial-interval average without a denominator is per stated period. An [indefinite](glossary.md#determiner) singular deadline denotes one period without inventing a numeric source mention. |
 | Calendar schedules and savings | An unstated year is non-leap; annual joint daily savings uses 365 earning days. |
 | Activity funding | A pack-declared enclosing cycle supplies the complementary earning window. |
 | Unqualified recurring goals | The target is a daily minimum with missed amounts carried forward. Explicit cumulative goals remain separate. |
 | Containers and measured sites | Complete untyped container axes use a rectangular prism; width-by-height sites are rectangular, and omitted axis units share the explicit length basis. Explicit shapes suppress the corresponding default. |
 | Mixtures | Unspecified percentages use the sample's quantity dimension; declared aqueous evaporation can retain the target component completely. Explicit recovery and basis statements remain evidence. |
-| Uniform distributions and portions | An each-holder query selects equal remaining contents; individual package servings can supply one unit per listed recipient; whole-to-piece fractions treat pieces as equal portions. Average-content queries require no equality default. |
+| Uniform distributions and portions | An each-holder query selects equal remaining contents; individual package servings can supply one unit per listed [recipient](glossary.md#semantic-role); whole-to-piece fractions treat pieces as equal portions. Average-content queries require no equality default. |
 | Closed accounts and dependencies | Savings accounts have no unstated opening resources or cash flows; financed balances and production profits use the stated charges; quota chains use complete intermediate requirements; source contributions exhaust the target; bounded carrier sequences use one whole carrier per event. |
 | Journey and work schedules | Return legs share the stated one-way distance or duration; a working-day set can supply one weekly schedule; unqualified work extents can use the question's reporting period. Separate attendance schedules are treated as nonoverlapping. |
 | Personal name components | The declared prefix and capitalization layout determine the remaining name component. |
@@ -1054,9 +1054,9 @@ The implemented defaults include:
 | Approximate calendar counts | The total is an estimate based on the stated approximate daily amounts. |
 
 The additional service, payment-policy and participation grammar uses the
-existing weighted account, installment balance and completion-rate consumers.
+existing weighted account, installment balance and completion-rate [consumers](glossary.md#consumer).
 It does not create new arithmetic solvers. Scope, currency, chronology, unpaid
-plans, contradictory modifiers and unread charges still constrain commitments.
+plans, contradictory [modifiers](glossary.md#modifier) and unread charges still constrain commitments.
 
 Implementation: [answer metadata](../src/rulekit/kernel/answer.py),
 [Designer serialization](../src/rulekit/server/api.py), and

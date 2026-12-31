@@ -2,14 +2,14 @@
 
 The opt-in logic layer preserves logical statements as typed evidence. The
 narrow logic/arithmetic bridge uses exact membership and class constraints to
-produce ordinary arithmetic facts. It shares the existing quantity consumers
+produce ordinary arithmetic facts. It shares the existing quantity [consumers](glossary.md#consumer)
 and accounting machinery rather than introducing another numeric evaluator.
 
 ## Pack boundaries
 
 [The logic pack](../packs/logic/pack.yaml) provides its declared logical
-readers and synthesis. Supported facts include phrase-keyed atoms, quantified
-statements, implications, disjunctions, and verbal relations. The accepted
+readers and [synthesis](glossary.md#synthesizer). Supported facts include phrase-keyed atoms, [quantified](glossary.md#quantifier)
+statements, [implications](glossary.md#implication-and-entailment), [disjunctions](glossary.md#conjunction-and-disjunction), and verbal relations. The accepted
 fragment is defined by those rules; loading the pack does not enable general
 first-order theorem proving.
 
@@ -20,7 +20,7 @@ continues to omit the broad logic readers. COGS and PMB can load logic
 without the arithmetic inventory.
 
 The former DIFG definitions now have subject owners. Core English holds
-shared vocabulary, attributes, conversions, scales and the lexical quarantine.
+shared vocabulary, attributes, conversions, scales and the [lexical](glossary.md#lexicon) [quarantine](glossary.md#quarantine).
 Arithmetic owns numerical questions, geometry, motion and calendar conventions.
 Physics supplies scientific units and formulas. Chemistry owns atomic masses
 and named formulas. Reference owns dated population observations. The
@@ -32,11 +32,11 @@ A logical description can preserve the truth of a reported observation or
 comparison. Its phrase match cannot displace an independent structured
 reader or account for a number by itself. The accounting view links a
 description only when the structured match covers its meaningful words
-at the same occurrence, with compatible participants, polarity and scope.
-The underlying facts remain available for a verdict. Independent clauses
+at the same occurrence, with compatible participants, [polarity](glossary.md#polarity) and scope.
+The underlying facts remain available for a [verdict](glossary.md#verdict). Independent clauses
 and unexplained values still block a calculation that needs complete evidence.
 
-Curated keeps ordinary bare plurals. A tendency or an unresolved class
+Curated keeps ordinary [bare plurals](glossary.md#bare-plural-and-bare-noun). A tendency or an unresolved class
 reading cannot supply an exact allocation. The selected word-problem
 policies apply to the current question and leave their assumptions in
 the answer. An explicit condition stays local to its question.
@@ -46,7 +46,7 @@ the answer. An explicit condition stays local to its question.
 The [mixed suite](../projects/curated/mixed-suite.yaml) extends the 71 shared
 questions with twelve independent cases. For example, a teacher who is a
 reader starts with four books and buys two. The purchase is two, the
-current holding is six, and membership and exact-count verdicts cite their
+current holding is six, and membership and exact-count [verdicts](glossary.md#verdict) cite their
 own supporting facts. A law restricted to teachers at a university requires
 evidence of that restriction.
 
@@ -70,7 +70,7 @@ stay explicit in the [coverage inventory](../projects/curated/ask-coverage.yaml)
 
 A `QuantifiedQuantity` states a quantity for members of a complete class key.
 Positive `Membership` or an appropriate `Atom` can license materialization for
-a particular participant. A related but nonidentical class, an existential
+a particular participant. A related but nonidentical class, an [existential](glossary.md#existential-and-universal)
 statement, or an unproved membership does not establish the universal quantity.
 
 The materializer emits ordinary `Quantity` facts and preserves conflicting
@@ -88,7 +88,7 @@ restriction that licensed it. An arbitrary verb or preposition cannot create
 a matching membership because its wording seems related.
 
 `ClassRefinement` represents a declared subclass relationship. It differs
-from an arithmetic subset and from intersective predicate decomposition.
+from an arithmetic subset and from intersective [predicate](glossary.md#predicate) decomposition.
 Refinement retains the complete restricted superclass; dropping its location
 or participant restriction would widen the claim.
 
@@ -111,9 +111,9 @@ Tests: [quantified quantities and bridge contracts](../tests/test_logic_quantifi
 
 ## Logical verdicts and uncertainty
 
-Logical consumers use the appropriate phrase-keyed and polarity-bearing
+Logical [consumers](glossary.md#consumer) use the appropriate phrase-keyed and polarity-bearing
 facts. Full question coverage matters: reading only an unqualified head cannot
-justify a verdict about a restricted phrase. Unsupported or conflicting
+justify a [verdict](glossary.md#verdict) about a restricted phrase. Unsupported or conflicting
 premises cannot be treated as a successful negative or uncertainty answer.
 
 Implementation: [logic verdict](../src/rulekit/kernel/consumers/logic_verdict.py)

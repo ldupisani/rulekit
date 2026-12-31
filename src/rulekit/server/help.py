@@ -21,6 +21,7 @@ from rulekit.data.schemas import KIND_MODELS, SLOT_TYPES
 
 DOCUMENTS = {
     "getting-started": ("getting-started.md", "Getting started"),
+    "glossary": ("glossary.md", "Glossary"),
     "selectional-frames": ("selectional-frames.md", "Selectional frames"),
     "yaml-reference": ("yaml-reference.md", "YAML reference"),
     "calculations": ("calculations.md", "Scoped calculations"),
@@ -54,6 +55,7 @@ def _page(title: str, body: str, navigation: str = "") -> str:
 <link rel="stylesheet" href="/static/help.css"></head>
 <body><header><strong>RuleKit authoring help</strong><nav aria-label="Help">
 <a href="/help/getting-started">Getting started</a>
+<a href="/help/glossary">Glossary</a>
 <a href="/help/selectional-frames">Selectional frames</a>
 <a href="/help/yaml-reference">YAML reference</a>
 <a href="/help/schemas">Live schemas</a>

@@ -286,9 +286,11 @@ def test_designer_help_routes_and_editor_link(monkeypatch):
     status, _, page = asyncio.run(_get(app, "/"))
     assert status == 200
     assert 'href="/help/getting-started" target="_blank" rel="noopener"' in page
+    assert 'href="/help/glossary" target="_blank" rel="noopener"' in page
     assert 'href="/help/yaml-reference" target="_blank" rel="noopener"' in page
     for path in (
         "/help/getting-started",
+        "/help/glossary",
         "/help/selectional-frames",
         "/help/yaml-reference",
         "/help/architecture",
@@ -336,3 +338,70 @@ def test_editor_catalog_doc_anchors_exist_in_yaml_reference():
         assert info["doc_anchor"] in anchors, fact_kind
     for consumer, info in cat["consumers"].items():
         assert info["doc_anchor"] in anchors, consumer
+
+
+def test_all_reference_docs_have_valid_internal_and_glossary_links():
+    docs_dir = ROOT / "docs"
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+
+    def heading_anchors(source: str) -> tuple[list[str], list[str]]:
+        tokens = md.parse(source)
+        used: dict[str, int] = {}
+        all_ids: list[str] = []
+        h3_ids: list[str] = []
+        for index, token in enumerate(tokens):
+            if token.type == "heading_open":
+                label = tokens[index + 1].content
+                base = re.sub(r"[^\w\- ]", "", label.lower()).replace(" ", "-")
+                count = used.get(base, 0)
+                used[base] = count + 1
+                anchor = f"{base}-{count}" if count else base
+                all_ids.append(anchor)
+                if token.tag == "h3":
+                    h3_ids.append(anchor)
+        return all_ids, h3_ids
+
+    anchors_by_doc: dict[str, set[str]] = {}
+    glossary_h3: list[str] = []
+    for doc_path in sorted(docs_dir.glob("*.md")):
+        all_ids, h3_ids = heading_anchors(doc_path.read_text(encoding="utf-8"))
+        assert len(all_ids) == len(set(all_ids)), doc_path.name
+        anchors_by_doc[doc_path.name] = set(all_ids)
+        if doc_path.name == "glossary.md":
+            glossary_h3 = h3_ids
+
+    # Every glossary entry heading must be linked from the Quick index table.
+    glossary_text = (docs_dir / "glossary.md").read_text(encoding="utf-8")
+    index_block = glossary_text.split("\n---\n", 1)[0]
+    indexed_anchors = set(re.findall(r"\(#([^)]+)\)", index_block))
+    assert set(glossary_h3).issubset(indexed_anchors), (
+        sorted(set(glossary_h3) - indexed_anchors)
+    )
+
+    for doc_path in sorted(docs_dir.glob("*.md")):
+        tokens = md.parse(doc_path.read_text(encoding="utf-8"))
+        in_heading = False
+        link_depth = 0
+        for token in tokens:
+            if token.type == "heading_open":
+                in_heading = True
+            elif token.type == "heading_close":
+                in_heading = False
+            for child in token.children or []:
+                if child.type == "code_inline":
+                    assert "](glossary.md#" not in child.content, (doc_path.name, child.content)
+                elif child.type == "link_open":
+                    link_depth += 1
+                    href = child.attrGet("href") or ""
+                    assert not in_heading, (doc_path.name, href)
+                    assert link_depth == 1, (doc_path.name, href)
+                    if href.startswith("#"):
+                        assert href[1:] in anchors_by_doc[doc_path.name], (doc_path.name, href)
+                    elif not re.match(r"^[a-z]+:", href):
+                        target, _, fragment = href.partition("#")
+                        resolved = (doc_path.parent / target).resolve()
+                        assert resolved.exists(), (doc_path.name, href)
+                        if fragment and resolved.parent == docs_dir.resolve() and resolved.suffix == ".md":
+                            assert fragment in anchors_by_doc[resolved.name], (doc_path.name, href)
+                elif child.type == "link_close":
+                    link_depth -= 1

@@ -16,16 +16,16 @@ target. Every solve starts with a fresh context.
 
 A standalone question such as “What is the area of a rectangle if it has width
 5 and length 12?” borrows the subject from the host question. The conditional
-has its own character span, evidence and owner. It can be moved before the
+has its own character [span](glossary.md#token-span-and-slot), evidence and owner. It can be moved before the
 request by spelling out the subject. “If a rectangle has width 5 and length
 12, what is the area of it?” has the same result. A different shape cannot
-donate the dimensions. Relative clauses can supply a property of the named
+donate the dimensions. [Relative clauses](glossary.md#relative-clause) can supply a property of the named
 object. Quoted messages stay literal, including punctuation and math markup.
 
 ## Reading and scope
 
 The [premise and ask rules](../packs/calculations/rules/values.yaml) use
-`rulekit/rules@1`. Each rule owns a complete, bounded `syntax` span. The
+`rulekit/rules@1`. Each rule owns a complete, bounded `syntax` [span](glossary.md#token-span-and-slot). The
 [notation documents](../packs/calculations/values.yaml) supply reusable atoms,
 fragments, source relationships and generation plans. The
 [migration audit](calculation-migration.md) lists each family and its
@@ -42,8 +42,8 @@ one source span. Both “What is the mean?” and “What is the mean of the
 list?” use it. The former uses the existing list-statistic reader. Two
 competing lists leave the reference unresolved.
 
-A shared lexical span marked `overlapping: true` retains the ordinary
-observations and their provenance. A typed description of a population,
+A shared [lexical](glossary.md#lexicon) span marked `overlapping: true` retains the ordinary
+observations and their [provenance](glossary.md#provenance). A typed description of a population,
 physical profile, magnitude or journey cannot supply a second copy of
 the quantity. A unit quote and an existing rectangle measurement use
 their native Price and BatchEvidence facts. Two anonymous side lengths
@@ -71,7 +71,7 @@ block the calculation even if one candidate seems plausible.
 Use `num` for a potentially signed decimal and `unsigned` when the
 grammar requires an unmarked magnitude. Both accept zero. An explicit
 plus or minus sign needs a production that can interpret the sign.
-Check physical bounds and reference axes in the consumer.
+Check physical bounds and reference axes in the [consumer](glossary.md#consumer).
 
 Use a declaration for evidence that could stand alone. For example,
 “You run 6 km in 30 minutes” supplies the same distance and duration before
@@ -85,7 +85,7 @@ has 7, and 3 are in both, how many are in A union B?”, the
 [scope declaration](../packs/calculations/scope.yaml) licenses two
 `classCount` occurrences followed by one `overlap`. Each owns its own
 span and hypothetical fact. The initial declaration must be complete.
-The coordinated continuations can use the explicitly marked elliptical
+The [coordinated](glossary.md#coordination) continuations can use the explicitly marked [elliptical](glossary.md#ellipsis)
 forms. A standalone “3 are in both” establishes no overlap. Two
 different labels and a feasible intersection are still required.
 Use an ordered list under `local` in a generation plan to exercise all
@@ -103,11 +103,11 @@ supported grammar.
 Inspect a rule in Designer Explore or export its expanded alternatives with
 `rulekit --project projects/curated lint --notation`. Each row identifies
 the reader, original pattern, component roles, fragment path, term
-spellings, antecedent and whether a generation plan selects this expansion.
+spellings, [antecedent](glossary.md#antecedent) and whether a generation plan selects this expansion.
 An expansion is a possible reading. Use Explore's verification on a
 complete example to see which component actually matched.
 
-* Put content words in the lexicon. Use `@volume_constraint` to require a
+* Put content words in the [lexicon](glossary.md#lexicon). Use `@volume_constraint` to require a
   category without capturing a value. Use `action:@physical_state_quantity`
   to retain the matching noun. A `preferred_gates` entry can choose an
   existing member for generation without restricting the reader.
@@ -116,12 +116,12 @@ complete example to see which component actually matched.
   maps both ideal and perfect to one model role. The equation uses a separate
   formal operand. The words do not become mathematical symbols.
 * The [grammatical skeleton](../packs/calculations/language.yaml) declares
-  closed markers by role. Compilation checks their senses or copular
+  closed markers by role. Compilation checks their senses or [copular](glossary.md#copula)
   memberships and rejects unused fragments and unclassified language.
 * A tilde selects the exact surfaces of a category. For example,
   `~termination_present` accepts the singular present verb in “the event
-  ends”. Its noun homograph and other inflections give no additional
-  matches. Use an at sign when ordinary category and lemma matching is
+  ends”. Its noun [homograph](glossary.md#homograph) and other [inflections](glossary.md#morphology-and-inflection) give no additional
+  matches. Use an at sign when ordinary category and [lemma](glossary.md#lemma) matching is
   wanted. Both appear as category uses in Explore.
 * For a term table with several parts of speech, declare its categories
   as a list. Each lexical alternative must belong to at least one of
@@ -129,11 +129,11 @@ complete example to see which component actually matched.
   links in the enclosing syntax. `structural_terms` can map a registered
   marker to its function. Declare tables used inside an expression or
   to render an answer in `operation_terms`. The inventory distinguishes
-  these dependencies from slots matched directly in the input. Unused
+  these dependencies from [slots](glossary.md#token-span-and-slot) matched directly in the input. Unused
   lexical tables fail compilation. A fixed numeric gate such as
   `~repetitions.2` uses a `number_terms` table checked against the ordinary
   number or multiplier registry. `letter_terms` accept individual letters only.
-  `ordinal_endings` supplies the suffix of a numeric ordinal, with
+  `ordinal_endings` supplies the suffix of a numeric [ordinal](glossary.md#cardinal-and-ordinal), with
   two-digit endings taking precedence.
 * A case-sensitive term must bind through `unit_symbols` to a physical
   unit that declares this exact symbol. An English alias remains lexical
@@ -142,7 +142,7 @@ complete example to see which component actually matched.
 * Compilation rejects unclassified wording after expansion. Test both
   the planned and reader-only alternatives. The
   [inventory test](../tests/test_notation_inventory.py) checks isolated
-  syntax witnesses and mutations. Complete document tests establish
+  syntax [witnesses](glossary.md#witness) and mutations. Complete document tests establish
   owner, model, scope and answer separately.
 
 ### Grammatical roles and reference
@@ -155,14 +155,14 @@ nonparticipant marker, use `^marker.NAME` from the
 For example, the hypothesis fragment uses `^marker.clause_link`, while a
 geometry condition uses `^marker.controlled_subject`. The compiler checks
 the licensed vocabulary in every fragment expansion and rejects bare
-pronouns. These markers never set `actor` or introduce an antecedent.
-Source, controller, owner and model checks still apply. Definite references
+pronouns. These markers never set `actor` or introduce an [antecedent](glossary.md#antecedent).
+Source, controller, owner and model checks still apply. [Definite](glossary.md#determiner) references
 with an explicit supplier continue to use `^reference` or `^backref`.
 The review identity uses expanded surfaces so marker renaming alone
 preserves it.
 
 The [language document](../packs/calculations/language.yaml) pairs subject
-and possessive forms for direct participants. In the following fragment the
+and [possessive](glossary.md#possessive-and-possessor) forms for direct participants. In the following fragment the
 suffix on the subject selects a default for generation. The reader binds
 the participant it actually encounters.
 
@@ -176,8 +176,8 @@ the participant it actually encounters.
   Each production has at most one personal position. The position binds
   `actor` for the declaration or request. The compiler reserves this field.
 * `^present.saving_base` immediately follows a subject. The category
-  supplies the base verb and the lexicon supplies its singular inflection.
-  Thus “I save” and “Mary saves” agree. A modal already licenses the base
+  supplies the base verb and the [lexicon](glossary.md#lexicon) supplies its singular [inflection](glossary.md#morphology-and-inflection).
+  Thus “I save” and “Mary saves” agree. A [modal](glossary.md#modal) already licenses the base
   form in “How much will Mary have?”.
 * `^indefinite` accepts either indefinite article on input. Generation uses
   the same spoken-onset choice as ordinary fillers, including numeric
@@ -215,16 +215,16 @@ that licence only inside the question. Either way, the answer is about
 The [state rules](../packs/calculations/rules/states.yaml) require one
 sample and one state. A dependent measurement or model needs its preceding
 sample. Different owners, incompatible substances, repeated quantities,
-nonpositive absolute values and missing operands block projection. A
+nonpositive absolute values and missing operands block [projection](glossary.md#recall-and-projection). A
 hypothetical state cannot absorb measurements from independent assertions.
 One complete conditional can appear before or after its host question.
-The consumer can isolate any one of pressure, volume, amount or absolute
+The [consumer](glossary.md#consumer) can isolate any one of pressure, volume, amount or absolute
 temperature. It does not infer ideality from a material name or gas phase.
 
-The bounded reader tries the original text before lexical transcription.
+The bounded reader tries the original text before [lexical](glossary.md#lexicon) transcription.
 For instance, `5 dm³`, `5 dm^3` and `$5 \mathrm{dm}^{3}$` retain
 their separate source ranges and denote the same volume. It recognises
-selected single-dollar math spans, numeric subscripts and superscripts,
+selected single-dollar math [spans](glossary.md#token-span-and-slot), numeric subscripts and superscripts,
 products, quotients and grouped expressions. Formula variables are
 case-sensitive. `$P=\frac{nRT}{V}$` must reduce to a declared equation.
 Expression parsing allows at most 64 tokens after splitting known variables.
@@ -234,7 +234,7 @@ supply a model. Quoted operands and money keep their ordinary meaning.
 [Physics](../packs/physics/states.yaml) declares dimensions, powers,
 exact scales, constants and relations. The prefix scales with the power,
 so a cubic decimeter is one thousandth of a cubic meter. Absolute
-temperatures reuse the affine conversion table.
+temperatures reuse the [affine](glossary.md#affine) conversion table.
 [Chemistry](../packs/chemistry/elements.yaml) supplies formula identities
 and phase symbols. Mechanical pressure uses a separate body and contact
 reading. The short construction records uniform normal application as an
@@ -257,7 +257,7 @@ symbol in another declaration has no persistent binding.
 
 The [kinetic relationship](../packs/calculations/measurements.yaml) uses
 positive mass, nonnegative kinetic energy and speed. It applies to one
-translational state. The consumer converts compatible measurements to the
+translational state. The [consumer](glossary.md#consumer) converts compatible measurements to the
 declared canonical units, isolates the requested variable and checks the
 rearrangement against the verified roots. Zero energy gives zero speed for
 positive mass. Zero speed and zero energy leave the mass undetermined.
@@ -273,8 +273,8 @@ also identifies the path, so the speed is 8 m/s. A change in velocity
 over an interval does not select an instantaneous state.
 
 Height questions require an explicit function in meters over elapsed seconds.
-A launch can establish an antecedent but supplies no trajectory, gravitational
-constant or initial speed. A possessive pronoun needs a unique earlier body,
+A launch can establish an [antecedent](glossary.md#antecedent) but supplies no trajectory, gravitational
+constant or initial speed. A [possessive](glossary.md#possessive-and-possessor) pronoun needs a unique earlier body,
 including when a conditional statement is written inside the question.
 Elapsed time starts at zero. “After” is strict. Rising and falling require
 a positive and negative derivative respectively. At a turning point neither
@@ -306,7 +306,7 @@ Subject resolution, question ownership and proof sources are rebuilt for
 each reading. Only the adapter invokes SymPy.
 
 Designer shows the exact result alongside a finite approximation when
-needed. The API keeps scalar `value` and `exact_value` separate. A radical
+needed. The API keeps [scalar](glossary.md#scalar) `value` and `exact_value` separate. A radical
 such as `10*sqrt(3)/3` is an exact spelling. The optional `answer.symbolic`
 record preserves the full solution list, units, substitutions, restrictions
 and simultaneous bindings. The expanded proof links these steps to the
@@ -317,26 +317,26 @@ the symbolic record independently when it was present at review time.
 
 | Family | Supported scope and limits |
 | --- | --- |
-| Geometry and motion | Named axes, shape properties and recall of the distance or duration of one measured event. Competing events require a unique reference. |
+| Geometry and motion | Named axes, shape properties and [recall](glossary.md#recall-and-projection) of the distance or duration of one measured event. Competing events require a unique reference. |
 | Values and text | Numeric lists preserve multiplicity. Sets remove duplicates. Tied extrema return all candidates. A nonunique mode declines. Text occurrences use case-sensitive, non-overlapping matching. |
-| Units and calendars | Compound speed converts both units. Temperatures use affine scales. Civil months and years require matching day numbers. Clock offsets record the day change. Bearings use a geographic frame. |
+| Units and calendars | Compound speed converts both units. Temperatures use [affine](glossary.md#affine) scales. Civil months and years require matching day numbers. Clock offsets record the day change. Bearings use a geographic frame. |
 | Measurements | Physical formulas bind measurements to the object and interval. A stated molar mass belongs to the named sample. An age-based estimate requires a model. |
 | Prices and schedules | A tax on the discounted price needs that discount. Ratios retain exact values where possible. A cent allocation illustrates one settlement convention and preserves the rounded payable total. |
 | Finite reasoning | Probability records the assumed sample space. Truth evaluation needs a valuation. Classification enumerates at most ten variables. Frequency and inheritance exercises use explicit classroom models. |
 | Symbolic reasoning | Sparse polynomials through degree 12, systems of at most six equations, selected elementary limits and series, finite groups and topology on carriers of up to 16 elements. |
 
-The operand parser limits a sentence to 4,096 characters and 256 tokens,
+The operand parser limits a sentence to 4,096 characters and 256 [tokens](glossary.md#token-span-and-slot),
 with 96 tokens per production match. Expressions are parsed into bounded structures. The
 evaluator never executes source text. Unsupported expressions, missing
 units and out-of-scope operands decline. Supported structured answers retain
 a display value alongside fields for collections, coordinates, bindings,
 clock offsets or payment examples. The ordinary answer policy controls
-assumptions. A clarification applies only to its original reading.
+assumptions. A [clarification](glossary.md#clarification) applies only to its original reading.
 
 ## Generation contracts
 
 The [authoring plans](../packs/calculations/generation.yaml) supply typed
-slot values to the same productions that read the resulting text. A plan
+[slot](glossary.md#token-span-and-slot) values to the same productions that read the resulting text. A plan
 selects a request by its slots and fixed roles. Optional `select` entries
 choose words already present in that production. `spelling` can change
 capitalization only. `operation_fields` identifies which role distinguishes
@@ -346,8 +346,8 @@ and attachment. Changing an operand value preserves that identity.
 Personal forms share one actor across a generated composition. For example,
 `locked_bindings={"actor": "name:nora"}` on a speed request produces
 “Nora runs …” and “Nora's average speed”. Reviewed suppliers must agree
-on this binding. A generation default cannot supply a missing discourse
-antecedent when reading a user's sentence.
+on this binding. A generation default cannot supply a missing [discourse](glossary.md#discourse)
+[antecedent](glossary.md#antecedent) when reading a user's sentence.
 
 ```yaml
 format: rulekit/notation@1
@@ -380,12 +380,12 @@ labelled sets and their intersection.
 The order must match a declared `coordinations` entry. Each generated
 clause must be complete and share the enclosing condition. Each keeps
 its own source range. The reader can also recognise the shorter “set B
-has 7” in this coordination. In isolation, the clause leaves the counted
+has 7” in this [coordination](glossary.md#coordination). In isolation, the clause leaves the counted
 object unspecified.
 
 A removal control uses the zero-based `missing` index to drop one asserted
 step after the full case commits. The same question, reader, form and
-query must survive and the result must decline without a clarification.
+query must survive and the result must decline without a [clarification](glossary.md#clarification).
 A `clarification` plan may demonstrate a pending choice in ask-only mode.
 Declare `prerequisites` by operation for inputs which must already be
 present before asking for a choice. For example, a price per cubic meter
@@ -405,7 +405,7 @@ The compiler checks each zero-based position and field name.
 `less` and `at_most` compare exact quantities. `same` and `different`
 compare the reader's role values, and `subset` compares finite sets.
 Shared variables must agree even when embedded in a formula.
-These checks prune generation candidates. The ordinary consumer still
+These checks prune generation candidates. The ordinary [consumer](glossary.md#consumer) still
 decides whether the resulting document supports the request.
 
 Use `contrasts` for deliberate variations within a single evidence path.
@@ -463,7 +463,7 @@ verify complete documents independently. A standalone statement may still impose
 such as a rate basis, date, named object or unit when combined.
 
 Check each draft against the asserted facts. Require separate reviews for
-the antecedent and its dependent. For example, “It accelerates at 4 m/s²”
+the [antecedent](glossary.md#antecedent) and its dependent. For example, “It accelerates at 4 m/s²”
 needs its own preceding object. A mass stated for another object cannot
 replace that context. A local condition stays attached to its owner.
 Equality in a split is explicit only when the wording supplies it.
@@ -472,7 +472,7 @@ Generate from validated premises and determine the expected outcome
 independently. `verified_composition_review` in
 [ask verification](../src/rulekit/generation/ask_verification.py) takes
 that expectation, including exact or structured results and assumptions.
-It returns an unjudged draft. Saving a positive verdict requires a separate
+It returns an unjudged draft. Saving a positive [verdict](glossary.md#verdict) requires a separate
 decision. The recorded verification follows the ordered source IDs, form,
 document, proof, removal outcomes and fallback readers. Replacing or
 withdrawing a linked source invalidates that verification. Removing an

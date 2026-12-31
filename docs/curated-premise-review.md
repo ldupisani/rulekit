@@ -1,6 +1,6 @@
 # Curated premise review
 
-The review covered 968 distinct premise rules in the
+The review covered 968 distinct [premise rules](glossary.md#premise-rule-and-ask-rule) in the
 [curated review history](../projects/curated/generation/reviews.jsonl).
 The 697 positive examples were replayed with their original context. Each of
 the 271 flagged examples was assigned to one batch by its primary defect.
@@ -8,8 +8,8 @@ Several examples had more than one defect.
 
 | Batch | Flagged | Decision |
 | --- | ---: | --- |
-| 1. Agreement and noun phrases | 27 | Check subject, verb and count agreement. Give generated singular objects a determiner and passive verbs a participle. |
-| 2. Antecedents and context | 19 | Generate the preceding debt, stock, activity or comparison when it supplies a required reference. Preserve speaker, owner, unit and time. |
+| 1. Agreement and noun phrases | 27 | Check subject, verb and count agreement. Give generated singular objects a [determiner](glossary.md#determiner) and [passive](glossary.md#passive-voice) verbs a [participle](glossary.md#participle). |
+| 2. [Antecedents](glossary.md#antecedent) and context | 19 | Generate the preceding debt, stock, activity or comparison when it supplies a required reference. Preserve speaker, owner, unit and time. |
 | 3. Quantities and fractions | 29 | Sample positive, usable amounts. Check whole-item shares, compatible periods and the distinction between a currency offset and a multiplier. |
 | 4. Materials, vessels and units | 53 | Sample compatible materials and containers together. Preserve the distinction between the amount of a substance, a package count and a per-package price. |
 | 5. Actions and comparisons | 47 | Check every operand against the applicable verb frame. Keep comparison standards separate and diagnose an absent standard. |
@@ -42,13 +42,13 @@ negative test at the fact or answer it would otherwise license.
 
 ## Interpreting the review history
 
-The original verdicts and examples remain in the ledger. Each of 270
+The original [verdicts](glossary.md#verdict) and examples remain in the ledger. Each of 270
 resolutions links to a new, separately reviewed strict example with its own
 bindings, context and facts. Each replacement was replayed after saving.
 The original seed and three additional seeds were exercised for each target.
 
 The remaining resolution concerns `arithmetic/dangling-comparative-relation`.
 “The board was 6 inches wider” leaves the standard unspecified. The reader
-must retain the missing obligation, emit no relation and decline a request
+must retain the missing [obligation](glossary.md#obligation), emit no relation and decline a request
 for absolute width. This is a diagnostic control. It has no positive fact
 validation. See the [regression tests](../tests/test_curated_premise_reconciliation.py).

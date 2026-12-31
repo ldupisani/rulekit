@@ -3,7 +3,7 @@
 Projects select their packs, data, splits, and judging contracts. A score is
 meaningful only with that configuration. Materialized corpus files and
 snapshots are gitignored; builders and project declarations define their
-provenance. This reference does not authorize a protected evaluation.
+[provenance](glossary.md#provenance). This reference does not authorize a protected evaluation.
 
 ## Answer corpora
 
@@ -20,7 +20,7 @@ provenance. This reference does not authorize a protected evaluation.
 
 For regression work, use the complete declared DEV slice and compare stable
 item outcomes. GSM8K's `dev-train` and `dev-holdout` are complementary stable-hash
-partitions. The holdout is a validation delta, not a source of tuning examples.
+partitions. The [holdout](glossary.md#evaluation-firewall) is a validation delta, not a source of tuning examples.
 Other answer corpora use their builders' frozen partitions.
 
 The judging and split enforcement live in
@@ -63,12 +63,12 @@ No item-specific solver or judging override is applied.
 
 The harness supports typed expected answers in addition to ordinary numeric
 gold. The comparator distinguishes numbers, quantity-with-unit wrappers,
-structured numeric results, verdicts, text, and decline expectations according
+structured numeric results, [verdicts](glossary.md#verdict), text, and decline expectations according
 to the loaded contract. A formatting adapter must not introduce runtime
 knowledge or convert a parser failure into a successful reasoning result.
 
 Unsupported predicted answer types remain declined or wrong under that
-contract; the presence of a typed gold does not license a new kernel answer.
+contract; the presence of a [typed gold](glossary.md#typed-gold) does not license a new kernel answer.
 
 Implementation: [typed gold parsing](../src/rulekit/harness/firewall.py) and
 [typed judging](../src/rulekit/harness/bench.py).
@@ -81,7 +81,7 @@ Some golds originate from predecessor output, and the example set is selected
 for that system's coverage. A high score therefore measures supported domains
 and examples; it does not establish independent generalization.
 
-The builder preserves source/domain metadata, deterministic partitioning, and
+The builder preserves source/domain metadata, [deterministic](glossary.md#deterministic) partitioning, and
 its supported gold representations. Raw calculator expressions are excluded
 from the natural-language inventory. Do not combine DIFG's score with an
 independent corpus's precision claim.
@@ -90,7 +90,7 @@ independent corpus's precision claim.
 
 FOLIO's golds are logical labels rather than arithmetic numbers. Its builder
 partitions by premise block so multiple conclusions about the same story do
-not leak across the firewall. The `Uncertain` label remains text, not a decline
+not leak across the [firewall](glossary.md#evaluation-firewall). The `Uncertain` label remains text, not a decline
 expectation: an engine that did not understand the question has not proved
 uncertainty.
 
@@ -111,7 +111,7 @@ not mean that the arithmetic solver answered the source sentence.
 | Project/slice | Role and boundary |
 | --- | --- |
 | COGS `dev-train`, `dev-holdout` | Complementary partitions of official training data for development and validation |
-| COGS `calibration` | Official development data already sampled during dataset selection; never an untouched holdout |
+| COGS `calibration` | Official development data already sampled during dataset selection; never an untouched [holdout](glossary.md#evaluation-firewall) |
 | COGS `test`, `generalization` | Protected aggregate-only partitions with ledgered access |
 | PMB `train`, `development` | Release-provided partitions under the builder's frozen licence filter |
 | PMB `test` | Protected English standard-test partition under the same filter |
