@@ -5,10 +5,10 @@ categories:
     includes: [rectangular_area_holder, square_geometry, circular_geometry]
   equal_side_shape:
     parent: noun
-    includes: [equilateral_quadrilateral_noun, regular_polygon_noun, triangle_shape_noun]
+    includes: [equilateral_quadrilateral_noun, regular_polygon_noun, triangle_shape_noun, regular_polyhedron_noun]
   single_length_shape:
     parent: noun
-    includes: [equilateral_quadrilateral_noun, circular_geometry]
+    includes: [equilateral_quadrilateral_noun, circular_geometry, regular_polyhedron_noun]
   derived_plane_length: {parent: geometry_quantity}
   side_length_head: {parent: geometry_dimension}
   area_quantity: {parent: geometry_quantity}
@@ -96,6 +96,7 @@ categories:
   cube_geometry:
     parent: cuboid_geometry
     parameter_bindings: {length: side, width: side, height: side}
+    attrs: {face_count: 6, edge_count: 12, vertex_count: 8}
   cylinder_geometry:
     parent: uniform_section_solid
     formulas:
@@ -136,6 +137,106 @@ categories:
     parent: linear_axis_adjective
   height_dimension_adjective:
     parent: linear_axis_adjective
+  regular_polyhedron_noun:
+    parent: solid_shape
+    includes: [cube_geometry]
+    notes: Platonic regular polyhedra whose surface area, volume, and topological counts follow from one edge/side 
+      length.
+  hexahedron_geometry:
+    parent: regular_polyhedron_noun
+    attrs:
+      face_count: 6
+      edge_count: 12
+      vertex_count: 8
+    formulas:
+      surface_area:
+        inputs:
+          side: length
+        expr: 6 * side**2
+        result_dimension:
+          length: 2
+      volume:
+        inputs:
+          side: length
+        expr: side**3
+        result_dimension:
+          length: 3
+  tetrahedron_geometry:
+    parent: regular_polyhedron_noun
+    attrs:
+      face_count: 4
+      edge_count: 6
+      vertex_count: 4
+    formulas:
+      surface_area:
+        inputs:
+          side: length
+        expr: 3**0.5 * side**2
+        result_dimension:
+          length: 2
+      volume:
+        inputs:
+          side: length
+        expr: side**3 / (6 * 2**0.5)
+        result_dimension:
+          length: 3
+  octahedron_geometry:
+    parent: regular_polyhedron_noun
+    attrs:
+      face_count: 8
+      edge_count: 12
+      vertex_count: 6
+    formulas:
+      surface_area:
+        inputs:
+          side: length
+        expr: 2 * 3**0.5 * side**2
+        result_dimension:
+          length: 2
+      volume:
+        inputs:
+          side: length
+        expr: (2**0.5 / 3) * side**3
+        result_dimension:
+          length: 3
+  dodecahedron_geometry:
+    parent: regular_polyhedron_noun
+    attrs:
+      face_count: 12
+      edge_count: 30
+      vertex_count: 20
+    formulas:
+      surface_area:
+        inputs:
+          side: length
+        expr: 3 * (25 + 10 * 5**0.5)**0.5 * side**2
+        result_dimension:
+          length: 2
+      volume:
+        inputs:
+          side: length
+        expr: ((15 + 7 * 5**0.5) / 4) * side**3
+        result_dimension:
+          length: 3
+  icosahedron_geometry:
+    parent: regular_polyhedron_noun
+    attrs:
+      face_count: 20
+      edge_count: 30
+      vertex_count: 12
+    formulas:
+      surface_area:
+        inputs:
+          side: length
+        expr: 5 * 3**0.5 * side**2
+        result_dimension:
+          length: 2
+      volume:
+        inputs:
+          side: length
+        expr: (5 * (3 + 5**0.5) / 12) * side**3
+        result_dimension:
+          length: 3
 members:
   derived_plane_length: [circumference, diagonal]
   side_length_head: [length]
@@ -143,7 +244,7 @@ members:
   rectangular_costing_shape: [rectangle]
   priced_geometry_quantity: [area, perimeter]
   costing_surface_site: [yard, floor, garden, room]
-  geometry_dimension: [base, length, side, radius, width]
+  geometry_dimension: [base, length, side, radius, width, edge]
   angle_degrees: [degree]
   area_measure: [carpet, tile]
   perimeter_measure: [fence]
@@ -165,12 +266,18 @@ members:
   height_dimension_adjective:
   - high
   - tall
+  hexahedron_geometry: [hexahedron]
+  tetrahedron_geometry: [tetrahedron]
+  octahedron_geometry: [octahedron]
+  dodecahedron_geometry: [dodecahedron]
+  icosahedron_geometry: [icosahedron]
 formula_units:
   length: {unit: meter, category: length_unit}
 property_aliases:
   surface area: surface_area
   base area: base_area
   cross-sectional area: cross_section_area
+  edge: side
 attribute_compatibility:
   linear_axis_adjective: [length_unit]
   quantity_extent_adjective: [geometry_quantity]

@@ -2483,7 +2483,23 @@ def _check_where(
                 # Mirror ordinary category-slot matching: a declarative
                 # boundary may name either the canonical lemma or an overt
                 # inflected form, respecting disambiguated lexical sub-senses.
-                if _unit_in_category(unit, cat, reg):
+                # Only an everyday `non_unit_homograph_noun` sub-sense (e.g.
+                # 'hand#body_part' vs 'hand#length') can survive a unit
+                # exclusion; cross-unit homonyms like 'pound' (#currency vs
+                # #mass) stay rejected when unresolved.
+                subs = unit.sub_senses()
+                if subs:
+                    matched_subs = set(reg.unit_matching_sub_senses(unit, cat, subs))
+                    if matched_subs:
+                        surviving = [s for s in subs if s not in matched_subs]
+                        everyday = set(
+                            reg.unit_matching_sub_senses(
+                                unit, "non_unit_homograph_noun", surviving
+                            )
+                        )
+                        if not everyday:
+                            return False
+                elif _unit_in_category(unit, cat, reg):
                     return False
         if pred.absent is not None:
             cat = pred.absent["cat"]
@@ -2564,6 +2580,24 @@ def _consistent_sub_senses(
             return None
 
     for pred in rule.where:
+        if pred.slot_not_category is not None:
+            slot_name = pred.slot_not_category["slot"]
+            cat = pred.slot_not_category["cat"]
+            unit = slots.get(slot_name)
+            if isinstance(unit, Unit) and unit.uid in allowed:
+                excluded = set(reg.unit_matching_sub_senses(unit, cat, allowed[unit.uid]))
+                if excluded:
+                    surviving = [s for s in allowed[unit.uid] if s not in excluded]
+                    kept = list(
+                        reg.unit_matching_sub_senses(
+                            unit, "non_unit_homograph_noun", surviving
+                        )
+                    )
+                    if not kept:
+                        return None
+                    if len(kept) < len(allowed[unit.uid]):
+                        evidenced_uids.add(unit.uid)
+                    allowed[unit.uid] = kept
         if pred.verb_role_compatible is not None:
             compat = pred.verb_role_compatible
             verb = slots.get(compat.verb)

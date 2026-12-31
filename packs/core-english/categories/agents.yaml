@@ -168,20 +168,183 @@ members:
   - pump
   - robot
   - scanner
-  personal_relation_participant: [ancestor, colleague, grandchild, husband, nephew, sibling, spouse,
-      teammate]
-  personal_occupation_participant: [accountant, ambassador, architect, astronomer, attorney, biologist,
-      butcher, cashier, chemist, clown, composer, dentist, detective, diplomat, economist, electrician,
-      geologist, historian, janitor, journalist, mathematician, mechanic, musician, pharmacist,
-      photographer, physician, physicist, plumber, poet, priest, psychologist, sailor, scholar,
-      sculptor, senator, singer, surgeon, technician, therapist, typist, waiter]
-  personal_individual_participant: [adult, attendee, commuter, immigrant, nerd, passenger, refugee,
-      tourist, traveler]
-  contextual_person_role: [ally, applicant, auditor, bishop, boss, broker, camper, client, coach,
-      commander, companion, conductor, consultant, contractor, courier, creditor, debtor, delegate,
-      editor, governor, heir, helper, inspector, investor, judge, king, landlord, mayor, member,
-      merchant, minister, nominee, opponent, owner, pilot, porter, principal, publisher, resident,
-      shareholder, supplier, tenant, trader, vendor, visitor, warden]
+  personal_relation_participant:
+  - ancestor
+  - bride
+  - bridegroom
+  - colleague
+  - girlfriend
+  - grandchild
+  - groom
+  - husband
+  - matriarch
+  - nephew
+  - niece
+  - patriarch
+  - sibling
+  - spouse
+  - stepdaughter
+  - stepfather
+  - stepmother
+  - stepson
+  - teammate
+  - widow
+  - widower
+  personal_occupation_participant:
+  - abbot
+  - accountant
+  - actor
+  - actress
+  - ambassador
+  - architect
+  - astronomer
+  - attorney
+  - ballerina
+  - biologist
+  - businessman
+  - businesswoman
+  - butcher
+  - butler
+  - cashier
+  - chairman
+  - chairwoman
+  - chemist
+  - clown
+  - composer
+  - cowboy
+  - dentist
+  - detective
+  - diplomat
+  - doorman
+  - economist
+  - electrician
+  - foreman
+  - friar
+  - geologist
+  - historian
+  - hostess
+  - janitor
+  - journalist
+  - landlady
+  - maid
+  - mathematician
+  - matron
+  - mechanic
+  - midwife
+  - monk
+  - musician
+  - nun
+  - oarsman
+  - pharmacist
+  - photographer
+  - physician
+  - physicist
+  - plumber
+  - poet
+  - policeman
+  - policewoman
+  - priest
+  - psychologist
+  - sailor
+  - scholar
+  - sculptor
+  - senator
+  - singer
+  - spokesman
+  - spokeswoman
+  - statesman
+  - steward
+  - stewardess
+  - surgeon
+  - technician
+  - therapist
+  - typist
+  - valet
+  - waiter
+  - yachtsman
+  - yardman
+  - yeoman
+  personal_individual_participant:
+  - adult
+  - attendee
+  - bachelor
+  - baron
+  - baroness
+  - commuter
+  - countess
+  - duchess
+  - duke
+  - earl
+  - emperor
+  - empress
+  - gentleman
+  - goddess
+  - heiress
+  - hero
+  - heroine
+  - immigrant
+  - lad
+  - nerd
+  - passenger
+  - prince
+  - princess
+  - refugee
+  - sultan
+  - tourist
+  - traveler
+  - viscount
+  - wizard
+  contextual_person_role:
+  - ally
+  - applicant
+  - auditor
+  - baritone
+  - bishop
+  - boss
+  - broker
+  - camper
+  - client
+  - coach
+  - commander
+  - companion
+  - conductor
+  - consultant
+  - contractor
+  - courier
+  - creditor
+  - debtor
+  - delegate
+  - editor
+  - governor
+  - heir
+  - helper
+  - inspector
+  - investor
+  - judge
+  - king
+  - knight
+  - landlord
+  - mayor
+  - member
+  - merchant
+  - minister
+  - nominee
+  - opponent
+  - owner
+  - pilot
+  - porter
+  - principal
+  - publisher
+  - queen
+  - resident
+  - shareholder
+  - supplier
+  - tenant
+  - tenor
+  - trader
+  - vendor
+  - visitor
+  - warden
   named_city:
   - chicago
   situated_role:

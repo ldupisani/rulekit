@@ -179,6 +179,29 @@ attrs:
     member_count: 8
   decad:
     member_count: 10
+  septuplet: {member_count: 7}
+  octuplet: {member_count: 8}
+  nonuplet: {member_count: 9}
+  decuplet: {member_count: 10}
+  chiliad: {member_count: 1000}
+  hecatomb: {member_count: 100}
+  dicker: {member_count: 10}
+  eleventh: {ordinal_index: 11}
+  twelfth: {ordinal_index: 12}
+  thirteenth: {ordinal_index: 13}
+  fourteenth: {ordinal_index: 14}
+  fifteenth: {ordinal_index: 15}
+  sixteenth: {ordinal_index: 16}
+  seventeenth: {ordinal_index: 17}
+  eighteenth: {ordinal_index: 18}
+  nineteenth: {ordinal_index: 19}
+  twentieth: {ordinal_index: 20}
+  twenty-fifth: {ordinal_index: 25}
+  thirtieth: {ordinal_index: 30}
+  fortieth: {ordinal_index: 40}
+  fiftieth: {ordinal_index: 50}
+  hundredth: {ordinal_index: 100}
+  thousandth: {ordinal_index: 1000}
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:

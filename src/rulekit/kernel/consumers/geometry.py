@@ -147,6 +147,10 @@ def geometry(ctx: ConsumerContext):
         role, raw = ctx.query.get(f'dim{index}'), ctx.query.get(f'val{index}')
         if not role or raw in (None, ""):
             continue
+        if definition is not None and role not in definition.inputs:
+            alias_role = ctx.reg.property_aliases.get(role)
+            if alias_role:
+                role = alias_role
         if role in values:
             return Answer("decline", None, "each geometry parameter must be stated once")
         value = float(raw)

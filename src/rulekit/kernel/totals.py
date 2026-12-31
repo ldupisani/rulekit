@@ -838,9 +838,11 @@ def _entity_total(
     # increased.", "His apples multiplied.", "His savings shrank.") alter a
     # possessed holding or metric without emitting a counted change on that
     # sentence; decline rather than returning a stale opening balance.
+    from .model import TotalityTransfer
     counted_sentences = (
         {q.provenance.sentence for q in store.by_kind(Quantity) if q.entity == entity}
         | {pc.provenance.sentence for pc in store.by_kind(PercentChange) if pc.entity == entity}
+        | {t.provenance.sentence for t in store.by_kind(TotalityTransfer)}
         | {
             b.provenance.sentence
             for b in store.by_kind(BatchEvidence)
@@ -987,10 +989,91 @@ def _entity_total(
             or (
                 p.subject == entity
                 and p.dobj is not None
-                and _is_uncounted_mutation_verb(p.verb)
+                and (
+                    _is_uncounted_mutation_verb(p.verb)
+                    or reg.word_in_category(p.verb, "uncounted_redistribution_verb")
+                    or (
+                        reg.word_in_category(p.verb, "depletion_phrasal_verb")
+                        and p.dobj_unquantified
+                    )
+                )
                 and _matches_mutated_target(p.dobj, p.verb)
             )
+            or (
+                p.subject != entity
+                and p.dobj is not None
+                and sole_measure_holder
+                and (
+                    _is_loss_verb(p.verb)
+                    or reg.word_in_category(p.verb, "passive_removal_verb")
+                    or reg.word_in_category(p.verb, "non_loss_damage_verb")
+                )
+                and _matches_mutated_target(p.dobj, p.verb)
+                and p.dobj_unquantified
+                and reg.word_in_category(p.subject, "indefinite_person_pronoun")
+            )
+            or (
+                p.subject != entity
+                and p.dobj is not None
+                and sole_measure_holder
+                and reg.word_in_category(entity, "quantity_container")
+                and (
+                    reg.word_in_category(p.verb, "container_addition_verb")
+                    or reg.word_in_category(p.verb, "acquire")
+                    or _is_loss_verb(p.verb)
+                )
+                and _matches_mutated_target(p.dobj, p.verb)
+                and p.dobj_unquantified
+            )
+            or (
+                reg.word_in_category(p.verb, "spatial_fallout_verb")
+                and (
+                    (
+                        p.subject_ref is not None
+                        and p.subject_ref.owner is not None
+                        and p.subject_ref.owner.head == entity
+                        and _matches_mutated_target(p.subject, p.verb)
+                    )
+                    or (
+                        (p.subject_ref is None or p.subject_ref.owner is None)
+                        and sole_measure_holder
+                        and _matches_mutated_target(p.subject, p.verb)
+                    )
+                )
+            )
         )
+        for p in store.by_kind(Predication)
+    ):
+        return None
+    # Explicit negated holding ("He no longer has them", "He does not have them
+    # anymore") or zero-remnant ("He has none left") invalidates prior holdings.
+    if any(
+        not p.polarity
+        and p.provenance.sentence not in counted_sentences
+        and p.subject == entity
+        and reg.word_in_category(p.verb, "state")
+        and (
+            p.dobj is None
+            or _matches_mutated_target(p.dobj, p.verb)
+            or (
+                sole_measure_holder
+                and (
+                    reg.word_in_category(p.dobj, "discourse_group_pronoun")
+                    or reg.word_in_category(p.dobj, "third_person_object_pronoun")
+                )
+            )
+        )
+        for p in store.by_kind(Predication)
+    ):
+        return None
+    if any(
+        p.polarity
+        and p.provenance.sentence not in counted_sentences
+        and p.subject == entity
+        and reg.word_in_category(p.verb, "state")
+        and p.dobj is not None
+        and reg.word_in_category(p.dobj, "zero_remnant_pronoun")
+        and sole_measure_holder
         for p in store.by_kind(Predication)
     ):
         return None
@@ -999,7 +1082,10 @@ def _entity_total(
     if sole_measure_holder and any(
         p.polarity
         and p.provenance.sentence not in counted_sentences
-        and reg.word_in_category(p.verb, "uncounted_population_arrival_verb")
+        and (
+            reg.word_in_category(p.verb, "uncounted_population_arrival_verb")
+            or reg.word_in_category(p.verb, "uncounted_population_change_verb")
+        )
         and _matches_mutated_target(p.subject, p.verb)
         for p in store.by_kind(Predication)
     ):
@@ -1029,7 +1115,16 @@ def _entity_total(
     if any(
         ex.polarity
         and ex.provenance.sentence not in counted_sentences
-        and _is_defect_or_spoilage_predicate(ex.pred)
+        and (
+            _is_defect_or_spoilage_predicate(ex.pred)
+            or (
+                bool(ex.pred.split())
+                and (
+                    reg.word_in_category(ex.pred.split()[0], "uncounted_population_change_verb")
+                    or reg.word_in_category(ex.pred.split()[0], "spatial_fallout_verb")
+                )
+            )
+        )
         and _matches_quantified_defect_target(ex.cls)
         for ex in store.by_kind(Existential)
     ):
@@ -1071,7 +1166,10 @@ def _entity_total(
         is_removal = (
             reg.word_in_category(verb_tok, "passive_removal_verb")
             or reg.word_in_category(verb_tok, "source_claim_or_withhold_verb")
+            or reg.word_in_category(verb_tok, "uncounted_redistribution_verb")
+            or reg.word_in_category(verb_tok, "container_addition_verb")
             or _is_loss_verb(verb_tok)
+            or reg.word_in_category(verb_tok, "non_loss_damage_verb")
             or reg.word_in_category(verb_tok, "acquire")
         )
         if not is_removal:
@@ -1079,6 +1177,18 @@ def _entity_total(
         tail = parts[1:]
         if not any(reg.plural_to_singular.get(t, t) == base_measure for t in tail):
             return False
+        # Active redistribution/handout by holder ("He handed out some apples",
+        # "He traded/swapped/exchanged/distributed his apples")
+        if atom.entity == entity and reg.word_in_category(verb_tok, "uncounted_redistribution_verb"):
+            return True
+        # Third-party container addition/removal ("Tom put/poured some marbles in the jar")
+        if (
+            sole_measure_holder
+            and atom.entity != entity
+            and reg.word_in_category(entity, "quantity_container")
+            and reg.word_in_category(verb_tok, "container_addition_verb")
+        ):
+            return True
         # Explicit source PP: "Mary stole some apples from Tom"
         for i in range(len(tail) - 1):
             if reg.word_in_category(tail[i], "from_source_preposition") and tail[i + 1] == entity:
@@ -1099,14 +1209,16 @@ def _entity_total(
             for t in tail
         ):
             return True
-        # Cross-actor possessive removal against the sole holder of the measure:
-        # "Mary stole his apples" -> Atom('mary', 'steal mary apple')
+        # Cross-actor possessive removal/consumption/destruction against the sole holder:
+        # "Mary stole/ate/ruined his apples" -> Atom('mary', 'steal/eat/ruin mary apple')
         if (
             sole_measure_holder
             and atom.entity != entity
             and (
                 reg.word_in_category(verb_tok, "passive_removal_verb")
                 or reg.word_in_category(verb_tok, "source_claim_or_withhold_verb")
+                or _is_loss_verb(verb_tok)
+                or reg.word_in_category(verb_tok, "non_loss_damage_verb")
             )
             and len(tail) >= 2
             and reg.plural_to_singular.get(tail[-1], tail[-1]) == base_measure

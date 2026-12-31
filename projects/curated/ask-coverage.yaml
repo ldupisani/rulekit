@@ -4571,6 +4571,33 @@ targets:
           - {premise: "Mira saves 20 dollars biweekly for 4 weeks.", expect: 40}
           - {premise: "Mira saves 10 dollars fortnightly for 5 weeks.", expect: null}
           - {question: "How many dollars does Tova save?", expect: null}
+    arithmetic/bimonthly-adverb-rate-over-months:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 100 dollars bimonthly for 6 months."
+        question: "How many dollars does Mira earn?"
+        expect: 300
+        verification: projection
+        assumptions: [recurring-interval]
+        variations:
+          - {premise: "Mira earns 100 dollars bimonthly for 5 months.", expect: null}
+          - {question: "How many dollars does Nora earn?", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Mira earns 100 dollars bimonthly for 6 months."
+        question: "How many dollars does Mira earn bimonthly?"
+        expect: 100
+        verification: recall
+        variations:
+          - {question: "How many dollars did Mira earn bimonthly?", expect: null}
+    arithmetic/bimonthly-adverb-accumulation-over-months:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 50 dollars bimonthly for 6 months."
+        question: "How many dollars does Mira save?"
+        expect: 150
+        verification: projection
+        assumptions: [recurring-interval]
+        variations:
+          - {premise: "Mira saves 50 dollars bimonthly for 5 months.", expect: null}
+          - {question: "How many dollars does Tova save?", expect: null}
     arithmetic/subannual-adverb-accumulation-over-years:
       - ask: ask/how-many-entity
         premise: "Mira saves 10 dollars biannually for 3 years."

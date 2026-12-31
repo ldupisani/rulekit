@@ -241,11 +241,23 @@ def scaled_period_answer(ctx, row):
     multiplier = ctx.reg.attribute_value(row.marker, "period_multiplier")
     if not (divisor or multiplier):
         return Answer("decline", None, f"no period scaling declared for {row.marker!r}")
-    if span <= 0 or (divisor or multiplier) <= 0:
+    use_multiplier = bool(
+        multiplier
+        and (
+            not divisor
+            or (
+                ctx.reg.word_in_category(row.attribute, "calendar_year_unit")
+                and not ctx.reg.word_in_category(row.marker, "multiyear_period_adverb")
+            )
+        )
+    )
+    use_divisor = bool(divisor and not use_multiplier)
+    active_factor = multiplier if use_multiplier else divisor
+    if span <= 0 or active_factor <= 0:
         return Answer("decline", None, "periodic scaled rate requires a positive duration span")
     # An incomplete final interval blocks a total, never the stated rate.
     tail = _period_tail(ctx, predicate) if predicate else []
-    if divisor and not tail and abs(span % divisor) > 1e-9:
+    if use_divisor and not tail and abs(span % divisor) > 1e-9:
         return Answer("decline", None, "duration span is not an exact multiple of the periodic interval")
     decline = Answer("decline", None, "the frequency, account or time differs from the stated rate")
     if (not predicate or not aux or row.entity_ref != ctx.query_reference()
@@ -257,12 +269,12 @@ def scaled_period_answer(ctx, row):
         if marker.sense() != "rate" and not ctx.reg.unit_in_category(marker, "distributive_quantifier"):
             return decline
         count = unit.features.get("value")
-        if divisor:
+        if use_divisor:
             if _lemma(unit) != row.attribute or count != divisor:
                 return decline
         elif (not ctx.reg.word_in_category(row.attribute, "calendar_year_unit")
               or ctx.reg.attribute_value(unit.surface.casefold(), "periods_per_year")
-              != ctx.reg.attribute_value(row.marker, "period_multiplier")):
+              != multiplier):
             return decline
         if count is not None:
             ctx.log.period_operands[ctx.question.sentence_index, unit.uid] = float(count)
@@ -270,15 +282,20 @@ def scaled_period_answer(ctx, row):
         return decline
     ctx.log.consumed_batch_keys.add(row.key())
     assumptions = ()
-    if divisor and len(tail) != 1:
+    if use_divisor and len(tail) != 1:
         assumptions = (AnswerAssumption(
             "recurring-interval", f"The frequency {row.marker} means once per {divisor:g} {row.attribute} units.",
             (row.provenance.sentence,),
         ),)
+    elif use_multiplier and ctx.reg.word_in_category(row.marker, "ambiguous_periodic_adverb") and len(tail) != 1:
+        assumptions = (AnswerAssumption(
+            "recurring-interval", f"The frequency {row.marker} means {multiplier:g} times per {row.attribute}.",
+            (row.provenance.sentence,),
+        ),)
     if tail:
         return Answer("number", row.value, f"stated {row.marker} rate for {row.entity}", assumptions=assumptions)
-    periods = evaluate("span / factor" if divisor else "span * factor",
-                       {"span": span, "factor": divisor or multiplier}, ctx.log,
+    periods = evaluate("span / factor" if use_divisor else "span * factor",
+                       {"span": span, "factor": active_factor}, ctx.log,
                        source="periodic-scaled-rate")
     total = evaluate("amount * periods", {"amount": row.value, "periods": periods},
                      ctx.log, source="periodic-scaled-rate")

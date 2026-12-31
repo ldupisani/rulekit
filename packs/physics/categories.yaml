@@ -16,6 +16,5 @@ members:
   geometry_dimension: [height]
   dimension_noun: [height]
   length_measure: [height]
-  measure_unit: [electronvolt]
   manner_noun: [speed]
   continuation_rate_noun: [speed]

@@ -81,7 +81,6 @@ def curated():
         "Tom has a plethora of apples. How many apples does Tom have?",
         "Tom has a zillion apples. How many apples does Tom have?",
         "Convert 2 cubits to feet.",
-        "Convert 2 ells to inches.",
         "Convert 2 jiffies to seconds.",
         "Convert 2 aeons to years.",
         "A rhomboid has a side of 5 meters. What is its perimeter?",

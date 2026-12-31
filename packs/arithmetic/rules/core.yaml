@@ -7312,6 +7312,77 @@ rules:
         content_count: span
         position: "{verb.span_start}"
 
+  - id: arithmetic/bimonthly-adverb-rate-over-months
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [50, 100, 200]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom earns 100 dollars bimonthly for 6 months." — records a bimonthly
+      periodic rate over a span of months for exact-interval scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: bimonthly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_month_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/bimonthly-adverb-accumulation-over-months
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom saves 50 dollars bimonthly for 6 months." — records a bimonthly
+      accumulation rate over a span of months for exact-interval scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: bimonthly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_month_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
   - id: arithmetic/quarterly-adverb-rate-over-years
     phase: read
     independent_clause: true

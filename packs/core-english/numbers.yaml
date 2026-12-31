@@ -61,6 +61,18 @@ scales:
   vigintillion: 1000000000000000000000000000000000000000000000000000000000000000
   centillion: 
     1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  unvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000
+  duovigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000
+  trevigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000
+  quattuorvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000
+  quinvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000
+  sexvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  septenvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  octovigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  novemvigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  trigintillion: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  gross: 144
+  score: 20
 multipliers:
   once: 1
   twice: 2
@@ -75,6 +87,8 @@ multipliers:
   nonuple: 9
   decuple: 10
   centuple: 100
+  undecuple: 11
+  duodecuple: 12
 fractions:
   half: 1/2
   halves: 1/2
@@ -117,6 +131,38 @@ fractions:
   sextants: 1/6
   tertile: 1/3
   tertiles: 1/3
+  eleventh: 1/11
+  elevenths: 1/11
+  twelfth: 1/12
+  twelfths: 1/12
+  thirteenth: 1/13
+  thirteenths: 1/13
+  fourteenth: 1/14
+  fourteenths: 1/14
+  fifteenth: 1/15
+  fifteenths: 1/15
+  sixteenth: 1/16
+  sixteenths: 1/16
+  seventeenth: 1/17
+  seventeenths: 1/17
+  eighteenth: 1/18
+  eighteenths: 1/18
+  nineteenth: 1/19
+  nineteenths: 1/19
+  twentieth: 1/20
+  twentieths: 1/20
+  twenty-fifth: 1/25
+  twenty-fifths: 1/25
+  thirtieth: 1/30
+  thirtieths: 1/30
+  fortieth: 1/40
+  fortieths: 1/40
+  fiftieth: 1/50
+  fiftieths: 1/50
+  hundredth: 1/100
+  hundredths: 1/100
+  thousandth: 1/1000
+  thousandths: 1/1000
 fraction_plurals:
   halves: half
   thirds: third
@@ -132,6 +178,22 @@ fraction_plurals:
   octants: octant
   sextants: sextant
   tertiles: tertile
+  elevenths: eleventh
+  twelfths: twelfth
+  thirteenths: thirteenth
+  fourteenths: fourteenth
+  fifteenths: fifteenth
+  sixteenths: sixteenth
+  seventeenths: seventeenth
+  eighteenths: eighteenth
+  nineteenths: nineteenth
+  twentieths: twentieth
+  twenty-fifths: twenty-fifth
+  thirtieths: thirtieth
+  fortieths: fortieth
+  fiftieths: fiftieth
+  hundredths: hundredth
+  thousandths: thousandth
 operators:
   plus: +
   minus: '-'

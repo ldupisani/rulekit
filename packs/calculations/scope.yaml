@@ -129,6 +129,96 @@ conventions:
     cord:
       id: firewood-cord
       description: Use the standard firewood cord (128 cubic feet = 3624.556363776 liters) for this conversion.
+    stone:
+      id: imperial-stone
+      description: Use the British imperial stone (14 pounds) for this conversion.
+    dram:
+      id: avoirdupois-dram
+      description: Use the avoirdupois dram (1/16 ounce) for this conversion.
+    pennyweight:
+      id: troy-pennyweight
+      description: Use the troy pennyweight (24 grains) for this conversion.
+    hundredweight:
+      id: us-short-hundredweight
+      description: Use the US short hundredweight (100 pounds) for this conversion.
+    league:
+      id: statute-league
+      description: Use the statute land league (3 miles) for this conversion.
+    cubit:
+      id: common-cubit
+      description: Use the common cubit (18 inches) for this conversion.
+    hand:
+      id: equine-hand
+      description: Use the standard hand (4 inches) for this conversion.
+    span:
+      id: english-span
+      description: Use the traditional English span (9 inches) for this conversion.
+    link:
+      id: gunter-link
+      description: Use Gunter's survey link (0.66 feet = 1/100 chain) for this conversion.
+    ell:
+      id: english-ell
+      description: Use the English ell (45 inches) for this conversion.
+    barleycorn:
+      id: english-barleycorn
+      description: Use the traditional barleycorn (1/3 inch) for this conversion.
+    mil:
+      id: thousandth-inch-mil
+      description: Use the imperial mil (0.001 inch) for this conversion.
+    gill:
+      id: us-liquid-gill
+      description: Use the US liquid gill (1/2 cup = 4 fluid ounces) for this conversion.
+    jigger:
+      id: us-jigger
+      description: Use the standard US jigger (1.5 fluid ounces) for this conversion.
+    minim:
+      id: us-minim
+      description: Use the US fluid minim (1/60 fluid dram) for this conversion.
+    tierce:
+      id: us-wine-tierce
+      description: Use the wine tierce (42 US gallons) for this conversion.
+    puncheon:
+      id: us-wine-puncheon
+      description: Use the wine puncheon (84 US gallons) for this conversion.
+    tun:
+      id: us-wine-tun
+      description: Use the wine tun (252 US gallons) for this conversion.
+    pottle:
+      id: us-pottle
+      description: Use the traditional pottle (2 quarts) for this conversion.
+    calorie:
+      id: thermochemical-calorie
+      description: Use the thermochemical small calorie (4.184 joules) for this conversion.
+    kilocalorie:
+      id: thermochemical-kilocalorie
+      description: Use the thermochemical kilocalorie (4184 joules) for this conversion.
+    btu:
+      id: iso-btu
+      description: Use the International Table BTU (1055.05585262 joules) for this conversion.
+    therm:
+      id: us-therm
+      description: Use the therm (100,000 BTU) for this conversion.
+    horsepower:
+      id: mechanical-horsepower
+      description: Use mechanical horsepower (745.699872 watts) for this conversion.
+    knot:
+      id: international-knot
+      description: Use the international knot (1.852 kph / 1 nautical mile per hour) for this conversion.
+    jubilee:
+      id: fifty-year-jubilee
+      description: Use the 50-year jubilee convention for this conversion.
+    indiction:
+      id: fifteen-year-indiction
+      description: Use the 15-year indiction cycle for this conversion.
+    eon:
+      id: geologic-eon
+      description: Use the geologic eon (10^9 years) for this conversion.
+    dunam:
+      id: metric-dunam
+      description: Use the metric dunam (1000 square meters = 0.1 hectare) for this conversion.
+    dicker:
+      id: ten-item-dicker
+      description: Use the traditional dicker (10 items) for this count.
   surface:
     earth:
       id: earth-gravity

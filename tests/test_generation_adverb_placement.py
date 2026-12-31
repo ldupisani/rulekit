@@ -76,6 +76,8 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
 
     assert occurrences == {
         "arithmetic/collection-selected-count": ((2,), "marker", ()),
+        "arithmetic/bimonthly-adverb-accumulation-over-months": ((3,), 'freq', ()),
+        "arithmetic/bimonthly-adverb-rate-over-months": ((3,), 'freq', ()),
         "arithmetic/biweekly-adverb-accumulation-over-weeks": ((3,), 'freq', ()),
         "arithmetic/biweekly-adverb-rate-over-weeks": ((3,), 'freq', ()),
         "arithmetic/multiyear-adverb-accumulation-over-years": ((3,), 'freq', ()),
@@ -422,6 +424,23 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "thereto", "therewith", "thirteenthly", "transversely", "twelfthly", "unawares",
         "unbeknownst", "underfoot", "uphill", "upstream", "upwind", "verbatim", "verily",
         "whereafter", "withal", "worst", "yea",
+        "anisotropically", "anywise", "appreciably", "asynchronously", "axiomatically", "begrudgingly",
+        "bluntly", "broadwise", "brusquely", "categorically", "clandestinely", "commensurately",
+        "contrariwise", "counter", "cumulatively", "decillionfold", "deductively", "downwards",
+        "dryly", "duly", "egregiously", "eighteenthly", "emphatically", "endwise", "erewhile",
+        "fastidiously", "fervently", "flagrantly", "flatwise", "fourteenfold", "furtively", "glibly",
+        "gravely", "grievously", "grudgingly", "harmonically", "hereabouts", "hereinafter",
+        "hereinbefore", "heterogeneously", "heuristically", "homogeneously", "howso", "immeasurably",
+        "inductively", "inordinately", "isochorically", "isotropically", "jestingly", "justly",
+        "leastwise", "legibly", "longwise", "lucidly", "measurably", "meticulously", "negligibly",
+        "nineteenthly", "nonillionfold", "nonlinearly", "octillionfold", "oftentimes",
+        "ostentatiously", "overtly", "perfunctorily", "primly", "prohibitively", "promiscuously",
+        "residually", "rigidly", "septillionfold", "sequentially", "serially", "seventeenthly",
+        "severally", "sextillionfold", "stochastically", "synchronously", "tangibly", "tautly",
+        "tersely", "thereabouts", "thereinto", "thereout", "thirteenfold", "truly", "twentiethly",
+        "unfailingly", "unreservedly", "unstintingly", "unwittingly", "vehemently", "veritably",
+        "vividly", "whenso", "whereunder", "whereunto", "whiles", "widdershins", "wittingly",
+        "woefully", "wryly",
     ])
 
 
@@ -540,7 +559,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 814
+    assert len(adverbs) == 917
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

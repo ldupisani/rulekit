@@ -90,6 +90,39 @@ def item_cost(ctx: ConsumerContext):
                     b for b in ctx.store.by_kind(BatchEvidence)
                     if b.kind == "existential-flat-discount"
                 ]
+                # Uncounted nominalized or idiomatic price-change events in other
+                # narrative sentences ("There was a discount/sale/markup/price hike",
+                # "The coat went on sale", "The coat was marked down/up").
+                accounted_price_sents = {
+                    cost_row.provenance.sentence,
+                    *(b.provenance.sentence for b in surcharges),
+                    *(b.provenance.sentence for b in discounts),
+                }
+                for prem in ctx.premises:
+                    if prem.assumption or prem.sentence_index in accounted_price_sents:
+                        continue
+                    has_numeric = any(
+                        u.features.get("value") is not None for u in prem.units
+                    )
+                    if has_numeric:
+                        continue
+                    if any(
+                        u.sense() == "noun"
+                        and ctx.reg.word_in_category(_lemma(u), "price_mutation_event_noun")
+                        for u in prem.units
+                    ):
+                        return Answer("decline", None, "the quoted price was altered by an uncounted commercial event")
+                    for ui, u in enumerate(prem.units):
+                        if (
+                            u.sense() == "verb"
+                            and ctx.reg.word_in_category(_lemma(u), "mark_price_verb")
+                            and ui + 1 < len(prem.units)
+                            and ctx.reg.word_in_category(
+                                prem.units[ui + 1].features.get("fold", ""),
+                                "price_direction_particle",
+                            )
+                        ):
+                            return Answer("decline", None, "the quoted price was altered by an uncounted price adjustment")
                 other_batches = [
                     b for b in ctx.store.by_kind(BatchEvidence)
                     if b.kind not in {"definite-item-cost", "existential-flat-surcharge", "existential-flat-discount"}

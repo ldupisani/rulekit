@@ -142,6 +142,8 @@
   "arithmetic/before-named-encounter-with-role",
   "arithmetic/bilateral-item-exchange",
   "arithmetic/billed-service-charge",
+  "arithmetic/bimonthly-adverb-accumulation-over-months",
+  "arithmetic/bimonthly-adverb-rate-over-months",
   "arithmetic/biweekly-adverb-accumulation-over-weeks",
   "arithmetic/biweekly-adverb-rate-over-weeks",
   "arithmetic/boundary-from-source-inventory",

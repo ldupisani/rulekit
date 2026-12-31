@@ -696,6 +696,13 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             # (e.g. completing a task several minutes faster).
             and not (a.features.get("owner") and b.features.get("value_kind") == "count"
                      and reg.word_in_category(b.features.get("lemma", ""), "duration_measure"))
+            # A declared rate tier followed by its scheduled activity noun
+            # ('overtime work') must remain two separate tokens for threshold
+            # block pricing rules that bind each slot independently.
+            and not (
+                reg.unit_in_category(a, "rate_tier_noun")
+                and reg.unit_in_category(b, "scheduled_activity_noun")
+            )
             # A quantity determiner starts a new NP, even after it has
             # merged with its head. Do not absorb the preceding PP object
             # into that phrase (destination NP + quantified content NP).

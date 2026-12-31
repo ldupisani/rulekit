@@ -1,40 +1,26 @@
 format: rulekit/lexicon@1
 entries:
-  axis: {senses: [noun]}
-  projectile: {senses: [noun], plural: projectiles}
-  upwards: {senses: [adverb]}
   "perfect square": {senses: [noun]}
   "prime number": {senses: [noun]}
-  apr: {senses: [noun]}
-  aug: {senses: [noun]}
   "average acceleration": {senses: [noun]}
   "average net force": {senses: [noun]}
   "average power": {senses: [noun]}
   bmi: {senses: [noun]}
   cos: {senses: [noun]}
-  dec: {senses: [noun]}
   "different objects": {senses: [noun]}
   "discounted price": {senses: [noun]}
   "distinct items": {senses: [noun]}
   "divided by": {senses: [operator]}
   exp: {senses: [noun]}
-  feb: {senses: [noun]}
   "geometric mean": {senses: [noun]}
   "gravitational potential energy": {senses: [noun]}
   "greatest common divisor": {senses: [noun]}
   "indefinite integral": {senses: [noun]}
-  jan: {senses: [noun]}
-  jul: {senses: [noun]}
-  jun: {senses: [noun]}
   "kinetic energy": {senses: [noun]}
   "least common multiple": {senses: [noun]}
   "net force": {senses: [noun]}
-  nov: {senses: [noun]}
-  oct: {senses: [noun]}
   ph: {senses: [noun]}
-  pm: {senses: [noun]}
   "prime factorization": {senses: [noun]}
-  sep: {senses: [noun]}
   taylor: {senses: [noun]}
   "to the power of": {senses: [operator]}
   "total before splitting": {senses: [noun]}

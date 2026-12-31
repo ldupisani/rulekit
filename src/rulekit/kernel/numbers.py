@@ -241,7 +241,11 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                     f"{declared['value_kind']} word {unit.surface!r}",
                 )
         elif (fold in reg.scales and i > 0
-              and reg.word_in_category(units[i - 1].features.get("fold", ""), "indefinite_article")):
+              and reg.word_in_category(units[i - 1].features.get("fold", ""), "indefinite_article")
+              and not (
+                  (sc_ent := reg.lexicon.get(fold)) is not None
+                  and ("verb" in sc_ent.senses or "adjective" in sc_ent.senses)
+              )):
             # The article determines the scale, not the following noun.
             prev = units[i - 1]
             merged = reading.new_unit(prev.words + unit.words, dict(unit.features))
@@ -263,7 +267,10 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                 f"scale word {unit.surface!r} applied to {prev.surface!r}",
             )
             i -= 1
-        elif fold in reg.scales:
+        elif fold in reg.scales and not (
+            (sc_ent := reg.lexicon.get(fold)) is not None
+            and ("verb" in sc_ent.senses or "adjective" in sc_ent.senses)
+        ):
             # A bare scale denotes one scale ("hundred years", "dozen eggs").
             # Explicit preceding operands took the multiplication branch above.
             reading.record(

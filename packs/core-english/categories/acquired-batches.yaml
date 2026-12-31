@@ -136,41 +136,71 @@ members:
   item_defect_or_spoilage_attribute:
   - aberrant
   - adulterated
+  - bad
   - bedraggled
+  - bedridden
   - befuddled
+  - bereft
+  - bewildered
   - blistered
+  - bloated
+  - botched
   - bruised
   - buckled
   - chipped
+  - contaminated
   - craggy
   - creaky
+  - crumbling
+  - crummy
   - crusty
+  - decrepit
   - defunct
   - dented
   - fetid
   - frayed
   - fusty
   - gamy
+  - gnarled
   - grubby
+  - inedible
   - malfunctioning
+  - malodorous
   - mangy
   - mucky
   - murky
+  - polluted
+  - putrescent
+  - ratty
   - scalded
   - shriveled
+  - sickly
   - sleazy
+  - smelly
+  - sodden
+  - squalid
   - squashed
   - squeaky
   - streaky
+  - substandard
+  - tatty
   - trashy
   - unfit
+  - unpalatable
+  - unsavory
+  - unserviceable
+  - unsightly
+  - untidy
+  - verminous
   - warped
+  - waterlogged
   - weedy
   - wilted
   - withered
   - wobbly
   - wonky
   - wormy
+  - worthless
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
   batch_produce_spoilage: [edible_quantity_object, fruit, vegetable, flower]

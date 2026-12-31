@@ -140,8 +140,8 @@ def test_review_boundaries_keep_complete_valid_neighbours(
 
 
 def test_finish_forms_declare_ordinary_subject_agreement(project) -> None:
-    assert project.registry.lexicon["finish"].number == "plural"
-    assert project.registry.lexicon["finishes"].number == "singular"
+    assert project.registry.lexicon["finish"].number_for_sense("verb") == "plural"
+    assert project.registry.lexicon["finishes"].number_for_sense("verb") == "singular"
     assert "arithmetic/anaphoric-multiplier-conjunct-many" not in _matched_rules(
         "The student finish 9 puzzles and thrice that many.",
         project.registry,

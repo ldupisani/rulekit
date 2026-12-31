@@ -790,6 +790,8 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
         reg.word_in_category(first_tok, "conditional_subordinator")
         or reg.word_in_category(first_tok, "conditional_preposition")
         or reg.word_in_category(first_tok, "conditional_adjective")
+        or reg.word_in_category(first_tok, "disjunctive_correlative")
+        or reg.word_in_category(first_tok, "disjunctive_correlative_adj")
     ):
         return [sentence]
     trailing = ""
@@ -798,6 +800,14 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     matches = list(_CLAUSE_BOUNDARY.finditer(body))
     if not matches:
         return [sentence]
+    if any(
+        (w := m.group("word")) is not None
+        and reg.word_in_category(w.lower(), "disjunctive_conjunction")
+        and _has_finite_verb(body[:m.start()].strip(), reg)
+        and _has_finite_verb(body[m.end():].strip(), reg)
+        for m in matches
+    ):
+        return [sentence]
     clauses: list[str] = []
     cursor = 0
     for m in matches:
@@ -805,8 +815,9 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
         if word is not None and (
             not _is_conjunction_word(word, reg)
             or reg.word_in_category(word.lower(), "conditional_subordinator")
+            or reg.word_in_category(word.lower(), "disjunctive_conjunction")
         ):
-            continue  # a plain word or subordinator, not a coordinator — not a boundary
+            continue  # a plain word, subordinator, or disjunction — not a conjunctive split boundary
         boundary_start = m.start()
         clause_start = m.end()
         head = body[cursor:boundary_start].strip()
