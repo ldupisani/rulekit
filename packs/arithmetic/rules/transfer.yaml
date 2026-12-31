@@ -211,8 +211,8 @@ rules:
       Settlement is a separate event.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: monetary_levy_authority, referential: true}
-        - {slot: verb, cat: monetary_levy_verb, finite_form: true}
+        - {slot: who, type: entity, common_noun_cat: monetary_levy_authority, referential: true, generation_forms: [the city, the government]}
+        - {slot: verb, cat: monetary_levy_verb, finite_form: true, generation_forms: [levies, levied]}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
         - {lit: on}
         - {slot: payer, type: entity, common_noun_cat: person, referential: true}

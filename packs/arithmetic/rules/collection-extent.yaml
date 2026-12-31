@@ -118,7 +118,6 @@ variants:
     - {role: definite_article, consume_skipped: true}
     - {slot: item, cat: counted_holding_item, uncounted: true, qualified: true, qualifier_cat: prenominal_remnant_adj,
        generation_qualifier_cat: prenominal_remnant_adj, generation_number: plural}
-    profiles: [{slots: {item: material_resource}}]
     kind: remainder
 - id: arithmetic/collection-owned-part
   template: collection-selection

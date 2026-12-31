@@ -42,10 +42,10 @@ rules:
     match:
       sentence:
         - {role: definite_article, at_start: true, consume_skipped: true}
-        - {slot: who, type: common_noun, number: singular, uncounted: true, bare: true}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, bare: true, generation_forms: [chip, radio, computer]}
         - {slot: verb, cat: operating_frequency_verb, finite_form: true}
         - {lit: at, slot: at_prep, capture_role: preposition}
-        - {slot: amount, cat: frequency_unit, counted: true, bare: true, value_positive: true}
+        - {slot: amount, cat: frequency_unit, counted: true, bare: true, value_positive: true, generation_forms: [2 megahertz, 4 megahertz, 5 megahertz]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -115,6 +115,7 @@ asks:
 
   - id: ask/how-many-units-is-entity
     generation:
+      slot_categories: {unit: data_storage_unit, who: digital_document}
       scenario:
         domains: {obj: [file, packet], n: [2, 3, 4]}
         question: {unit: bytes, be: is, who: 'the @obj'}
@@ -125,7 +126,7 @@ asks:
       question:
         - {lit: how, at_start: true}
         - {lit: many}
-        - {slot: unit, cat: measure_unit, number: plural, uncounted: true, bare: true}
+        - {slot: unit, cat: measure_unit, number: plural, uncounted: true, bare: true, generation_forms: [bytes, kilobytes, megabytes]}
         - {slot: be, cat: singular_copula}
         - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
         - {lit: "?", consume_skipped: true}
@@ -143,6 +144,7 @@ asks:
 
   - id: ask/how-many-measure-units-does-entity-verb
     generation:
+      slot_categories: {unit: current_unit}
       scenario:
         domains: {dev: [wire, cable, line], n: [2, 3, 5]}
         question: {unit: milliamps, aux: does, who: 'the @dev', verb: carry}
@@ -155,8 +157,8 @@ asks:
         - {lit: many}
         - {slot: unit, cat: measure_unit, number: plural, uncounted: true, bare: true}
         - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
-        - {slot: verb, cat: unit_measurement_verb, bare_form: true}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true, generation_forms: [the wire, the cable, the line]}
+        - {slot: verb, cat: unit_measurement_verb, bare_form: true, generation_forms: [carry]}
         - {lit: "?", consume_skipped: true}
     where:
       - number_compatible: [aux, who]
@@ -174,8 +176,9 @@ asks:
 
   - id: ask/how-many-frequency-units-does-entity-run-at
     generation:
+      slot_categories: {who: operating_frequency_device}
       scenario:
-        domains: {dev: [radio, clock], n: [2, 3, 5]}
+        domains: {dev: [radio, chip, computer], n: [2, 3, 5]}
         question: {unit: kilohertz, aux: does, who: 'the @dev', verb: run, at_prep: at}
         steps:
           - rule: arithmetic/stated-operating-frequency
@@ -186,7 +189,7 @@ asks:
         - {lit: many}
         - {slot: unit, cat: frequency_unit, number: plural, uncounted: true, bare: true}
         - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true, generation_forms: [the chip, the radio, the computer]}
         - {slot: verb, cat: operating_frequency_verb, bare_form: true}
         - {lit: at, slot: at_prep, capture_role: preposition}
         - {lit: "?", consume_skipped: true}

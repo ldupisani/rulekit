@@ -41,6 +41,10 @@ def test_coverage_inventory_is_closed(project):
     target.assumptions = ["implicit"]
     with pytest.raises(ValueError, match="only projections"):
         invalid.validate_inventory(project)
+    target.assumptions = []
+    target.shared_source = "fold"
+    with pytest.raises(ValueError, match="shared evidence"):
+        invalid.validate_inventory(project)
 
 
 def _examples():
@@ -86,6 +90,18 @@ def check_interpretation(project):
 def test_declared_answer(project, full_reading, check_interpretation, rule, target, text, expected):
     result = full_reading(text)
     note = (text, result.answer.reason)
+    if target.shared_source:
+        reduced = project.registry.without_rule(rule)
+        alternate = solve(text, reduced, retain_ask=True)
+        if expected is None:
+            assert not alternate.answer.committed, text
+        else:
+            assert alternate.answer.committed and _same_value(alternate.value, expected), text
+            assert alternate.matched_ask(reduced)[0].id == target.ask
+            assert not alternate.answer.assumptions and not result.answer.assumptions
+            assert any(f.provenance.source == target.shared_source and not f.provenance.assumption
+                       for f in alternate.store.facts), text
+            assert all(f.provenance.source != rule for f in alternate.store.facts)
     if expected is None:
         assert not result.answer.committed, note
         return

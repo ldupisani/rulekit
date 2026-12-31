@@ -556,3 +556,40 @@ def test_calendar_input_belongs_to_the_current_question(reg, start):
         assert solve(text, reg).value == str(date.fromisoformat(start) + timedelta(days=offset))
         assert not solve("The date is 2029-07-08. " + text, reg).answer.committed
         assert not solve(question, reg).answer.committed
+
+
+@pytest.mark.parametrize("local,statement,question,value", [
+    ("What is the perimeter of a rectangle if it has length 17 and width 4?",
+     "A rectangle has length 17 and width 4.", "Find the perimeter of the rectangle.", 42),
+    ("What is the area of a square that has side 13?",
+     "A square has side 13.", "Find the area of the square.", 169),
+    ("What is the pressure on that area if a 60 kg mass accelerates at 6 m/s^2 over an area of 9 m^2?",
+     "A 60 kg mass accelerates at 6 m/s^2 over an area of 9 m^2.", "What is the pressure on that area?", 40),
+    ("How many are in A union B if set A has 60 elements, set B has 15 elements, and there are 3 elements in both sets?",
+     "Set A has 60 elements. Set B has 15 elements. There are 3 elements in both sets.",
+     "How many are in A union B?", 60 + 15 - 3),
+    ("What is the pace per kilometer if you run 6 km in 60 minutes?",
+     "You run 6 km in 60 minutes.", "What is your pace per kilometer?", 10),
+    ("What is the pressure of an ideal gas if 6 mol of helium gas occupies 50 dm³ at 320 K?",
+     "6 mol of helium gas occupies 50 dm³ at 320 K.", "What is the pressure of the gas using the ideal gas law?",
+     6 * 8.31446261815324 * 320 / 0.05),
+    ("What is the chance it does not rain if there is a 60 percent chance of rain?",
+     "There is a 60 percent chance of rain.", "What is the chance it does not rain?", 40),
+    ("How much do 17 books cost if 4 books cost $28?",
+     "4 books cost $28.", "How much do 17 books cost?", 119),
+])
+def test_local_calculation_inputs_can_be_asserted_separately(reg, local, statement, question, value):
+    scoped = solve(local, reg, retain_ask=True)
+    asserted = solve(f"{statement} {question}", reg, retain_ask=True)
+    assert scoped.value == pytest.approx(value)
+    assert asserted.value == pytest.approx(value)
+    assert scoped.answer.exact_value == asserted.answer.exact_value
+    assert scoped._reader == asserted._reader
+    sources = [c.reader for c in scoped.question_frame.clauses if c.reader != scoped._reader]
+    assert sources and sources == [f.provenance.source for f in asserted.store.facts]
+    assert all(not f.provenance.assumption for f in asserted.store.facts)
+    assert not solve(question, reg).answer.committed
+    for source in set(sources):
+        reduced = reg.without_rule(source)
+        assert not solve(local, reduced).answer.committed
+        assert not solve(f"{statement} {question}", reduced).answer.committed

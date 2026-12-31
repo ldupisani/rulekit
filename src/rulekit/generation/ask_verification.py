@@ -368,17 +368,22 @@ def verified_composition_review(project, candidate, check: AskVerification):
     return ReviewRecord.model_validate(dict(draft.model_dump(), origin="verification", ask_scenario=scenario))
 
 
-def verified_ask_review(project, target, text, question, check: AskVerification):
+def verified_ask_review(project, target, text, question, check: AskVerification, *,
+                        interpretation: str | None = None):
     """Build a draft from a synthetic contract, never a generated or human verdict."""
     from .ask_generation import _answer_json, _json_value
-    from .reviews import AskScenarioReviewEvidence, ReviewRecord
+    from .reviews import AskScenarioReviewEvidence, ReviewRecord, reviewed_ask_match
 
-    result = solve(text, project.registry, tracing=False, retain_ask=True)
-    selected = result.matched_ask(project.registry)
+    result = solve(text, project.registry, tracing=False, retain_ask=True, interpretation=interpretation)
+    selected = reviewed_ask_match(result, result.matched_ask(project.registry), interpretation)
     if not selected or selected[0].id != target or not text.endswith(question):
         raise ValueError("the declared ask must win on the original question")
     answer, shape = _answer_json(result.answer)
+    if result.answer.proof and getattr(result.question, "calculation", None):
+        from .calculations import proof_record
+        answer["proof"] = proof_record(result.answer)
     scenario = AskScenarioReviewEvidence(
+        interpretation=interpretation,
         ask_form=selected[0].question_form,
         target_ask=target, scenario_mode="answerable", question=question, text=text,
         consumer=selected[1].get("consumer"), query=_json_value(selected[1]),
@@ -388,7 +393,10 @@ def verified_ask_review(project, target, text, question, check: AskVerification)
     observed = []
     fallback = verify_ask(project.registry, result, scenario.model_dump(), check, alternatives=observed)
     scenario.verification = check.model_copy(update={"shared_with": fallback, "alternatives": observed})
-    digest = hashlib.sha256((target + "\0" + text).encode()).hexdigest()[:20]
+    identity = target + "\0" + text
+    if interpretation:
+        identity += "\0" + interpretation
+    digest = hashlib.sha256(identity.encode()).hexdigest()[:20]
     return ReviewRecord(
         origin="verification", review_kind="ask", candidate_id="verified-" + digest,
         registry_fingerprint=project.registry.fingerprint, seed=0, sentence=question,

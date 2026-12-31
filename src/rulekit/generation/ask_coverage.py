@@ -42,6 +42,9 @@ class Target(StrictModel):
     # A classified target also has to survive an attribution check. Ordinary
     # examples include frames, which can match without emitting their own fact.
     verification: Literal["example", "recall", "projection"] = "example"
+    # The named producer takes over when the premise reader is removed.
+    # This characterises an overlap, never an exclusive attribution.
+    shared_source: str | None = Field(default=None, min_length=1)
     assumptions: list[str] = Field(default_factory=list)
     variations: list[Variation] = Field(default_factory=list)
 
@@ -89,6 +92,11 @@ class AskCoverage(StrictModel):
                         raise ValueError(f"{rule}: verified targets require a source fact")
                     if target.assumptions and target.verification != "projection":
                         raise ValueError(f"{rule}: only projections can rely on answer assumptions")
+                    if target.shared_source and (
+                        target.shared_source == rule or target.verification != "example"
+                        or target.evidence == "match"
+                    ):
+                        raise ValueError(f"{rule}: shared evidence requires a distinct source and an example fact")
                     if role == "dependent" and not any(
                         v.premise and v.expect is None for v in target.variations
                     ):

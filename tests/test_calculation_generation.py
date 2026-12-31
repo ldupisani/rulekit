@@ -872,3 +872,38 @@ def test_exhaustive_shift_visits_all_question_inputs_without_approving_siblings(
         assert {d["text"] for d in group["documents"]} == {
             f"The date is {start}. What date is {n} days after the date?" for n in (3, 4, 5, 6)}
         assert [d["text"] for d in group["documents"] if d["status"] == "verified"] == [case.text]
+
+
+@pytest.mark.parametrize("family,text,changed,expected", [
+    ("measured", "How much to fill a cube with a side of 4 at $3 per cubic meter?",
+     "How much to fill a cube with a side of 5 at $3 per cubic meter?", 4**3 * 3),
+    ("profile", "What is the maximum heart rate for a person who is 40 years old?",
+     "What is the maximum heart rate for a person who is 41 years old?", 220 - 40),
+])
+def test_verified_choice_replays_only_on_the_reviewed_calculation(project, family, text, changed, expected):
+    from rulekit.generation.ask_verification import AskVerification, verified_ask_review
+    from rulekit.generation.review_workflow import retest_saved_review
+
+    target = "ask/calculation-" + family
+    pending = solve(text, project.registry).answer
+    assert not pending.committed
+    option, = pending.clarification.options
+    check = AskVerification(
+        source=option.label, kind="synthetic", expected=expected, expected_exact=str(expected),
+        expected_assumptions=[option.id], declines=[changed],
+    )
+    with pytest.raises(ValueError):
+        verified_ask_review(project, target, text, text, check)
+    with pytest.raises(ValueError):
+        verified_ask_review(project, target, changed, changed, check, interpretation=option.id)
+    draft = verified_ask_review(project, target, text, text, check, interpretation=option.id)
+    assert draft.verdict == "unclear"
+    saved = append_review(project, draft.model_copy(update={"verdict": "valid"}))
+    scenario = saved["ask_scenario"]
+    assert scenario["answer"]["proof"]
+    assert scenario["interpretation"] == scenario["answer"]["clarification"]["selected"] == option.id
+    assert replay_ask_review(project, saved)["status"] == "current"
+    assert not retest_saved_review(project, saved["id"])["validation_blockers"]
+    scenario.update(text=changed, question=changed)
+    assert replay_ask_review(project, saved)["status"] == "regressed"
+    assert not solve(text, project.registry).answer.committed

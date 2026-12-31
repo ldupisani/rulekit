@@ -9,10 +9,12 @@ rules:
     question_assumption: true
     question_role: event
     question_consumers: [physics]
+    generation_profiles:
+      - slots: {body: four_wheeled_vehicle}
     match:
       sentence:
         - {slot: body, cat: moving_body, at_start: true, resolved_subject: true, referential: true, uncounted: true, number: singular, bare: true}
-        - {slot: motion, cat: distance_travel_predicate, finite_form: true}
+        - {slot: motion, cat: distance_travel_predicate, finite_form: true, generation_forms: [travels, traveled]}
         - {slot: distance, cat: length_unit, counted: true, bare: true, value_positive: true, generation_forms: [36 meters, 48 meters, 72 meters]}
         - {lit: in}
         - {slot: duration, cat: time_unit, counted: true, bare: true, value_positive: true, generation_forms: [3 seconds, 4 seconds, 6 seconds]}

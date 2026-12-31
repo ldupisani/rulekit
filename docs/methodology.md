@@ -174,6 +174,13 @@ removed. A decline or a different value is necessary. If another reader
 recovers the same answer, record the overlap and look for a discriminating
 example. Each alias in a shared scenario gets its own removal test.
 
+For an example with a known alternate premise producer, set `shared_source`
+to its provenance source. The coverage gate removes the named reader on
+the original and its variations. It checks the alternate producer, winning
+ask, expected value and decline boundaries. Keep the example unclassified
+while the answer survives. Review the scope of both facts independently,
+including any differences in event identity.
+
 Review the actual operands too. Removing a rule may disturb an unrelated
 reference or accounting check. Verify that the story entails the expected
 answer under the declared assumptions and that the named rule supplies a

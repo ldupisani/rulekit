@@ -859,6 +859,7 @@ targets:
         premise: "Mira had 10 coupons. 3 coupons expired."
         question: "How many coupons does Mira have?"
         expect: 7
+        verification: projection
         variations:
           - {premise: "Mira had 10 apples. 4 apples rotted.", question: "How many apples does Mira have?", expect: 6}
           - {premise: "Mira had 10 coupons. Nora had 8 coupons. 3 coupons expired.", question: "How many coupons does Mira have?", expect: null}
@@ -866,6 +867,7 @@ targets:
         premise: "Mira had 10 coupons. 3 coupons expired."
         question: "How many coupons are left?"
         expect: 7
+        verification: projection
         variations:
           - {premise: "Mira had 10 coupons. Nora had 8 coupons. 3 coupons expired.", question: "How many coupons are left?", expect: null}
     arithmetic/stated-task-target:
@@ -873,6 +875,7 @@ targets:
         premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns."
         question: "How many lawns are left?"
         expect: 7
+        verification: projection
         variations:
           - {premise: "Mira had 8 pages to read. Mira read 3 pages.", question: "How many pages are left?", expect: 5}
           - {premise: "Mira had 10 lawns to mow. Mira painted 3 lawns.", question: "How many lawns are left?", expect: null}
@@ -880,6 +883,7 @@ targets:
         premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns."
         question: "How many lawns does Mira have left?"
         expect: 7
+        verification: projection
         variations:
           - {premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns.", question: "How many lawns does Mira own?", expect: null}
     arithmetic/stated-inherently-equilateral-polygon-side:
@@ -905,6 +909,8 @@ targets:
         premise: "A rhombus has a side of 5 meters."
         question: "What is the perimeter of the rhombus?"
         expect: 20
+        verification: projection
+        evidence: proof
         variations:
           - {premise: "A square has a side of 5 meters.", question: "What is the perimeter of the square?", expect: 20}
           - {question: "What is the perimeter of the square?", expect: null}
@@ -912,6 +918,8 @@ targets:
         premise: "A rhombus has a side of 5 meters."
         question: "What is its perimeter?"
         expect: 20
+        verification: projection
+        evidence: proof
         variations:
           - {premise: "A rhombus has a side of 5 meters. A square has a side of 4 meters.", question: "What is its perimeter?", expect: null}
     arithmetic/stated-inherently-equilateral-polygon-side-length:
@@ -919,6 +927,8 @@ targets:
         premise: "A rhombus has side length 5 meters."
         question: "What is its perimeter?"
         expect: 20
+        verification: projection
+        evidence: proof
         variations:
           - {premise: "A square has side length 6 meters.", question: "What is its perimeter?", expect: 24}
           - {premise: "A rhombus has side length 5 meters. A square has side length 6 meters.", question: "What is its perimeter?", expect: null}
@@ -936,6 +946,7 @@ targets:
         premise: "The bike costs 100 dollars. Mira paid a 20 dollar downpayment."
         question: "How much does Mira still owe?"
         expect: 80
+        verification: projection
         variations:
           - {premise: "The bike costs 100 dollars. Mira paid a 20 dollar downpayment.", question: "How much does Nora still owe?", expect: null}
     arithmetic/financial-sponsorship-transfer:
@@ -943,6 +954,7 @@ targets:
         premise: "Mira had 100 dollars. Nora sponsored Mira with 20 dollars."
         question: "How many dollars does Mira have?"
         expect: 120
+        verification: projection
         variations:
           - {premise: "Mira had 100 dollars. Nora bankrolled Mira with 50 dollars.", question: "How many dollars does Mira have?", expect: 150}
           - {premise: "Mira had 100 dollars. Nora sponsored Mira with 20 dollars.", question: "How many apples does Mira have?", expect: null}
@@ -951,6 +963,7 @@ targets:
         premise: "The radio runs at 2 megahertz."
         question: "How many kilohertz does the radio run at?"
         expect: 2000
+        shared_source: fold
         variations:
           - {premise: "The clock runs at 2 gigahertz.", question: "How many megahertz does the clock run at?", expect: 2000}
           - {question: "How many kilohertz does the clock run at?", expect: null}
@@ -958,6 +971,8 @@ targets:
         premise: "The radio runs at 2 megahertz."
         question: "How many megahertz does the radio run at?"
         expect: 2
+        shared_source: fold
+        evidence: proof
         variations:
           - {question: "How many megahertz did the radio run at?", expect: null}
     arithmetic/multiyear-adverb-rate-over-years:
@@ -965,6 +980,9 @@ targets:
         premise: "Mira earns 100 dollars biennially for 6 years."
         question: "How many dollars does Mira earn?"
         expect: 300
+        verification: projection
+        evidence: proof
+        assumptions: [recurring-interval]
         variations:
           - {premise: "Mira earns 100 dollars biennially for 5 years.", question: "How many dollars does Mira earn?", expect: null}
           - {question: "How many dollars does Nora earn?", expect: null}
@@ -973,6 +991,9 @@ targets:
         premise: "Mira saves 10 dollars biennially for 6 years."
         question: "How many dollars does Mira save?"
         expect: 30
+        verification: projection
+        evidence: proof
+        assumptions: [recurring-interval]
         variations:
           - {premise: "Mira saves 10 dollars triennially for 9 years.", question: "How many dollars does Mira save?", expect: 30}
           - {premise: "Mira saves 10 dollars decennially for 30 years.", question: "How many dollars does Mira save?", expect: 30}
@@ -982,6 +1003,7 @@ targets:
         premise: "Mira earns 50 dollars semimonthly for 3 months."
         question: "How many dollars does Mira earn?"
         expect: 300
+        verification: projection
         variations:
           - {question: "How many dollars does Nora earn?", expect: null}
     arithmetic/semimonthly-adverb-accumulation-over-months:
@@ -989,6 +1011,7 @@ targets:
         premise: "Mira saves 10 dollars semimonthly for 3 months."
         question: "How many dollars does Mira save?"
         expect: 60
+        verification: projection
         variations:
           - {question: "How many dollars does Nora save?", expect: null}
     arithmetic/semiweekly-adverb-rate-over-weeks:
@@ -996,6 +1019,7 @@ targets:
         premise: "Mira earns 50 dollars semiweekly for 4 weeks."
         question: "How many dollars does Mira earn?"
         expect: 400
+        verification: projection
         variations:
           - {question: "How many dollars does Nora earn?", expect: null}
     arithmetic/semiweekly-adverb-accumulation-over-weeks:
@@ -1003,6 +1027,7 @@ targets:
         premise: "Mira saves 10 dollars semiweekly for 4 weeks."
         question: "How many dollars does Mira save?"
         expect: 80
+        verification: projection
         variations:
           - {question: "How many dollars does Nora save?", expect: null}
     arithmetic/named-distributed-count-apiece:
@@ -1010,6 +1035,8 @@ targets:
         premise: "Mira and Nora bought 4 apples apiece."
         question: "How many apples did they buy in total?"
         expect: 8
+        verification: projection
+        evidence: proof
         variations:
           - {premise: "Mira and Nora bought 6 books apiece.", question: "How many books did they buy in total?", expect: 12}
           - {question: "How many oranges did they buy in total?", expect: null}
@@ -1048,6 +1075,8 @@ targets:
         premise: "The race lasted 3 seconds."
         question: "How many milliseconds did the race last?"
         expect: 3000
+        shared_source: fold
+        evidence: proof
         variations:
           - {premise: "The concert lasted 2 hours.", question: "How many minutes did the concert last?", expect: 120}
           - {question: "How many milliseconds did the journey last?", expect: null}
@@ -1055,6 +1084,8 @@ targets:
         premise: "The race lasted 3 seconds."
         question: "How many seconds did the race last?"
         expect: 3
+        shared_source: fold
+        evidence: proof
         variations:
           - {question: "How many seconds does the race last?", expect: null}
     arithmetic/stated-data-storage-capacity:
@@ -1062,6 +1093,8 @@ targets:
         premise: "The drive holds 2 gigabytes."
         question: "How many megabytes does the drive hold?"
         expect: 2048
+        shared_source: fold
+        evidence: proof
         variations:
           - {premise: "The disk holds 4 kilobytes.", question: "How many bytes does the disk hold?", expect: 4096}
           - {question: "How many megabytes does the server hold?", expect: null}
@@ -1069,6 +1102,8 @@ targets:
         premise: "The drive holds 2 gigabytes."
         question: "How many gigabytes does the drive hold?"
         expect: 2
+        shared_source: fold
+        evidence: proof
         variations:
           - {question: "How many gigabytes did the drive hold?", expect: null}
     arithmetic/collective-partitive-acquisition-singular:
@@ -1267,6 +1302,8 @@ targets:
         premise: "Mira reported that Nora bought 5 books."
         question: "According to Mira, how many books did Nora buy?"
         expect: 5
+        verification: recall
+        evidence: proof
         variations:
           - {question: "According to Cato, how many books did Nora buy?", expect: null}
           - {question: "How many books did Nora buy?", expect: null}
@@ -1275,6 +1312,8 @@ targets:
         premise: "According to Mira, Nora has 6 books."
         question: "According to Mira, how many books does Nora have?"
         expect: 6
+        verification: recall
+        evidence: proof
         variations:
           - {question: "According to Cato, how many books does Nora have?", expect: null}
           - {question: "How many books does Nora have?", expect: null}
@@ -1283,6 +1322,8 @@ targets:
         premise: "According to Mira, Nora bought 5 books."
         question: "According to Mira, how many books did Nora buy?"
         expect: 5
+        verification: recall
+        evidence: proof
         variations:
           - {question: "According to Cato, how many books did Nora buy?", expect: null}
           - {question: "How many books did Nora buy?", expect: null}
@@ -1291,6 +1332,8 @@ targets:
         premise: "As Mira claimed, Nora has 6 books."
         question: "According to Mira, how many books does Nora have?"
         expect: 6
+        verification: recall
+        evidence: proof
         variations:
           - {question: "According to Cato, how many books does Nora have?", expect: null}
           - {premise: "As Mira alleged, Nora has 6 books.", expect: null}
@@ -1299,6 +1342,8 @@ targets:
         premise: "As Mira reported, Nora bought 5 books."
         question: "According to Mira, how many books did Nora buy?"
         expect: 5
+        verification: recall
+        evidence: proof
         variations:
           - {question: "According to Cato, how many books did Nora buy?", expect: null}
           - {premise: "As Mira alleged, Nora bought 5 books.", expect: null}

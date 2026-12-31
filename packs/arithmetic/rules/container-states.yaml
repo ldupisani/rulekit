@@ -2,7 +2,7 @@ format: rulekit/rules@1
 rules:
 - id: arithmetic/measured-content-removal-bare
   generation_profiles:
-    - {slots: {actor: living_agent, action: content_extraction_verb, volume: liquid_volume_liter, container: volumetric_container}}
+    - {slots: {actor: person, action: content_extraction_verb, volume: liquid_volume_liter, container: water_storage}}
   generation_quantities:
     - {slot: volume, min: 1, max: 6}
   phase: read

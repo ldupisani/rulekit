@@ -1490,6 +1490,21 @@ def _reviewed_query_matches(actual: Any, expected: Any) -> bool:
     )
 
 
+def reviewed_ask_match(result, matched, interpretation):
+    """Project a confirmed grammar choice or retain a calculation's input query."""
+    if not matched or not interpretation:
+        return matched
+    request = result.answer.clarification
+    if not request or request.selected != interpretation:
+        return None
+    ask, query, binding = matched
+    # A calculation choice supplies a convention to the evaluator. It
+    # does not select a different parse of the original operands.
+    if getattr(result.question, "calculation", None) and "__interpretations__" not in query:
+        return matched
+    return ask, interpreted_query(query, interpretation), binding
+
+
 def _read_reviewed_ask(project: Project, review: dict):
     """Use the ordinary document loop for the exact saved scenario and context."""
     scenario = review["ask_scenario"]
@@ -1504,13 +1519,7 @@ def _read_reviewed_ask(project: Project, review: dict):
     )
     matched = (result.matched_ask(project.registry) if result.question is not None else
                match_ask(analyze(question, project.registry), project.registry, store=result.store))
-    if matched and scenario.get("interpretation"):
-        request = result.answer.clarification
-        if not request or request.selected != scenario["interpretation"]:
-            return result, None
-        ask, query, binding = matched
-        matched = (ask, interpreted_query(query, request.selected), binding)
-    return result, matched
+    return result, reviewed_ask_match(result, matched, scenario.get("interpretation"))
 
 
 def ask_changes(query, answer, scenario: dict) -> list[str]:
