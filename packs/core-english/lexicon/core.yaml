@@ -689,6 +689,7 @@ entries:
   alchemized: {senses: [verb], verb: {lemma: alchemize, past_participle: true}}
   alchemizes: {senses: [verb], verb: {lemma: alchemize, number: singular}}
   alchemizing: {senses: [verb], verb: {lemma: alchemize}}
+  alcohol: {senses: [noun]}
   alcove: {senses: [noun], plural: alcoves}
   algorithmic: {senses: [adjective]}
   alibi: {senses: [noun], plural: alibis}
@@ -1067,6 +1068,7 @@ entries:
     senses:
     - noun
     plural: annuli
+  annum: {senses: [noun]}
   anodize: {senses: [verb], verb: {lemma: anodize, number: plural}}
   anodized: {senses: [verb], verb: {lemma: anodize, past_participle: true}}
   anodizes: {senses: [verb], verb: {lemma: anodize, number: singular}}
@@ -3897,6 +3899,8 @@ entries:
     - verb
     verb:
       lemma: butter
+  buttermilk: {senses: [noun]}
+  buttermilk biscuit: {senses: [noun], plural: buttermilk biscuits}
   butters:
     senses:
     - verb
@@ -4952,6 +4956,7 @@ entries:
     - verb
     verb:
       lemma: change
+  channel: {senses: [noun], plural: channels}
   chapel: {senses: [noun], plural: chapels}
   chaperone:
     senses:
@@ -6145,6 +6150,7 @@ entries:
   condensed: {senses: [verb], verb: {lemma: condense, past_participle: true}}
   condenses: {senses: [verb], number: singular, verb: {lemma: condense, number: singular}}
   condensing: {senses: [verb], verb: {lemma: condense}}
+  condiment: {senses: [noun], plural: condiments}
   condition: {senses: [noun, verb], plural: conditions, verb: {lemma: condition, number: plural}}
   conditional: {senses: [adjective, noun], plural: conditionals}
   conditionally: {senses: [adverb]}
@@ -9032,6 +9038,7 @@ entries:
   discounted:
     senses:
     - verb
+    - adjective
     verb:
       lemma: discount
       past_participle: true
@@ -12807,6 +12814,7 @@ entries:
     senses:
     - adjective
   fourthly: {senses: [adverb]}
+  fowl: {senses: [noun], plural: fowls}
   fox: {senses: [noun], plural: foxes}
   foxier: {senses: [comparative]}
   foxiest: {senses: [adjective]}
@@ -14328,6 +14336,8 @@ entries:
     senses:
     - noun
   guilty: {senses: [adjective]}
+  guinea: {senses: [noun], plural: guineas}
+  guinea fowl: {senses: [noun], plural: guinea fowls}
   guitar: {senses: [noun], plural: guitars}
   gulf: {senses: [noun], plural: gulfs}
   gull: {senses: [noun], plural: gulls}
@@ -14472,9 +14482,8 @@ entries:
     - noun
     plural: halls
   hallmark:
-    senses:
-    - verb
-    number: plural
+    senses: [noun, verb]
+    plural: hallmarks
     verb:
       lemma: hallmark
       number: plural
@@ -14490,9 +14499,8 @@ entries:
     verb:
       lemma: hallmark
   hallmarks:
-    senses:
-    - verb
-    number: singular
+    senses: [noun, verb]
+    number: plural
     verb:
       lemma: hallmark
       number: singular
@@ -15470,6 +15478,7 @@ entries:
   huskiest: {senses: [adjective]}
   husky: {senses: [adjective]}
   hut: {senses: [noun], plural: huts}
+  hydrangea: {senses: [noun], plural: hydrangeas}
   hydroelectric: {senses: [adjective]}
   hydrogen: {senses: [noun]}
   hygienic: {senses: [adjective]}
@@ -16047,6 +16056,7 @@ entries:
   incubator: {senses: [noun], plural: incubators}
   incunabula: {senses: [noun], number: plural}
   incur: {senses: [verb], number: plural, verb: {lemma: incur, number: plural}}
+  incurable: {senses: [adjective]}
   incurred: {senses: [verb], verb: {lemma: incur, past_participle: true}}
   incurring: {senses: [verb], verb: {lemma: incur}}
   incurs: {senses: [verb], number: singular, verb: {lemma: incur, number: singular}}
@@ -16373,6 +16383,10 @@ entries:
   intubated: {senses: [verb], verb: {lemma: intubate, past_participle: true}}
   intubates: {senses: [verb], verb: {lemma: intubate, number: singular}}
   intubating: {senses: [verb], verb: {lemma: intubate}}
+  invade: {senses: [verb], number: plural, verb: {lemma: invade, number: plural}}
+  invaded: {senses: [verb], verb: {lemma: invade, past_participle: true}}
+  invades: {senses: [verb], number: singular, verb: {lemma: invade, number: singular}}
+  invading: {senses: [verb], verb: {lemma: invade}}
   invalid: {senses: [adjective]}
   invalidate: {senses: [verb], verb: {lemma: invalidate, number: plural}}
   invalidated: {senses: [verb], verb: {lemma: invalidate, past_participle: true}}
@@ -19357,6 +19371,7 @@ entries:
     - verb
     verb:
       lemma: message
+  messenger: {senses: [noun], plural: messengers}
   messier: {senses: [comparative]}
   messiest: {senses: [adjective]}
   messy: {senses: [adjective]}
@@ -20530,6 +20545,7 @@ entries:
   nevertheless: {senses: [adverb]}
   new: {senses: [adjective]}
   newel: {senses: [noun], plural: newels}
+  newest: {senses: [adjective]}
   newspaper:
     senses:
     - noun
@@ -22008,6 +22024,7 @@ entries:
   panickiest: {senses: [adjective]}
   panicky: {senses: [adjective]}
   panoramic: {senses: [adjective]}
+  pansy: {senses: [noun], plural: pansies}
   pant: {senses: [verb], verb: {lemma: pant, number: plural}}
   panted: {senses: [verb], verb: {lemma: pant, past_participle: true}}
   panther:
@@ -22708,6 +22725,7 @@ entries:
     verb:
       lemma: pet
   petty: {senses: [adjective]}
+  petunia: {senses: [noun], plural: petunias}
   pharmacist: {senses: [noun], plural: pharmacists}
   pharmacy:
     senses:
@@ -23260,6 +23278,8 @@ entries:
   pollinates: {senses: [verb], verb: {lemma: pollinate, number: singular}}
   pollinating: {senses: [verb], verb: {lemma: pollinate}}
   polluted: {senses: [adjective]}
+  polo: {senses: [noun], plural: polos}
+  polo shirt: {senses: [noun], plural: polo shirts}
   polygon: {senses: [noun], plural: polygons}
   polygonal: {senses: [adjective]}
   polyhedron: {senses: [noun], plural: polyhedra}
@@ -23404,6 +23424,7 @@ entries:
     senses:
     - noun
     plural: pouches
+  poultry: {senses: [noun]}
   pound:
     senses:
     - noun
@@ -24036,6 +24057,7 @@ entries:
   proofread: {senses: [verb], verb: {lemma: proofread, number: plural, past_participle: true}}
   proofreading: {senses: [verb], verb: {lemma: proofread}}
   proofreads: {senses: [verb], number: singular, verb: {lemma: proofread, number: singular}}
+  propane: {senses: [noun]}
   proper: {senses: [adjective]}
   properly: {senses: [adverb]}
   property: {senses: [noun], plural: properties}
@@ -24609,7 +24631,7 @@ entries:
     - verb
     verb:
       lemma: quibble
-  quiche: {senses: [noun]}
+  quiche: {senses: [noun], plural: quiches}
   quick: {senses: [adjective]}
   quicken: {senses: [verb], number: plural, verb: {lemma: quicken, number: plural}}
   quickened: {senses: [verb], verb: {lemma: quicken, past_participle: true}}
@@ -26442,6 +26464,7 @@ entries:
     - verb
     verb:
       lemma: ride
+  rodent: {senses: [noun], plural: rodents}
   role: {senses: [noun], plural: roles}
   roll: {"senses": ["noun", "verb"], "plural": "rolls", verb: {lemma: roll, number: plural}}
   rolled:
@@ -32746,6 +32769,7 @@ entries:
   tunnels: {senses: [noun, verb], verb: {lemma: tunnel, number: singular}, number: plural}
   tureen: {senses: [noun], plural: tureens}
   turgid: {senses: [adjective]}
+  turkey: {senses: [noun], plural: turkeys}
   turkish: {senses: [adjective, noun]}
   turn:
     senses:

@@ -1,0 +1,420 @@
+format: rulekit/rules@1
+# Phase 7 capabilities:
+# (A) Container-capacity purchases and identical incremental container lots with
+#     split core fill-requirement asks;
+# (B) Distributive group transfers (`K each to M recipients`) and relative
+#     recipient transfer chains referencing either the group total or an
+#     earlier named recipient.
+
+rules:
+  # --- (A) Container capacity + additional identical containers ---
+  - id: arithmetic/container-capacity-purchase-modal
+    phase: read
+    description: >
+      Purchase of containers with a stated modal per-container item capacity
+      ("Kyle bought 2 glass bottles that can hold 15 origami stars each.").
+    generation_quantities:
+      - {slot: cont, min: 2, max: 10}
+      - {slot: cap, min: 4, max: 25}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {slot: cont, cat: fill_container_noun, counted: true, value_positive: true}
+        - {role: restrictive_link}
+        - {slot: mod, cat: ability_modal, generation_forms: [can]}
+        - {slot: hold, cat: container_content_state_verb, bare_form: true, generation_forms: [hold]}
+        - {slot: cap, cat: fill_item_noun, counted: true, value_positive: true}
+        - {slot: each, cat: postpositive_distributive_quantifier}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - distinct: [cont, cap]
+      - absent: {cat: negation}
+    satisfies:
+      hold: [subject]
+      each: [collection]
+    consumes: [cont, cap]
+    disambiguates: [mod, hold]
+    emits:
+      - fact: batch_evidence
+        kind: container-capacity-lot
+        entity: "{who}"
+        measure: "{cap}"
+        container: "{cont}"
+        value: cont
+        per_member: cap
+        attribute: "{cont.qualifier}"
+        position: "{cont.span_start}"
+
+  - id: arithmetic/container-capacity-purchase-finite
+    phase: read
+    description: >
+      Finite sibling of `container-capacity-purchase-modal` ("Nora bought 3
+      trays that hold 12 cupcakes each.").
+    generation_quantities:
+      - {slot: cont, min: 2, max: 10}
+      - {slot: cap, min: 4, max: 25}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {slot: cont, cat: fill_container_noun, counted: true, value_positive: true}
+        - {role: restrictive_link}
+        - {slot: hold, cat: container_content_state_verb, finite_form: true, generation_forms: [hold]}
+        - {slot: cap, cat: fill_item_noun, counted: true, value_positive: true}
+        - {slot: each, cat: postpositive_distributive_quantifier}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - distinct: [cont, cap]
+      - absent: {cat: negation}
+    satisfies:
+      hold: [subject]
+      each: [collection]
+    consumes: [cont, cap]
+    emits:
+      - fact: batch_evidence
+        kind: container-capacity-lot
+        entity: "{who}"
+        measure: "{cap}"
+        container: "{cont}"
+        value: cont
+        per_member: cap
+        attribute: "{cont.qualifier}"
+        position: "{cont.span_start}"
+
+  - id: arithmetic/additional-containers-purchase
+    phase: read
+    description: >
+      Additional lot of containers purchased after an initial capacity lot
+      ("He then bought another 3 identical glass bottles."). Preserves the
+      container qualifier so non-identical additional lots decline safely.
+    generation_quantities:
+      - {slot: cont, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt: [{slot: seq_adv, cat: flexible_holding_anchor_adverb, generation_forms: [then, also]}]
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {role: additional_item, consume_skipped: true}
+        - {slot: cont, cat: fill_container_noun, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    consumes: [cont]
+    emits:
+      - fact: batch_evidence
+        kind: container-additional-lot
+        entity: "{who}"
+        measure: "{cont}"
+        container: "{cont}"
+        value: cont
+        attribute: "{cont.qualifier}"
+        position: "{cont.span_start}"
+
+  - id: arithmetic/additional-more-containers-purchase
+    phase: read
+    description: >
+      Additional identical containers phrased with `N more` ("Nora bought 3
+      more identical trays.").
+    generation_quantities:
+      - {slot: n, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt: [{slot: seq_adv, cat: flexible_holding_anchor_adverb, generation_forms: [then, also]}]
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {slot: n, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: cont, cat: fill_container_noun, uncounted: true, number: plural}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    satisfies:
+      n: [quantifies]
+    consumes: [n]
+    emits:
+      - fact: batch_evidence
+        kind: container-additional-lot
+        entity: "{who}"
+        measure: "{cont}"
+        container: "{cont}"
+        value: n
+        attribute: "{cont.qualifier}"
+        position: "{n.span_start}"
+
+  # --- (B) Relative recipient transfer chains (paired with native distributive fold) ---
+  - id: arithmetic/relative-to-group-total-transfer
+    phase: read
+    description: >
+      Transfer to a named recipient offset relative to an earlier distributive
+      group total ("He also gave his friend Mandy 2 more than he gave his three
+      friends total.").
+    generation_quantities:
+      - {slot: diff, min: 1, max: 15}
+      - {slot: recips, min: 2, max: 8}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt: [{lit: also}]
+        - {slot: give, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt:
+            - {slot: poss1, cat: possessive_determiner}
+            - {slot: role, cat: recipient_group_noun, uncounted: true, number: singular}
+        - {slot: recip, type: name}
+        - {slot: diff, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less, fewer]}
+        - opt: [{slot: item, cat: fill_item_noun, uncounted: true, number: plural}]
+        - {lit: than}
+        - {slot: who2, type: name}
+        - {slot: give2, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt: [{slot: poss2, cat: possessive_determiner}]
+        - {slot: recips, cat: recipient_group_noun, counted: true, value_min: 2}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total, altogether]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, give]
+      - number_compatible: [who2, give2]
+      - distinct: [who, recip]
+      - absent: {cat: negation}
+    satisfies:
+      diff: [quantifies]
+      poss1: [refers]
+      poss2: [refers]
+    consumes: [diff, recips, tot]
+    disambiguates: [tot]
+    emits:
+      - fact: batch_evidence
+        kind: recipient-relative-to-group
+        entity: "{who}"
+        measure: "{recip}"
+        value: diff
+        container: "{recips}"
+        per_member: recips
+        marker: "{dir}"
+        verb: "{give}"
+        attribute: "{who2}"
+        position: "{diff.span_start}"
+
+  - id: arithmetic/relative-to-group-total-transfer-pronoun
+    phase: read
+    description: >
+      Same-sentence pronoun subject sibling of `relative-to-group-total-transfer`
+      ("Nora gave Owen 2 fewer marbles than she gave her 2 classmates total.").
+    generation_quantities:
+      - {slot: diff, min: 1, max: 15}
+      - {slot: recips, min: 2, max: 8}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt: [{lit: also}]
+        - {slot: give, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt:
+            - {slot: poss1, cat: possessive_determiner}
+            - {slot: role, cat: recipient_group_noun, uncounted: true, number: singular}
+        - {slot: recip, type: name}
+        - {slot: diff, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less, fewer]}
+        - opt: [{slot: item, cat: fill_item_noun, uncounted: true, number: plural}]
+        - {lit: than}
+        - {slot: who2, cat: animate_pronoun}
+        - {slot: give2, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt: [{slot: poss2, cat: possessive_determiner}]
+        - {slot: recips, cat: recipient_group_noun, counted: true, value_min: 2}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total, altogether]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, give]
+      - number_compatible: [who2, give2]
+      - distinct: [who, recip]
+      - absent: {cat: negation}
+    satisfies:
+      diff: [quantifies]
+      who2: [refers]
+      poss1: [refers]
+      poss2: [refers]
+    consumes: [diff, recips, tot]
+    disambiguates: [tot]
+    emits:
+      - fact: batch_evidence
+        kind: recipient-relative-to-group
+        entity: "{who}"
+        measure: "{recip}"
+        value: diff
+        container: "{recips}"
+        per_member: recips
+        marker: "{dir}"
+        verb: "{give}"
+        attribute: ""
+        position: "{diff.span_start}"
+
+  - id: arithmetic/relative-to-named-recipient-transfer
+    phase: read
+    description: >
+      Transfer to a named recipient offset relative to an earlier named
+      recipient with an explicit giver ("Colton gave Justin 10 less than
+      Mandy.").
+    generation_quantities:
+      - {slot: diff, min: 1, max: 15}
+    match:
+      sentence:
+        - opt: [{lit: and}]
+        - {slot: who, type: name}
+        - {slot: give, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt:
+            - {slot: poss, cat: possessive_determiner}
+            - {slot: role, cat: recipient_group_noun, uncounted: true, number: singular}
+        - {slot: recip, type: name}
+        - {slot: diff, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less, fewer]}
+        - opt: [{slot: item, cat: fill_item_noun, uncounted: true, number: plural}]
+        - {lit: than}
+        - {slot: std, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, give]
+      - distinct: [who, recip]
+      - distinct: [who, std]
+      - distinct: [recip, std]
+      - absent: {cat: negation}
+    satisfies:
+      diff: [quantifies]
+      poss: [refers]
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: recipient-relative-to-person
+        entity: "{who}"
+        measure: "{recip}"
+        value: diff
+        container: "{std}"
+        marker: "{dir}"
+        verb: "{give}"
+        attribute: explicit-giver
+        position: "{diff.span_start}"
+
+  - id: arithmetic/relative-to-named-recipient-transfer-pronoun
+    phase: read
+    description: >
+      Open-pronoun continuation sibling of `relative-to-named-recipient-transfer`
+      ("And he gave Justin 10 less than Mandy."), leaving the subject pronoun
+      subject to `same-giver-continuation` verification and disclosure.
+    generation_quantities:
+      - {slot: diff, min: 1, max: 15}
+    match:
+      sentence:
+        - opt: [{lit: and}]
+        - {slot: who, cat: animate_pronoun}
+        - {slot: give, cat: recipient_giving_action, finite_form: true, generation_forms: [gave, gives]}
+        - opt:
+            - {slot: poss, cat: possessive_determiner}
+            - {slot: role, cat: recipient_group_noun, uncounted: true, number: singular}
+        - {slot: recip, type: name}
+        - {slot: diff, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less, fewer]}
+        - opt: [{slot: item, cat: fill_item_noun, uncounted: true, number: plural}]
+        - {lit: than}
+        - {slot: std, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, give]
+      - distinct: [recip, std]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      diff: [quantifies]
+      poss: [refers]
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: recipient-relative-to-person
+        entity: ""
+        measure: "{recip}"
+        value: diff
+        container: "{std}"
+        marker: "{dir}"
+        verb: "{give}"
+        attribute: open-giver-pronoun
+        position: "{diff.span_start}"
+
+asks:
+  # Split core ask for items required to fill containers (modal form: "How many
+  # stars must Kyle make to fill all the glass bottles he bought?").
+  - id: ask/items-needed-to-fill-containers
+    local_evidence:
+      - kind: fill-target
+        role: goal
+        status: intended
+        anchors: [cont]
+        connector: to
+        fields: [container_noun]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: fill_item_noun, uncounted: true, number: plural, generation_forms: [stars, cupcakes, books]}
+        - {slot: mod, type: modal, generation_forms: [must, should, will]}
+        - {slot: who, type: name}
+        - {slot: make, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake, buy]}
+        - {lit: to}
+        - {slot: fill, cat: container_filling_verb, bare_form: true, generation_forms: [fill]}
+        - opt: [{lit: all, slot: all_q, capture_role: quantifier}]
+        - {slot: cont, cat: fill_container_noun, uncounted: true, number: plural, generation_forms: [bottles, boxes, trays]}
+        - opt:
+            - {slot: who2, cat: animate_pronoun}
+            - {slot: buy, cat: purchase, finite_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who2, buy]
+    satisfies:
+      all_q: [collection]
+      who2: [refers]
+    resolves:
+      consumer: container-fill-requirement
+      entity: "{who}"
+      item: "{item}"
+      container_noun: "{cont}"
+
+  # Split core ask (do-support form: "How many cupcakes does Nora need to bake
+  # to fill all the trays?").
+  - id: ask/items-needed-to-fill-containers-do
+    local_evidence:
+      - kind: fill-target
+        role: goal
+        status: intended
+        anchors: [cont]
+        connector: to
+        fields: [container_noun]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: fill_item_noun, uncounted: true, number: plural, generation_forms: [stars, cupcakes, books]}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, type: name}
+        - opt:
+            - {slot: need, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+            - {lit: to}
+        - {slot: make, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake, buy]}
+        - {lit: to}
+        - {slot: fill, cat: container_filling_verb, bare_form: true, generation_forms: [fill]}
+        - opt: [{lit: all, slot: all_q, capture_role: quantifier}]
+        - {slot: cont, cat: fill_container_noun, uncounted: true, number: plural, generation_forms: [bottles, boxes, trays]}
+        - opt:
+            - {slot: who2, cat: animate_pronoun}
+            - {slot: buy, cat: purchase, finite_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - number_compatible: [who2, buy]
+    satisfies:
+      all_q: [collection]
+      who2: [refers]
+    resolves:
+      consumer: container-fill-requirement
+      entity: "{who}"
+      item: "{item}"
+      container_noun: "{cont}"

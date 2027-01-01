@@ -1,0 +1,544 @@
+format: rulekit/rules@1
+# Phase 3 general commercial pricing & expense capabilities:
+# (A) Billed service charges offset by proportional or flat third-party coverage;
+# (B) Relative and sum-fractional priced item baskets;
+# (C) Shared-group cost splits combined with sole individual expenses;
+# (D) Weekday-indexed relative unit prices paired with venue visits.
+
+templates:
+  weekday-visits:
+    parameters:
+      days_slot:
+        - {slot: day, cat: named_weekday, uncounted: true}
+      members_expr: ""
+      container_day: "{day}"
+    rule:
+      phase: read
+      question_assumption: true
+      generation_profiles:
+        - slots: {venue: admission_venue}
+      match:
+        sentence:
+          - {slot: who, type: name, at_start: true}
+          - {slot: go, cat: venue_visit_verb, finite_form: true, generation_forms: [goes, went, visits]}
+          - opt: [{lit: to}]
+          - {slot: venue, cat: admission_venue, uncounted: true, number: singular, generation_forms: [theater, museum, park, zoo]}
+          - {lit: on}
+          - {parameter: days_slot}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - number_compatible: [who, go]
+      emits:
+        - fact: batch_evidence
+          kind: weekday-venue-visit
+          entity: "{who}"
+          measure: "{venue}"
+          value: 0
+          container: {parameter: container_day}
+          members: {parameter: members_expr}
+          position: "{who.span_start}"
+
+rules:
+  # --- (A) Billed service charges & third-party coverage ---
+  - id: arithmetic/covered-service-charge
+    phase: read
+    description: >
+      A billed service, visit, exam, or procedure with an explicit finite cost verb
+      ("Owen's doctor's visit cost $300.", "His cat's visit cost $120.",
+      "The exam cost $250."). Strictly requires a finite `price_verb` so
+      verbless malformed strings remain safely declined.
+    generation_profiles:
+      - slots: {service: service_charge_noun}
+    generation_quantities:
+      - {slot: amt, min: 40, max: 400}
+    match:
+      sentence:
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: service, cat: service_charge_noun, uncounted: true, number: singular, possessed: true, generation_forms: [visit, exam, procedure]}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [service, cost]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: service-charge
+        entity: "{service.owner.optional}"
+        measure: "{amt}"
+        value: amt
+        container: "{service}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/coverage-percent
+    phase: read
+    description: >
+      Proportional third-party coverage of a billed service charge
+      ("insurance covered 75%.", "his plan reimbursed 60%.").
+    generation_profiles:
+      - slots: {provider: coverage_provider_noun}
+    match:
+      sentence:
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: provider, cat: coverage_provider_noun, uncounted: true, number: singular, generation_forms: [insurance, policy, subsidy]}
+        - {slot: cover, cat: coverage_action_verb, finite_form: true, generation_forms: [covered, reimbursed]}
+        - {slot: pct, type: percent, generation_forms: ["50%", "75%", "80%"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [provider, cover]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: service-coverage-percent
+        entity: "{provider.owner.optional}"
+        measure: ""
+        value: pct
+        container: "{provider}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/coverage-flat
+    phase: read
+    description: >
+      Fixed-amount third-party coverage of a billed service charge
+      ("his pet insurance covered $60.", "the subsidy covered $100.").
+    generation_profiles:
+      - slots: {provider: coverage_provider_noun}
+    generation_quantities:
+      - {slot: amt, min: 20, max: 200}
+    match:
+      sentence:
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: provider, cat: coverage_provider_noun, uncounted: true, number: singular, generation_forms: [insurance, policy, subsidy]}
+        - {slot: cover, cat: coverage_action_verb, finite_form: true, generation_forms: [covered, reimbursed]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [provider, cover]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: service-coverage-flat
+        entity: "{provider.owner.optional}"
+        measure: "{amt}"
+        value: amt
+        container: "{provider}"
+        position: "{amt.span_start}"
+
+  # --- (B) Relative & sum-fractional item basket pricing ---
+  - id: arithmetic/item-copular-price
+    phase: read
+    description: >
+      Copular single-item price quote ("The sandwich was for $4.",
+      "The jacket was $50.").
+    generation_profiles:
+      - slots: {item: purchase_item}
+    generation_quantities:
+      - {slot: amt, min: 2, max: 50}
+    match:
+      sentence:
+        - {slot: item, cat: purchase_item, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - opt: [{lit: for}]
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [item, cop]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: basket-item-price
+        entity: "{item}"
+        measure: "{amt}"
+        value: amt
+        position: "{amt.span_start}"
+
+  - id: arithmetic/item-relative-cost-equative
+    phase: read
+    description: >
+      Unambiguous equative relative item cost ("The juice was twice as
+      expensive.", "The juice was twice as expensive as the sandwich.").
+    generation_profiles:
+      - slots: {item: purchase_item, std: purchase_item}
+    match:
+      sentence:
+        - {slot: item, cat: purchase_item, uncounted: true, number: singular, referential: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: k, type: nonunit_multiplier}
+        - {lit: as}
+        - {slot: adj, cat: retail_price_level}
+        - opt:
+            - {lit: as}
+            - {slot: std, cat: purchase_item, uncounted: true, number: singular, referential: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, cop]
+      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - distinct: [item, std]
+      - absent: {cat: negation}
+    consumes: [k]
+    emits:
+      - fact: batch_evidence
+        kind: basket-item-ratio
+        entity: "{item}"
+        container: "{std.optional}"
+        measure: ""
+        value: k
+        marker: equative
+        position: "{k.span_start}"
+
+  - id: arithmetic/item-relative-cost-comparative
+    phase: read
+    description: >
+      Times-comparative item cost ("The juice was two times more expensive.",
+      "The juice was three times more expensive than the sandwich.").
+      Records `marker: times-more` so the consumer discloses the multiplicative
+      word-problem convention under `word-problem` and prompts under `ordinary`.
+    generation_profiles:
+      - slots: {item: purchase_item, std: purchase_item}
+    match:
+      sentence:
+        - {slot: item, cat: purchase_item, uncounted: true, number: singular, referential: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: k, type: nonunit_multiplier}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: adj, cat: retail_price_level}
+        - opt:
+            - {lit: than}
+            - {slot: std, cat: purchase_item, uncounted: true, number: singular, referential: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, cop]
+      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - distinct: [item, std]
+      - absent: {cat: negation}
+    satisfies:
+      more_tok: [standard]
+    consumes: [k]
+    emits:
+      - fact: batch_evidence
+        kind: basket-item-ratio
+        entity: "{item}"
+        container: "{std.optional}"
+        measure: ""
+        value: k
+        marker: times-more
+        position: "{k.span_start}"
+
+  - id: arithmetic/item-fraction-of-pair-cost
+    phase: read
+    description: >
+      Fractional/percent cost of an item relative to the combined cost of two
+      earlier items ("The bottle of milk cost was 75% of the total cost of the
+      sandwich and juice.", "The salad cost was 50% of the total cost of the
+      soup and bread.").
+    generation_profiles:
+      - slots: {item1: food_purchase, item2: food_purchase}
+    match:
+      sentence:
+        - opt:
+            - {slot: cont, cat: quantity_container, uncounted: true, number: singular}
+            - {lit: of}
+        - {slot: item_cost, cat: charge, uncounted: true, number: singular, qualified: true, qualifier_cat: purchase_item}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: pct, type: fraction, generation_forms: ["50%", "75%", "half"]}
+        - {lit: of}
+        - {slot: agg, cat: prenominal_group_total_marker, generation_forms: [total]}
+        - {slot: tot_cost, cat: charge, uncounted: true, number: singular, generation_forms: [cost]}
+        - {lit: of}
+        - {slot: item1, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: and}
+        - {slot: item2, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item_cost, cop]
+      - distinct: [item1, item2]
+      - absent: {cat: negation}
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: basket-item-sum-fraction
+        entity: "{item_cost.qualifier}"
+        measure: ""
+        value: pct
+        container: "{item1}"
+        marker: "{item2}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/item-verb-fraction-of-pair-cost
+    phase: read
+    description: >
+      Verbal sibling of `item-fraction-of-pair-cost` ("The bottle of milk cost
+      75% of the total cost of the sandwich and juice.", "The bread cost half
+      of the total cost of the cheese and soup.").
+    generation_profiles:
+      - slots: {item: purchase_item, item1: purchase_item, item2: purchase_item}
+    match:
+      sentence:
+        - opt:
+            - {slot: cont, cat: quantity_container, uncounted: true, number: singular}
+            - {lit: of}
+        - {slot: item, cat: purchase_item, uncounted: true, number: singular}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost, costs]}
+        - {slot: pct, type: fraction, generation_forms: ["50%", "75%", "half"]}
+        - {lit: of}
+        - {slot: agg, cat: prenominal_group_total_marker, generation_forms: [total]}
+        - {slot: tot_cost, cat: charge, uncounted: true, number: singular, generation_forms: [cost]}
+        - {lit: of}
+        - {slot: item1, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: and}
+        - {slot: item2, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - distinct: [item, item1]
+      - distinct: [item, item2]
+      - distinct: [item1, item2]
+      - absent: {cat: negation}
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: basket-item-sum-fraction
+        entity: "{item}"
+        measure: ""
+        value: pct
+        container: "{item1}"
+        marker: "{item2}"
+        position: "{pct.span_start}"
+
+  # --- (C) Shared cost splits + sole individual expenses ---
+  - id: arithmetic/cost-split-with-others
+    phase: read
+    description: >
+      A named participant splits an event's cost equally with N other people
+      ("Owen splits the cost with 3 other people.", "Owen throws a block party
+      and splits the cost with 3 other people."). Emits the raw count N with
+      `attribute: other` so the consumer evaluates `N + 1` explicitly.
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt:
+            - {slot: host_verb, cat: event_hosting_verb, finite_form: true, generation_forms: [throws, hosts]}
+            - {slot: event_obj, cat: social_occasion, uncounted: true, generation_forms: [party]}
+            - {lit: and}
+        - {slot: split, cat: divide, finite_form: true, generation_forms: [splits, shares]}
+        - {slot: cost_noun, cat: charge, uncounted: true, number: singular, generation_forms: [cost, bill, expense]}
+        - {lit: with}
+        - {slot: n, cat: person, counted: true, qualified: true, qualifier_cat: contrastive_counterpart, value_min: 1, generation_forms: ["3 other people", "4 other friends"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, split]
+      - absent: {cat: negation}
+    consumes: [n]
+    emits:
+      - fact: batch_evidence
+        kind: shared-split-group
+        entity: "{who}"
+        measure: "{n}"
+        value: n
+        attribute: other
+        position: "{n.span_start}"
+
+  - id: arithmetic/cost-split-among-total
+    phase: read
+    description: >
+      A named participant splits a cost equally among N total people
+      ("Owen splits the cost among 4 people.").
+    generation_quantities:
+      - {slot: n, min: 2, max: 8}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: split, cat: divide, finite_form: true, generation_forms: [splits, shares]}
+        - {slot: cost_noun, cat: charge, uncounted: true, number: singular, generation_forms: [cost, bill, expense]}
+        - {lit: among}
+        - {slot: n, cat: person, counted: true, value_min: 2, generation_forms: ["4 people", "5 friends"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, split]
+      - absent: {cat: negation}
+    consumes: [n]
+    emits:
+      - fact: batch_evidence
+        kind: shared-split-group
+        entity: "{who}"
+        measure: "{n}"
+        value: n
+        attribute: total
+        position: "{n.span_start}"
+
+  - id: arithmetic/sole-purchase-which-costs
+    phase: read
+    description: >
+      A named participant's additional sole purchase with a relative price clause
+      ("Owen also buys all the alcohol which costs $200.").
+    generation_quantities:
+      - {slot: amt, min: 10, max: 250}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {lit: also}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buys, bought]}
+        - opt: [{lit: all}]
+        - {slot: item, cat: purchase_item, uncounted: true, generation_forms: [alcohol, juice, cake]}
+        - {role: relative_link}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs, cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: sole-purchase-cost
+        entity: "{who}"
+        measure: "{amt}"
+        value: amt
+        container: "{item}"
+        position: "{amt.span_start}"
+
+  # --- (D) Weekday-indexed relative unit prices & venue visits ---
+  - id: arithmetic/weekday-base-unit-price
+    phase: read
+    description: >
+      Weekday-indexed base unit price ("Movie tickets cost $5 each on a Monday.",
+      "Tickets cost $12 on Friday.").
+    generation_profiles:
+      - slots: {item: admission_product}
+    generation_quantities:
+      - {slot: amt, min: 3, max: 25}
+    match:
+      sentence:
+        - {slot: item, cat: admission_product, uncounted: true, number: plural, at_start: true}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true}
+    where:
+      - number_compatible: [item, cost]
+      - absent: {cat: negation}
+    satisfies:
+      each: [collection]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: weekday-unit-price
+        entity: "{item}"
+        measure: "{amt}"
+        value: amt
+        container: "{day}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/weekday-relative-price-continuation
+    phase: read
+    overlapping: true
+    generation: contextual
+    generation_context:
+      host:
+        rule_id: arithmetic/weekday-base-unit-price
+        sentence:
+          - {slot: item, cat: admission_product, uncounted: true, number: plural, generation_forms: [tickets]}
+          - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+          - {slot: amt, cat: currency_unit, counted: true, generation_forms: [5 dollars]}
+          - {lit: on}
+          - {slot: base_day, cat: named_weekday, uncounted: true, generation_forms: [Monday]}
+    description: >
+      Comma/conjunction continuation stating a relative weekday unit price
+      (", twice as much on a Wednesday", ", and five times as much as Monday on
+      a Saturday").
+    match:
+      sentence:
+        - {lit: ",", consume_skipped: true}
+        - opt: [{lit: and}]
+        - {slot: k, type: nonunit_multiplier}
+        - {lit: as}
+        - {lit: much}
+        - opt:
+            - {lit: as}
+            - {slot: ref_day, cat: named_weekday, uncounted: true}
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true}
+    where:
+      - preceding_verb_category: {slot: k, cat: price_verb}
+      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - distinct: [ref_day, day]
+    consumes: [k]
+    emits:
+      - fact: batch_evidence
+        kind: weekday-relative-price
+        entity: ""
+        measure: ""
+        value: k
+        container: "{day}"
+        marker: "{ref_day.optional}"
+        position: "{k.span_start}"
+
+  - id: arithmetic/weekday-relative-price-standalone
+    phase: read
+    description: >
+      Standalone sentence form for a relative weekday unit price
+      ("Tickets cost twice as much on Wednesday.",
+      "Movie tickets cost five times as much as Monday on Saturday.").
+    generation_profiles:
+      - slots: {item: admission_product}
+    match:
+      sentence:
+        - {slot: item, cat: admission_product, uncounted: true, number: plural, at_start: true}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: k, type: nonunit_multiplier}
+        - {lit: as}
+        - {lit: much}
+        - opt:
+            - {lit: as}
+            - {slot: ref_day, cat: named_weekday, uncounted: true}
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, cost]
+      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - distinct: [ref_day, day]
+      - absent: {cat: negation}
+    consumes: [k]
+    emits:
+      - fact: batch_evidence
+        kind: weekday-relative-price
+        entity: "{item}"
+        measure: ""
+        value: k
+        container: "{day}"
+        marker: "{ref_day.optional}"
+        position: "{k.span_start}"
+
+variants:
+  - id: arithmetic/weekday-venue-visit-single
+    template: weekday-visits
+    description: A named participant visits an admission venue on one stated weekday.
+
+  - id: arithmetic/weekday-venue-visit-list
+    template: weekday-visits
+    description: A named participant visits an admission venue on two or more stated weekdays.
+    arguments:
+      days_slot:
+        - slot: days
+          span: true
+          enumeration_cat: named_weekday
+          enumeration_min_members: 2
+          enumeration_distinct_heads: true
+          generation_enumeration: {size: 2, members: [Monday, Wednesday, Friday, Saturday]}
+      members_expr: "{days.members}"
+      container_day: ""

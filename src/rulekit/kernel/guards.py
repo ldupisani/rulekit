@@ -333,6 +333,18 @@ def _discount_in_scope(discount, buyer, attached, premises, reg):
     expected = ReferenceIdentity(buyer)
     if actor is not None and actor != expected:
         return False
+    if discount.seller_offer:
+        for unit in reading.units:
+            if unit.sense() in {"time", "modal"} or reg.unit_in_category(unit, "negation"):
+                return False
+        return True
+    if actor is not None and actor == expected and source.attribution and source.attribution.predicate:
+        # A buyer-attributed benefit receipt (e.g. "Since X purchased..., he
+        # received a $12 rebate.") already binds the discount directly to `buyer`.
+        for unit in reading.units:
+            if unit.sense() in {"time", "modal"} or reg.unit_in_category(unit, "negation"):
+                return False
+        return True
     existential = any(u.sense() == "existential" for u in reading.units)
     received = actor is not None
     last = max((u.span[1] for u in reading.units if u.uid in source.footprint), default=-1)
@@ -556,6 +568,8 @@ def _check_number(
                 amounts = [fact.value]
                 if isinstance(fact, Rate):
                     amounts.extend((fact.numerator, fact.denominator))
+                if isinstance(fact, Discount) and fact.threshold is not None:
+                    amounts.append(fact.threshold)
                 for amount in amounts:
                     if amount is not None and (log.uses_value(float(amount)) or (
                             isinstance(fact, Price) and (fact.provenance.sentence, fact.key()) in log.excluded_price_keys)):

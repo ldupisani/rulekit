@@ -16,7 +16,7 @@ categories:
   flavor_source: {parent: noun, includes: [fruit]}
 members:
   baked_product: [cookie, cake, bread]
-  bulk_baking_ingredient: [butter, chocolate, flour, milk, oatmeal, oil, sugar, water]
+  bulk_baking_ingredient: [butter, buttermilk, chocolate, flour, milk, oatmeal, oil, sugar, water]
   baking_ingredient: [batter, dough, egg, gluten, raisin, salt, sunflower oil, vanilla]
   food_material:
   - applesauce

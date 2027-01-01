@@ -1,0 +1,482 @@
+format: rulekit/rules@1
+# Phase 4 accounting capabilities:
+# (A) Partitioned tiered-price collections (count tier, remainder-percent tier, residual tier);
+# (B) Sequential remainder-fraction spending (`f1 of that`, `f2 of what is left`);
+# (C) Day-indexed sequential stock ledgers with backward-day fractional references.
+
+rules:
+  # --- (A) Partitioned tiered-price collections ---
+  - id: arithmetic/collection-of-counted-items
+    phase: read
+    description: >
+      Opening size of a named participant's collection of items
+      ("Daniel has a collection of 346 video games.", "Nora owns a set of 120 stamps.").
+    generation_profiles:
+      - slots: {coll: item_collection_noun, items: priced_collection_item}
+    generation_quantities:
+      - {slot: items, min: 20, max: 300}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: coll, cat: item_collection_noun, uncounted: true, number: singular, generation_forms: [collection, set]}
+        - {lit: of}
+        - {slot: items, cat: priced_collection_item, counted: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have]
+      - absent: {cat: negation}
+    consumes: [items]
+    emits:
+      - fact: batch_evidence
+        kind: collection-pool
+        entity: "{who}"
+        measure: "{items}"
+        value: items
+        container: "{coll}"
+        position: "{items.span_start}"
+
+  - id: arithmetic/collection-tier-count-fronted
+    phase: read
+    description: >
+      Fronted count-tier price within a collection ("80 of them, Daniel bought
+      for $12 each.").
+    generation_quantities:
+      - {slot: m, min: 5, max: 80}
+      - {slot: price, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: m, type: number, standalone: true, integer: true, value_min: 1, at_start: true}
+        - {lit: of}
+        - {slot: them, cat: plural_object_pronoun}
+        - {lit: ",", consume_skipped: true}
+        - {slot: who, type: name}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {lit: for}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    satisfies:
+      m: [quantifies]
+      them: [refers]
+      each: [collection]
+    consumes: [m, price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-count
+        entity: "{who}"
+        measure: "{price}"
+        value: m
+        per_member: price
+        position: "{m.span_start}"
+
+  - id: arithmetic/collection-tier-count-canonical
+    phase: read
+    description: >
+      Canonical word order for a count-tier price within a collection
+      ("Daniel bought 80 of them for $12 each.").
+    generation_quantities:
+      - {slot: m, min: 5, max: 80}
+      - {slot: price, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {slot: m, type: number, standalone: true, integer: true, value_min: 1}
+        - {lit: of}
+        - {slot: them, cat: plural_object_pronoun}
+        - {lit: for}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    satisfies:
+      m: [quantifies]
+      them: [refers]
+      each: [collection]
+    consumes: [m, price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-count
+        entity: "{who}"
+        measure: "{price}"
+        value: m
+        per_member: price
+        position: "{m.span_start}"
+
+  - id: arithmetic/collection-tier-remainder-percent-fronted
+    phase: read
+    description: >
+      Fronted remainder-fraction price tier ("Of the rest, 50% were bought for
+      $7.", "Of the remainder, a quarter were bought for $8 each.").
+    generation_quantities:
+      - {slot: price, min: 2, max: 25}
+    match:
+      sentence:
+        - {lit: of, at_start: true}
+        - {slot: rest_noun, cat: residual_subset_noun, uncounted: true, generation_forms: [rest, remainder]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: pct, type: fraction, fraction_within_whole: true, generation_forms: ["25%", "50%", "half"]}
+        - {slot: aux, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {slot: buy, cat: purchase, past_participle: true, generation_forms: [bought, purchased]}
+        - {lit: for}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      aux: [subject]
+      buy: [subject]
+      each: [collection]
+    consumes: [pct, price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-remainder-fraction
+        entity: ""
+        measure: "{price}"
+        value: pct
+        per_member: price
+        position: "{pct.span_start}"
+
+  - id: arithmetic/collection-tier-remainder-percent-canonical
+    phase: read
+    description: >
+      Canonical remainder-fraction price tier ("50% of the rest were bought for
+      $7 each.").
+    generation_quantities:
+      - {slot: price, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: pct, type: fraction, fraction_within_whole: true, at_start: true, generation_forms: ["25%", "50%", "half"]}
+        - {lit: of}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: rest_noun, cat: residual_subset_noun, uncounted: true, generation_forms: [rest, remainder]}
+        - {slot: aux, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {slot: buy, cat: purchase, past_participle: true, generation_forms: [bought, purchased]}
+        - {lit: for}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      aux: [subject]
+      buy: [subject]
+      each: [collection]
+    consumes: [pct, price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-remainder-fraction
+        entity: ""
+        measure: "{price}"
+        value: pct
+        per_member: price
+        position: "{pct.span_start}"
+
+  - id: arithmetic/collection-tier-residual-had-price
+    phase: read
+    description: >
+      Residual collection tier with explicit price noun ("All others had a
+      price of $3 each.", "The rest had a price of $5 each.").
+    generation_quantities:
+      - {slot: price, min: 1, max: 20}
+    match:
+      sentence:
+        - opt: [{lit: all, slot: all_q, capture_role: quantifier}]
+        - {slot: rest_noun, cat: residual_subset_noun, uncounted: true, generation_forms: [others, rest]}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [had]}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: price_noun, cat: charge, uncounted: true, number: singular, generation_forms: [price, cost]}
+        - {lit: of}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      all_q: [collection]
+      each: [collection]
+    consumes: [price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-residual
+        entity: ""
+        measure: "{price}"
+        value: price
+        position: "{price.span_start}"
+
+  - id: arithmetic/collection-tier-residual-cost
+    phase: read
+    description: >
+      Verbal residual collection tier ("All others cost $3 each.",
+      "The rest cost $5 each.").
+    generation_quantities:
+      - {slot: price, min: 1, max: 20}
+    match:
+      sentence:
+        - opt: [{lit: all, slot: all_q, capture_role: quantifier}]
+        - {slot: rest_noun, cat: residual_subset_noun, uncounted: true, generation_forms: [others, rest]}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      all_q: [collection]
+      each: [collection]
+    consumes: [price]
+    emits:
+      - fact: batch_evidence
+        kind: collection-tier-residual
+        entity: ""
+        measure: "{price}"
+        value: price
+        position: "{price.span_start}"
+
+  # --- (B) Sequential remainder-fraction spending ---
+  - id: arithmetic/spend-fraction-of-pool
+    phase: read
+    description: >
+      Spending a fraction of the opening budget ("He spends half of that on his
+      textbooks.").
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: spend, cat: spend_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_forms: ["half", "a third", "a quarter"]}
+        - {lit: of, slot: of_prep, capture_role: preposition}
+        - {role: distal}
+        - {lit: on}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: target, cat: budget_spend_target, uncounted: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, spend]
+      - absent: {cat: negation}
+    satisfies:
+      of_prep: [object]
+      poss: [refers]
+    consumes: [f]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-spend-fraction
+        entity: "{who}"
+        measure: opening
+        value: f
+        verb: "{spend}"
+        position: "{f.span_start}"
+
+  - id: arithmetic/spend-fraction-of-remainder
+    phase: read
+    description: >
+      Spending a fraction of the remaining balance ("he spends a quarter of
+      what is left on his school supplies.", "Nora spent half of the rest on
+      books.").
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: spend, cat: spend_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_forms: ["half", "a third", "a quarter"]}
+        - {lit: of, slot: of_prep, capture_role: preposition}
+        - {lit: what}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {lit: left, slot: left_tok, capture_role: verb}
+        - {lit: on}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: target, cat: budget_spend_target, uncounted: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, spend]
+      - absent: {cat: negation}
+    satisfies:
+      of_prep: [object]
+      cop: [subject]
+      left_tok: [subject]
+      poss: [refers]
+    consumes: [f]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-spend-fraction
+        entity: "{who}"
+        measure: remainder
+        value: f
+        verb: "{spend}"
+        position: "{f.span_start}"
+
+  - id: arithmetic/spend-fraction-of-the-rest
+    phase: read
+    description: >
+      Nominal remainder sibling of `spend-fraction-of-remainder` ("Nora spends
+      a quarter of the rest on supplies.").
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: spend, cat: spend_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_forms: ["half", "a third", "a quarter"]}
+        - {lit: of}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: rest_noun, cat: residual_subset_noun, uncounted: true, generation_forms: [rest, remainder]}
+        - {lit: on}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: target, cat: budget_spend_target, uncounted: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, spend]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [f]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-spend-fraction
+        entity: "{who}"
+        measure: remainder
+        value: f
+        verb: "{spend}"
+        position: "{f.span_start}"
+
+  # --- (C) Day-indexed sequential stock ledger (pairs with native weekday Quantity fold) ---
+  - id: arithmetic/weekday-stock-fraction-change
+    phase: read
+    description: >
+      Day-anchored fractional stock change relative to the preceding day's
+      balance ("On Tuesday Buddy loses half of them.").
+    match:
+      sentence:
+        - {lit: on, at_start: true}
+        - {slot: day, cat: named_weekday, uncounted: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: verb, cat: stock_delta_verb, finite_form: true, generation_forms: [loses, lost, sells, buys]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_forms: ["half", "a third", "a quarter"]}
+        - {lit: of}
+        - {slot: them, cat: plural_object_pronoun}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - absent: {cat: negation}
+    satisfies:
+      verb: [subject]
+      them: [refers]
+    consumes: [f]
+    emits:
+      - fact: batch_evidence
+        kind: weekday-stock-fraction
+        entity: "{who}"
+        measure: ""
+        value: f
+        verb: "{verb}"
+        container: "{day}"
+        position: "{f.span_start}"
+
+  - id: arithmetic/weekday-stock-fraction-of-named-day
+    phase: read
+    description: >
+      Day-anchored stock change equal to a fraction of a specific earlier
+      weekday's snapshot balance ("On Thursday he buys a third of what he had
+      on Tuesday.").
+    match:
+      sentence:
+        - {lit: on, at_start: true}
+        - {slot: day, cat: named_weekday, uncounted: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: verb, cat: stock_delta_verb, finite_form: true, generation_forms: [buys, bought, sells, loses]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_forms: ["half", "a third", "a quarter"]}
+        - {lit: of}
+        - {lit: what}
+        - {slot: who2, type: name}
+        - {slot: had, cat: plain_have_state, finite_form: true, generation_forms: [had]}
+        - {lit: on}
+        - {slot: ref_day, cat: named_weekday, uncounted: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - number_compatible: [who2, had]
+      - distinct: [day, ref_day]
+      - absent: {cat: negation}
+    satisfies:
+      verb: [subject]
+      had: [subject]
+    consumes: [f]
+    emits:
+      - fact: batch_evidence
+        kind: weekday-stock-ref-fraction
+        entity: "{who}"
+        measure: "{who2}"
+        value: f
+        verb: "{verb}"
+        container: "{day}"
+        marker: "{ref_day}"
+        position: "{f.span_start}"
+
+asks:
+  # Split core ask for total spend on a named collection ("How much did Daniel
+  # spend on all the games in his collection?"), declaring `on all the <items>
+  # in <poss> <coll>` as local evidence.
+  - id: ask/how-much-spend-on-collection
+    local_evidence:
+      - kind: collection-scope
+        role: input
+        status: specified
+        anchors: [items, coll]
+        connector: on
+        fields: [collection_item, collection_noun]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: aux, type: auxiliary, generation_forms: [did, does]}
+        - {slot: who, type: name}
+        - {slot: verb, cat: spend_verb, bare_form: true, generation_forms: [spend]}
+        - {lit: on}
+        - opt: [{lit: all, slot: all_q, capture_role: quantifier}]
+        - {slot: items, cat: priced_collection_item, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: poss, cat: possessive_determiner}
+        - {slot: coll, cat: item_collection_noun, uncounted: true, number: singular, generation_forms: [collection, set]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      all_q: [collection]
+      poss: [refers]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: currency
+      verb: "{verb}"
+      collection_item: "{items}"
+      collection_noun: "{coll}"
+
+  # Core ask for remaining money ("What is the amount of money Derek has left?").
+  - id: ask/what-amount-of-money-left
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, generation_forms: [is]}
+        - {slot: amt_noun, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+        - {lit: of}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {slot: who, type: name}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, have]
+    satisfies:
+      cop: [subject]
+    resolves:
+      consumer: money-left
+      entity: "{who}"
+      measure: currency

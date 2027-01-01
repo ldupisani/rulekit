@@ -1,0 +1,733 @@
+format: rulekit/rules@1
+# Phase 8 capabilities:
+# (A) Comparative account balances + simple interest over an explicit duration;
+# (B) Per-item duration + compound-duration totals + multiplicative day counts;
+# (C) Percent-longer prior work duration x scaled per-unit production cost;
+# (D) Zero-interest loan principal + two repayment horizons (periodic payment diff).
+
+rules:
+  # --- (A) Comparative account balance + simple interest ---
+  - id: arithmetic/account-balance-difference
+    phase: read
+    description: >
+      Currency balance difference between two participants' accounts ("Nora has
+      $200 more in her savings account than Owen has in his savings account.").
+    generation_quantities:
+      - {slot: diff, min: 20, max: 200}
+    match:
+      sentence:
+        - {slot: a, type: name, at_start: true}
+        - {slot: have1, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: diff, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less]}
+        - {lit: in}
+        - opt: [{slot: poss1, cat: possessive_determiner}]
+        - {slot: acct1, cat: bank_account_noun, uncounted: true, number: singular, generation_forms: [account, fund]}
+        - {lit: than}
+        - {slot: b, type: name}
+        - opt:
+            - {slot: have2, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+            - {lit: in}
+            - opt: [{slot: poss2, cat: possessive_determiner}]
+            - {slot: acct2, cat: bank_account_noun, uncounted: true, number: singular, generation_forms: [account, fund]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [a, have1]
+      - number_compatible: [b, have2]
+      - distinct: [a, b]
+      - absent: {cat: negation}
+    satisfies:
+      poss1: [refers]
+      poss2: [refers]
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: account-balance-diff
+        entity: "{a}"
+        measure: "{diff}"
+        value: diff
+        container: "{b}"
+        marker: "{dir}"
+        position: "{diff.span_start}"
+
+  - id: arithmetic/account-balance-difference-saving
+    phase: read
+    description: >
+      Variant handling an explicit possessed `son's saving account` modifier
+      ("Ariella has $200 more in her son's saving account than Daniella has in
+      her son's savings account.").
+    generation_quantities:
+      - {slot: diff, min: 20, max: 200}
+    match:
+      sentence:
+        - {slot: a, type: name, at_start: true}
+        - {slot: have1, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: diff, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: dir, cat: quantity_bound_comparative, generation_forms: [more, less]}
+        - {lit: in}
+        - opt: [{slot: poss1, cat: possessive_determiner}]
+        - opt:
+            - {slot: h1, cat: person, uncounted: true, number: singular, generation_forms: [son, child]}
+            - {role: contracted_copula, slot: p1, capture_role: possessive}
+        - {slot: sav1, cat: account_saving_participle, present_participle: true, generation_forms: [saving]}
+        - {slot: acct1, cat: bank_account_noun, uncounted: true, number: singular, generation_forms: [account, fund]}
+        - {lit: than}
+        - {slot: b, type: name}
+        - opt:
+            - {slot: have2, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+            - {lit: in}
+            - opt: [{slot: poss2, cat: possessive_determiner}]
+            - opt:
+                - {slot: h2, cat: person, uncounted: true, number: singular, generation_forms: [son, child]}
+                - {role: contracted_copula, slot: p2, capture_role: possessive}
+            - opt: [{slot: sav2, cat: account_saving_participle, present_participle: true, generation_forms: [saving]}]
+            - {slot: acct2, cat: bank_account_noun, uncounted: true, number: singular, generation_forms: [account, fund]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [a, have1]
+      - number_compatible: [b, have2]
+      - distinct: [a, b]
+      - absent: {cat: negation}
+    satisfies:
+      poss1: [refers]
+      poss2: [refers]
+      p1: [owner, owned]
+      p2: [owner, owned]
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: account-balance-diff
+        entity: "{a}"
+        measure: "{diff}"
+        value: diff
+        container: "{b}"
+        marker: "{dir}"
+        position: "{diff.span_start}"
+
+  - id: arithmetic/simple-interest-rate
+    phase: read
+    description: >
+      Stated account interest rate preserving the interest regime qualifier
+      ("Nora's account earns simple interest at the rate of 10% per annum.").
+      Compound interest is captured with qualifier 'compound' and declined by
+      the simple-interest resolver.
+    match:
+      sentence:
+        - {slot: acct, cat: bank_account_noun, possessed: true, uncounted: true, number: singular, at_start: true, generation_forms: [account, fund]}
+        - {slot: earn, cat: income_action, finite_form: true, generation_forms: [earns, earned]}
+        - opt: [{slot: obj, cat: singular_animate_object_pronoun}]
+        - {slot: intr, cat: interest_noun, qualified: true, qualifier_cat: interest_kind_descriptor, uncounted: true, number: singular}
+        - {lit: at}
+        - {slot: rate_n, cat: rate_head_noun, uncounted: true, number: singular, generation_forms: [rate]}
+        - {lit: of}
+        - {slot: pct, type: fraction, fraction_within_whole: true, generation_forms: ["5%", "10%", "15%"]}
+        - {lit: per}
+        - {slot: period, cat: calendar_span_unit, uncounted: true, number: singular, generation_forms: [annum, year, month]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [acct, earn]
+      - absent: {cat: negation}
+    satisfies:
+      obj: [refers]
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: simple-interest-rate
+        entity: "{acct.owner}"
+        measure: "{period}"
+        value: pct
+        attribute: "{intr.qualifier}"
+        position: "{pct.span_start}"
+
+  # --- (B) Per-item duration + compound-duration activity + relative day ---
+  - id: arithmetic/per-item-duration
+    phase: read
+    description: >
+      Relative-clause fixed duration per discrete media item ("..., where every
+      movie lasts 90 minutes."). Standalone forms reuse existing
+      `uniform-section-duration` and `distributive-event-duration`.
+    generation_quantities:
+      - {slot: dur, min: 20, max: 90}
+    match:
+      sentence:
+        - {lit: where}
+        - {slot: every, cat: frequency_quantifier, generation_forms: [every, each]}
+        - {slot: item, cat: media_duration_item, uncounted: true, number: singular, generation_forms: [movie, episode, show]}
+        - {slot: last, cat: event_duration_verb, finite_form: true, generation_forms: [lasts, runs]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, last]
+      - absent: {cat: negation}
+    satisfies:
+      every: [collection]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: media-item-duration
+        entity: "{item}"
+        measure: "{dur}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/compound-duration-activity
+    phase: read
+    description: >
+      Day-anchored viewing or listening session with a compound total duration
+      ("On Tuesday, Owen watched several movies for a total of 4 hours and 30
+      minutes.").
+    generation_quantities:
+      - {slot: d1, min: 1, max: 6}
+      - {slot: d2, min: 10, max: 45}
+    match:
+      sentence:
+        - opt:
+            - {lit: if, at_start: true}
+            - {lit: ",", consume_skipped: true}
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true, number: singular}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: act, cat: media_viewing_action, finite_form: true, generation_forms: [watched, watches]}
+        - opt: [{slot: vague, cat: vague_plural_quantifier, generation_forms: [several]}]
+        - {slot: items, cat: media_duration_item, uncounted: true, number: plural, generation_forms: [movies, episodes, shows]}
+        - opt:
+            - {lit: on}
+            - {slot: src_noun, cat: media_source_noun, uncounted: true, number: singular, generation_forms: [channel, station]}
+        - {lit: for}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: of}
+        - {slot: d1, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: and}
+        - {slot: d2, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, act]
+      - distinct: [d1, d2]
+      - absent: {cat: negation}
+    satisfies:
+      act: [subject]
+      vague: [collection]
+    consumes: [d1, d2]
+    disambiguates: [tot]
+    emits:
+      - fact: batch_evidence
+        kind: day-activity-duration
+        entity: "{who}"
+        measure: "{d1}"
+        value: d1
+        container: "{day}"
+        attribute: "{d2}"
+        per_member: d2
+        marker: "{items}"
+        position: "{d1.span_start}"
+
+  - id: arithmetic/single-duration-activity
+    phase: read
+    description: >
+      Single-unit duration sibling of `compound-duration-activity` ("On Monday,
+      Nora watched several episodes for a total of 3 hours.").
+    generation_quantities:
+      - {slot: d1, min: 1, max: 8}
+    match:
+      sentence:
+        - opt:
+            - {lit: if, at_start: true}
+            - {lit: ",", consume_skipped: true}
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true, number: singular}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: act, cat: media_viewing_action, finite_form: true, generation_forms: [watched, watches]}
+        - opt: [{slot: vague, cat: vague_plural_quantifier, generation_forms: [several]}]
+        - {slot: items, cat: media_duration_item, uncounted: true, number: plural, generation_forms: [movies, episodes, shows]}
+        - opt:
+            - {lit: on}
+            - {slot: src_noun, cat: media_source_noun, uncounted: true, number: singular, generation_forms: [channel, station]}
+        - {lit: for}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: of}
+        - {slot: d1, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, act]
+      - absent: {cat: negation}
+    satisfies:
+      act: [subject]
+      vague: [collection]
+    consumes: [d1]
+    disambiguates: [tot]
+    emits:
+      - fact: batch_evidence
+        kind: day-activity-duration
+        entity: "{who}"
+        measure: "{d1}"
+        value: d1
+        container: "{day}"
+        attribute: ""
+        per_member: 0
+        marker: "{items}"
+        position: "{d1.span_start}"
+
+  - id: arithmetic/relative-day-activity-count
+    phase: read
+    description: >
+      Multiplicative item count on a second weekday relative to an earlier
+      weekday ("on Wednesday he watched on the same channel twice as many
+      movies as he did on Tuesday.").
+    match:
+      sentence:
+        - {lit: on}
+        - {slot: day2, cat: named_weekday, uncounted: true, number: singular}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: act, cat: media_viewing_action, finite_form: true, generation_forms: [watched, watches]}
+        - opt:
+            - {lit: on}
+            - {slot: src_noun, cat: media_source_noun, uncounted: true, number: singular, generation_forms: [channel, station]}
+        - {slot: mult, type: multiplier, generation_forms: ["twice", "3 times"]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: items, cat: media_duration_item, uncounted: true, number: plural, generation_forms: [movies, episodes, shows]}
+        - {lit: as}
+        - {slot: who2, type: name}
+        - {lit: did}
+        - {lit: on}
+        - {slot: day1, cat: named_weekday, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+      - distinct: [day1, day2]
+      - absent: {cat: negation}
+    satisfies:
+      act: [subject]
+    consumes: [mult]
+    emits:
+      - fact: batch_evidence
+        kind: day-relative-item-count
+        entity: "{who}"
+        measure: "{items}"
+        value: mult
+        container: "{day2}"
+        marker: "{day1}"
+        attribute: "{who2}"
+        position: "{mult.span_start}"
+
+  # --- (C) Percent-longer duration x scaled unit cost ---
+  - id: arithmetic/percent-longer-than-prior-duration
+    phase: read
+    description: >
+      New work whose duration is P% longer/shorter than a prior attributively
+      measured work ("Janet filmed a new movie that is 60% longer than her
+      previous 2-hour long movie.").
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: prod, cat: creative_production_verb, finite_form: true, generation_forms: [filmed, produced, recorded]}
+        - {slot: new_work, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [movie, film, podcast]}
+        - {role: restrictive_link}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: pct, type: fraction, fraction_positive: true, generation_forms: ["25%", "50%", "60%"]}
+        - {slot: comp, cat: duration_dimension_comparative, generation_forms: [longer, shorter]}
+        - {lit: than}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: old_work, cat: creative_work_noun, qualified: true, generation_qualifier_cat: duration_measure, attributive_counted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, prod]
+      - absent: {cat: negation}
+    satisfies:
+      be: [subject]
+      poss: [refers]
+    consumes: [pct, old_work]
+    emits:
+      - fact: batch_evidence
+        kind: scaled-work-duration
+        entity: "{who}"
+        measure: "{old_work.attributive_unit}"
+        value: old_work
+        fraction: pct
+        container: "{new_work}"
+        marker: "{comp}"
+        attribute: "{old_work}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/prior-work-unit-cost
+    phase: read
+    description: >
+      Per-time-unit production cost of a prior work ("Her previous movie cost
+      $50 per minute to film.").
+    generation_quantities:
+      - {slot: price, min: 10, max: 100}
+    match:
+      sentence:
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: work, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [movie, film, podcast]}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost, costs]}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: singular, generation_forms: [minute, hour]}
+        - opt:
+            - {lit: to}
+            - {slot: act, cat: creative_production_verb, bare_form: true, generation_forms: [film, produce, record]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+      cost: [subject]
+    consumes: [price]
+    disambiguates: [cost, act]
+    emits:
+      - fact: batch_evidence
+        kind: prior-work-unit-cost
+        entity: "{work}"
+        measure: "{price}"
+        value: price
+        container: "{unit}"
+        attribute: "{work.qualifier}"
+        position: "{price.span_start}"
+
+  - id: arithmetic/scaled-work-unit-cost
+    phase: read
+    description: >
+      Multiplicatively scaled per-unit production cost for a newer work ("the
+      newest movie cost twice as much per minute to film as the previous
+      movie.").
+    match:
+      sentence:
+        - {slot: work_new, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [movie, film, podcast]}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost, costs]}
+        - {slot: mult, type: multiplier, generation_forms: ["twice", "3 times"]}
+        - {lit: as}
+        - {slot: much, cat: mass_amount_quantifier}
+        - {lit: per}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: singular, generation_forms: [minute, hour]}
+        - opt:
+            - {lit: to}
+            - {slot: act, cat: creative_production_verb, bare_form: true, generation_forms: [film, produce, record]}
+        - {lit: as}
+        - {slot: work_old, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [movie, film, podcast]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      cost: [subject]
+      much: [collection]
+    consumes: [mult, unit, work_old]
+    disambiguates: [cost, act, much]
+    emits:
+      - fact: batch_evidence
+        kind: scaled-work-unit-cost
+        entity: "{work_new}"
+        measure: "{unit}"
+        value: mult
+        container: "{work_old}"
+        attribute: "{work_new.qualifier}"
+        position: "{mult.span_start}"
+
+  # --- (D) Zero-interest loan principal + two repayment horizons ---
+  - id: arithmetic/purchase-for-principal
+    phase: read
+    description: >
+      Purchase price serving as loan principal ("Gary bought his first used car
+      for $6,000.").
+    generation_quantities:
+      - {slot: price, min: 50, max: 200}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: ord, cat: holder_ordinal, generation_forms: [first]}
+        - opt: [{slot: cond, cat: purchase_condition_adj, generation_forms: [new]}]
+        - opt: [{lit: used}]
+        - {slot: item, cat: loan_financed_item, uncounted: true, number: singular, generation_forms: [car, truck, bike]}
+        - {lit: for}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [price]
+    emits:
+      - fact: batch_evidence
+        kind: loan-principal
+        entity: "{who}"
+        measure: "{price}"
+        value: price
+        container: "{item}"
+        position: "{price.span_start}"
+
+  - id: arithmetic/loan-repayment-horizon-baseline
+    phase: read
+    description: >
+      Baseline zero-interest repayment horizon agreed with a lender ("Gary
+      borrowed the money from his dad who said he could pay him back the full
+      amount over 5 years.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: borrow, cat: loan_borrow_verb, finite_form: true, generation_forms: [borrowed]}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {lit: from}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: lender, cat: person, uncounted: true, number: singular, generation_forms: [dad, friend, cousin]}
+        - opt:
+            - {lit: who}
+            - {slot: said, cat: loan_report_verb, finite_form: true, generation_forms: [said, agreed]}
+            - {slot: who2, cat: animate_pronoun}
+            - {slot: mod, cat: ability_modal, generation_forms: [could, can]}
+        - opt: [{lit: to}]
+        - {slot: pay, cat: payment_verb, bare_form: true, generation_forms: [pay]}
+        - opt: [{slot: obj, cat: singular_animate_object_pronoun}]
+        - {slot: part, cat: repayment_particle, generation_forms: [back]}
+        - {slot: full, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+        - {slot: prep, cat: horizon_preposition, generation_forms: [over, in]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, borrow]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+      who2: [refers]
+      obj: [refers]
+      said: [subject]
+      pay: [subject]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: loan-repayment-horizon
+        entity: "{who}"
+        measure: "{dur}"
+        value: dur
+        marker: baseline
+        attribute: "{full.qualifier}"
+        position: "{dur.span_start}"
+
+  - id: arithmetic/loan-repayment-horizon-revised
+    phase: read
+    description: >
+      Revised repayment horizon chosen by the borrower ("Gary decided he would
+      pay his dad back the full amount in 2 years.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 6}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: dec, cat: loan_decision_verb, finite_form: true, generation_forms: [decided, planned]}
+        - opt:
+            - {slot: who2, cat: animate_pronoun}
+            - {slot: mod, cat: future_modal, generation_forms: [would, will]}
+        - opt: [{lit: to}]
+        - {slot: pay, cat: payment_verb, bare_form: true, generation_forms: [pay]}
+        - opt:
+            - opt: [{slot: poss, cat: possessive_determiner}]
+            - {slot: lender, cat: person, uncounted: true, number: singular}
+        - {slot: part, cat: repayment_particle, generation_forms: [back]}
+        - {slot: full, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+        - {slot: prep, cat: horizon_preposition, generation_forms: [in, over]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, dec]
+      - absent: {cat: negation}
+    satisfies:
+      who2: [refers]
+      poss: [refers]
+      pay: [subject]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: loan-repayment-horizon
+        entity: "{who}"
+        measure: "{dur}"
+        value: dur
+        marker: revised
+        attribute: "{full.qualifier}"
+        position: "{dur.span_start}"
+
+asks:
+  # Split core ask for simple-interest balance after a horizon ("How much money
+  # will Ariella have after two years?").
+  - id: ask/account-balance-after-duration
+    local_evidence:
+      - kind: interest-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {lit: will}
+        - {slot: who, type: name}
+        - {slot: have, cat: plain_have_state, bare_form: true, generation_forms: [have]}
+        - {lit: after}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: simple-interest-balance
+      entity: "{who}"
+      horizon_value: "{dur.value}"
+      horizon_unit: "{dur}"
+
+  # Split core ask for max whole media items watched across stated days ("What
+  # is the maximum number of full-length movies Grandpa could have watched
+  # during these two days?").
+  - id: ask/max-items-over-days
+    local_evidence:
+      - kind: day-count-horizon
+        role: input
+        status: specified
+        anchors: [days]
+        connector: during
+        fields: [day_count, day_unit]
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: max_n, cat: nominal_count_comparison_head, qualified: true, qualifier_cat: max_count_modifier, uncounted: true, number: singular}
+        - {lit: of}
+        - {slot: items, cat: media_duration_item, uncounted: true, number: plural, generation_forms: [movies, episodes, shows]}
+        - {slot: who, type: name}
+        - {slot: mod, cat: ability_modal, generation_forms: [could]}
+        - {slot: act, cat: media_viewing_action, generation_forms: [watched]}
+        - {lit: during}
+        - opt: [{role: proximal_plural, consume_skipped: true}]
+        - {slot: days, cat: duration_measure, counted: true, value_min: 2}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: max-items-over-days
+      entity: "{who}"
+      item: "{items}"
+      day_count: "{days.value}"
+      day_unit: "{days}"
+
+  # Split core ask for total production cost of a scaled work ("What was the
+  # total amount of money required to film Janet's entire newest film?").
+  - id: ask/total-cost-for-scaled-work
+    local_evidence:
+      - kind: production-target
+        role: goal
+        status: intended
+        anchors: [work]
+        connector: to
+        fields: [owner, work_noun]
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [was, is]}
+        - opt: [{slot: tot, cat: group_total_marker, generation_forms: [total]}]
+        - {slot: amt, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+        - {lit: of}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {slot: req, cat: direct_quantity_goal_predicate, generation_forms: [required, needed]}
+        - {lit: to}
+        - {slot: act, cat: creative_production_verb, bare_form: true, generation_forms: [film, produce, record]}
+        - {slot: work, cat: creative_work_noun, possessed: true, uncounted: true, number: singular, generation_forms: [film, movie, podcast]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+      req: [subject]
+    resolves:
+      consumer: scaled-work-total-cost
+      owner: "{work.owner}"
+      work_noun: "{work}"
+
+  # Split core ask for periodic loan payment difference with elided second unit
+  # ("How much more is Gary spending per month to pay the loan off in 2 years
+  # instead of 5?").
+  - id: ask/periodic-loan-payment-difference
+    local_evidence:
+      - kind: horizon-comparison
+        role: input
+        status: specified
+        anchors: [dur_new, dur_old]
+        connector: to
+        fields: [new_val, new_unit, old_val, old_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: who, type: name}
+        - {slot: spend, cat: spend_verb, present_participle: true, generation_forms: [spending]}
+        - {lit: per}
+        - {slot: out_period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week]}
+        - {lit: to}
+        - {slot: pay, cat: payment_verb, bare_form: true, generation_forms: [pay]}
+        - {slot: loan, cat: repayment_object, uncounted: true, number: singular, generation_forms: [loan]}
+        - {slot: part, cat: repayment_particle, generation_forms: [off]}
+        - {lit: in}
+        - {slot: dur_new, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "instead of"}
+        - {slot: dur_old, type: number, standalone: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+      dur_old: [quantifies]
+    resolves:
+      consumer: loan-horizon-payment-diff
+      entity: "{who}"
+      out_period: "{out_period}"
+      new_val: "{dur_new.value}"
+      new_unit: "{dur_new}"
+      old_val: "{dur_old.value}"
+      old_unit: "{dur_new}"
+
+  # Split core ask sibling with explicit second duration unit ("... in 2 years
+  # instead of 5 years?").
+  - id: ask/periodic-loan-payment-difference-explicit-unit
+    local_evidence:
+      - kind: horizon-comparison
+        role: input
+        status: specified
+        anchors: [dur_new, dur_old]
+        connector: to
+        fields: [new_val, new_unit, old_val, old_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: who, type: name}
+        - {slot: spend, cat: spend_verb, present_participle: true, generation_forms: [spending]}
+        - {lit: per}
+        - {slot: out_period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week]}
+        - {lit: to}
+        - {slot: pay, cat: payment_verb, bare_form: true, generation_forms: [pay]}
+        - {slot: loan, cat: repayment_object, uncounted: true, number: singular, generation_forms: [loan]}
+        - {slot: part, cat: repayment_particle, generation_forms: [off]}
+        - {lit: in}
+        - {slot: dur_new, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "instead of"}
+        - {slot: dur_old, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: loan-horizon-payment-diff
+      entity: "{who}"
+      out_period: "{out_period}"
+      new_val: "{dur_new.value}"
+      new_unit: "{dur_new}"
+      old_val: "{dur_old.value}"
+      old_unit: "{dur_old}"

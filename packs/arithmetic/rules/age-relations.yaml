@@ -1,0 +1,402 @@
+format: rulekit/rules@1
+# Temporal-offset age ratios, fractional age comparisons, and milestone-age
+# projections. Every ratio rule emits the standard offset-aware `Relation`
+# fact solved by `synthesizers/relations.py`; milestone clauses stay scoped
+# to the question via `question_assumption: retained` so they never collide
+# with present-tense ages or wrongly scale multiplicative ratios.
+
+templates:
+  offset-age-ratio:
+    parameters:
+      leading_offset: []
+      trailing_offset: []
+      predicate:
+        - {slot: aux, cat: future_modal, generation_forms: [will]}
+        - {lit: be}
+      ratio:
+        - {slot: k, type: fraction}
+        - {lit: of}
+        - {slot: std, cat: age_noun, possessed: true, number: singular}
+      standard_value: "{std.owner}"
+      verb_value: be
+      offset_expr: "n"
+      guards:
+        - distinct_from_owner: {entity: who, possessed: std}
+      consumes: [n]
+    rule:
+      phase: read
+      generation_quantities:
+        - {slot: n, min: 2, max: 6}
+      match:
+        sentence:
+          - {parameter: leading_offset}
+          - {slot: who, type: name}
+          - {parameter: predicate}
+          - {parameter: ratio}
+          - {parameter: trailing_offset}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - {parameter: guards}
+        - absent: {cat: temporal_marker}
+      consumes: {parameter: consumes}
+      emits:
+        - fact: relation
+          temporal_perspective: present
+          subject: "{who}"
+          standard: {parameter: standard_value}
+          measure: year
+          factor: "k"
+          offset: 0.0
+          verb: {parameter: verb_value}
+          subject_offset: {parameter: offset_expr}
+          standard_offset: {parameter: offset_expr}
+
+rules:
+  - id: arithmetic/fraction-of-possessive-age
+    phase: read
+    description: >
+      Fractional age comparison against a possessed age noun
+      ("Nora is half of Liam's age", "Nora was a third of Liam's age").
+      Emits a standard year-measure Relation resolved by the relation
+      synthesizer in both forward and inverse directions.
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: copula}
+        - {slot: k, type: fraction}
+        - {lit: of}
+        - {slot: std, cat: age_noun, possessed: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_number: [who, verb, std]
+      - distinct_from_owner: {entity: who, possessed: std}
+      - absent: {cat: temporal_marker}
+    consumes: [k]
+    emits:
+      - fact: relation
+        temporal_perspective: "{verb.surface}"
+        subject: "{who}"
+        standard: "{std.owner}"
+        measure: year
+        factor: "k"
+        offset: 0.0
+        verb: "{verb}"
+
+  - id: arithmetic/fraction-as-old-as
+    phase: read
+    description: >
+      Fractional equative age comparison ("Nora is half as old as Liam").
+      Pairs with `arithmetic/times-as-old-as` for fractional ratios (`fraction`
+      sense rather than `nonunit_multiplier`).
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: copula}
+        - {slot: k, type: fraction}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - opt:
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: animate}
+        - {slot: std, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+      - number_compatible: [who, verb]
+      - distinct: [who, std]
+      - absent: {cat: temporal_marker}
+    consumes: [k]
+    emits:
+      - fact: relation
+        temporal_perspective: "{verb.surface}"
+        subject: "{who}"
+        standard: "{std}"
+        measure: year
+        factor: "k"
+        offset: 0.0
+        verb: "{verb}"
+
+  - id: arithmetic/when-milestone-age
+    phase: read
+    question_assumption: retained
+    description: >
+      Question-scoped age milestone clause ("When Katherine is two dozen years
+      old, ..." or "... when Katherine is 24 years old?"). Kept distinct from
+      stated present ages via `BatchEvidence(kind="milestone-age")` so it never
+      collides with current ages and never projects multiplicative ratios
+      across time without an anchored present age.
+    generation_profiles:
+      - {slots: {n: age_year_unit}}
+    generation_quantities:
+      - {slot: n, min: 15, max: 40}
+    match:
+      sentence:
+        - {lit: when, at_start: true}
+        - {slot: who, type: name}
+        - {slot: verb, cat: present_copula, generation_forms: [is]}
+        - {slot: n, cat: age_measure, counted: true}
+        - {lit: old}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [n]
+    emits:
+      - fact: batch_evidence
+        temporal_perspective: present
+        kind: milestone-age
+        entity: "{who}"
+        measure: "{n}"
+        value: n
+        position: "{n.span_start}"
+        verb: "{verb}"
+
+variants:
+  - id: arithmetic/temporal-offset-fraction-possessive-age-future
+    template: offset-age-ratio
+    description: >
+      Future temporal-offset fractional ratio against a possessed age noun
+      ("In 3 years, Nora will be half of Liam's age.").
+    arguments:
+      leading_offset:
+        - {lit: in, at_start: true}
+        - {slot: n, cat: age_year_unit, counted: true}
+      consumes: [n, k]
+
+  - id: arithmetic/temporal-offset-multiplier-possessive-age-future
+    template: offset-age-ratio
+    description: >
+      Future temporal-offset multiplier ratio against a possessed age noun
+      ("In 3 years, Nora will be twice Liam's age.").
+    arguments:
+      leading_offset:
+        - {lit: in, at_start: true}
+        - {slot: n, cat: age_year_unit, counted: true}
+      ratio:
+        - {slot: k, type: nonunit_multiplier}
+        - {slot: std, cat: age_noun, possessed: true, number: singular}
+      guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct_from_owner: {entity: who, possessed: std}
+
+  - id: arithmetic/temporal-offset-fraction-as-old-as-future
+    template: offset-age-ratio
+    description: >
+      Future temporal-offset fractional equative age ratio
+      ("In 3 years, Nora will be half as old as Liam.").
+    arguments:
+      leading_offset:
+        - {lit: in, at_start: true}
+        - {slot: n, cat: age_year_unit, counted: true}
+      ratio:
+        - {slot: k, type: fraction}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      guards:
+        - distinct: [who, std]
+      consumes: [n, k]
+
+  - id: arithmetic/trailing-offset-fraction-possessive-age-future
+    template: offset-age-ratio
+    description: >
+      Trailing future temporal-offset fractional ratio against a possessed age
+      noun ("Nora will be half of Liam's age in 3 years.").
+    arguments:
+      trailing_offset:
+        - {lit: in}
+        - {slot: n, cat: age_year_unit, counted: true}
+      consumes: [n, k]
+
+  - id: arithmetic/trailing-offset-multiplier-possessive-age-future
+    template: offset-age-ratio
+    description: >
+      Trailing future temporal-offset multiplier ratio against a possessed age
+      noun ("Nora will be twice Liam's age in 3 years.").
+    arguments:
+      trailing_offset:
+        - {lit: in}
+        - {slot: n, cat: age_year_unit, counted: true}
+      ratio:
+        - {slot: k, type: nonunit_multiplier}
+        - {slot: std, cat: age_noun, possessed: true, number: singular}
+      guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct_from_owner: {entity: who, possessed: std}
+
+  - id: arithmetic/trailing-offset-as-old-as-future
+    template: offset-age-ratio
+    description: >
+      Trailing future temporal-offset equative age ratio
+      ("Nora will be twice as old as Liam in 3 years.").
+    arguments:
+      trailing_offset:
+        - {lit: in}
+        - {slot: n, cat: age_year_unit, counted: true}
+      ratio:
+        - {slot: k, type: nonunit_multiplier}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct: [who, std]
+
+  - id: arithmetic/trailing-offset-fraction-as-old-as-future
+    template: offset-age-ratio
+    description: >
+      Trailing future temporal-offset fractional equative age ratio
+      ("Nora will be half as old as Liam in 3 years.").
+    arguments:
+      trailing_offset:
+        - {lit: in}
+        - {slot: n, cat: age_year_unit, counted: true}
+      ratio:
+        - {slot: k, type: fraction}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      guards:
+        - distinct: [who, std]
+      consumes: [n, k]
+
+  - id: arithmetic/temporal-offset-fraction-possessive-age-past
+    template: offset-age-ratio
+    description: >
+      Past temporal-offset fractional ratio against a possessed age noun
+      ("3 years ago, Nora was half of Liam's age.").
+    arguments:
+      leading_offset:
+        - {slot: n, cat: age_year_unit, counted: true, at_start: true}
+        - {lit: ago}
+      predicate:
+        - {slot: verb, cat: past_copula, generation_forms: [was]}
+      verb_value: "{verb}"
+      offset_expr: "-n"
+      guards:
+        - number_compatible: [who, verb]
+        - distinct_from_owner: {entity: who, possessed: std}
+      consumes: [n, k]
+
+  - id: arithmetic/trailing-offset-fraction-possessive-age-past
+    template: offset-age-ratio
+    description: >
+      Trailing past temporal-offset fractional ratio against a possessed age
+      noun ("Nora was half of Liam's age 3 years ago.").
+    arguments:
+      trailing_offset:
+        - {slot: n, cat: age_year_unit, counted: true}
+        - {lit: ago}
+      predicate:
+        - {slot: verb, cat: past_copula, generation_forms: [was]}
+      verb_value: "{verb}"
+      offset_expr: "-n"
+      guards:
+        - number_compatible: [who, verb]
+        - distinct_from_owner: {entity: who, possessed: std}
+      consumes: [n, k]
+
+  - id: arithmetic/temporal-offset-fraction-as-old-as-past
+    template: offset-age-ratio
+    description: >
+      Past temporal-offset fractional equative age ratio
+      ("3 years ago, Nora was half as old as Liam.").
+    arguments:
+      leading_offset:
+        - {slot: n, cat: age_year_unit, counted: true, at_start: true}
+        - {lit: ago}
+      predicate:
+        - {slot: verb, cat: past_copula, generation_forms: [was]}
+      ratio:
+        - {slot: k, type: fraction}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      verb_value: "{verb}"
+      offset_expr: "-n"
+      guards:
+        - number_compatible: [who, verb]
+        - distinct: [who, std]
+      consumes: [n, k]
+
+  - id: arithmetic/trailing-offset-as-old-as-past
+    template: offset-age-ratio
+    description: >
+      Trailing past temporal-offset equative age ratio
+      ("Nora was twice as old as Liam 3 years ago.").
+    arguments:
+      trailing_offset:
+        - {slot: n, cat: age_year_unit, counted: true}
+        - {lit: ago}
+      predicate:
+        - {slot: verb, cat: past_copula, generation_forms: [was]}
+      ratio:
+        - {slot: k, type: nonunit_multiplier}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      verb_value: "{verb}"
+      offset_expr: "-n"
+      guards:
+        - number_compatible: [who, verb]
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct: [who, std]
+
+asks:
+  # Core future-milestone age ask ("how old will Nora be [in years]?"),
+  # paired with a peeled `when <anchor> is <M> years old` milestone clause.
+  - id: ask/how-old-will-be-at-milestone
+    local_evidence:
+      - kind: answer-unit
+        role: input
+        status: specified
+        anchors: [unit]
+        connector: in
+        fields: [requested_unit]
+        when_bound: unit
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: old}
+        - {slot: aux, cat: future_modal, generation_forms: [will]}
+        - {slot: who, type: name}
+        - {lit: be}
+        - opt:
+            - {lit: in}
+            - {slot: unit, cat: age_measure, uncounted: true, number: plural}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: age-at-milestone
+      entity: "{who}"
+      measure: year
+      requested_unit: "{unit}"
+      evidence_measure_category: age_measure
+      evidence_temporal_perspective: is
+
+  # Unit-explicit future-milestone age ask ("how many years old will Nora be?"),
+  # paired with a peeled `when <anchor> is <M> years old` milestone clause.
+  - id: ask/how-many-units-old-will-be-at-milestone
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: age_measure, uncounted: true, number: plural}
+        - {lit: old}
+        - {slot: aux, cat: future_modal, generation_forms: [will]}
+        - {slot: who, type: name}
+        - {lit: be}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: age-at-milestone
+      entity: "{who}"
+      measure: "{unit}"

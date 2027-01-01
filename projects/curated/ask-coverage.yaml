@@ -5031,6 +5031,20 @@ targets:
         question: "What percentage discount does Nora get?"
         expect: 20
         evidence: "proof"
+      - ask: ask/discounted-item-cost
+        premise: "A magazine subscription is offered with a 45% discount."
+        question: "How much does the discounted subscription cost if a subscription normally costs $80?"
+        expect: 44
+        verification: projection
+        variations:
+          - {premise: "A magazine subscription is offered with a 45% discount.", question: "How much does the discounted ticket cost if a subscription normally costs $80?", expect: null}
+      - ask: ask/discounted-item-price
+        premise: "A concert ticket normally costs $60. It is offered with a 25% discount."
+        question: "What is the discounted price of the ticket?"
+        expect: 45
+        verification: projection
+        variations:
+          - {question: "What is the discounted price of the shirt?", expect: null}
     arithmetic/measured-item-quote:
       - ask: ask/stated-acquired-measure
         premise: "Nora orders 2 kilograms of metal for $4 per kilogram."
@@ -5577,6 +5591,619 @@ targets:
         premise: "Four years ago Cato was twice as old as Dena. Dena is 8 years old."
         question: "How old is Cato?"
         expect: 12
+        verification: projection
+    arithmetic/fraction-of-possessive-age:
+      - ask: ask/how-old-is
+        premise: "Nora is half of Liam's age. Liam is 16 years old."
+        question: "How old is Nora?"
+        expect: 8
+        verification: projection
+        variations:
+          - {question: "How old is Owen?", expect: null}
+    arithmetic/fraction-as-old-as:
+      - ask: ask/how-old-is
+        premise: "Nora is half as old as Liam. Liam is 16 years old."
+        question: "How old is Nora?"
+        expect: 8
+        verification: projection
+        variations:
+          - {question: "How old is Owen?", expect: null}
+    arithmetic/temporal-offset-fraction-possessive-age-future:
+      - ask: ask/how-many-years-old-is
+        premise: "In 3 years, Nora will be half of Liam's age."
+        question: "If Liam is 11 years old, how many years old is Nora now?"
+        expect: 4
+        verification: projection
+        variations:
+          - {question: "If Liam is 2 years old, how many years old is Nora now?", expect: null}
+    arithmetic/temporal-offset-multiplier-possessive-age-future:
+      - ask: ask/how-old-is
+        premise: "In 2 years, Nora will be twice Liam's age. Liam is 5 years old."
+        question: "How old is Nora?"
+        expect: 12
+        verification: projection
+    arithmetic/temporal-offset-fraction-as-old-as-future:
+      - ask: ask/how-old-is
+        premise: "In 4 years, Nora will be half as old as Liam. Liam is 12 years old."
+        question: "How old is Nora?"
+        expect: 4
+        verification: projection
+    arithmetic/trailing-offset-fraction-possessive-age-future:
+      - ask: ask/how-old-is
+        premise: "Liam is 11 years old. Nora will be half of Liam's age in 3 years."
+        question: "How old is Nora?"
+        expect: 4
+        verification: projection
+    arithmetic/trailing-offset-multiplier-possessive-age-future:
+      - ask: ask/how-old-is
+        premise: "Liam is 5 years old. Nora will be twice Liam's age in 2 years."
+        question: "How old is Nora?"
+        expect: 12
+        verification: projection
+    arithmetic/trailing-offset-as-old-as-future:
+      - ask: ask/how-old-is
+        premise: "Liam is 5 years old. Nora will be twice as old as Liam in 2 years."
+        question: "How old is Nora?"
+        expect: 12
+        verification: projection
+    arithmetic/trailing-offset-fraction-as-old-as-future:
+      - ask: ask/how-old-is
+        premise: "Liam is 12 years old. Nora will be half as old as Liam in 4 years."
+        question: "How old is Nora?"
+        expect: 4
+        verification: projection
+    arithmetic/temporal-offset-fraction-possessive-age-past:
+      - ask: ask/how-old-is
+        premise: "3 years ago, Nora was half of Liam's age. Liam is 15 years old."
+        question: "How old is Nora?"
+        expect: 9
+        verification: projection
+    arithmetic/trailing-offset-fraction-possessive-age-past:
+      - ask: ask/how-old-is
+        premise: "Liam is 15 years old. Nora was half of Liam's age 3 years ago."
+        question: "How old is Nora?"
+        expect: 9
+        verification: projection
+    arithmetic/temporal-offset-fraction-as-old-as-past:
+      - ask: ask/how-old-is
+        premise: "3 years ago, Nora was half as old as Liam. Liam is 15 years old."
+        question: "How old is Nora?"
+        expect: 9
+        verification: projection
+    arithmetic/trailing-offset-as-old-as-past:
+      - ask: ask/how-old-is
+        premise: "Liam is 10 years old. Nora was twice as old as Liam 3 years ago."
+        question: "How old is Nora?"
+        expect: 17
+        verification: projection
+    arithmetic/when-milestone-age:
+      - ask: ask/how-old-will-be-at-milestone
+        premise: "Nora is three years younger than Liam."
+        question: "When Liam is two dozen years old, how old will Nora be in years?"
+        expect: 21
+        verification: example
+        variations:
+          - {premise: "Nora is twice as old as Liam.", expect: null}
+          - {question: "When Liam is 24 years old, how old will Nora be?", expect: 21}
+      - ask: ask/how-many-units-old-will-be-at-milestone
+        premise: "Nora is three years younger than Liam."
+        question: "How many years old will Nora be when Liam is 24 years old?"
+        expect: 21
+        verification: example
+        variations:
+          - {premise: "Nora is twice as old as Liam.", expect: null}
+    arithmetic/threshold-percent-discount-gt:
+      - ask: ask/owned-order-total
+        premise: "Clara's bakery offers 10% on advanced orders over $50. She orders 2 quiches for $15 each and 4 croissants at $6 each."
+        question: "How much will her order be with the discount?"
+        expect: 48.6
+        verification: projection
+        variations:
+          - {premise: "Clara's bakery offers 10% on advanced orders over $50. She orders 2 quiches for $15 each and 4 croissants at $5 each.", expect: null}
+    arithmetic/threshold-percent-discount-gt-progressive:
+      - ask: ask/owned-order-total
+        premise: "Clara's bakery is offering 10% on advanced orders over $50. She orders 2 quiches for $15 each and 4 croissants at $6 each."
+        question: "How much will her order be with the discount?"
+        expect: 48.6
+        verification: projection
+        variations:
+          - {premise: "Clara's bakery is offering 10% on advanced orders over $50. She orders 2 quiches for $15 each and 4 croissants at $5 each.", expect: null}
+    arithmetic/threshold-percent-discount-ge:
+      - ask: ask/owned-order-total
+        premise: "Clara's bakery offers 10% on orders of at least $50. She orders 2 quiches for $15 each and 4 croissants at $5 each."
+        question: "How much will her order be with the discount?"
+        expect: 45
+        verification: projection
+        variations:
+          - {premise: "Clara's bakery offers 10% on orders of at least $50. She orders 2 quiches for $15 each and 3 croissants at $5 each.", expect: null}
+    arithmetic/threshold-percent-discount-ge-progressive:
+      - ask: ask/owned-order-total
+        premise: "Clara's bakery is offering 10% on orders of at least $50. She orders 2 quiches for $15 each and 4 croissants at $5 each."
+        question: "How much will her order be with the discount?"
+        expect: 45
+        verification: projection
+        variations:
+          - {premise: "Clara's bakery is offering 10% on orders of at least $50. She orders 2 quiches for $15 each and 3 croissants at $5 each.", expect: null}
+    arithmetic/seller-all-purchases-discount:
+      - ask: ask/how-much-change
+        premise: "The bookstore offered 10% off all purchases. Owen bought 4 novels at $5 each and 1 notebook that cost $10."
+        question: "If Owen paid with a $50 bill, how much change did Owen get?"
+        expect: 23
+        verification: projection
+        assumptions: [single-purchase-tender]
+        variations:
+          - {question: "If Owen paid with a $20 bill, how much change did Owen get?", expect: null}
+    arithmetic/seller-all-purchases-discount-progressive:
+      - ask: ask/how-much-change
+        premise: "The bookstore was offering 10% off all purchases. Owen bought 4 novels at $5 each and 1 notebook that cost $10."
+        question: "If Owen paid with a $50 bill, how much change did Owen get?"
+        expect: 23
+        verification: projection
+        assumptions: [single-purchase-tender]
+        variations:
+          - {question: "If Owen paid with a $20 bill, how much change did Owen get?", expect: null}
+    arithmetic/received-flat-coupon-rebate:
+      - ask: ask/total-cost-of-basket
+        premise: "Nora purchased 3 shirts for $20 each; 2 hats for $15 each; and 1 belt for $10. Nora received a $12 rebate."
+        question: "What is the total cost of the items after the rebate?"
+        expect: 88
+        verification: projection
+        variations:
+          - {premise: "Nora purchased 1 belt for $10. Nora received a $12 rebate.", expect: null}
+    arithmetic/tender-payment-for-basket:
+      - ask: ask/how-much-change
+        premise: "Lena bought 5 boxes of drinks at $6 each box and 10 boxes of pizzas at $14 each box for her party. She paid $200 for all the items."
+        question: "How much change did she get back?"
+        expect: 30
+        verification: projection
+        variations:
+          - {premise: "Lena bought 5 boxes of drinks at $6 each box and 10 boxes of pizzas at $14 each box for her party. She paid $150 for all the items.", expect: null}
+    arithmetic/covered-service-charge:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora's procedure cost $400. Her policy covered 60%. Nora's exam cost $100. Her subsidy covered $40."
+        question: "How much did Nora pay?"
+        expect: 220
+        verification: projection
+        variations:
+          - {question: "How much did Owen pay?", expect: null}
+    arithmetic/coverage-percent:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora's procedure cost $400 and her policy covered 60%."
+        question: "How much did Nora pay?"
+        expect: 160
+        verification: projection
+    arithmetic/coverage-flat:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora's exam cost $100 and her subsidy covered $40."
+        question: "How much did Nora pay?"
+        expect: 60
+        verification: projection
+        variations:
+          - {premise: "Nora's exam cost $100 and her subsidy covered $140.", expect: null}
+    arithmetic/item-copular-price:
+      - ask: ask/how-much-pay-for-item
+        premise: "Nora bought some food for her trip: a bottle of juice, a sandwich, and a bottle of milk. The sandwich was for $4, and the juice was twice as expensive. The bottle of milk cost was 75% of the total cost of the sandwich and juice."
+        question: "How much did Nora pay for her food?"
+        expect: 21
+        verification: projection
+    arithmetic/item-relative-cost-equative:
+      - ask: ask/how-much-pay-for-item
+        premise: "Nora bought some food for her trip: a bottle of juice, a sandwich, and a bottle of milk. The sandwich was for $4. The juice was twice as expensive as the sandwich. The bottle of milk cost 75% of the total cost of the sandwich and juice."
+        question: "How much did Nora pay for her food?"
+        expect: 21
+        verification: projection
+    arithmetic/item-relative-cost-comparative:
+      - ask: ask/how-much-pay-for-item
+        premise: "Nora bought some food for her trip: a bottle of juice, a sandwich, and a bottle of milk. The sandwich was for $4, and the juice was two times more expensive. The bottle of milk cost was 75% of the total cost of the sandwich and juice."
+        question: "How much did Nora pay for her food?"
+        expect: 21
+        verification: projection
+        assumptions: [times-more-expensive-as-multiple]
+    arithmetic/item-fraction-of-pair-cost:
+      - ask: ask/how-much-pay-for-item
+        premise: "Nora bought some food for her trip: a bottle of juice, a sandwich, and a bottle of milk. The sandwich was for $4, and the juice was twice as expensive. The bottle of milk cost was 75% of the total cost of the sandwich and juice."
+        question: "How much did Nora pay for her food?"
+        expect: 21
+        verification: projection
+    arithmetic/item-verb-fraction-of-pair-cost:
+      - ask: ask/how-much-pay-for-item
+        premise: "Nora bought some food for her trip: a bottle of juice, a sandwich, and a bottle of milk. The sandwich was for $4. The juice was twice as expensive as the sandwich. The bottle of milk cost 75% of the total cost of the sandwich and juice."
+        question: "How much did Nora pay for her food?"
+        expect: 21
+        verification: projection
+    arithmetic/cost-split-with-others:
+      - ask: ask/how-much-bare-entity
+        premise: "Owen throws a block party and splits the cost with 3 other people. They buy 100 pounds of burgers at $3 per pound. They also buy $80 of condiments and propane to cook everything. Owen also buys all the alcohol which costs $200."
+        question: "How much did Owen spend altogether?"
+        expect: 295
+        verification: projection
+    arithmetic/cost-split-among-total:
+      - ask: ask/how-much-bare-entity
+        premise: "Owen splits the cost among 4 people. They buy 100 pounds of burgers at $3 per pound. They also buy $80 of condiments and propane. Owen buys the alcohol that costs $200."
+        question: "How much did Owen spend?"
+        expect: 295
+        verification: projection
+    arithmetic/sole-purchase-which-costs:
+      - ask: ask/how-much-bare-entity
+        premise: "Owen splits the cost with 3 other people. They buy 100 pounds of burgers at $3 per pound. Owen also buys all the alcohol which costs $200."
+        question: "How much did Owen spend altogether?"
+        expect: 275
+        verification: projection
+    arithmetic/weekday-base-unit-price:
+      - ask: ask/how-much-bare-entity
+        premise: "Movie tickets cost $5 each on a Monday, twice as much on a Wednesday, and five times as much as Monday on a Saturday."
+        question: "If Owen goes to the movie theater on Wednesday and Saturday, how much does he spend?"
+        expect: 35
+        verification: projection
+        assumptions: [assumed-purchase-per-member]
+    arithmetic/weekday-relative-price-continuation:
+      - ask: ask/how-much-bare-entity
+        premise: "Movie tickets cost $5 each on a Monday, twice as much on a Wednesday, and five times as much as Monday on a Saturday."
+        question: "If Owen goes to the movie theater on Wednesday and Saturday, how much does he spend?"
+        expect: 35
+        verification: projection
+        assumptions: [assumed-purchase-per-member]
+    arithmetic/weekday-relative-price-standalone:
+      - ask: ask/how-much-bare-entity
+        premise: "Tickets cost $6 on Monday. Tickets cost twice as much on Wednesday. Tickets cost three times as much as Monday on Friday."
+        question: "If Clara visits the museum on Monday, Wednesday, and Friday, how much does she spend?"
+        expect: 36
+        verification: projection
+        assumptions: [assumed-purchase-per-member]
+    arithmetic/weekday-venue-visit-single:
+      - ask: ask/how-much-bare-entity
+        premise: "Tickets cost $6 on Monday. Tickets cost twice as much on Wednesday. Clara visits the museum on Wednesday."
+        question: "How much does Clara spend?"
+        expect: 12
+        verification: projection
+        assumptions: [assumed-purchase-per-member]
+        variations:
+          - {premise: "Tickets cost $6 on Monday. Tickets cost twice as much on Wednesday. Clara visits the museum on Friday.", expect: null}
+    arithmetic/weekday-venue-visit-list:
+      - ask: ask/how-much-bare-entity
+        premise: "Tickets cost $6 on Monday. Tickets cost twice as much on Wednesday. Tickets cost three times as much as Monday on Friday. Clara visits the museum on Wednesday and Friday."
+        question: "How much does Clara spend?"
+        expect: 30
+        verification: projection
+        assumptions: [assumed-purchase-per-member]
+    arithmetic/collection-of-counted-items:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora has a set of 100 books. Nora bought 20 of them for $10 each. 50% of the rest were bought for $6 each. All others cost $4 each."
+        question: "How much did Nora spend?"
+        expect: 600
+        verification: projection
+        variations:
+          - {question: "How much did Owen spend?", expect: null}
+    arithmetic/collection-tier-count-fronted:
+      - ask: ask/how-much-spend-on-collection
+        premise: "Owen has a collection of 200 video games. 40 of them, Owen bought for $10 each. Of the rest, 50% were bought for $6. All others had a price of $4 each."
+        question: "How much did Owen spend on all the games in his collection?"
+        expect: 1200
+        verification: projection
+        variations:
+          - {question: "How much did Owen spend on all the books in his collection?", expect: null}
+          - {question: "How much did Nora spend on all the games in her collection?", expect: null}
+    arithmetic/collection-tier-count-canonical:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora has a set of 100 books. Nora bought 20 of them for $10 each. 50% of the rest were bought for $6 each. All others cost $4 each."
+        question: "How much did Nora spend?"
+        expect: 600
+        verification: projection
+    arithmetic/collection-tier-remainder-percent-fronted:
+      - ask: ask/how-much-bare-entity
+        premise: "Owen has a collection of 200 video games. 40 of them, Owen bought for $10 each. Of the rest, 50% were bought for $6. All others had a price of $4 each."
+        question: "How much did Owen spend?"
+        expect: 1200
+        verification: projection
+    arithmetic/collection-tier-remainder-percent-canonical:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora has a set of 100 books. Nora bought 20 of them for $10 each. 50% of the rest were bought for $6 each. All others cost $4 each."
+        question: "How much did Nora spend?"
+        expect: 600
+        verification: projection
+    arithmetic/collection-tier-residual-had-price:
+      - ask: ask/how-much-bare-entity
+        premise: "Owen has a collection of 200 video games. 40 of them, Owen bought for $10 each. Of the rest, 50% were bought for $6. All others had a price of $4 each."
+        question: "How much did Owen spend?"
+        expect: 1200
+        verification: projection
+    arithmetic/collection-tier-residual-cost:
+      - ask: ask/how-much-bare-entity
+        premise: "Nora has a set of 100 books. Nora bought 20 of them for $10 each. 50% of the rest were bought for $6 each. All others cost $4 each."
+        question: "How much did Nora spend?"
+        expect: 600
+        verification: projection
+    arithmetic/spend-fraction-of-pool:
+      - ask: ask/what-amount-of-money-left
+        premise: "Owen has $800 to buy his books for the semester. He spends half of that on his textbooks, and he spends a quarter of what is left on his school supplies."
+        question: "What is the amount of money Owen has left?"
+        expect: 300
+        verification: projection
+        variations:
+          - {question: "What is the amount of money Nora has left?", expect: null}
+    arithmetic/spend-fraction-of-remainder:
+      - ask: ask/what-amount-of-money-left
+        premise: "Owen has $800 to buy his books for the semester. He spends half of that on his textbooks, and he spends a quarter of what is left on his school supplies."
+        question: "What is the amount of money Owen has left?"
+        expect: 300
+        verification: projection
+    arithmetic/spend-fraction-of-the-rest:
+      - ask: ask/what-amount-of-money-left
+        premise: "Nora has $400. She spends a quarter of that on groceries. She spends half of the rest on books."
+        question: "What is the amount of money Nora has left?"
+        expect: 150
+        verification: projection
+    arithmetic/weekday-stock-fraction-change:
+      - ask: ask/how-many-entity
+        premise: "On Monday Owen has 30 baseball cards. On Tuesday Owen loses half of them. On Wednesday Owen buys 12 baseball cards. On Thursday he buys a third of what he had on Tuesday."
+        question: "How many baseball cards does he have on Tuesday?"
+        expect: 15
+        verification: projection
+        variations:
+          - {question: "How many baseball cards does he have on Friday?", expect: null}
+    arithmetic/weekday-stock-fraction-of-named-day:
+      - ask: ask/how-many-entity
+        premise: "Clara had 24 coins on Monday. On Tuesday, Clara lost a quarter of them. Clara bought 6 coins on Wednesday. On Thursday, she bought a third of what she had on Tuesday."
+        question: "How many coins did Clara have on Thursday?"
+        expect: 30
+        verification: projection
+    arithmetic/item-ratio-actual:
+      - ask: ask/how-many-entity
+        premise: "Owen delivers 4 times as many parcels as letters. Owen delivers 25 letters and parcels combined."
+        question: "How many letters does Owen deliver?"
+        expect: 5
+        verification: projection
+        variations:
+          - {question: "How many parcels does Owen deliver?", expect: 20}
+          - {question: "How many letters does Nora deliver?", expect: null}
+    arithmetic/item-ratio-modal:
+      - ask: ask/how-many-entity-need-to
+        premise: "Nora needs to bake 3 times as many cookies as muffins."
+        question: "If she needs to bake 24 muffins and cookies combined, how many muffins does she need to bake?"
+        expect: 6
+        verification: projection
+        variations:
+          - {question: "If she needs to bake 25 muffins and cookies combined, how many muffins does she need to bake?", expect: null}
+    arithmetic/combined-two-items-actual:
+      - ask: ask/how-many-entity
+        premise: "Owen delivers 4 times as many parcels as letters. Owen delivers 25 parcels and letters combined."
+        question: "How many parcels does Owen deliver?"
+        expect: 20
+        verification: projection
+    arithmetic/combined-two-items-modal:
+      - ask: ask/how-many-entity
+        premise: "Nora needs to bake 3 times as many cookies as muffins. Nora needs to bake 24 muffins and cookies combined."
+        question: "How many muffins does Nora bake?"
+        expect: 6
+        verification: projection
+        assumptions: [stated-need-fulfilled]
+    arithmetic/combined-container-pour:
+      - ask: ask/how-many-removed-from-each-part
+        premise: "A young girl pours 20 blue beads and 16 yellow beads into a bowl. She divides the total into 3 equal parts, removes some beads from each part, and doubles the rest to have 8 beads in each part now."
+        question: "How many beads were removed from each part?"
+        expect: 8
+        verification: projection
+        variations:
+          - {question: "How many marbles were removed from each part?", expect: null}
+    arithmetic/equal-parts-division:
+      - ask: ask/how-many-removed-from-each-part
+        premise: "Owen pours 15 red marbles and 9 green marbles into a jar. He divides the total into 4 equal piles. He removes some marbles from each pile. He triples the rest to have 9 marbles in each pile."
+        question: "How many marbles were removed from each pile?"
+        expect: 3
+        verification: projection
+    arithmetic/unknown-removal-per-part:
+      - ask: ask/how-many-removed-from-each-part
+        premise: "Owen pours 15 red marbles and 9 green marbles into a jar. He divides the total into 4 equal piles. He removes some marbles from each pile. He triples the rest to have 9 marbles in each pile."
+        question: "How many marbles were removed from each pile?"
+        expect: 3
+        verification: projection
+    arithmetic/scale-remainder-to-target:
+      - ask: ask/how-many-removed-from-each-part
+        premise: "A young girl pours 20 blue beads and 16 yellow beads into a bowl. She divides the total into 3 equal parts, removes some beads from each part, and doubles the rest to have 8 beads in each part now."
+        question: "How many beads were removed from each part?"
+        expect: 8
+        verification: projection
+    arithmetic/cohort-source-introduction:
+      - ask: ask/cohort-dimension-value
+        premise: "Nora planted sunflowers from two different seed packets. She found that the sunflowers from Packet A were 20% taller than the sunflowers from Packet B."
+        question: "If the sunflowers from Packet A were 120 inches tall, how tall were the sunflowers from Packet B?"
+        expect: 100
+        verification: projection
+        variations:
+          - {question: "If the sunflowers from Packet A were 120 inches tall, how heavy were the sunflowers from Packet B?", expect: null}
+    arithmetic/labeled-cohort-percent-comparison:
+      - ask: ask/cohort-dimension-value
+        premise: "The apples from Box A were 25% lighter than the apples from Box B."
+        question: "If the apples from Box A were 15 pounds heavy, how heavy were the apples from Box B?"
+        expect: 20
+        verification: projection
+    arithmetic/labeled-cohort-dimension-value:
+      - ask: ask/cohort-dimension-value
+        premise: "The sunflowers from Packet A were 20% taller than the sunflowers from Packet B. The sunflowers from Packet B were 100 inches tall."
+        question: "How tall were the sunflowers from Packet A?"
+        expect: 120
+        verification: projection
+    arithmetic/periodic-multi-item-loss-3:
+      - ask: ask/remaining-group-after-leading-unit
+        premise: "A small poultry farm has 200 chickens, 100 turkeys and 50 guinea fowls. Every day the farmer lost 10 chickens, 5 turkeys and 2 guinea fowls."
+        question: "After a week, how many birds will be left in the poultry?"
+        expect: 231
+        verification: projection
+        variations:
+          - {question: "After 1 month, how many birds will be left in the poultry?", expect: null}
+    arithmetic/periodic-multi-item-loss-2:
+      - ask: ask/remaining-group-after-leading-counted
+        premise: "A farm has 100 chickens, 40 ducks, and 30 goats. Every day the farmer lost 5 chickens and 2 ducks."
+        question: "After 2 days, how many birds will be left in the farm?"
+        expect: 126
+        verification: projection
+    arithmetic/periodic-single-item-loss:
+      - ask: ask/remaining-group-after-trailing-counted
+        premise: "A warehouse has 100 crates. Every day the clerk shipped 10 crates."
+        question: "How many crates will be left in the warehouse after 4 days?"
+        expect: 60
+        verification: projection
+        variations:
+          - {question: "How many crates will be left in the warehouse after 15 days?", expect: null}
+    arithmetic/agent-cohort-arrival:
+      - ask: ask/remaining-pair-after-trailing-counted
+        premise: "In a section of the forest, there are 80 weasels and 40 rabbits. Two foxes invade this region and hunt the rodents. Each fox catches an average of 3 weasels and 1 rabbit per week."
+        question: "How many rabbits and weasels will be left after 3 weeks?"
+        expect: 96
+        verification: projection
+    arithmetic/per-agent-periodic-capture-2:
+      - ask: ask/remaining-pair-after-leading-counted
+        premise: "A warehouse has 200 magazines and 100 notebooks. Four trucks enter the warehouse. Each truck ships 5 magazines and 3 notebooks per day."
+        question: "After 5 days, how many magazines and notebooks will be left in the warehouse?"
+        expect: 140
+        verification: projection
+    arithmetic/per-agent-periodic-capture-1:
+      - ask: ask/remaining-group-after-trailing-counted
+        premise: "A warehouse has 100 crates. Two trucks enter the warehouse. Each truck ships 5 crates per day."
+        question: "How many crates will be left in the warehouse after 4 days?"
+        expect: 60
+        verification: projection
+        variations:
+          - {premise: "A warehouse has 20 crates. Two trucks enter the warehouse. Each truck ships 5 crates per day.", expect: null}
+    arithmetic/container-capacity-purchase-modal:
+      - ask: ask/items-needed-to-fill-containers
+        premise: "Owen bought 2 glass bottles that can hold 12 origami stars each. He then bought another 3 identical glass bottles."
+        question: "How many stars must Owen make to fill all the glass bottles he bought?"
+        expect: 60
+        verification: projection
+        variations:
+          - {premise: "Owen bought 2 glass bottles that can hold 12 origami stars each. He then bought another 3 glass bottles.", expect: null}
+          - {question: "How many stars must Nora make to fill all the glass bottles she bought?", expect: null}
+    arithmetic/container-capacity-purchase-finite:
+      - ask: ask/items-needed-to-fill-containers-do
+        premise: "Nora bought 3 trays that hold 8 cupcakes each. Nora then bought 2 more identical trays."
+        question: "How many cupcakes does Nora need to bake to fill all the trays?"
+        expect: 40
+        verification: projection
+    arithmetic/additional-containers-purchase:
+      - ask: ask/items-needed-to-fill-containers
+        premise: "Clara bought 4 crates that can hold 10 books each. She also bought another 2 identical crates."
+        question: "How many books must Clara pack to fill all the crates she bought?"
+        expect: 60
+        verification: projection
+    arithmetic/additional-more-containers-purchase:
+      - ask: ask/items-needed-to-fill-containers-do
+        premise: "Nora bought 3 trays that hold 8 cupcakes each. Nora then bought 2 more identical trays."
+        question: "How many cupcakes does Nora need to bake to fill all the trays?"
+        expect: 40
+        verification: projection
+    arithmetic/relative-to-group-total-transfer:
+      - ask: ask/how-many-entity
+        premise: "Owen had 80 dolphin stickers. He gave 5 stickers each to 3 friends. He also gave his friend Nora 3 more than Owen gave his three friends total. Owen gave Clara 8 less than Nora."
+        question: "How many stickers does Owen have left?"
+        expect: 37
+        verification: projection
+        variations:
+          - {premise: "Owen had 20 dolphin stickers. He gave 5 stickers each to 3 friends. He also gave his friend Nora 3 more than Owen gave his three friends total.", expect: null}
+    arithmetic/relative-to-group-total-transfer-pronoun:
+      - ask: ask/how-many-entity
+        premise: "Nora had 50 marbles. She gave 4 marbles each to 2 classmates. Nora gave Owen 2 fewer marbles than she gave her 2 classmates total. Nora gave Clara 4 more marbles than Owen."
+        question: "How many marbles does Nora have left?"
+        expect: 26
+        verification: projection
+    arithmetic/relative-to-named-recipient-transfer:
+      - ask: ask/how-many-entity
+        premise: "Owen had 80 dolphin stickers. He gave 5 stickers each to 3 friends. He also gave his friend Nora 3 more than he gave his three friends total. Owen gave Clara 8 less than Nora."
+        question: "How many stickers does Owen have left?"
+        expect: 37
+        verification: projection
+    arithmetic/relative-to-named-recipient-transfer-pronoun:
+      - ask: ask/how-many-entity
+        premise: "Owen had 80 dolphin stickers. He gave 5 stickers each to 3 friends. He also gave his friend Nora 3 more than he gave his three friends total. And he gave Clara 8 less than Nora."
+        question: "How many stickers does Owen have left?"
+        expect: 37
+        verification: projection
+        assumptions: [same-giver-continuation]
+    arithmetic/account-balance-difference:
+      - ask: ask/account-balance-after-duration
+        premise: "Nora has $200 more in her savings account than Owen has in his savings account. Nora's account earns her simple interest at the rate of 10% per annum."
+        question: "If Owen has $400, how much money will Nora have after two years?"
+        expect: 720
+        verification: projection
+        variations:
+          - {question: "If Owen has $400, how much money will Clara have after two years?", expect: null}
+    arithmetic/account-balance-difference-saving:
+      - ask: ask/account-balance-after-duration
+        premise: "Nora has $200 more in her son's saving account than Owen has in his son's savings account. Nora's account earns her simple interest at the rate of 10% per annum."
+        question: "If Owen has $400, how much money will Nora have after two years?"
+        expect: 720
+        verification: projection
+    arithmetic/simple-interest-rate:
+      - ask: ask/account-balance-after-duration
+        premise: "Nora has $100 less in her account than Owen has in his account. Nora's account earns simple interest at the rate of 5% per year."
+        question: "If Owen has $500, how much money will Nora have after 3 years?"
+        expect: 460
+        verification: projection
+        variations:
+          - {premise: "Nora has $100 less in her account than Owen has in his account. Nora's account earns compound interest at the rate of 5% per year.", expect: null}
+    arithmetic/per-item-duration:
+      - ask: ask/max-items-over-days
+        premise: "Owen enjoys watching movies on the local channel, where every movie lasts 60 minutes. On Tuesday, he watched several full-length movies on the local channel for a total of 3 hours and 30 minutes, and on Wednesday he watched on the same channel twice as many movies as he did on Tuesday."
+        question: "What is the maximum number of full-length movies Owen could have watched during these two days?"
+        expect: 9
+        verification: projection
+    arithmetic/compound-duration-activity:
+      - ask: ask/max-items-over-days
+        premise: "Owen enjoys watching movies on the local channel, where every movie lasts 60 minutes. On Tuesday, he watched several full-length movies on the local channel for a total of 3 hours and 30 minutes, and on Wednesday he watched on the same channel twice as many movies as he did on Tuesday."
+        question: "What is the maximum number of full-length movies Owen could have watched during these two days?"
+        expect: 9
+        verification: projection
+    arithmetic/single-duration-activity:
+      - ask: ask/max-items-over-days
+        premise: "Every episode lasts 45 minutes. On Monday, Clara watched several episodes for a total of 3 hours. On Tuesday, Clara watched 3 times as many episodes as Clara did on Monday."
+        question: "What is the maximum number of episodes Clara could have watched during these two days?"
+        expect: 16
+        verification: projection
+    arithmetic/relative-day-activity-count:
+      - ask: ask/max-items-over-days
+        premise: "Every episode lasts 45 minutes. On Monday, Clara watched several episodes for a total of 3 hours. On Tuesday, Clara watched 3 times as many episodes as Clara did on Monday."
+        question: "What is the maximum number of episodes Clara could have watched during these two days?"
+        expect: 16
+        verification: projection
+    arithmetic/percent-longer-than-prior-duration:
+      - ask: ask/total-cost-for-scaled-work
+        premise: "Nora filmed a new movie that is 50% longer than her previous 2-hour long movie. Her previous movie cost $40 per minute to film, and the newest movie cost twice as much per minute to film as the previous movie."
+        question: "What was the total amount of money required to film Nora's entire newest film?"
+        expect: 14400
+        verification: projection
+        variations:
+          - {question: "What was the total amount of money required to film Owen's entire newest film?", expect: null}
+    arithmetic/prior-work-unit-cost:
+      - ask: ask/total-cost-for-scaled-work
+        premise: "Owen recorded a new podcast that is 25% shorter than his previous 2-hour long podcast. His previous podcast cost $20 per minute to record. The newest podcast cost 3 times as much per minute to record as the previous podcast."
+        question: "What was the total amount of money required to record Owen's entire newest podcast?"
+        expect: 5400
+        verification: projection
+    arithmetic/scaled-work-unit-cost:
+      - ask: ask/total-cost-for-scaled-work
+        premise: "Nora filmed a new movie that is 50% longer than her previous 2-hour long movie. Her previous movie cost $40 per minute to film, and the newest movie cost twice as much per minute to film as the previous movie."
+        question: "What was the total amount of money required to film Nora's entire newest film?"
+        expect: 14400
+        verification: projection
+    arithmetic/purchase-for-principal:
+      - ask: ask/periodic-loan-payment-difference
+        premise: "Owen bought his first used car for $4,800. Owen borrowed the money from his dad who said he could pay him back the full amount over 4 years. Owen decided he would pay his dad back the full amount in 2 years."
+        question: "How much more is Owen spending per month to pay the loan off in 2 years instead of 4?"
+        expect: 100
+        verification: projection
+        variations:
+          - {question: "How much more is Owen spending per month to pay the loan off in 3 years instead of 4?", expect: null}
+    arithmetic/loan-repayment-horizon-baseline:
+      - ask: ask/periodic-loan-payment-difference-explicit-unit
+        premise: "Nora bought a new bike for $1,200. Nora borrowed the money from her friend who said she could pay her back the full amount over 2 years. Nora decided she would pay her friend back the full amount in 1 year."
+        question: "How much more is Nora spending per month to pay the loan off in 1 year instead of 2 years?"
+        expect: 50
+        verification: projection
+    arithmetic/loan-repayment-horizon-revised:
+      - ask: ask/periodic-loan-payment-difference
+        premise: "Owen bought his first used car for $4,800. Owen borrowed the money from his dad who said he could pay him back the full amount over 4 years. Owen decided he would pay his dad back the full amount in 2 years."
+        question: "How much more is Owen spending per month to pay the loan off in 2 years instead of 4?"
+        expect: 100
         verification: projection
     arithmetic/times-as-old-as-possessive-standard:
       - ask: ask/how-many-years-old-is

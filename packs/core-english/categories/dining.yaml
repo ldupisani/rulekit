@@ -45,7 +45,7 @@ members:
   - french
   serving_measure: [cup]
   beverage_container_measure: [bottle, cup]
-  beverage: [coffee, juice, lemonade, milk, soda, tea, water]
+  beverage: [alcohol, coffee, juice, lemonade, milk, soda, tea, water]
   plated_serving_measure: [bowl, plate, platter]
   sliceable_food: [bread, cheese, toast]
   individual_serving_measure: [portion, serving]

@@ -107,6 +107,7 @@ ordinary reading reproduces the declared result.
 | Money | `regular-price-for-unspecified-members` | Check each member’s eligibility. Unspecified eligibility can change the price, even if a single regular price is quoted. |
 | Money | `single-purchase-cash-difference` | Use the existing bounded purchase policy as a reference. Keep explicit allocation, accepted interpretation and unresolved expenses distinct. |
 | Money | `single-purchase-tender` | Change requires a compatible purchase and tender. A question pronoun open between payer and payment [recipient](glossary.md#semantic-role) can designate the payer only within this settlement. Vary the paid item, date, recipient or site independently. |
+| Money | `times-more-expensive-as-multiple` | Distinguish *"k times as expensive"* (`k × base`) from comparative *"k times more expensive"*, which word-problem convention reads multiplicatively (`k × base`) rather than additively (`(k + 1) × base`). |
 | Money | `unchanged-expense-amount` | Match the expense bundle and both periods. A shared label alone gives no equality of amounts. |
 | Money | `uniform-lot-price` | One lot cost determines an average. Ask whether each item actually costs that amount. |
 | Participants | `equal-member-contributions` | Establish whether groups or individuals are sharing the cost. Equal group sizes can hide different interpretations. |
@@ -117,6 +118,7 @@ ordinary reading reproduces the declared result.
 | Participants | `one-client-per-service` | Separate the number of visits from the number of distinct clients. Check repeat customers and shared appointments. |
 | Participants | `one-item-per-customer` | Check units per customer and the first qualifying transaction independently. Bind both to the same promotion. |
 | Participants | `one-item-per-recipient` | Retain the recipient group as evidence. Require a stated allotment or disclose a one-per-person convention for this plan. |
+| Participants | `stated-need-fulfilled` | Separate a stated obligation or target (*"needs to deliver"*) from completed action (*"delivers"*). A modal question commits unconditionally; an indicative question requires confirmation under ordinary reading and discloses fulfillment under word-problem reading. |
 | Population | `complete-source-partition` | Require exhaustive, non-overlapping sources for the same total. A residual may cover several unmentioned sources. |
 | Population | `complete-visible-count` | Preserve direct counted amounts by observer and occasion. Check exhaustiveness for the specific group before inferring the unseen count. |
 | Population | `screening-complement` | Check whether everyone was screened, the exclusions are [disjoint](glossary.md#disjoint) and everyone else actually entered. |

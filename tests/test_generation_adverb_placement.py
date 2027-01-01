@@ -285,7 +285,11 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/stated-compass-motion-single': ((3,), 'dir', ()),
                            'arithmetic/stated-compass-motion-two-legs': ((6,), 'dir2', ()),
                            'arithmetic/stated-overtime-duration': ((2,), 'mod', ()),
-                           'arithmetic/stated-overtime-two-days': ((2,), 'mod', ())}
+                           'arithmetic/stated-overtime-two-days': ((2,), 'mod', ()),
+                           'arithmetic/additional-containers-purchase': ((1, 0), 'seq_adv', ((1,),)),
+                           'arithmetic/additional-more-containers-purchase': ((1, 0), 'seq_adv', ((1,),)),
+                           'arithmetic/loan-repayment-horizon-baseline': ((10,), 'part', ()),
+                           'arithmetic/loan-repayment-horizon-revised': ((6,), 'part', ())}
     assert MOVED_WORD in core.lexicon
     assert set(project.registry.lexicon[MOVED_WORD].senses) == {"adverb"}
     assert project.registry.word_categories.get(MOVED_WORD, ()) == (

@@ -1144,6 +1144,29 @@ _COVERED_BY_UNIT_TEST = {
     ("item-cost", "flat discount requires one unique priced"),
     ("item-cost", "the discount and price need a compatible"),
     ("item-cost", "the discount does not establish that pri"),
+    # Defensive Phase 1 milestone-age guards probed in tests/test_offset_and_milestone_ages.py:
+    ("age-at-milestone", "future milestone precedes anchor's state"),
+    ("age-at-milestone", "invalid milestone age"),
+    ("age-at-milestone", "milestone age ask needs exactly one ques"),
+    ("age-at-milestone", "milestone age unit lacks a known calenda"),
+    ("age-at-milestone", "milestone projection disagrees with stat"),
+    ("age-at-milestone", "no time-invariant age offset or anchored"),
+    ("age-at-milestone", "projected milestone age for"),
+    ("age-at-milestone", "unsupported age unit"),
+    # Defensive Phase 2 discounted-item & adjusted-purchase guards probed in tests/test_itemized_baskets_discounts_and_change.py:
+    ("adjusted-purchase-total", "cannot uniquely identify buyer ("),
+    ("adjusted-purchase-total", "no qualifying priced-purchase total for"),
+    ("discounted-item-cost", "base price"),
+    ("discounted-item-cost", "conflicting price quotes for"),
+    ("discounted-item-cost", "discounted-item-cost applies only to who"),
+    ("discounted-item-cost", "discounted-item-cost requires an explici"),
+    ("discounted-item-cost", "expected 1 discount for"),
+    ("discounted-item-cost", "flat discount exceeds item price"),
+    ("discounted-item-cost", "multiple conflicting discounts stated"),
+    ("discounted-item-cost", "no price quote found for"),
+    ("discounted-item-cost", "unresolvable base price for"),
+    ("discounted-item-cost", "unusable percent discount"),
+    ("item-cost", "discounted item asks must apply a stated"),
 }
 
 

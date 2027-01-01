@@ -1,0 +1,314 @@
+format: rulekit/rules@1
+# Threshold-gated discounts, store-wide seller offers, received flat rebates,
+# basket-level tender payments, and split core asks for discounted item prices
+# and adjusted order totals.
+
+templates:
+  seller-threshold-discount:
+    parameters:
+      predicate:
+        - {slot: offer, cat: offer_action, finite_form: true, generation_forms: [offers, offered]}
+      bound_phrase:
+        - {slot: prep, cat: threshold_upper}
+      strict_flag: true
+    rule:
+      phase: read
+      generation_profiles:
+        - slots: {seller: sale_context_location, order: basket_summary_noun}
+      generation_quantities:
+        - {slot: thresh, min: 20, max: 100}
+      match:
+        sentence:
+          - {slot: seller, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+          - {parameter: predicate}
+          - {slot: pct, type: percent, generation_forms: ["10%", "15%", "20%"]}
+          - opt: [{lit: off}]
+          - opt: [{slot: disc_word, cat: price_discount_noun}]
+          - {lit: on}
+          - {slot: order, cat: basket_summary_noun, uncounted: true, number: plural, generation_forms: [orders, purchases]}
+          - {parameter: bound_phrase}
+          - {slot: thresh, cat: currency_unit, counted: true, value_positive: true}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      consumes: [pct, thresh]
+      emits:
+        - fact: discount
+          value: "pct"
+          percent: true
+          scope: total
+          threshold: "thresh"
+          strict_threshold: {parameter: strict_flag}
+          seller_offer: true
+
+  seller-all-discount:
+    parameters:
+      predicate:
+        - {slot: offer, cat: offer_action, finite_form: true, generation_forms: [offers, offered]}
+    rule:
+      phase: read
+      generation_profiles:
+        - slots: {seller: sale_context_location, scope_noun: basket_summary_noun}
+      match:
+        sentence:
+          - {slot: seller, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+          - {parameter: predicate}
+          - {slot: pct, type: percent, generation_forms: ["10%", "15%", "20%"]}
+          - {lit: off}
+          - {lit: all}
+          - {slot: scope_noun, cat: basket_summary_noun, uncounted: true, number: plural, generation_forms: [purchases, orders, items]}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      consumes: [pct]
+      emits:
+        - fact: discount
+          value: "pct"
+          percent: true
+          scope: total
+          seller_offer: true
+
+variants:
+  - id: arithmetic/threshold-percent-discount-gt
+    template: seller-threshold-discount
+    description: >
+      Store-wide percent discount gated on a strict minimum order threshold
+      ("The store offers 15% off orders above $100.").
+
+  - id: arithmetic/threshold-percent-discount-gt-progressive
+    template: seller-threshold-discount
+    description: >
+      Progressive store-wide percent discount gated on a strict minimum order
+      threshold ("Silvia's bakery is offering 10% on advanced orders over $50.00.").
+    arguments:
+      predicate:
+        - {slot: aux, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: offer, cat: offer_action, present_participle: true, generation_forms: [offering]}
+
+  - id: arithmetic/threshold-percent-discount-ge
+    template: seller-threshold-discount
+    description: >
+      Store-wide percent discount gated on an inclusive minimum order threshold
+      ("The store offers 10% on orders of at least $50.").
+    arguments:
+      bound_phrase:
+        - opt: [{lit: of}]
+        - {lit: at}
+        - {lit: least}
+      strict_flag: false
+
+  - id: arithmetic/threshold-percent-discount-ge-progressive
+    template: seller-threshold-discount
+    description: >
+      Progressive store-wide percent discount gated on an inclusive minimum order
+      threshold ("Clara's bakery is offering 10% on orders of at least $50.").
+    arguments:
+      predicate:
+        - {slot: aux, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: offer, cat: offer_action, present_participle: true, generation_forms: [offering]}
+      bound_phrase:
+        - opt: [{lit: of}]
+        - {lit: at}
+        - {lit: least}
+      strict_flag: false
+
+  - id: arithmetic/seller-all-purchases-discount
+    template: seller-all-discount
+    description: >
+      Store-wide unconditional seller percent-off offer
+      ("The nursery offered 10% off all purchases.").
+
+  - id: arithmetic/seller-all-purchases-discount-progressive
+    template: seller-all-discount
+    description: >
+      Progressive store-wide unconditional seller percent-off offer
+      ("The garden center was offering 10% off all purchases.").
+    arguments:
+      predicate:
+        - {slot: aux, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: offer, cat: offer_action, present_participle: true, generation_forms: [offering]}
+
+rules:
+
+  - id: arithmetic/received-flat-coupon-rebate
+    phase: read
+    description: >
+      Buyer-attributed fixed-amount rebate, coupon, voucher, or markdown receipt
+      ("he received a $12 rebate", "Nora got a $5 voucher").
+      Disambiguates the trailing reduction noun (`rebate` has both noun and verb
+      senses) and emits a flat total-scoped Discount attributed to the buyer.
+    generation_profiles:
+      - slots: {amt: canonical_currency_unit, kind: flat_coupon_noun}
+    generation_quantities:
+      - {slot: amt, min: 5, max: 20}
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: receive, cat: benefit_receipt_verb, finite_form: true, generation_forms: [received, got]}
+        - {slot: amt, cat: currency, counted: true, single_word: true, value_positive: true}
+        - {slot: kind, cat: flat_coupon_noun, uncounted: true, number: singular}
+    where:
+      - number_compatible: [who, receive]
+      - absent: {cat: negation}
+    disambiguates: [kind]
+    consumes: [amt]
+    emits:
+      - fact: discount
+        attribution: {predicate: receive, actor: who}
+        value: "amt"
+        percent: false
+        scope: total
+
+  - id: arithmetic/tender-payment-for-basket
+    phase: read
+    description: >
+      Whole-basket cash tender ("She paid $200 for all the items.",
+      "Owen paid $80 for the groceries."). Emits both the standard tender
+      currency Quantity and an explicit basket-settlement Payment Expenditure
+      consumed by `change_link`.
+    generation_profiles:
+      - slots: {basket: basket_summary_noun}
+    generation_quantities:
+      - {slot: amt, min: 20, max: 200}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: pay, cat: tender_verb, finite_form: true, generation_forms: [paid]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: for}
+        - opt: [{lit: all}]
+        - {slot: basket, cat: basket_summary_noun, uncounted: true, number: plural, generation_forms: [items, groceries, purchases]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, pay]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: quantity
+        attribution: {predicate: pay, actor: who}
+        entity: "{who}"
+        measure: "{amt}"
+        value: amt
+        verb: "{pay}"
+        segment: "{amt.uid}"
+      - fact: expenditure
+        attribution: {predicate: pay, actor: who}
+        entity: "{who}"
+        item: "{basket}"
+        value: amt
+        measure: "{amt}"
+        verb: "{pay}"
+        position: "{amt.uid}"
+        event: "{pay.uid}"
+        basis: payment
+        complete: true
+
+asks:
+  # Core discounted item cost ask ("How much does the discounted subscription cost?"),
+  # paired with a Discount premise and a peeled or standalone regular-price premise.
+  - id: ask/discounted-item-cost
+    local_evidence:
+      - kind: discount-applied
+        role: policy
+        status: presupposed
+        anchors: [item]
+        fields: [adjustment_mode]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: aux, type: auxiliary, generation_forms: [does]}
+        - {slot: item, cat: noun, referential: true, uncounted: true, number: singular, qualified: true, qualifier_cat: discount_state_adjective}
+        - {slot: cost, cat: price_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [item, aux]
+    resolves:
+      consumer: discounted-item-cost
+      item: "{item}"
+      adjustment_mode: discounted
+
+  # Paraphrase: "What is the discounted price of the subscription?"
+  - id: ask/discounted-item-price
+    local_evidence:
+      - kind: discount-applied
+        role: policy
+        status: presupposed
+        anchors: [price_noun]
+        fields: [adjustment_mode]
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, generation_forms: [is]}
+        - {slot: price_noun, cat: charge, uncounted: true, number: singular, qualified: true, qualifier_cat: discount_state_adjective}
+        - {lit: of}
+        - {slot: item, cat: noun, referential: true, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      cop: [subject]
+    resolves:
+      consumer: discounted-item-cost
+      item: "{item}"
+      adjustment_mode: discounted
+
+  # Owned order total ask with optional inline adjustment policy
+  # ("How much will her order be with the discount?", "How much will Nora's order be?").
+  - id: ask/owned-order-total
+    local_evidence:
+      - kind: order-adjustment
+        role: policy
+        status: presupposed
+        anchors: [adj]
+        connector_slot: adj_prep
+        fields: [adjustment_noun]
+        when_bound: adj
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: aux, cat: future_modal, generation_forms: [will]}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: order, cat: basket_summary_noun, possessed: true, uncounted: true, number: singular}
+        - {lit: be}
+        - opt:
+            - {slot: adj_prep, cat: discount_policy_preposition}
+            - {slot: adj, cat: price_adjustment_noun, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - owner_matches: {owner: poss, possessed: order}
+    disambiguates: [adj]
+    resolves:
+      consumer: adjusted-purchase-total
+      entity: "{order.owner}"
+      adjustment_noun: "{adj}"
+
+  # Basket total cost ask with optional inline adjustment policy
+  # ("What is the total cost of the gifts after the rebate?",
+  #  "What is the total cost of the items with the discount?").
+  - id: ask/total-cost-of-basket
+    local_evidence:
+      - kind: order-adjustment
+        role: policy
+        status: presupposed
+        anchors: [adj]
+        connector_slot: adj_prep
+        fields: [adjustment_noun]
+        when_bound: adj
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, generation_forms: [is]}
+        - {slot: agg, cat: prenominal_group_total_marker, generation_forms: [total]}
+        - {slot: charge_noun, cat: charge, uncounted: true, number: singular, generation_forms: [cost]}
+        - {lit: of}
+        - {slot: basket, cat: basket_summary_noun, uncounted: true, number: plural}
+        - opt:
+            - {slot: adj_prep, cat: discount_policy_preposition}
+            - {slot: adj, cat: price_adjustment_noun, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      cop: [subject]
+    disambiguates: [adj]
+    resolves:
+      consumer: adjusted-purchase-total
+      adjustment_noun: "{adj}"

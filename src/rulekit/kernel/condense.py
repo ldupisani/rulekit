@@ -771,6 +771,8 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             and a.surface[:1].isupper()
             and "value" not in a.features
             and b.sense() == "name"
+            and not reg.unit_in_category(a, "named_weekday")
+            and not reg.unit_in_category(a, "named_month")
         ):
             merged = _merge(reading, i, b, "merge-name",
                             f"capitalized {a.surface!r} is part of the name {b.surface!r}")
@@ -912,6 +914,7 @@ def _count_pass(reading: Reading, reg: Registry) -> bool:
                         "value": a.features["value"],
                         "value_kind": "attributive_count",
                         "attributive_value": a.features["value"],
+                        "attributive_unit": b.features["qualifier"],
                         # The one hyphen boundary has now been consumed.  A
                         # further count to the left ("16 three-minute songs")
                         # quantifies the completed head instead of replacing

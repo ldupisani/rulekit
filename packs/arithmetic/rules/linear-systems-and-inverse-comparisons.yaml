@@ -1,0 +1,465 @@
+format: rulekit/rules@1
+# Phase 5 capabilities:
+# (A) Two-variable ratio + combined-total linear systems with explicit modality tracking;
+# (B) Atomic reversible partition/removal/scale pipelines;
+# (C) Forward and inverse percentage dimension comparisons on labeled cohorts.
+
+rules:
+  # --- (A) Two-variable ratio + combined-total linear systems ---
+  - id: arithmetic/item-ratio-actual
+    phase: read
+    description: >
+      Actual-tense multiplicative ratio between two counted item types performed
+      by one actor ("Owen delivers 4 times as many parcels as letters.").
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: ratio_pair_action_verb, finite_form: true, generation_forms: [delivers, delivered, bakes, baked]}
+        - {slot: mult, type: multiplier, generation_forms: ["twice", "3 times", "4 times"]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: item_a, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [packages, parcels, cookies]}
+        - {lit: as}
+        - {slot: item_b, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [meals, letters, muffins]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - distinct: [item_a, item_b]
+      - absent: {cat: negation}
+    consumes: [mult]
+    disambiguates: [item_a, item_b]
+    emits:
+      - fact: batch_evidence
+        kind: item-count-ratio
+        entity: "{who}"
+        measure: "{item_a}"
+        container: "{item_b}"
+        value: mult
+        verb: "{verb}"
+        marker: actual
+        position: "{mult.span_start}"
+
+  - id: arithmetic/item-ratio-modal
+    phase: read
+    description: >
+      Modal requirement ratio between two counted item types ("She needs to
+      deliver 8 times as many packages as meals.").
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needs, needed]}
+        - {lit: to}
+        - {slot: verb, cat: ratio_pair_action_verb, bare_form: true, generation_forms: [deliver, bake, pack]}
+        - {slot: mult, type: multiplier, generation_forms: ["twice", "3 times", "4 times"]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: item_a, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [packages, parcels, cookies]}
+        - {lit: as}
+        - {slot: item_b, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [meals, letters, muffins]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, need]
+      - distinct: [item_a, item_b]
+      - absent: {cat: negation}
+    consumes: [mult]
+    disambiguates: [item_a, item_b]
+    emits:
+      - fact: batch_evidence
+        kind: item-count-ratio
+        entity: "{who}"
+        measure: "{item_a}"
+        container: "{item_b}"
+        value: mult
+        verb: "{verb}"
+        marker: need
+        position: "{mult.span_start}"
+
+  - id: arithmetic/combined-two-items-actual
+    phase: read
+    question_assumption: true
+    question_consumers: [single-entity]
+    description: >
+      Actual-tense combined total across two item types ("Owen delivers 25
+      letters and parcels combined.").
+    generation_quantities:
+      - {slot: total, min: 10, max: 60}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: ratio_pair_action_verb, finite_form: true, generation_forms: [delivers, delivered, bakes, baked]}
+        - {slot: total, cat: ratio_pair_item, counted: true, value_min: 2}
+        - {lit: and}
+        - {slot: other, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [packages, parcels, cookies]}
+        - {slot: marker, cat: group_total_marker, generation_forms: [combined, altogether]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - distinct: [total, other]
+      - absent: {cat: negation}
+    consumes: [total]
+    disambiguates: [total, other, marker]
+    emits:
+      - fact: batch_evidence
+        kind: combined-item-pair-total
+        entity: "{who}"
+        measure: "{total}"
+        container: "{other}"
+        value: total
+        verb: "{verb}"
+        marker: actual
+        position: "{total.span_start}"
+
+  - id: arithmetic/combined-two-items-modal
+    phase: read
+    question_assumption: true
+    question_consumers: [single-entity]
+    description: >
+      Modal requirement combined total across two item types ("she needs to
+      deliver 27 meals and packages combined.").
+    generation_quantities:
+      - {slot: total, min: 10, max: 60}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needs, needed]}
+        - {lit: to}
+        - {slot: verb, cat: ratio_pair_action_verb, bare_form: true, generation_forms: [deliver, bake, pack]}
+        - {slot: total, cat: ratio_pair_item, counted: true, value_min: 2}
+        - {lit: and}
+        - {slot: other, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [packages, parcels, cookies]}
+        - {slot: marker, cat: group_total_marker, generation_forms: [combined, altogether]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, need]
+      - distinct: [total, other]
+      - absent: {cat: negation}
+    consumes: [total]
+    disambiguates: [total, other, marker]
+    emits:
+      - fact: batch_evidence
+        kind: combined-item-pair-total
+        entity: "{who}"
+        measure: "{total}"
+        container: "{other}"
+        value: total
+        verb: "{verb}"
+        marker: need
+        position: "{total.span_start}"
+
+  # --- (B) Atomic reversible partition-transform pipeline ---
+  - id: arithmetic/combined-container-pour
+    phase: read
+    description: >
+      Two counted groups of items poured or placed into one container ("A young
+      girl pours 23 blue beads and 16 yellow beads into a bowl.").
+    generation_quantities:
+      - {slot: a, min: 5, max: 40}
+      - {slot: b, min: 5, max: 40}
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: person, referential: true, at_start: true}
+        - {slot: put, cat: measured_content_transfer_verb, finite_form: true, generation_forms: [pours, poured, puts, put]}
+        - {slot: a, cat: counted_holding_item, counted: true, value_positive: true}
+        - {lit: and}
+        - {slot: b, cat: counted_holding_item, counted: true, value_positive: true}
+        - {lit: into}
+        - {slot: container, cat: sized_quantity_container, uncounted: true, number: singular, referential: true, generation_indefinite: true, generation_forms: [bowl, jar, box]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, put]
+      - same_lemma: [a, b]
+      - absent: {cat: negation}
+    consumes: [a, b]
+    emits:
+      - fact: batch_evidence
+        kind: partition-combined-pool
+        entity: "{who}"
+        measure: "{a}"
+        value: a
+        per_member: b
+        container: "{container}"
+        attribute: "{b}"
+        position: "{a.span_start}"
+
+  - id: arithmetic/equal-parts-division
+    phase: read
+    description: >
+      Dividing a total pool into equal parts ("She divides the total into 3
+      equal parts.", either standalone or leading a chained VP sentence).
+    generation_quantities:
+      - {slot: parts, min: 2, max: 6}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: div, cat: divide, finite_form: true, generation_forms: [divides, splits]}
+        - {role: definite_article, consume_skipped: true}
+        - {lit: total}
+        - {lit: into}
+        - {slot: parts, cat: partition_unit_noun, counted: true, qualified: true, qualifier_cat: equal_partition_descriptor, value_min: 2}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, div]
+      - absent: {cat: negation}
+    consumes: [parts]
+    emits:
+      - fact: batch_evidence
+        kind: partition-division
+        entity: "{who}"
+        measure: "{parts}"
+        value: parts
+        attribute: "{parts.qualifier}"
+        position: "{parts.span_start}"
+
+  - id: arithmetic/unknown-removal-per-part
+    phase: read
+    description: >
+      Unquantified removal of items from each equal part ("removes some beads
+      from each part", standalone or inside a chained VP sentence).
+    match:
+      sentence:
+        - opt: [{slot: who, type: name, at_start: true}]
+          generation_include: true
+        - {slot: rem, cat: partition_removal_verb, finite_form: true, generation_forms: [removes, removed]}
+        - {lit: some}
+        - {slot: item, cat: counted_holding_item, uncounted: true, number: plural, generation_forms: [beads, marbles, coins]}
+        - {lit: from}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each]}
+        - {slot: part, cat: partition_unit_noun, uncounted: true, number: singular, generation_forms: [part, pile]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, rem]
+      - absent: {cat: negation}
+    satisfies:
+      rem: [subject]
+      each: [collection]
+    emits:
+      - fact: batch_evidence
+        kind: partition-unknown-removal
+        entity: ""
+        measure: "{item}"
+        value: 0
+        verb: "{rem}"
+        container: "{part}"
+        position: "{rem.span_start}"
+
+  - id: arithmetic/scale-remainder-to-target
+    phase: read
+    description: >
+      Scaling each part's remainder to reach a stated final per-part count
+      ("doubles the rest to have 6 beads in each part now.").
+    generation_quantities:
+      - {slot: final, min: 2, max: 24}
+    match:
+      sentence:
+        - opt: [{slot: who, type: name, at_start: true}]
+          generation_include: true
+        - {slot: scale, cat: multiplicative_state_mutation_verb, finite_form: true, generation_forms: [doubles, triples, halves]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: rest, cat: residual_subset_noun, uncounted: true, generation_forms: [rest, remainder]}
+        - {lit: to}
+        - {slot: have, cat: plain_have_state, bare_form: true, generation_forms: [have]}
+        - {slot: final, cat: counted_holding_item, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each]}
+        - {slot: part, cat: partition_unit_noun, uncounted: true, number: singular, generation_forms: [part, pile]}
+        - opt: [{lit: now}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, scale]
+      - absent: {cat: negation}
+    satisfies:
+      scale: [subject]
+      have: [subject]
+      each: [collection]
+    consumes: [final]
+    emits:
+      - fact: batch_evidence
+        kind: partition-scale-target
+        entity: ""
+        measure: "{final}"
+        value: final
+        verb: "{scale}"
+        container: "{part}"
+        position: "{final.span_start}"
+
+  # --- (C) Percentage dimension comparison on labeled cohorts ---
+  - id: arithmetic/cohort-source-introduction
+    phase: read
+    description: >
+      Background count of distinct source containers from which cohort items
+      were drawn ("Melody planted sunflowers from two different seed packets.").
+    generation_quantities:
+      - {slot: count, min: 2, max: 4}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: act, cat: cohort_intro_verb, finite_form: true, generation_forms: [planted, picked, collected]}
+        - {slot: items, cat: cohort_measured_item, uncounted: true, number: plural, generation_forms: [sunflowers, roses, apples]}
+        - {lit: from}
+        - {slot: count, cat: labeled_cohort_source, counted: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+      - absent: {cat: negation}
+    consumes: [count]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-source-count
+        entity: "{items}"
+        measure: "{count}"
+        value: count
+        position: "{count.span_start}"
+
+  - id: arithmetic/labeled-cohort-percent-comparison
+    phase: read
+    description: >
+      Percentage dimension comparison between two labeled cohorts ("She found
+      that the sunflowers from Packet A were 20% taller than the sunflowers from
+      Packet B.", or bare "The sunflowers from Packet A were 20% taller than
+      the sunflowers from Packet B.").
+    match:
+      sentence:
+        - opt:
+            - {slot: who, type: name, at_start: true}
+            - {slot: found, cat: cohort_discovery_verb, finite_form: true, generation_forms: [found, observed]}
+            - {role: clause_link}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: items1, cat: cohort_measured_item, uncounted: true, number: plural, generation_forms: [sunflowers, roses, apples]}
+        - {lit: from}
+        - {slot: src1, cat: labeled_cohort_source, labeled: true, uncounted: true, number: singular, generation_forms: ["Packet A", "Box A"]}
+        - {slot: be, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {slot: pct, type: fraction, fraction_within_whole: true, generation_forms: ["20%", "25%", "50%"]}
+        - {slot: comp, cat: dimension_comparative, generation_forms: [taller, shorter, heavier, lighter]}
+        - {lit: than}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: items2, cat: cohort_measured_item, uncounted: true, number: plural, generation_forms: [sunflowers, roses, apples]}
+        - {lit: from}
+        - {slot: src2, cat: labeled_cohort_source, labeled: true, uncounted: true, number: singular, generation_forms: ["Packet B", "Box B"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, found]
+      - same_lemma: [items1, items2]
+      - distinct: [src1, src2]
+      - absent: {cat: negation}
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-dimension-percent-comp
+        entity: "{items1}"
+        measure: "{comp}"
+        value: pct
+        container: "{src1}"
+        attribute: "{src1.label}"
+        marker: "{src2}"
+        site: "{src2.label}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/labeled-cohort-dimension-value
+    phase: read
+    question_assumption: true
+    question_consumers: [cohort-dimension]
+    description: >
+      Measured dimension of one labeled cohort ("The sunflowers from Packet A
+      were 192 inches tall.").
+    generation_quantities:
+      - {slot: val, min: 10, max: 200}
+    match:
+      sentence:
+        - {role: definite_article, consume_skipped: true, at_start: true}
+        - {slot: items, cat: cohort_measured_item, uncounted: true, number: plural, generation_forms: [sunflowers, roses, apples]}
+        - {lit: from}
+        - {slot: src, cat: labeled_cohort_source, labeled: true, uncounted: true, number: singular, generation_forms: ["Packet A", "Box A"]}
+        - {slot: be, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {slot: val, cat: dimension_difference_measure, counted: true, value_positive: true}
+        - {slot: adj, cat: unit_dimension_adjective, generation_forms: [tall, wide, heavy]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - attribute_compatible: {attribute: adj, noun: val}
+      - absent: {cat: negation}
+    consumes: [val]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-dimension-value
+        entity: "{items}"
+        measure: "{val}"
+        value: val
+        container: "{src}"
+        attribute: "{src.label}"
+        marker: "{adj}"
+        position: "{val.span_start}"
+
+asks:
+  # Modal requirement ask ("How many meals does Angela need to deliver?").
+  - id: ask/how-many-entity-need-to
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: ratio_pair_item, uncounted: true, number: plural, generation_forms: [meals, packages, letters]}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, type: name}
+        - {slot: need, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: verb, cat: ratio_pair_action_verb, bare_form: true, generation_forms: [deliver, bake, pack]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{item}"
+      verb: "{verb}"
+      modality: need
+
+  # Core ask for per-part removed quantity ("How many beads were removed from each part?").
+  - id: ask/how-many-removed-from-each-part
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: counted_holding_item, uncounted: true, number: plural, generation_forms: [beads, marbles, coins]}
+        - {slot: aux, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {slot: rem, cat: partition_removal_verb, past_participle: true, generation_forms: [removed, taken]}
+        - {lit: from}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each]}
+        - {slot: part, cat: partition_unit_noun, uncounted: true, number: singular, generation_forms: [part, pile]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      aux: [subject]
+      rem: [subject]
+      each: [collection]
+    resolves:
+      consumer: reverse-partition-removal
+      item: "{item}"
+      part: "{part}"
+
+  # Split core ask for a labeled cohort's dimension ("How tall were the
+  # sunflowers from Packet B?"), declaring `from <src>` as local evidence.
+  - id: ask/cohort-dimension-value
+    local_evidence:
+      - kind: cohort-source
+        role: input
+        status: specified
+        anchors: [src]
+        connector: from
+        fields: [source_noun, source_label]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {slot: adj, cat: unit_dimension_adjective, generation_forms: [tall, wide, heavy]}
+        - {slot: be, cat: plural_copula, finite_form: true, generation_forms: [were, are]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: items, cat: cohort_measured_item, uncounted: true, number: plural, generation_forms: [sunflowers, roses, apples]}
+        - {lit: from}
+        - {slot: src, cat: labeled_cohort_source, labeled: true, uncounted: true, number: singular, generation_forms: ["Packet B", "Box B"]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: cohort-dimension
+      item: "{items}"
+      adjective: "{adj}"
+      source_noun: "{src}"
+      source_label: "{src.label}"

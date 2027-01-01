@@ -142,7 +142,7 @@ members:
   marked_price_participle: [priced, listed]
   sale_offer_participle: [selling]
   clothes: [beanie, belt, boot, cap, coat, costume, dress, hat, jacket, jeans, leggings, mitten, outfit, pants,
-    scarf, shirt, shoe, shorts, skirt, sock, suit, sunglass, sweater, t-shirt, tie, top, watch]
+    polo, polo shirt, scarf, shirt, shoe, shorts, skirt, sock, suit, sunglass, sweater, t-shirt, tie, top, watch]
   generic_purchase_collection_noun: [goods, item, merchandise, stuff, thing]
   ingredient:
   - charcuterie
@@ -157,7 +157,7 @@ members:
   - wheat
   mass_purchase_collection_noun: [merchandise, stuff]
   purchase_collection_label: [clothes, grocery, ingredient, treat, stationery]
-  grocery: [bread, butter, juice, milk, flour, rice, egg, cereal]
+  grocery: [bread, butter, buttermilk, juice, milk, flour, rice, egg, cereal]
   purchase_lot_measure: [gallon, gram, kilogram, pint, pound#mass, quart]
   merchandise_package_measure: [bag, box, carton, case, pack, packet, sack, tub]
   retail_package_measure: [bottle, bunch]
@@ -197,7 +197,7 @@ members:
   - worked
   - works
   clothing: [beanie, blouse, boot, cap, clothes, coat, costume, dress, garment, jacket, jeans, leggings,
-      mitten, outfit, pants,
+      mitten, outfit, pants, polo, polo shirt,
       scarf, shirt, shorts, skirt, sunglass, sweater, t-shirt, tie]
   residential_return_verb:
   - bring

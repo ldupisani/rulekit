@@ -4474,7 +4474,7 @@ members:
       cannoneer, captain, carpenter, chef, child, citizen, classmate, clerk, contestant, cousin, cowgirl, coworker, 
       customer, dad, dancer, daughter, doctor, dog-walker, driver, employee, farmer, father, fisherman, friend, gardener,
     girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother, grandpa, grandparent, guardian, guest, 
-      gymnast, housewife, hunter, kid, kindergartner, lady, librarian, magician, man, manager, mason, merchandiser, mom, 
+      gymnast, housewife, hunter, kid, kindergartner, lady, librarian, magician, man, manager, mason, merchandiser, messenger, mom, 
       mother, mum, neighbor, nurse, painter, pal, parent, partner, person, president, roommate, salesman, scientist, 
       seller, senior, shopkeeper, shopper, sister, soldier, son, spectator, student, tailor, teacher, uncle, vet, 
       violinist, waitress, wife, woman, worker, writer]
@@ -4813,6 +4813,7 @@ members:
   - blueberry
   - bread
   - burger
+  - buttermilk biscuit
   - cake
   - candy
   - carrot
@@ -4821,6 +4822,7 @@ members:
   - cheese
   - coffee
   - cold cut
+  - condiment
   - cookie
   - corn
   - cream cheese
@@ -4833,6 +4835,7 @@ members:
   - entree
   - food
   - fries
+  - quiche
   - frozen yoghurt
   - frozen yogurt
   - grape
@@ -9626,13 +9629,13 @@ members:
   mass_dimension_noun: [weight]
   mass_measure: [weight]
   mass_quantity_delta: [less, more]
-  mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood, bread, brine, 
-      bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie, cheddar cheese, cheese, 
-      chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard, cutlery, data, dough, 
-      electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge, fuel, 
-      fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry, 
-      juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise, 
-      metal, milk, money, music, nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rainwater,
+  mass_quantity_noun: [air, airflow, alcohol, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood, bread, brine,
+      bronze, butter, buttercream, buttermilk, cake, candy, cardboard, cereal, charcoal, charcuterie, cheddar cheese, cheese,
+      chicken#food, clay, cloth, clothing, coffee, condiment, copper, corn, cream cheese, custard, cutlery, data, dough,
+      electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge, fuel,
+      fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry,
+      juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise,
+      metal, milk, money, music, nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, propane, rain, rainfall, rainwater,
     "reese's", resin, rest, rice, rubber, salmon#food, salt, salt water, saltwater, sand, sauce, seawater, silk, snow, 
       soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil, talent, tape, tea, 
       tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, winnings, wire, 
@@ -10339,7 +10342,7 @@ members:
   spend_target_prep: [for, on]
   spend_action_verb: [spend, spends, spent]
   spend_verb: [paid, pay, paying, pays]
-  budget_spend_verb: [spend, spends, spent]
+  budget_spend_verb: [spend, spending, spends, spent]
   start_marker_verb: [begin, start]
   start_marker_preposition: [with]
   state: [are, had, has, have, is, own, owns, possess, possessed, possesses, possessing, was, were]
@@ -10370,6 +10373,7 @@ members:
   third_person_animate_possessive_determiner: [her, his]
   time_measure: [age]
   time_unit:
+  - annum
   - attosecond
   - biennium
   - century
@@ -12132,7 +12136,7 @@ adverb_verb_compatibility:
 measure_holder_compatibility:
   age_measure: [bare_entity_reference, quantity_event_participant]
   component_quantity_measure: [assembled_component_bearer]
-  duration_measure: [duration_holder, duration_measure, annual_activity_period]
+  duration_measure: [duration_holder, duration_measure, annual_activity_period, creative_work_noun]
   institution_quantity_measure: [institution_quantity_holder]
   length_measure: [linear_dimension_holder, motion_participant]
   mass_measure: [animate, bulk_goods_container, mass_dimension_holder, measurement_container, physical_size_noun]

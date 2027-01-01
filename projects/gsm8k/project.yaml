@@ -37,3 +37,11 @@ approved_dev_discrepancies:
     justification: The published answer covers one day. The requested total spans 14 days at the same composition and prices.
     approved_by: Project owner
     approved_on: "2026-11-05"
+  - dataset: gsm8k
+    slice: dev-train
+    item_id: 0d2f2680d6ef
+    published: 1920
+    accepted: 19200
+    justification: The published solution drops a trailing zero on the final multiplication (192 * 100 = 1920). The exact total for 192 minutes at $100 per minute is $19,200.
+    approved_by: Project owner
+    approved_on: "2027-01-01"

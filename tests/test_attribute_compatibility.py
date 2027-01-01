@@ -380,6 +380,7 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/holder-content-total-located",
         "arithmetic/holder-content-total-located-trailing",
         "arithmetic/located-quantity-event-context",
+        "arithmetic/labeled-cohort-dimension-value",
         "arithmetic/nested-attribute-shares",
         "arithmetic/unqualified-subset-attribute-share",
         "arithmetic/qualified-subset-attribute-share",

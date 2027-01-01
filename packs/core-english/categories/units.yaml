@@ -10,4 +10,4 @@ categories:
   calendar_span_unit: {parent: duration_measure}
 members:
   measure_unit: [kilometer, mile, pound]
-  calendar_span_unit: [day, month, week, year]
+  calendar_span_unit: [annum, day, month, week, year]

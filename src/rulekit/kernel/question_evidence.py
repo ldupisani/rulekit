@@ -316,7 +316,18 @@ def bind_frame(source, question, selected, document):
         owners.extend(f.provenance for f in facts)
         rule = hits[0].match.rule if hits else None
         required = [h for h in hits if h.match.rule.question_consumers]
-        if required or reading.attachment_reader:
+        retained_hit = next(
+            (h for h in hits
+             if h.match.rule.question_assumption == "retained"
+             and reading.attachment_reader
+             and h.match.rule.id == reading.attachment_reader),
+            None,
+        )
+        if retained_hit is not None and any(
+            f.provenance.source == retained_hit.match.rule.id for f in facts
+        ):
+            rule = retained_hit.match.rule
+        elif required or reading.attachment_reader:
             if (len(required) != 1 or query.get("consumer") not in required[0].match.rule.question_consumers
                     or reading.attachment_reader and required[0].match.rule.id != reading.attachment_reader
                     or not any(f.provenance.source == required[0].match.rule.id for f in facts)):

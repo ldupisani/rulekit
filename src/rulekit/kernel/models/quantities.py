@@ -1022,12 +1022,15 @@ class Discount(Fact):
     value: float
     percent: bool
     scope: str = "total"
+    threshold: float | None = None
+    strict_threshold: bool | None = None
+    seller_offer: bool | None = None
 
     def key(self) -> tuple:
         return ("discount",)
 
     def value_part(self) -> Any:
-        return (self.value, self.percent, self.scope)
+        return (self.value, self.percent, self.scope, self.threshold, self.strict_threshold)
 
 
 @dataclass(frozen=True)

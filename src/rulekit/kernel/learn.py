@@ -2122,10 +2122,25 @@ def _price_each_value(
     except ValueError:
         return None
     price: Unit | None = None
-    for unit in units[i + 1 :]:
-        if unit.sense() == "complementizer" or unit.surface in (".", "?", "!"):
+    allow_next_price_verb = False
+    for idx in range(i + 1, len(units)):
+        unit = units[idx]
+        if unit.surface in (".", "?", "!"):
             break
-        if stop_at_list_boundary and unit.surface == ",":
+        if unit.sense() in ("complementizer", "wh_which"):
+            if (idx + 1 < len(units)
+                    and units[idx + 1].sense() == "verb"
+                    and reg.unit_in_category(units[idx + 1], "price_verb")):
+                allow_next_price_verb = True
+                continue
+            break
+        if unit.sense() == "verb":
+            if allow_next_price_verb and reg.unit_in_category(unit, "price_verb"):
+                allow_next_price_verb = False
+                continue
+            break
+        allow_next_price_verb = False
+        if stop_at_list_boundary and unit.surface in (",", ";"):
             break
         if unit.sense() == "quantifier" or reg.unit_in_category(unit, "postnominal_distributive_adverb"):
             return float(price.features["value"]) if price is not None else None
@@ -2151,7 +2166,7 @@ def _nonadditive_item_list(reading: Reading, item: Unit, reg: Registry) -> bool:
 
 
 def _conjoined_purchase_items(
-    reading: Reading, reg: Registry, first_item: Unit
+    reading: Reading, reg: Registry, first_item: Unit, *, allow_relative_price: bool = False
 ) -> list[tuple[Unit, float, float | None]]:
     """Additional purchased items conjoined to `first_item` in a list like
     'A at $X each, B, and C at $Z each' — the verb's dobj obligation only
@@ -2256,10 +2271,22 @@ def _conjoined_purchase_items(
             return
         conjuncts.append((bare_item, 1.0, float(price.features["value"])))
 
-    for unit in units[i + 1 :]:
-        if unit.sense() == "complementizer" or unit.surface in (".", "?", "!"):
+    allow_next_price_verb = False
+    for idx in range(i + 1, len(units)):
+        unit = units[idx]
+        if unit.surface in (".", "?", "!"):
+            break
+        if unit.sense() == "complementizer":
+            if (allow_relative_price and idx + 1 < len(units)
+                    and units[idx + 1].sense() == "verb"
+                    and reg.unit_in_category(units[idx + 1], "price_verb")):
+                allow_next_price_verb = True
+                continue
             break
         if unit.sense() == "verb":
+            if allow_next_price_verb and reg.unit_in_category(unit, "price_verb"):
+                allow_next_price_verb = False
+                continue
             # a second finite clause starts here (its own subject/verb, not
             # a sibling noun phrase in first_item's list) — stop WITHOUT
             # flushing the in-progress segment. Purchase-item lists almost
@@ -2272,7 +2299,8 @@ def _conjoined_purchase_items(
             # the table") to first_item's entity instead of declining.
             segment = []
             break
-        if unit.surface == "," or unit.sense() == "conjunction":
+        allow_next_price_verb = False
+        if unit.surface in (",", ";") or unit.sense() == "conjunction":
             if seen_delimiter and segment:
                 _flush(segment)
             segment = []
@@ -2554,6 +2582,31 @@ def _flat_purchase_price(reading: Reading, item: Unit, reg: Registry) -> float |
         ):
             continue  # "$10 each/apiece" anchored here — a per-unit price, not flat
         return float(obj.features["value"])
+    # Also handle an immediate relative price clause on a singleton item:
+    # "one hydrangea that cost $12.50" (without trailing distributive 'each').
+    units = reading.units
+    try:
+        idx = units.index(item)
+    except ValueError:
+        return None
+    if (
+        idx + 3 < len(units)
+        and units[idx + 1].sense() == "complementizer"
+        and units[idx + 2].sense() == "verb"
+        and reg.unit_in_category(units[idx + 2], "price_verb")
+        and units[idx + 3].sense() == "noun"
+        and units[idx + 3].features.get("value_kind") == "count"
+        and reg.unit_in_category(units[idx + 3], "currency")
+    ):
+        k = idx + 4
+        while k < len(units) and units[k].sense() == "punct":
+            k += 1
+        if k < len(units) and (
+            units[k].sense() == "quantifier"
+            or reg.unit_in_category(units[k], "postnominal_distributive_adverb")
+        ):
+            return None
+        return float(units[idx + 3].features["value"])
     return None
 
 
@@ -3077,7 +3130,7 @@ def _temporal_governing_verb(reading: Reading, prep: Unit) -> Unit | None:
 
 
 def _temporal_relation_subject(
-    reading: Reading, prep: Unit, verb: Unit
+    reading: Reading, prep: Unit, verb: Unit, *, require_fronted_boundary: bool = False
 ) -> Unit | None:
     """The predicate's bound subject, or one explicit post-adjunct name.
 
@@ -3089,10 +3142,14 @@ def _temporal_relation_subject(
     candidates still decline.
     """
 
+    obj = _bound(prep, "object")
+    if require_fronted_boundary and obj is not None and prep.span[0] < verb.span[0]:
+        between = reading.units[reading.units.index(obj) + 1 : reading.units.index(verb)]
+        if not any(unit.sense() == "punct" for unit in between):
+            return None
     subject = _bound(verb, "subject")
     if subject is not None:
         return subject
-    obj = _bound(prep, "object")
     if obj is None or prep.span[0] >= verb.span[0]:
         return None
     between = reading.units[reading.units.index(obj) + 1 : reading.units.index(verb)]
@@ -3147,7 +3204,15 @@ def _temporal_verbal_relations(
         verb = _temporal_governing_verb(reading, prep)
         if verb is None:
             continue
-        subject = _temporal_relation_subject(reading, prep, verb)
+        subject = _temporal_relation_subject(
+            reading,
+            prep,
+            verb,
+            require_fronted_boundary=(
+                reg.unit_in_category(obj, "named_weekday")
+                or reg.unit_in_category(obj, "named_month")
+            ),
+        )
         if subject is None or subject.sense() not in ("name", "pronoun"):
             continue
         if subject.sense() == "pronoun" and _bound(subject, "refers") is None:
@@ -4264,7 +4329,9 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         _lemma(dobj), "timeperiod"
                     )
                     conjunct_segment = 0
-                    for item, item_qty, price_value in _conjoined_purchase_items(reading, reg, dobj):
+                    for item, item_qty, price_value in _conjoined_purchase_items(
+                        reading, reg, dobj, allow_relative_price=is_purchase_verb
+                    ):
                         conjunct_segment += 1
                         facts.append(
                             Quantity(
@@ -4386,7 +4453,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 # keeps the two branches' safety identical).
                 flat_price_segmented = not reg.word_in_category(_lemma(dobj), "timeperiod")
                 for conjunct_segment, (item, item_qty, price_value) in enumerate(
-                    _conjoined_purchase_items(reading, reg, dobj), start=1
+                    _conjoined_purchase_items(reading, reg, dobj, allow_relative_price=True), start=1
                 ):
                     facts.append(
                         Quantity(

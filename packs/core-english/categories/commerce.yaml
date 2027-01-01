@@ -121,6 +121,197 @@ categories:
   surcharge_type: {parent: noun}
   surcharge_noun: {parent: transaction_adjustment_noun}
   attribution_descriptor: {parent: adjective}
+  discount_state_adjective:
+    parent: adjective
+    notes: Adjectival participle marking a price-reduced item ('discounted').
+  basket_summary_noun:
+    parent: noun
+    notes: Collective or generic noun referring to a buyer's order or purchased basket of items.
+  order_threshold_modifier:
+    parent: adjective
+    notes: Attributive modifier on qualifying orders ('advanced orders', 'online orders').
+  discount_policy_preposition:
+    parent: preposition
+    notes: Prepositions introducing an applied discount or rebate policy ('with the discount', 'after the rebate').
+  price_adjustment_noun:
+    parent: noun
+    includes: [price_discount_noun, flat_coupon_noun]
+    notes: Noun naming a price reduction (discount, rebate, coupon, voucher, markdown).
+  coverage_provider_noun:
+    parent: noun
+    notes: Third-party payer or plan covering part of a billed service charge ('insurance', 'policy', 'subsidy').
+  coverage_action_verb:
+    parent: verb
+    notes: Verbs stating that a third-party provider paid or reimbursed part of a charge ('cover', 'reimburse').
+  service_charge_noun:
+    parent: noun
+    includes: [outing_noun]
+    notes: Billable service visit or exam whose cost can be offset by coverage.
+  venue_visit_verb:
+    parent: verb
+    notes: Verbs stating attendance or a visit to an admission venue ('go', 'visit', 'attend').
+  admission_venue:
+    parent: noun
+    includes: [tour_site, entertainment_admission]
+    notes: Venues where entry requires an admission product such as a ticket.
+  event_hosting_verb:
+    parent: verb
+    notes: Verbs stating that a participant hosts, throws, or organizes a social occasion.
+  stock_delta_verb:
+    parent: verb
+    notes: Signed stock-change verbs (acquisitions and losses) over a sequential inventory ledger.
+  quantity_amount_noun:
+    parent: noun
+    notes: Scalar amount noun in questions ('amount', 'quantity', 'sum').
+  residual_subset_noun:
+    parent: noun
+    notes: Collective remainder noun referring to all unallocated items ('others', 'remainder', 'rest').
+  item_collection_noun:
+    parent: noun
+    notes: Named personal collection or set of counted items ('collection', 'library', 'set').
+  budget_spend_target:
+    parent: noun
+    includes: [purchase_item, recurring_expense_target]
+    notes: Goods or expense categories targeted by fractional budget spending ('books', 'groceries', 'supplies').
+  priced_collection_item:
+    parent: noun
+    includes: [purchase_item, game_product]
+    notes: Countable purchasable goods and games held in a named collection.
+  ratio_pair_action_verb:
+    parent: verb
+    notes: Transitive action verbs licensing ratio-and-combined-total pair statements ('deliver', 'bake', 'pack', 'send', 'buy', 'sell', 'make', 'paint', 'write').
+  ratio_pair_item:
+    parent: noun
+    includes: [counted_holding_item, preparation_product, bulk_goods_container, dispatchable_document, baked_food_item]
+    notes: Countable goods, deliveries, meals, or documents paired in a ratio-and-combined linear system.
+  partition_unit_noun:
+    parent: noun
+    notes: Equal subdivision units of a split collection ('part', 'portion', 'pile', 'group').
+  equal_partition_descriptor:
+    parent: adjective
+    notes: Descriptors certifying that subdivisions of a collection are equal in size ('equal', 'even', 'identical').
+  partition_removal_verb:
+    parent: verb
+    notes: Verbs stating removal of items from each partition ('remove', 'take', 'withdraw').
+  cohort_discovery_verb:
+    parent: verb
+    notes: Evidential observation verbs introducing a cohort measurement comparison ('discover', 'find', 'note', 'observe').
+  labeled_cohort_source:
+    parent: noun
+    includes: [stock_package, sample_package]
+    notes: Labeled package, batch, or container naming a cohort ('Packet A', 'Box B', 'Batch A').
+  cohort_measured_item:
+    parent: noun
+    includes: [flower, fruit, vegetable, purchase_item]
+    notes: Countable physical items or plants compared by dimension across labeled cohorts.
+  cohort_intro_verb:
+    parent: verb
+    notes: Action verbs introducing items drawn from multiple labeled sources ('plant', 'pick', 'gather', 'collect', 'buy', 'harvest').
+  periodic_depletion_verb:
+    parent: verb
+    notes: Verbs expressing periodic loss, capture, removal, or shipment of items ('lose', 'catch', 'ship', 'remove', 'sell').
+  depletion_agent_noun:
+    parent: noun
+    includes: [animal, vehicle, person]
+    notes: Active agents or carriers whose per-agent periodic depletion rate multiplies by the cohort count.
+  cohort_arrival_verb:
+    parent: verb
+    notes: Verbs introducing an active cohort entering or working at a site ('invade', 'enter', 'visit').
+  cohort_site_noun:
+    parent: noun
+    includes: [quantity_site_location, sale_context_location]
+    notes: Sites, habitats, or facilities holding a counted population or stock ('farm', 'forest', 'poultry', 'region', 'warehouse', 'library').
+  cohort_hunt_verb:
+    parent: verb
+    notes: Secondary cohort activity verbs in a compound arrival sentence ('hunt', 'catch', 'collect', 'ship').
+  depletable_stock_item:
+    parent: noun
+    includes: [counted_holding_item, stock_package, bulk_goods_container]
+    notes: Animals, goods, or freight items tracked in a periodic depletion inventory.
+  fill_container_noun:
+    parent: noun
+    includes: [sized_quantity_container, storage_fixture_container, labeled_cohort_source]
+    notes: Containers, trays, crates, or shelves that hold a uniform count of items.
+  fill_item_noun:
+    parent: noun
+    includes: [counted_holding_item, baked_food_item]
+    notes: Countable objects, crafts, stickers, or treats placed into containers or transferred to recipients.
+  fill_supply_verb:
+    parent: verb
+    notes: Verbs naming preparation or supply of items to fill containers ('make', 'bake', 'fold', 'pack', 'buy', 'collect').
+  container_material_modifier:
+    parent: noun
+    notes: Prenominal material modifiers naming container composition ('glass', 'plastic', 'wood', 'metal', 'paper').
+  recipient_group_noun:
+    parent: noun
+    includes: [personal_relation_role]
+    notes: Personal or social recipient roles receiving distributive transfers ('friend', 'classmate', 'neighbor', 'cousin').
+  bank_account_noun:
+    parent: noun
+    notes: Deposit or savings account holding a monetary balance ('account', 'fund').
+  interest_noun:
+    parent: noun
+    notes: Monetary interest accrued on an account balance ('interest').
+  simple_interest_descriptor:
+    parent: adjective
+    notes: Adjectival marker explicitly specifying simple (non-compounding) interest ('simple').
+  interest_kind_descriptor:
+    parent: adjective
+    notes: Interest calculation regimes ('simple', 'compound') attached to an interest noun.
+  rate_head_noun:
+    parent: noun
+    notes: Nominal head introducing an explicit rate ('rate').
+  account_saving_participle:
+    parent: verb
+    notes: Present-participle modifier in 'saving account'.
+  media_duration_item:
+    parent: noun
+    includes: [audiovisual_product, viewed_work_section, audio_work]
+    notes: Discrete watchable or listenable items with a fixed per-item duration ('movie', 'episode', 'podcast', 'show').
+  media_source_noun:
+    parent: noun
+    notes: Broadcast or streaming outlet noun ('channel', 'station').
+  vague_plural_quantifier:
+    parent: quantifier
+    notes: Non-numeric plural quantifiers preceding a counted activity ('several', 'some', 'many').
+  creative_work_noun:
+    parent: noun
+    includes: [audiovisual_product, audio_work]
+    notes: Reproducible media works whose duration and per-unit production cost can be scaled.
+  creative_production_verb:
+    parent: verb
+    notes: Verbs stating creation, filming, recording, or building of a media work.
+  loan_financed_item:
+    parent: noun
+    includes: [vehicle, purchase_item]
+    notes: Purchased assets whose price serves as loan principal.
+  loan_borrow_verb:
+    parent: verb
+    notes: Verbs stating borrowing funds from a lender ('borrow').
+  loan_decision_verb:
+    parent: verb
+    notes: Verbs introducing a revised repayment plan ('decide', 'plan', 'choose').
+  loan_report_verb:
+    parent: verb
+    notes: Reporting verbs introducing a lender's baseline repayment terms ('say', 'agree', 'state').
+  horizon_preposition:
+    parent: preposition
+    notes: Prepositions introducing a loan repayment horizon ('over', 'in').
+  purchase_condition_adj:
+    parent: adjective
+    notes: Condition descriptors on purchased goods ('new', 'old', 'used').
+  repayment_particle:
+    parent: adverb
+    notes: Adverbial particles completing repayment verbs ('back', 'off').
+  nominal_charge_head:
+    parent: charge
+    notes: Unambiguously nominal charge heads ('expense', 'fee') whose item-qualified compounds never collide with verbal pricing predicates.
+  priced_commodity_modifier:
+    parent: purchase_item
+    notes: Unambiguously nominal purchased goods that can qualify a nominal charge head in compound cost phrases.
+  max_count_modifier:
+    parent: grammatical_noun_modifier
+    notes: Prenominal superlative bound modifier before a nominal count comparison head ('maximum number').
 members:
   last_sale_descriptor: [last, final]
   completed_sale: [sale]
@@ -146,6 +337,55 @@ members:
   surcharge_type: [callout, delivery]
   surcharge_noun: [fee]
   attribution_descriptor: [attributable]
+  discount_state_adjective: [discounted]
+  basket_summary_noun: [gift, good, grocery, item, order, purchase]
+  order_threshold_modifier: [advanced, online]
+  discount_policy_preposition: [after, with]
+  coverage_provider_noun: [insurance, plan, policy, subsidy]
+  coverage_action_verb: [cover, covered, covers, reimburse, reimbursed, reimburses]
+  service_charge_noun: [exam, procedure, service]
+  venue_visit_verb: [attend, attended, attends, go, goes, went, visit, visited, visits]
+  admission_venue: [arcade, club, park, stadium]
+  event_hosting_verb: [host, hosted, hosts, organize, organized, organizes, plan, planned, plans, throw, threw, throws]
+  stock_delta_verb: [buy, buys, bought, find, finds, found, gain, gains, gained, get, gets, got, give, gives, gave, lose, loses, lost, purchase, purchases, purchased, receive, receives, received, sell, sells, sold]
+  quantity_amount_noun: [amount, quantity, sum]
+  residual_subset_noun: [others, remainder, rest]
+  item_collection_noun: [collection, library, set]
+  ratio_pair_action_verb: [bake, baked, bakes, bought, buy, buys, deliver, delivered, delivers, made, make, makes, pack, packed, packs, paint, painted, paints, sell, sells, send, sends, sent, sold, write, writes, wrote]
+  partition_unit_noun: [group, part, pile, portion]
+  equal_partition_descriptor: [equal, even, identical]
+  partition_removal_verb: [remove, removed, removes, take, taken, takes, took, withdraw, withdraws, withdrew, withdrawn]
+  cohort_discovery_verb: [discover, discovered, discovers, find, finds, found, note, noted, notes, observe, observed, observes]
+  labeled_cohort_source: [batch, bin, crate, group, lot, tray]
+  cohort_intro_verb: [bought, buy, buys, collect, collected, collects, gather, gathered, gathers, harvest, harvested, harvests, pick, picked, picks, plant, planted, plants]
+  periodic_depletion_verb: [catch, catches, caught, lose, loses, lost, remove, removed, removes, sell, sells, ship, shipped, ships, sold]
+  cohort_arrival_verb: [enter, entered, enters, invade, invaded, invades, visit, visited, visits]
+  cohort_site_noun: [area, poultry, region]
+  cohort_hunt_verb: [catch, catches, caught, collect, collected, collects, hunt, hunted, hunts, ship, shipped, ships]
+  fill_item_noun: [star]
+  fill_supply_verb: [bake, buy, collect, fold, make, pack]
+  container_material_modifier: [cardboard, glass, metal, paper, plastic, wood]
+  recipient_group_noun: [neighbor]
+  bank_account_noun: [account, fund]
+  interest_noun: [interest]
+  simple_interest_descriptor: [simple]
+  interest_kind_descriptor: [compound, simple]
+  rate_head_noun: [rate]
+  account_saving_participle: [saving]
+  media_duration_item: [show]
+  media_source_noun: [channel, station]
+  vague_plural_quantifier: [several, some]
+  creative_work_noun: [episode, show]
+  creative_production_verb: [build, builds, built, create, created, creates, film, filmed, films, made, make, makes, produce, produced, produces, record, recorded, records]
+  loan_borrow_verb: [borrow, borrowed, borrows]
+  loan_decision_verb: [decide, decided, decides, plan, planned, plans]
+  loan_report_verb: [agree, agreed, agrees, said, say, says]
+  horizon_preposition: [in, over]
+  purchase_condition_adj: [new, old]
+  repayment_particle: [back, off]
+  nominal_charge_head: [expense, fee]
+  priced_commodity_modifier: [bread, juice, salad, sandwich, soup]
+  max_count_modifier: [maximum]
   audio_product: [album, cd]
   audiovisual_product: [dvd, film, movie, video]
   commercial_organization: [business, company, empire]
@@ -257,3 +497,16 @@ attribute_compatibility:
   - purchase_item
   currency_material_attribute:
   - coin
+  order_threshold_modifier:
+  - basket_summary_noun
+  discount_state_adjective:
+  - priced_offering
+  - charge
+  equal_partition_descriptor:
+  - partition_unit_noun
+  container_material_modifier:
+  - fill_container_noun
+  interest_kind_descriptor:
+  - interest_noun
+  priced_commodity_modifier:
+  - nominal_charge_head

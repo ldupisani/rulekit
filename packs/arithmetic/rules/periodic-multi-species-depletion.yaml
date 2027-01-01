@@ -1,0 +1,422 @@
+format: rulekit/rules@1
+# Phase 6 capabilities:
+# Periodic multi-species depletion (direct periodic multi-item losses and
+# multi-agent per-agent periodic capture/shipment rates) with explicit temporal
+# horizon conversion and pack-declared superordinate or conjoined target asks.
+
+rules:
+  - id: arithmetic/periodic-multi-item-loss-3
+    phase: read
+    description: >
+      Direct periodic loss of three enumerated item kinds ("every day the
+      farmer lost 20 chickens, 8 turkeys and 5 guinea fowls.").
+    generation_quantities:
+      - {slot: a, min: 2, max: 25}
+      - {slot: b, min: 2, max: 25}
+      - {slot: c, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: every, cat: frequency_quantifier, generation_forms: [every, each]}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {slot: who, type: entity, common_noun_cat: person, referential: true}
+        - {slot: verb, cat: periodic_depletion_verb, finite_form: true, generation_forms: [lost, loses, removed, shipped]}
+        - {slot: a, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: ",", consume_skipped: true}
+        - {slot: b, cat: depletable_stock_item, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: c, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - distinct: [a, b, c]
+      - absent: {cat: negation}
+    satisfies:
+      every: [collection]
+    consumes: [a, b, c]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{a}"
+        value: a
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{a.span_start}"
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{b}"
+        value: b
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{b.span_start}"
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{c}"
+        value: c
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{c.span_start}"
+
+  - id: arithmetic/periodic-multi-item-loss-2
+    phase: read
+    description: >
+      Direct periodic loss of two enumerated item kinds ("every day the farmer
+      lost 10 chickens and 4 ducks.").
+    generation_quantities:
+      - {slot: a, min: 2, max: 25}
+      - {slot: b, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: every, cat: frequency_quantifier, generation_forms: [every, each]}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {slot: who, type: entity, common_noun_cat: person, referential: true}
+        - {slot: verb, cat: periodic_depletion_verb, finite_form: true, generation_forms: [lost, loses, removed, shipped]}
+        - {slot: a, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: and}
+        - {slot: b, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - distinct: [a, b]
+      - absent: {cat: negation}
+    satisfies:
+      every: [collection]
+    consumes: [a, b]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{a}"
+        value: a
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{a.span_start}"
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{b}"
+        value: b
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{b.span_start}"
+
+  - id: arithmetic/periodic-single-item-loss
+    phase: read
+    description: >
+      Direct periodic loss of a single item kind ("every week the store sold
+      15 books.").
+    generation_quantities:
+      - {slot: a, min: 2, max: 25}
+    match:
+      sentence:
+        - {slot: every, cat: frequency_quantifier, generation_forms: [every, each]}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {slot: who, type: entity, common_noun_cat: person, referential: true}
+        - {slot: verb, cat: periodic_depletion_verb, finite_form: true, generation_forms: [lost, loses, removed, shipped]}
+        - {slot: a, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - absent: {cat: negation}
+    satisfies:
+      every: [collection]
+    consumes: [a]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-species-loss
+        entity: "{who}"
+        measure: "{a}"
+        value: a
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{a.span_start}"
+
+  - id: arithmetic/agent-cohort-arrival
+    phase: read
+    description: >
+      Introduction of an active counted cohort of agents at a site ("Three
+      foxes invade this region and hunt the rodents.", "Four trucks enter the
+      warehouse.").
+    generation_quantities:
+      - {slot: agents, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: agents, cat: depletion_agent_noun, counted: true, value_min: 1, at_start: true}
+        - {slot: verb, cat: cohort_arrival_verb, finite_form: true, generation_forms: [invade, enter, visit]}
+        - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, referential: true, generation_forms: [region, warehouse, farm, forest]}
+        - opt:
+            - {lit: and}
+            - {slot: act, cat: cohort_hunt_verb, finite_form: true, generation_forms: [hunt, catch]}
+            - {slot: prey, cat: counted_holding_item, uncounted: true, number: plural}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [agents, verb]
+      - number_compatible: [agents, act]
+      - absent: {cat: negation}
+    satisfies:
+      act: [subject]
+    consumes: [agents]
+    disambiguates: [agents, verb]
+    emits:
+      - fact: batch_evidence
+        kind: depletion-agent-cohort
+        entity: "{agents}"
+        measure: "{agents}"
+        value: agents
+        container: "{site}"
+        position: "{agents.span_start}"
+
+  - id: arithmetic/per-agent-periodic-capture-2
+    phase: read
+    description: >
+      Per-agent periodic capture or shipment rate for two item kinds ("Each fox
+      catches an average of 4 weasels and 2 rabbits per week.", "Each truck
+      ships 10 crates and 5 boxes per day.").
+    generation_quantities:
+      - {slot: a, min: 1, max: 20}
+      - {slot: b, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, at_start: true, generation_forms: [each, every]}
+        - {slot: agent, cat: depletion_agent_noun, uncounted: true, number: singular, generation_forms: [fox, truck, worker]}
+        - {slot: verb, cat: periodic_depletion_verb, finite_form: true, generation_forms: [catches, ships, removes]}
+        - opt:
+            - {role: indefinite_article, consume_skipped: true}
+            - {slot: avg_noun, cat: mean_aggregate}
+            - {lit: of}
+        - {slot: a, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: and}
+        - {slot: b, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [agent, verb]
+      - distinct: [a, b]
+      - absent: {cat: negation}
+    satisfies:
+      each: [collection]
+    consumes: [a, b]
+    disambiguates: [agent, verb, avg_noun]
+    emits:
+      - fact: batch_evidence
+        kind: per-agent-species-loss
+        entity: "{agent}"
+        measure: "{a}"
+        value: a
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{a.span_start}"
+      - fact: batch_evidence
+        kind: per-agent-species-loss
+        entity: "{agent}"
+        measure: "{b}"
+        value: b
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{b.span_start}"
+
+  - id: arithmetic/per-agent-periodic-capture-1
+    phase: read
+    description: >
+      Per-agent periodic capture or shipment rate for one item kind ("Each
+      truck ships 10 crates per day.").
+    generation_quantities:
+      - {slot: a, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, at_start: true, generation_forms: [each, every]}
+        - {slot: agent, cat: depletion_agent_noun, uncounted: true, number: singular, generation_forms: [fox, truck, worker]}
+        - {slot: verb, cat: periodic_depletion_verb, finite_form: true, generation_forms: [catches, ships, removes]}
+        - opt:
+            - {role: indefinite_article, consume_skipped: true}
+            - {slot: avg_noun, cat: mean_aggregate}
+            - {lit: of}
+        - {slot: a, cat: depletable_stock_item, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [agent, verb]
+      - absent: {cat: negation}
+    satisfies:
+      each: [collection]
+    consumes: [a]
+    disambiguates: [agent, verb, avg_noun]
+    emits:
+      - fact: batch_evidence
+        kind: per-agent-species-loss
+        entity: "{agent}"
+        measure: "{a}"
+        value: a
+        marker: "{period}"
+        verb: "{verb}"
+        position: "{a.span_start}"
+
+asks:
+  # Split core ask with leading single-unit horizon ("After a week, how many
+  # birds will be left in the poultry?").
+  - id: ask/remaining-group-after-leading-unit
+    local_evidence:
+      - kind: depletion-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: after, at_start: true}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: dur, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, week]}
+        - {lit: ",", consume_skipped: true}
+        - {lit: how}
+        - {lit: many}
+        - {slot: group, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [birds, animals, crates]}
+        - {lit: will}
+        - {lit: be}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - opt:
+            - {lit: in}
+            - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, generation_forms: [poultry, farm, forest, warehouse]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: periodic-depletion-remainder
+      group: "{group}"
+      horizon_value: "1"
+      horizon_unit: "{dur}"
+
+  # Split core ask with leading counted horizon ("After 2 weeks, how many birds
+  # will be left in the farm?").
+  - id: ask/remaining-group-after-leading-counted
+    local_evidence:
+      - kind: depletion-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: after, at_start: true}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ",", consume_skipped: true}
+        - {lit: how}
+        - {lit: many}
+        - {slot: group, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [birds, animals, crates]}
+        - {lit: will}
+        - {lit: be}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - opt:
+            - {lit: in}
+            - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, generation_forms: [poultry, farm, forest, warehouse]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: periodic-depletion-remainder
+      group: "{group}"
+      horizon_value: "{dur.value}"
+      horizon_unit: "{dur}"
+
+  # Split core ask with trailing counted horizon ("How many birds will be left
+  # in the farm after 7 days?").
+  - id: ask/remaining-group-after-trailing-counted
+    local_evidence:
+      - kind: depletion-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: group, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [birds, animals, crates]}
+        - {lit: will}
+        - {lit: be}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - opt:
+            - {lit: in}
+            - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, generation_forms: [poultry, farm, forest, warehouse]}
+        - {lit: after}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: periodic-depletion-remainder
+      group: "{group}"
+      horizon_value: "{dur.value}"
+      horizon_unit: "{dur}"
+
+  # Split core ask for a conjoined pair with trailing counted horizon ("How
+  # many rabbits and weasels will be left after 3 weeks?").
+  - id: ask/remaining-pair-after-trailing-counted
+    local_evidence:
+      - kind: depletion-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item_a, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [rabbits, magazines]}
+        - {lit: and}
+        - {slot: item_b, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [weasels, notebooks]}
+        - {lit: will}
+        - {lit: be}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - opt:
+            - {lit: in}
+            - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, generation_forms: [forest, warehouse, farm]}
+        - {lit: after}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - distinct: [item_a, item_b]
+    resolves:
+      consumer: periodic-depletion-remainder
+      item_a: "{item_a}"
+      item_b: "{item_b}"
+      horizon_value: "{dur.value}"
+      horizon_unit: "{dur}"
+
+  # Split core ask for a conjoined pair with leading counted horizon ("After 3
+  # weeks, how many rabbits and weasels will be left?").
+  - id: ask/remaining-pair-after-leading-counted
+    local_evidence:
+      - kind: depletion-horizon
+        role: input
+        status: specified
+        anchors: [dur]
+        connector: after
+        fields: [horizon_value, horizon_unit]
+    match:
+      question:
+        - {lit: after, at_start: true}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ",", consume_skipped: true}
+        - {lit: how}
+        - {lit: many}
+        - {slot: item_a, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [rabbits, magazines]}
+        - {lit: and}
+        - {slot: item_b, cat: depletable_stock_item, uncounted: true, number: plural, generation_forms: [weasels, notebooks]}
+        - {lit: will}
+        - {lit: be}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - opt:
+            - {lit: in}
+            - {slot: site, cat: cohort_site_noun, uncounted: true, number: singular, generation_forms: [forest, warehouse, farm]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - distinct: [item_a, item_b]
+    resolves:
+      consumer: periodic-depletion-remainder
+      item_a: "{item_a}"
+      item_b: "{item_b}"
+      horizon_value: "{dur.value}"
+      horizon_unit: "{dur}"

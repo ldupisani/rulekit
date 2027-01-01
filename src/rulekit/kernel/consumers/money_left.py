@@ -13,7 +13,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("money-left", time_scoped=True)
+@consumer("money-left", time_scoped=True, batch_kinds=("sequential-spend-fraction",))
 def money_left(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
@@ -47,6 +47,10 @@ def money_left(ctx: ConsumerContext):
             "decline", None,
             f"asked unit {req_unit!r} does not match resolved measure {singular!r}",
         )
+    from ..collection_and_day_accounts import resolve_sequential_spend_remainder
+    seq_rem = resolve_sequential_spend_remainder(ctx, entity, singular)
+    if seq_rem is not None:
+        return seq_rem
     from ..settlement import funded_purchases, settlement_view, settlement_proof
     view = settlement_view(ctx)
     if isinstance(view, Answer):

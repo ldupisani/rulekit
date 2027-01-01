@@ -1942,6 +1942,7 @@ def _finish_domain(token, reg, fillers, include_entity_plurals):
                     unit = units[0]
                     fillers.append(_Filler(
                         surface, _lemma_of(unit), number=unit.features.get("number"),
+                        label=unit.features.get("label"),
                         qualifier=unit.features.get("qualifier"), kind=unit.sense(),
                         value=unit.features.get("value"),
                     ))

@@ -518,6 +518,27 @@ def answer(
         if early is not None:
             return finish(early)
 
+    # Day-indexed sequential stock ledgers with fractional weekday updates
+    # require the full chronological store before the temporal origo slices to
+    # a single weekday.
+    from .model import BatchEvidence
+
+    if consumer == "single-entity" and any(
+        b.kind in ("weekday-stock-fraction", "weekday-stock-ref-fraction")
+        for b in store.by_kind(BatchEvidence)
+    ):
+        from .collection_and_day_accounts import resolve_weekday_stock_balance
+
+        day_refs = _question_reference_time(
+            question, reg, _match, include_deictic=False, include_days=True
+        )
+        weekday_ctx = ConsumerContext(
+            query=query, question=question, store=store, reg=reg,
+            log=log, match=_match, ask=ask, premises=tuple(premises or ()),
+            reference_year=reference_year, interpretation=interpretation,
+        )
+        return finish(resolve_weekday_stock_balance(weekday_ctx, day_refs))
+
     # ------------------------------------------------------------------
     # THE TEMPORAL ORIGO (docs/deixis.md).
     # Event restrictions must select one coherent set of occurrences before

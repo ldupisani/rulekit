@@ -405,6 +405,18 @@ def _discourse_candidates(
                 continue
             if unit.sense() == "name" or unit.features.get("discourse_participant"):
                 out[reference_from_unit(unit)] = (reading.sentence_index, unit)
+            # A prior subject personal pronoun that already resolved to a named
+            # participant (e.g. "Silvia's bakery ... She orders ...") keeps that
+            # participant active for later possessive references ("her order").
+            if (unit.sense() == "pronoun" and id(unit) in subjects
+                    and reg is not None and personal_form(unit, reg)):
+                target = next(
+                    (ob.target for ob in unit.obligations()
+                     if ob.need == "refers" and ob.met and isinstance(ob.target, Unit)),
+                    None,
+                )
+                if target is not None and target.sense() == "name":
+                    out[reference_from_unit(target)] = (reading.sentence_index, target)
             # An owned plural subject, or its preceding indexed collection, preserves
             # its explicit named owner: condensation must not erase that
             # discourse participant. Keep all competing names in the pool.

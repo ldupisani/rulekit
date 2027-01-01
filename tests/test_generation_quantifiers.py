@@ -226,6 +226,26 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/periodic-course-enrollment-rate": ((3,), "each"),
     "arithmetic/periodic-income-resource-receipt": ((4,), "each"),
     "arithmetic/each-item-is-worth": ((0,), "each"),
+    "arithmetic/collection-tier-count-canonical": ((7, 0), "each"),
+    "arithmetic/collection-tier-count-fronted": ((8, 0), "each"),
+    "arithmetic/collection-tier-remainder-percent-canonical": ((8, 0), "each"),
+    "arithmetic/collection-tier-remainder-percent-fronted": ((8, 0), "each"),
+    "arithmetic/collection-tier-residual-cost": ((4, 0), "each"),
+    "arithmetic/collection-tier-residual-had-price": ((7, 0), "each"),
+    "arithmetic/compound-duration-activity": ((6, 0), "vague"),
+    "arithmetic/container-capacity-purchase-finite": ((6,), "each"),
+    "arithmetic/container-capacity-purchase-modal": ((7,), "each"),
+    "arithmetic/per-agent-periodic-capture-1": ((0,), "each"),
+    "arithmetic/per-agent-periodic-capture-2": ((0,), "each"),
+    "arithmetic/per-item-duration": ((1,), "every"),
+    "arithmetic/periodic-multi-item-loss-2": ((0,), "every"),
+    "arithmetic/periodic-multi-item-loss-3": ((0,), "every"),
+    "arithmetic/periodic-single-item-loss": ((0,), "every"),
+    "arithmetic/scale-remainder-to-target": ((8,), "each"),
+    "arithmetic/scaled-work-unit-cost": ((4,), "much"),
+    "arithmetic/single-duration-activity": ((6, 0), "vague"),
+    "arithmetic/unknown-removal-per-part": ((5,), "each"),
+    "arithmetic/weekday-base-unit-price": ((3, 0), "each"),
 }
 EXPECTED_FILLERS = {
     "abundant",
@@ -409,7 +429,7 @@ def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_filler
     # `fewest` appears only in superlative asks rather than premise rules, and
     # `plenty` is a lexical quantifier without a premise-rule generator slot.
     # A lexical entry alone does not license a generator placement.
-    unplaced = {"abundant", "ample", "copious", "countless", "fewest", "innumerable", "myriad", "numerous", "plentiful", "plenty", "several", "umpteen"}
+    unplaced = {"abundant", "ample", "copious", "countless", "fewest", "innumerable", "myriad", "numerous", "plentiful", "plenty", "umpteen"}
     assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
     for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {

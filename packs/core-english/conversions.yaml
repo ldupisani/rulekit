@@ -12,6 +12,9 @@ conversions:
 - from: dime
   to: cent
   factor: 10
+- from: annum
+  to: year
+  factor: 1
 - from: decade
   to: year
   factor: 10

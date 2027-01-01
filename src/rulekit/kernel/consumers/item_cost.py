@@ -420,6 +420,10 @@ def item_cost(ctx: ConsumerContext):
     # An indefinite singular requests the unit quote, even when a purchased
     # lot is present. The definite form can still refer to the stated lot.
     noun = ctx.match.slots.get("item") if ctx.match else None
+    if noun is not None and noun.features.get("qualifier") and ctx.reg.word_in_category(
+        str(noun.features["qualifier"]), "discount_state_adjective"
+    ):
+        return Answer("decline", None, "discounted item asks must apply a stated discount")
     unit_request = noun is not None and noun.features.get("number") == "singular" and any(
         u.span[1] + 1 == noun.span[0] and ctx.reg.word_in_category(_lemma(u), "indefinite_article")
         for u in ctx.question.units

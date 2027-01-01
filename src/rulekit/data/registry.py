@@ -2453,7 +2453,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             # Domain construction and the ordinary reader must still certify it.
             if (" " in form and token.slot and (not token.span or token.elapsed_time)
                     and all(word.casefold() in lexicon or word.casefold() in plural_to_singular
-                            or word.isdecimal() for word in form.split())):
+                            or word.isdecimal()
+                            or (token.labeled and len(word) == 1 and word.isupper())
+                            for word in form.split())):
                 continue
             if form.casefold() not in lexicon and form.casefold() not in plural_to_singular:
                 raise CompileError(f"{rule_id}: unknown generation form {form!r}")

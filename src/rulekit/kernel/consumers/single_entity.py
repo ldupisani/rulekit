@@ -289,7 +289,16 @@ def _reading_locates_in_container(reading, container: str, reg) -> bool:
     return False
 
 
-@consumer("single-entity", time_scoped=True)
+@consumer("single-entity", time_scoped=True, batch_kinds=(
+    "service-charge", "service-coverage-percent", "service-coverage-flat",
+    "shared-split-group", "sole-purchase-cost",
+    "weekday-unit-price", "weekday-relative-price", "weekday-venue-visit",
+    "collection-pool", "collection-tier-count",
+    "collection-tier-remainder-fraction", "collection-tier-residual",
+    "weekday-stock-fraction", "weekday-stock-ref-fraction",
+    "item-count-ratio", "combined-item-pair-total",
+    "recipient-relative-to-group", "recipient-relative-to-person",
+))
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
@@ -357,6 +366,28 @@ def single_entity(ctx: ConsumerContext):
     payment = recipient_payment(ctx)
     if payment is not None:
         return payment
+
+    from ..pricing_accounts import (
+        resolve_service_coverage_net,
+        resolve_shared_and_sole_spend,
+        resolve_weekday_schedule_spend,
+    )
+    from ..collection_and_day_accounts import resolve_tiered_collection_spend
+    from ..linear_equations import resolve_ratio_combined_item_count
+    from ..transfers_and_fills import resolve_distributive_transfer_remainder
+    ask_verb = ctx.query.get("verb", "")
+    for resolver in (
+        resolve_service_coverage_net,
+        resolve_shared_and_sole_spend,
+        resolve_weekday_schedule_spend,
+        resolve_tiered_collection_spend,
+        resolve_ratio_combined_item_count,
+        resolve_distributive_transfer_remainder,
+    ):
+        resolved_account = resolver(ctx, entity, measure, ask_verb)
+        if resolved_account is not None:
+            return resolved_account
+
     period = bounded_period_answer(ctx, entity, measure, ctx.query.get("verb"))
     if period is not None:
         return period

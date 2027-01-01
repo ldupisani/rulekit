@@ -437,6 +437,7 @@ def _purchase_total(
     exclude_item: str | None = None,
     *,
     currency: str | None = None,
+    require_discount: bool = False,
 ) -> float | None:
     """'3 toys at $10 each' priced purchases: Σ qty × unit price over every
     PURCHASE-verb quantity this entity holds. Any purchase whose item has
@@ -520,12 +521,36 @@ def _purchase_total(
     if len(discounts) > 1:
         return None
     from .pricing import purchase_total_expression
-    expr = purchase_total_expression(lines, discounts[0] if discounts else None)
-    if expr is None:
+    discount = discounts[0] if discounts else None
+    if discount is not None and discount.threshold is not None:
+        raw_expr = purchase_total_expression(lines, None)
+        if raw_expr is None:
+            return None
+        subtotal = evaluate(raw_expr, {}, log, source="purchase-subtotal")
+        margin = evaluate(
+            f"{subtotal} - {discount.threshold}", {}, log, source="discount-threshold",
+        )
+        qualifies = (margin > 0) if (discount.strict_threshold is not False) else (margin >= 0)
+        if not qualifies:
+            if require_discount:
+                return None
+            total = subtotal
+            discount = None
+        else:
+            expr = purchase_total_expression(lines, discount)
+            if expr is None:
+                return None
+            total = evaluate(expr, {}, log, source="purchase-total")
+    else:
+        if require_discount and discount is None:
+            return None
+        expr = purchase_total_expression(lines, discount)
+        if expr is None:
+            return None
+        total = evaluate(expr, {}, log, source="purchase-total")
+    if total < 0:
         return None
-    total = evaluate(expr, {}, log, source="purchase-total")
-    if discounts:
-        discount = discounts[0]
+    if discount is not None:
         attached = any(q.provenance.sentence == discount.provenance.sentence for q in buys)
         log.applied_discounts.append((discount, entity, attached))
     # A legacy quantity × price calculation can consume the same purchase

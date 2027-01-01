@@ -534,7 +534,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         and isinstance(unit.features.get("value"), (int, float))
         and unit.features.get("qualifier") is not None
         and reg.measure_applies_to_holder(
-            unit.features["qualifier"], _lemma_of(unit)
+            unit.features.get("attributive_unit") or unit.features["qualifier"],
+            _lemma_of(unit),
         )
     ):
         # Numeric noun modifiers are structural, but their meaning is still
@@ -3245,6 +3246,8 @@ def _slot_value(unit: Unit, attr: str | None) -> str:
         # tagged entity key when the bare one comes back empty (facts.py's
         # collision-time split). Increment 34's mirror of `owner`.
         return unit.features.get("qualifier", "") or ""
+    if attr == "attributive_unit":
+        return unit.features.get("attributive_unit", "") or unit.features.get("qualifier", "") or ""
     if attr == "label":
         # the trailing index label of a noun merged from NOUN + single-
         # capital-letter INDEX (condense.py merge-label) — mining
@@ -3571,9 +3574,13 @@ def _build_fact(
                     return None
                 kwargs[key] = f"s{provenance.sentence}:u{predicate.uid}"
                 continue
-        # Quantity is numeric for a priced expenditure, but names a dimension
-        # in other fact contracts (for example physics).
-        numeric = key in _NUMERIC_FIELDS or (cls is Expenditure and key == "quantity")
+        # Quantity is numeric for a priced expenditure, and threshold is numeric
+        # for a threshold-gated discount.
+        numeric = (
+            key in _NUMERIC_FIELDS
+            or (cls is Expenditure and key == "quantity")
+            or (cls is Discount and key == "threshold")
+        )
         attribute = _SCALAR_ATTRIBUTE.fullmatch(raw) if numeric and isinstance(raw, str) else None
         if attribute:
             slot, name = attribute.groups()

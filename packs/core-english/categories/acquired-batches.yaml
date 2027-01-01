@@ -101,8 +101,8 @@ members:
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
   batch_produce_spoilage: [bruised, curdled, moldy, overripe, putrid, rancid, rotten, sour, soured, spoiled, wilted]
-  baked_food_item: [bagel, bread, brownie, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel, 
-      roll]
+  baked_food_item: [bagel, bread, brownie, buttermilk biscuit, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel,
+      quiche, roll]
   food_spoilage_attribute: [stale]
   item_defect_attribute: [bent, blemished, broken, busted, chipped, corroded, cracked, crumpled, damaged, decayed, 
       defaced, defective, deflated, deformed, dented, dilapidated, discolored, disfigured, dismantled, distorted, 

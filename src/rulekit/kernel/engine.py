@@ -1005,11 +1005,21 @@ def _question_suffix(question, reg):
     if relative:
         # Like conditional "if", this is grammatical skeleton. A relative
         # subject must also be the complementizer in the actual reading.
-        if " that " not in question.lower():
-            return None
-        boundaries = list(re.finditer(r"(?i)(?<=\s)that(?=\s)", question))
+        if " that " in question.lower():
+            boundaries = list(re.finditer(r"(?i)(?<=\s)that(?=\s)", question))
+            retained_suffix = False
+        else:
+            retained_intros = sorted(reg.retained_introductions, key=lambda w: (-len(w), w))
+            if not retained_intros:
+                return None
+            pattern = r"(?i)(?<=\s)(?:" + "|".join(re.escape(w) for w in retained_intros) + r")(?=\s)"
+            boundaries = list(re.finditer(pattern, question))
+            if not boundaries:
+                return None
+            retained_suffix = True
     else:
         boundaries = list(re.finditer(r"(?i)\s+if\s+", question))
+        retained_suffix = False
     reading = analyze(question, reg, tracing=False)
     whole = match_ask(reading, reg)
     if _structural_ask(question, reg, reading=reading, matched=whole):
@@ -1021,7 +1031,7 @@ def _question_suffix(question, reg):
         quantity = whole[1].get("quantity", "").strip()
         protected = (quantity in reg.quantity_formulas
                      and reg.quantity_formula_scopes.get(quantity, "question") == "question")
-    fallback = () if protected or relative else None
+    fallback = () if (protected or (relative and not retained_suffix)) else None
     if len(boundaries) != 1:
         return fallback
     boundary, = boundaries
@@ -1029,12 +1039,18 @@ def _question_suffix(question, reg):
     host_reading = analyze(core, reg, tracing=False)
     selected = match_ask(host_reading, reg)
     host = _structural_ask(core, reg, reading=host_reading, matched=selected)
-    if not host or (relative or protected or question.endswith(".")) and not host.question_subject:
+    if not host or ((relative and not retained_suffix) or protected or question.endswith(".")) and not host.question_subject:
         return fallback
-    # Keep a relative subject inside the source span of its predicate.
+    # Keep a relative subject or retained introducer inside the source span of its predicate.
     body = question[boundary.start() if relative else boundary.end():-1].strip()
     if not body or not body[-1].isalnum():
         return ()
+    if retained_suffix:
+        rules = [r for r in _licensed_clauses(body + ".", reg, probe_references=True)
+                 if r.question_assumption == "retained"]
+        if len(rules) == 1:
+            return core, [(body + ".", rules[0].id)]
+        return None
     consumer = host.resolves.get("consumer")
     cache = {}
 

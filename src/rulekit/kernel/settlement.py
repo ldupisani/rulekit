@@ -23,7 +23,7 @@ def _payment(ctx, q):
     return [e for e in ctx.store.by_kind(Expenditure)
             if e.basis == "payment" and e.entity == q.entity and e.verb == q.verb
             and e.provenance.sentence == q.provenance.sentence
-            and e.position == q.segment and e.measure == q.measure and e.value == q.value]
+            and str(e.position) == str(q.segment) and e.measure == q.measure and e.value == q.value]
 
 
 def _target(q):
@@ -58,9 +58,11 @@ def _compatible(ctx, payment, lines, *, conditional_tender=False):
             return False
         # An unbound venue or date cannot silently join two transactions.
         reading = ctx.premises[line.provenance.sentence]
-        # A place noun governed by a purpose preposition is not a venue.
+        # A place noun governed by a purpose preposition (including via an
+        # intervening possessive determiner, e.g. "for her pizza party") is not a venue.
         purposes = {o.target.uid for prep in reading.units if ctx.reg.unit_in_category(prep, "purpose_preposition")
                     for o in prep.obligations() if o.need == "object" and o.met}
+        purposes |= {u.uid for u in reading.units if u.features.get("owner_ref_uid") in purposes}
         if any(u.uid not in purposes and ctx.reg.unit_in_category(u, "shopping_venue")
                and u.features.get("lemma") != line.measure
                for u in uncovered_units(reading)):
@@ -106,6 +108,9 @@ def change_link(ctx, tender):
     if links:
         if len(links) != 1 or not links[0].complete or links[0].supplier or links[0].account or links[0].channel:
             return unresolved("the payment has competing restrictions")
+        if ctx.reg.word_in_category(links[0].item, "basket_summary_noun"):
+            ctx.log.consumed_expenditure_keys.add(links[0].key())
+            return ()
         if len(lines) != 1 or _target(lines[0]) != (links[0].item, links[0].qualifier):
             return unresolved("the payment names a different purchase")
         ctx.log.consumed_expenditure_keys.add(links[0].key())
