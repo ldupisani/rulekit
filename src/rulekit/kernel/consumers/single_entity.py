@@ -374,6 +374,9 @@ def single_entity(ctx: ConsumerContext):
     )
     from ..collection_and_day_accounts import resolve_tiered_collection_spend
     from ..linear_equations import resolve_ratio_combined_item_count
+    from ..paired_chains_and_ratios import resolve_annual_gift_accumulation
+    from ..coins_cuts_and_profit import resolve_coin_chain_monetary_total
+    from ..denominated_cash_accounts import resolve_denominated_cash_total
     from ..transfers_and_fills import resolve_distributive_transfer_remainder
     ask_verb = ctx.query.get("verb", "")
     for resolver in (
@@ -382,6 +385,9 @@ def single_entity(ctx: ConsumerContext):
         resolve_weekday_schedule_spend,
         resolve_tiered_collection_spend,
         resolve_ratio_combined_item_count,
+        resolve_annual_gift_accumulation,
+        resolve_coin_chain_monetary_total,
+        resolve_denominated_cash_total,
         resolve_distributive_transfer_remainder,
     ):
         resolved_account = resolver(ctx, entity, measure, ask_verb)

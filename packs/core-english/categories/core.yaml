@@ -4770,7 +4770,7 @@ members:
       beignet, blanket, bolt, book, boot, bracelet, brochure, brush, cable, cake, candle, candy, cap, card, cellphone, 
       charcuterie, charm, cheddar cheese, cheese, clamp, clip, coin, cold cut, cookie, crayon, cream cheese, crepe, 
       crown, cupcake, diary, dice, doll, donut, drum, earring, egg, envelope, eraser, folder, football, fork, frisbee, 
-      gem, gemstone, grape, gumball, hamburger, highlighter, ipod, jacket, jellybean, key, knife, laptop, lego, lens, 
+      gem, gemstone, grape, gumball, hamburger, highlighter, hotdog, ipod, jacket, jellybean, key, knife, laptop, lego, lens, 
       lollipop, magazine, marble, marker, match, mitten, mug, nail, necklace, netbook, newspaper, notebook, notepad, 
       novel, pack, pad, paintbrush, paper, pastry, peach, pear, pebble, pen, pencil, phone, pickle, pill, pin, plug, 
       plum, present, pretzel, puzzle, quilt, ribbon, rock, rose, scarf, scoop, scrapbook, seed, smartphone, snowball, 
@@ -4842,6 +4842,7 @@ members:
   - gumball
   - gummy worm
   - hamburger
+  - hotdog
   - ice cream
   - jellybean
   - jelly bean
@@ -4855,12 +4856,14 @@ members:
   - milkshake
   - muffin
   - nacho
+  - nectarine
   - nut
   - olive
   - orange
   - pakora
   - pancake
   - pastry
+  - peanut
   - pear
   - pepper
   - pickle
@@ -9779,6 +9782,8 @@ members:
   tangible_ownable_object:
   - bottle
   - plate
+  - massager
+  - scroll
   - accessory
   - application
   - backpack
@@ -10393,6 +10398,7 @@ members:
   - microsecond
   - millennium
   - millisecond
+  - min
   - minute
   - month
   - nanosecond
@@ -12136,11 +12142,11 @@ adverb_verb_compatibility:
 measure_holder_compatibility:
   age_measure: [bare_entity_reference, quantity_event_participant]
   component_quantity_measure: [assembled_component_bearer]
-  duration_measure: [duration_holder, duration_measure, annual_activity_period, creative_work_noun]
+  duration_measure: [duration_holder, duration_measure, annual_activity_period, creative_work_noun, mastery_rule_noun]
   institution_quantity_measure: [institution_quantity_holder]
-  length_measure: [linear_dimension_holder, motion_participant]
+  length_measure: [linear_dimension_holder, motion_participant, route_segment_unit]
   mass_measure: [animate, bulk_goods_container, mass_dimension_holder, measurement_container, physical_size_noun]
-  output_quantity_measure: [output_quantity_product]
+  output_quantity_measure: [output_quantity_product, attributed_document_noun]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:
   length_measure: [length_measurable_material, animal, vehicle]

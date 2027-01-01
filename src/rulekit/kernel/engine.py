@@ -46,8 +46,24 @@ ASK_CUE_SENSES = frozenset(
 
 
 def _has_ask_cue_sense(word: str, reg: Registry) -> bool:
-    entry = reg.lexicon.get(word.lower().rstrip(",?"))
-    return entry is not None and bool(set(entry.senses) & ASK_CUE_SENSES)
+    folded = word.lower().rstrip(",?").replace("\u2019", "'")
+    entry = reg.lexicon.get(folded)
+    if entry is not None and bool(set(entry.senses) & ASK_CUE_SENSES):
+        return True
+    for suffix, _expansion in reg.contractions:
+        if folded.endswith(suffix) and len(folded) > len(suffix):
+            stem_entry = reg.lexicon.get(folded[: -len(suffix)])
+            if stem_entry is not None and bool(set(stem_entry.senses) & ASK_CUE_SENSES):
+                return True
+    return False
+
+
+# Shared categories (packs/core-english/categories/clauses.yaml) naming
+# participial introducers of a leading question-local assumed clause.
+ASSUMPTION_MARKER_CATEGORIES = (
+    "question_assumption_introducer",
+    "clause_assumption_introducer",
+)
 
 
 # Shared categories (packs/core-english/categories/clauses.yaml) naming
@@ -261,7 +277,9 @@ def _leading_assumption_marker(text: str, reg: Registry | None) -> str | None:
     if first == "if":
         return first
     if reg is not None:
-        markers = reg.cat_members_deep("question_assumption_introducer")
+        markers = set()
+        for category in ASSUMPTION_MARKER_CATEGORIES:
+            markers.update(reg.cat_members_deep(category))
         for marker in sorted(markers, key=lambda word: (-len(word), word)):
             pattern = r"\s+".join(re.escape(word) for word in marker.split())
             match = re.match(pattern + r"(?=\s|$)", text, re.IGNORECASE)

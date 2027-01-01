@@ -1,0 +1,776 @@
+format: rulekit/rules@1
+# Phase 5 (GSM8K 201–300): Periodic population net-flow reconstruction,
+# geometric deposit first-term recovery, iterative ordinal age growth,
+# ordinal container-list averages, arithmetic/geometric sequence continuation,
+# two-period percent change totals, and backward surface-stock reconstruction.
+
+templates:
+  # --- (A) Periodic population inflow/outflow rates (r0=206) ---
+  periodic-population-flow-rate:
+    parameters:
+      description: ""
+      predicate_tokens: []
+      extra_where: []
+      quantities:
+        - {slot: n, min: 1, max: 20}
+    rule:
+      phase: read
+      question_assumption: true
+      description: {parameter: description}
+      generation_quantities: {parameter: quantities}
+      match:
+        sentence:
+          - {slot: subj, cat: countable_flow_population, uncounted: true, number: plural}
+          - {parameter: predicate_tokens}
+          - {lit: at}
+          - opt: [{role: definite_article, consume_skipped: true}]
+            generation_include: true
+          - {slot: rate_n, cat: rate_frame_noun, uncounted: true, number: singular, generation_forms: [rate]}
+          - {lit: of}
+          - {slot: n, type: number, value_positive: true}
+          - {role: period_rate, consume_skipped: true}
+          - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week, year]}
+          - opt: [{lit: ".", consume_skipped: true}]
+            generation_include: true
+      where:
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      satisfies:
+        n: [quantifies]
+      consumes: [n]
+      emits:
+        - fact: batch_evidence
+          kind: population-rate-delta
+          entity: ""
+          measure: "{subj}"
+          attribute: "{subj.qualifier}"
+          container: "{per}"
+          verb: "{verb}"
+          value: n
+          sign: "sign(verb)"
+          position: "{n.span_start}"
+
+  # --- (B) Multi-period geometric scaling deposit schedules (r0=216) ---
+  ordinal-periods-scaled-deposit:
+    parameters:
+      description: ""
+      ordinal_prefix: []
+      consumes: []
+      marker: ""
+    rule:
+      phase: read
+      question_assumption: true
+      description: {parameter: description}
+      match:
+        sentence:
+          - opt: [{role: definite_article, consume_skipped: true}]
+            generation_include: true
+          - {parameter: ordinal_prefix}
+          - {slot: per_last, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: ["fourth year", "third year"]}
+          - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+          - {slot: scale_v, cat: intrinsic_quantity_scaling_verb, finite_form: true, generation_forms: [doubled, tripled]}
+          - {slot: amt1, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+          - {lit: of}
+          - {slot: mon, cat: mass_currency_noun, uncounted: true, number: singular, generation_forms: [money]}
+          - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+          - {slot: put1, cat: resource_transfer_verb, finite_form: true, generation_forms: [put]}
+          - {lit: in}
+          - {slot: cont, cat: savings_container_noun, uncounted: true, number: singular, generation_forms: [bank, jar]}
+          - {lit: from}
+          - {slot: amt2, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+          - {slot: who3, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+          - {slot: put2, cat: resource_transfer_verb, finite_form: true, generation_forms: [put]}
+          - {lit: in}
+          - {slot: prev_per, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat: relative_period_attribute, generation_forms: ["previous year"]}
+          - opt: [{lit: ".", consume_skipped: true}]
+            generation_include: true
+      where:
+        - same_lemma: [per_last, prev_per]
+        - absent: {cat: negation}
+      satisfies:
+        who: [refers]
+        who2: [refers]
+        who3: [refers]
+      consumes: {parameter: consumes}
+      emits:
+        - fact: batch_evidence
+          kind: geometric-deposit-schedule
+          entity: "{who}"
+          container: "{cont}"
+          measure: "{per_last}"
+          verb: "{scale_v}"
+          attribute: "{per_last.qualifier}"
+          marker: {parameter: marker}
+          value: "1"
+          position: "{scale_v.span_start}"
+
+  # --- (D) Ordinal semicolon-separated container list -> average (r0=268) ---
+  ordinal-included-counts:
+    parameters:
+      description: ""
+      profile_slots: {}
+      extra_quantities: []
+      tail_tokens: []
+      extra_where: []
+      extra_consumes: []
+      extra_emits: []
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_profiles:
+        - slots: {parameter: profile_slots}
+      generation_quantities:
+        - {slot: a, min: 3, max: 30}
+        - {slot: b, min: 3, max: 30}
+        - {parameter: extra_quantities}
+      match:
+        sentence:
+          - {role: definite_article, consume_skipped: true}
+          - {slot: o1, cat: holder_ordinal, generation_forms: [first]}
+          - {slot: v1, cat: contain_include_verb, finite_form: true, generation_forms: [included, contained]}
+          - {slot: a, cat: countable_arrangement_item, counted: true, value_positive: true}
+          - {lit: ";", consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
+          - {slot: o2, cat: holder_ordinal, generation_forms: [second]}
+          - {slot: v2, cat: contain_include_verb, finite_form: true, generation_forms: [included, contained]}
+          - {slot: b, cat: countable_arrangement_item, counted: true, value_positive: true}
+          - {parameter: tail_tokens}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - same_lemma: [a, b]
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      consumes: [a, b, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: ordinal-container-count
+          entity: ""
+          measure: "{a}"
+          attribute: "{o1}"
+          value: a
+          position: "{a.span_start}"
+        - fact: batch_evidence
+          kind: ordinal-container-count
+          entity: ""
+          measure: "{b}"
+          attribute: "{o2}"
+          value: b
+          position: "{b.span_start}"
+        - {parameter: extra_emits}
+
+  # --- (E) Subsequent monthly sequence terms (r0=279) ---
+  followed-by-month-terms:
+    parameters:
+      description: ""
+      extra_quantities: []
+      tail_tokens: []
+      extra_where: []
+      extra_consumes: []
+      extra_emits: []
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: a1, min: 2, max: 40}
+        - {parameter: extra_quantities}
+      match:
+        sentence:
+          - {role: proximal, consume_skipped: true, at_start: true}
+          - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+          - {slot: fol, cat: specification_follow_action, past_participle: true, generation_forms: [followed]}
+          - {lit: by}
+          - {slot: a1, cat: currency_unit, counted: true, value_positive: true}
+          - {lit: in}
+          - {slot: m1, cat: named_month, uncounted: true, number: singular}
+          - {parameter: tail_tokens}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      consumes: [a1, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: monthly-sequence-term
+          entity: ""
+          measure: "{a1}"
+          container: "{m1}"
+          value: a1
+          position: "{a1.span_start}"
+        - {parameter: extra_emits}
+
+variants:
+  - id: arithmetic/periodic-population-flow-passive
+    template: periodic-population-flow-rate
+    arguments:
+      description: >
+        Passive periodic population inflow or outflow rate with polarity
+        derived from the matched participle ("Lion cubs are born at the rate
+        of 5 per month.", "Boxes are removed at the rate of 3 per week.").
+      predicate_tokens:
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: verb, cat: population_flow_participle, generation_forms: [born, added, removed]}
+
+  - id: arithmetic/periodic-population-flow-active
+    template: periodic-population-flow-rate
+    arguments:
+      description: >
+        Active periodic population inflow or outflow rate with polarity
+        derived from the matched verb ("Lions die at the rate of 1 per month.",
+        "Students join at the rate of 4 per week.").
+      predicate_tokens:
+        - {slot: verb, cat: population_flow_verb, finite_form: true, generation_forms: [die, arrive, leave]}
+      extra_where:
+        - number_compatible: [subj, verb]
+
+  - id: arithmetic/ordinal-three-periods-scaled-deposit
+    template: ordinal-periods-scaled-deposit
+    arguments:
+      description: >
+        Three consecutive ordinal periods each scaling the previous deposit
+        ("the second, third, and fourth-year she doubled the amount of money she
+        put in the bank from the amount she had put in the previous year.").
+      ordinal_prefix:
+        - {slot: o1, cat: holder_ordinal, generation_forms: [second]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: o2, type: fraction, generation_forms: [third]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+      consumes: [o2]
+      marker: "{o1},{o2.surface}"
+
+  - id: arithmetic/ordinal-two-periods-scaled-deposit
+    template: ordinal-periods-scaled-deposit
+    arguments:
+      description: >
+        Two-period sibling of `ordinal-three-periods-scaled-deposit`
+        ("the second and third year she doubled the amount of money she put in
+        the bank from the amount she had put in the previous year.").
+      ordinal_prefix:
+        - {slot: o1, cat: holder_ordinal, generation_forms: [second]}
+        - {lit: and}
+      marker: "{o1}"
+
+  - id: arithmetic/three-ordinal-included-counts
+    template: ordinal-included-counts
+    arguments:
+      description: >
+        Three semicolon-separated ordinal container item counts
+        ("The first included 9 carnations; the second included 14 carnations;
+        the third included 13 carnations.").
+      profile_slots: {a: flower, b: flower, c: flower}
+      extra_quantities:
+        - {slot: c, min: 3, max: 30}
+      tail_tokens:
+        - {lit: ";", consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: o3, type: fraction, generation_forms: [third]}
+        - {slot: v3, cat: contain_include_verb, finite_form: true, generation_forms: [included, contained]}
+        - {slot: c, cat: countable_arrangement_item, counted: true, value_positive: true}
+      extra_where:
+        - same_lemma: [b, c]
+      extra_consumes: [c, o3]
+      extra_emits:
+        - fact: batch_evidence
+          kind: ordinal-container-count
+          entity: ""
+          measure: "{c}"
+          attribute: "{o3.surface}"
+          value: c
+          position: "{c.span_start}"
+
+  - id: arithmetic/two-ordinal-included-counts
+    template: ordinal-included-counts
+    arguments:
+      description: >
+        Two-container sibling of `three-ordinal-included-counts`
+        ("The first included 9 carnations; the second included 14 carnations.").
+      profile_slots: {a: flower, b: flower}
+
+  - id: arithmetic/followed-by-two-month-terms
+    template: followed-by-month-terms
+    arguments:
+      description: >
+        Two subsequent monthly savings terms
+        ("This is followed by $4 in February and $8 in March.").
+      extra_quantities:
+        - {slot: a2, min: 2, max: 80}
+      tail_tokens:
+        - {lit: and}
+        - {slot: a2, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: m2, cat: named_month, uncounted: true, number: singular}
+      extra_where:
+        - same_lemma: [a1, a2]
+        - distinct: [m1, m2]
+      extra_consumes: [a2]
+      extra_emits:
+        - fact: batch_evidence
+          kind: monthly-sequence-term
+          entity: ""
+          measure: "{a2}"
+          container: "{m2}"
+          value: a2
+          position: "{a2.span_start}"
+
+  - id: arithmetic/followed-by-one-month-term
+    template: followed-by-month-terms
+    arguments:
+      description: >
+        Single subsequent monthly savings term ("This is followed by $4 in February.").
+
+rules:
+  - id: arithmetic/located-population-after-duration
+    phase: read
+    question_assumption: true
+    description: >
+      Located population count after an elapsed duration
+      ("If there are 148 lions in Londolozi after 1 year...",
+      "There are 80 members in Springfield after 6 months.").
+    generation_quantities:
+      - {slot: items, min: 20, max: 100}
+      - {slot: dur, min: 1, max: 5}
+    match:
+      sentence:
+        - {role: existential_subject, consume_skipped: true, at_start: true}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: items, cat: countable_flow_population, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: loc, type: name}
+        - {lit: after}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [items, dur]
+    emits:
+      - fact: batch_evidence
+        kind: population-after-duration
+        entity: "{loc}"
+        measure: "{items}"
+        container: "{dur}"
+        value: items
+        per_member: dur
+        position: "{items.span_start}"
+
+  # --- (B) Accumulated currency in container after duration (r0=216) ---
+  - id: arithmetic/container-contained-currency-after-duration
+    phase: read
+    description: >
+      Accumulated currency inside a container after a stated duration
+      ("After 4 years, the bank was opened and it contained $450 in change.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 6}
+      - {slot: amt, min: 30, max: 100}
+    match:
+      sentence:
+        - {lit: after, at_start: true}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
+          generation_include: true
+        - {slot: cont, cat: savings_container_noun, uncounted: true, number: singular, generation_forms: [bank, jar]}
+        - opt:
+            - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [was]}
+            - {slot: open_v, cat: container_open_verb, past_participle: true, generation_forms: [opened]}
+            - {lit: and}
+            - {slot: it_p, cat: nonpersonal_subject_pronoun, generation_forms: [it]}
+          generation_include: true
+        - {slot: hold_v, cat: container_content_state_verb, finite_form: true, generation_forms: [contained, held]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - opt:
+            - {lit: in}
+            - {slot: chg, cat: cash_remainder_noun, uncounted: true, number: singular, generation_forms: [change]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      it_p: [refers]
+    consumes: [dur, amt]
+    emits:
+      - fact: batch_evidence
+        kind: accumulated-container-total
+        entity: ""
+        container: "{cont}"
+        measure: "{amt}"
+        site: "{dur}"
+        value: amt
+        per_member: dur
+        position: "{amt.span_start}"
+
+  # --- (C) Iterative proportional growth across ordinal artifacts (r0=224) ---
+  # Storage fixture counts ("A library cabinet houses five ancient scrolls.")
+  # are read directly by the canonical fold as `Quantity`.
+
+  - id: arithmetic/ordinal-object-age-years
+    phase: read
+    description: >
+      Age of one ordinal artifact ("The first scroll is 4080 years old.").
+    generation_quantities:
+      - {slot: age, min: 10, max: 100}
+    match:
+      sentence:
+        - {slot: obj, cat: tangible_ownable_object, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: age, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: old_a, cat: age_state_descriptor, generation_forms: [old]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [age]
+    emits:
+      - fact: batch_evidence
+        kind: ordinal-object-age
+        entity: ""
+        measure: "{obj}"
+        attribute: "{obj.qualifier}"
+        container: "{age}"
+        value: age
+        position: "{age.span_start}"
+
+  - id: arithmetic/each-object-older-by-fraction-of-last
+    phase: read
+    question_assumption: true
+    description: >
+      Iterative proportional age growth from one ordinal item to the next
+      ("each scroll is older than the last by half as many years as the last
+      scroll's age.").
+    match:
+      sentence:
+        - {slot: each_tok, cat: partitive_distributive_quantifier, at_start: true, generation_forms: [each]}
+        - {slot: obj, cat: tangible_ownable_object, uncounted: true, number: singular}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: comp, cat: age_comparative, generation_forms: [older]}
+        - {lit: than}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: prev, cat: holder_terminal_order, generation_forms: [last]}
+        - {lit: by}
+        - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [years]}
+        - {lit: as}
+        - {slot: age_n, cat: age_noun, possessed: true, uncounted: true, number: singular, generation_forms: [age]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: ordinal-age-growth-fraction
+        entity: ""
+        measure: "{obj}"
+        container: "{unit}"
+        value: frac
+        sign: "1"
+        position: "{frac.span_start}"
+
+  # --- (E) 3+ term monthly saving progression continuation (r0=279) ---
+  - id: arithmetic/one-of-possessed-resolutions-saving
+    phase: read
+    description: >
+      Introductory saving resolution consuming the non-arithmetic 'One'
+      ("One of Robi's new year's resolutions is to start saving.").
+    match:
+      sentence:
+        - {slot: one_tok, type: number, value_min: 1, value_max: 1, at_start: true}
+        - {lit: of}
+        - {slot: res, cat: goal_resolution_noun, possessed: true, uncounted: true, number: plural}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {lit: to}
+        - {slot: start_v, cat: stock_start_action, bare_form: true, generation_forms: [start, begin]}
+        - {slot: sav_v, cat: resource_accumulation_verb, present_participle: true, generation_forms: [saving]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      one_tok: [quantifies]
+    consumes: [one_tok]
+    emits:
+      - fact: batch_evidence
+        kind: sequence-saving-context
+        entity: "{res.owner}"
+        measure: ""
+        value: "0"
+        position: "{one_tok.span_start}"
+
+  - id: arithmetic/started-to-save-currency-in-month
+    phase: read
+    description: >
+      Initial monthly savings term ("He started to save $2 in January.").
+    generation_quantities:
+      - {slot: amt, min: 2, max: 30}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, at_start: true, generation_forms: [he, she]}
+        - {slot: start_v, cat: stock_start_action, finite_form: true, generation_forms: [started, began]}
+        - {lit: to}
+        - {slot: save_v, cat: resource_accumulation_verb, bare_form: true, generation_forms: [save]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: mon, cat: named_month, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: monthly-sequence-term
+        entity: "{who}"
+        measure: "{amt}"
+        container: "{mon}"
+        value: amt
+        position: "{amt.span_start}"
+
+  - id: arithmetic/continues-saving-pattern
+    phase: read
+    question_assumption: true
+    description: >
+      Explicit pattern continuation clause ("If he continues this saving pattern...").
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, at_start: true, generation_forms: [he, she]}
+        - {slot: cont, cat: sequence_continue_verb, finite_form: true, generation_forms: [continues, continued]}
+        - {role: proximal, consume_skipped: true}
+        - {slot: sav_v, cat: resource_accumulation_verb, present_participle: true, generation_forms: [saving]}
+        - {slot: pat, cat: sequence_pattern_noun, uncounted: true, number: singular, generation_forms: [pattern]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, cont]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    emits:
+      - fact: batch_evidence
+        kind: sequence-continuation-clause
+        entity: "{who}"
+        measure: "{pat}"
+        value: "1"
+        position: "{pat.span_start}"
+
+  # --- (F) Relative-period percent decrease/increase (r0=291) ---
+  - id: arithmetic/relative-period-percent-change
+    phase: read
+    description: >
+      Relative-period percentage decrease or increase in usage
+      ("Last week she used 20% less.").
+    match:
+      sentence:
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat: relative_period_attribute, at_start: true}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: act, cat: use_purpose_verb, finite_form: true, generation_forms: [used, uses]}
+        - {slot: pct, type: percent, generation_forms: ["10%", "20%", "25%"]}
+        - {slot: dir, cat: mass_quantity_delta, generation_forms: [less, more]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: relative-period-percent-change
+        entity: "{who}"
+        measure: "{per}"
+        attribute: "{per.qualifier}"
+        verb: "{dir}"
+        value: pct
+        position: "{pct.span_start}"
+
+  # --- (G) Backward stock reconstruction from fraction + offset + remainder (r0=298) ---
+  - id: arithmetic/took-fraction-of-all-and-more
+    phase: read
+    description: >
+      Removal of a fraction of all items plus an additive count
+      ("Jack came and took half of all the candies and 4 more candies.").
+    generation_quantities:
+      - {slot: extra, min: 1, max: 12}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt:
+            - {slot: came, cat: come_arrive_verb, finite_form: true, generation_forms: [came, arrived]}
+            - {lit: and}
+          generation_include: true
+        - {slot: take_v, cat: counted_taking_verb, finite_form: true, generation_forms: [took]}
+        - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+        - {lit: of}
+        - opt: [{lit: all}]
+          generation_include: true
+        - {slot: item1, cat: treat, uncounted: true, number: plural}
+        - {lit: and}
+        - {slot: extra, type: number, value_positive: true}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: item2, cat: treat, uncounted: true, number: plural}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [item1, item2]
+      - absent: {cat: negation}
+    satisfies:
+      extra: [quantifies]
+    consumes: [frac, extra]
+    emits:
+      - fact: batch_evidence
+        kind: backward-fraction-plus-offset-take
+        entity: "{who}"
+        measure: "{item1}"
+        value: frac
+        per_member: extra
+        position: "{frac.span_start}"
+
+  # Final participant taking remaining counted items ("Then Paul came and
+  # took the remaining 7 sweets.") is read directly by the canonical fold.
+
+asks:
+  # Initial located population at start ("how many lions were there in Londolozi at first?").
+  - id: ask/how-many-there-in-place-at-first
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: countable_flow_population, uncounted: true, number: plural}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [were]}
+        - {role: existential_subject, consume_skipped: true}
+        - {lit: in}
+        - {slot: loc, type: name}
+        - {lit: at}
+        - {slot: init, cat: initial_sequence_ordinal, generation_forms: [first]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: initial-population-from-rates
+      measure: "{item}"
+      location: "{loc}"
+
+  # Initial period deposit from geometric scaling sum
+  # ("how much money, in dollars, did she put in the bank the first year?").
+  - id: ask/how-much-deposited-first-period
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: mon, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: in}
+        - {slot: unit, cat: currency_unit, uncounted: true, number: plural, generation_forms: [dollars, euros]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: aux, type: auxiliary, generation_forms: [did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: put_v, cat: resource_transfer_verb, bare_form: true, generation_forms: [put]}
+        - {lit: in}
+        - {slot: cont, cat: savings_container_noun, uncounted: true, number: singular, generation_forms: [bank, jar]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: ["first year", "second year"]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: geometric-deposit-first-term
+      unit: "{unit}"
+      container: "{cont}"
+      period: "{per}"
+      ordinal: "{per.qualifier}"
+
+  # Age of Nth ordinal artifact under iterative proportional growth
+  # ("how old is the fifth scroll?").
+  - id: ask/how-old-is-ordinal-object
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {slot: old_a, cat: age_state_descriptor, generation_forms: [old]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: obj, cat: tangible_ownable_object, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: ordinal-object-age-recurrence
+      measure: "{obj}"
+      ordinal: "{obj.qualifier}"
+
+  # Mean count across ordinal containers
+  # ("What is the average number of carnations in the bouquets?").
+  - id: ask/average-number-in-containers
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: avg, cat: mean_aggregate, generation_forms: [average]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: item, cat: countable_arrangement_item, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: cont, cat: bouquet_container_noun, uncounted: true, number: plural}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: ordinal-container-average
+      measure: "{item}"
+
+  # Extrapolated monthly sequence total after N months
+  # ("how much will be his total savings after 6 months?").
+  - id: ask/total-savings-after-months
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {lit: be}
+        - {slot: poss, cat: possessive_determiner}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {slot: sav, cat: reserve_fund, uncounted: true, generation_forms: [savings]}
+        - {lit: after}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      poss: [refers]
+    resolves:
+      consumer: extrapolated-sequence-total
+      duration_value: "{dur.value}"
+      duration_unit: "{dur}"
+
+  # Two-period total substance usage with relative-period percent delta
+  # ("How much fuel did she use in total for the two weeks?").
+  - id: ask/how-much-substance-used-for-periods
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: sub, cat: machine_supply, uncounted: true, number: singular, generation_forms: [fuel, oil]}
+        - {slot: aux, type: auxiliary, generation_forms: [did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: act, cat: use_purpose_verb, bare_form: true, generation_forms: [use]}
+        - {lit: in}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: for}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: two-period-percent-total
+      substance: "{sub}"
+      duration_value: "{dur.value}"
+      duration_unit: "{dur}"
+
+  # Initial surface stock from backward fraction + offset + remainder
+  # ("How many sweets were on the table at first?").
+  - id: ask/how-many-on-surface-at-first
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: treat, uncounted: true, number: plural}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [were]}
+        - {lit: on}
+        - {slot: surf, cat: table_surface_noun, uncounted: true, number: singular}
+        - {lit: at}
+        - {slot: init, cat: initial_sequence_ordinal, generation_forms: [first]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: backward-surface-initial-stock
+      measure: "{item}"
+      surface: "{surf}"

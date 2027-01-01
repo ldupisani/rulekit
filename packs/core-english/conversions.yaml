@@ -50,6 +50,9 @@ conversions:
 - from: hour
   to: minute
   factor: 60
+- from: min
+  to: minute
+  factor: 1
 - from: day
   to: hour
   factor: 24

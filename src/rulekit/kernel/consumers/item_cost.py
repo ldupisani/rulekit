@@ -14,12 +14,19 @@ from ..temporal import PRESENT, factual_perspective, finite_source_agrees
 from ..pricing import resolve_unit_quotes, consume_unit_quotes
 
 
-@consumer("item-cost", time_scoped=True)
+@consumer("item-cost", time_scoped=True, batch_kinds=(
+    "equal-spend-pair", "equal-spend-line-priced", "equal-spend-line-unpriced",
+))
 def item_cost(ctx: ConsumerContext):
     from ..answer import Answer
+    from ..denominated_cash_accounts import resolve_equal_spend_item_cost
     from ..evaluate import evaluate
     from ..learn import _lemma
     from ..model import BatchEvidence, Price, Quantity
+
+    equal_spend = resolve_equal_spend_item_cost(ctx)
+    if equal_spend is not None:
+        return equal_spend
 
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
     owner = ctx.query.get("entity")

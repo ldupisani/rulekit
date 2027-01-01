@@ -6205,6 +6205,840 @@ targets:
         question: "How much more is Owen spending per month to pay the loan off in 2 years instead of 4?"
         expect: 100
         verification: projection
+    arithmetic/same-amount-spent-pronoun:
+      - ask: ask/how-much-item-cost
+        premise: "Owen and Clara went to the market. They spent the same amount. Owen bought a bottle of juice at $2 and three muffins at $3 each. Clara ordered two bagels for $5 and a bottle of milk."
+        question: "How much did Clara's milk cost?"
+        expect: 6
+        verification: projection
+    arithmetic/same-amount-spent-named:
+      - ask: ask/how-much-item-cost
+        premise: "Owen and Clara spent the same amount. Owen bought a bottle of juice at $2 and three muffins at $3 each. Clara ordered two bagels for $5 and a bottle of milk."
+        question: "How much did Clara's milk cost?"
+        expect: 6
+        verification: projection
+    arithmetic/partitive-and-unit-priced-order:
+      - ask: ask/how-much-item-cost
+        premise: "Owen and Clara spent the same amount. Owen bought a bottle of juice at $2 and three muffins at $3 each. Clara ordered two bagels for $5 and a bottle of milk."
+        question: "How much did Clara's milk cost?"
+        expect: 6
+        verification: projection
+    arithmetic/flat-priced-and-unpriced-order:
+      - ask: ask/how-much-item-cost
+        premise: "Owen and Clara spent the same amount. Owen bought a bottle of juice at $2 and three muffins at $3 each. Clara ordered two bagels for $5 and a bottle of milk."
+        question: "How much did Clara's milk cost?"
+        expect: 6
+        verification: projection
+    arithmetic/bought-items-for-total-cost:
+      - ask: ask/remaining-subset-unit-price
+        premise: "Nora bought six kittens for a total cost of $600. Four kittens are on sale for $100 each."
+        question: "How much does each of those two other kittens cost if they cost the same?"
+        expect: 100
+        verification: projection
+    arithmetic/subset-on-sale-unit-price:
+      - ask: ask/remaining-subset-unit-price
+        premise: "Nora bought six kittens for a total cost of $600. Four kittens are on sale for $100 each."
+        question: "How much does each of those two other kittens cost if they cost the same?"
+        expect: 100
+        verification: projection
+    arithmetic/relative-measure-unit-price:
+      - ask: ask/average-measure-per-period
+        premise: "Owen has 4 five-dollar bills and 2 ten-dollar bills. He goes to buy apples, which cost $2 a pound. He buys what he wants and has $12 in change. He plans to eat the apples all in one week."
+        question: "How many pounds does he eat on average per day?"
+        expect: 2
+        verification: projection
+    arithmetic/purchase-change-remaining:
+      - ask: ask/average-measure-per-period
+        premise: "Owen has 4 five-dollar bills and 2 ten-dollar bills. He goes to buy apples, which cost $2 a pound. He buys what he wants and has $12 in change. He plans to eat the apples all in one week."
+        question: "How many pounds does he eat on average per day?"
+        expect: 2
+        verification: projection
+    arithmetic/consume-all-in-duration:
+      - ask: ask/average-measure-per-period
+        premise: "Owen has 4 five-dollar bills and 2 ten-dollar bills. He goes to buy apples, which cost $2 a pound. He buys what he wants and has $12 in change. He plans to eat the apples all in one week."
+        question: "How many pounds does he eat on average per day?"
+        expect: 2
+        verification: projection
+    arithmetic/impersonal-unit-service-cost:
+      - ask: ask/change-from-conditional-tender
+        premise: "It costs $.20 to copy one page. Clara wants to copy 5 copies of her 20-page report. She also wants to buy 4 notebooks that each cost $2.50."
+        question: "If she pays the shop with 2 twenty dollar bills, how much money should she get in change?"
+        expect: 10
+        verification: projection
+    arithmetic/planned-copy-extent-service:
+      - ask: ask/change-from-conditional-tender
+        premise: "It costs $.20 to copy one page. Clara wants to copy 5 copies of her 20-page report. She also wants to buy 4 notebooks that each cost $2.50."
+        question: "If she pays the shop with 2 twenty dollar bills, how much money should she get in change?"
+        expect: 10
+        verification: projection
+    arithmetic/planned-item-each-cost:
+      - ask: ask/change-from-conditional-tender
+        premise: "It costs $.20 to copy one page. Clara wants to copy 5 copies of her 20-page report. She also wants to buy 4 notebooks that each cost $2.50."
+        question: "If she pays the shop with 2 twenty dollar bills, how much money should she get in change?"
+        expect: 10
+        verification: projection
+    arithmetic/uniform-cost-assumption:
+      - ask: ask/remaining-subset-unit-price
+        premise: "Owen bought five puppies for a total cost of $800. Three puppies are on sale for $150 each. They cost the same."
+        question: "How much does each of those two other puppies cost?"
+        expect: 175
+        verification: projection
+    arithmetic/cash-tender-payment:
+      - ask: ask/change-from-conditional-tender
+        premise: "It costs $.20 to copy one page. Clara wants to copy 5 copies of her 20-page report. She also wants to buy 4 notebooks that each cost $2.50. She pays the shop with 2 twenty dollar bills."
+        question: "How much money should she get in change?"
+        expect: 10
+        verification: projection
+    arithmetic/paid-multiplier-to-recipient:
+      - ask: ask/money-left-in-unit-after-activity
+        premise: "Owen won $120 in a contest. He decided to use the money to pay off debts. He paid $20 to Clara. He then paid twice as much to Nora, as he had paid to Clara. Then finally, he paid half as much to Milo, as he had paid to Nora."
+        question: "How much money, in dollars, does he have left after paying off debts?"
+        expect: 40
+        verification: projection
+    arithmetic/paid-fraction-to-recipient:
+      - ask: ask/money-left-in-unit-after-activity
+        premise: "Owen won $120 in a contest. He decided to use the money to pay off debts. He paid $20 to Clara. He then paid twice as much to Nora, as he had paid to Clara. Then finally, he paid half as much to Milo, as he had paid to Nora."
+        question: "How much money, in dollars, does he have left after paying off debts?"
+        expect: 40
+        verification: projection
+    arithmetic/spend-fraction-of-whats-left:
+      - ask: ask/how-much-money-entity-left
+        premise: "Owen has $2000. He spends $800 on a new bicycle, and then spends half of what's left on a coat. Owen then loses a fourth of what he has left."
+        question: "How much money does he have left?"
+        expect: 450
+        verification: projection
+    arithmetic/lose-fraction-of-what-has-left:
+      - ask: ask/how-much-money-entity-left
+        premise: "Owen has $2000. He spends $800 on a new bicycle, and then spends half of what's left on a coat. Owen then loses a fourth of what he has left."
+        question: "How much money does he have left?"
+        expect: 450
+        verification: projection
+    arithmetic/spent-three-itemized-amounts:
+      - ask: ask/how-much-money-entity-left
+        premise: "Owen's mother asked him to go to the market to buy some items and gave him $80, so he spent $15 on grapes, $20 on pears and $5 on plums."
+        question: "How much money does he have left?"
+        expect: 40
+        verification: projection
+    arithmetic/spent-two-itemized-amounts:
+      - ask: ask/how-much-money-entity-left
+        premise: "Owen's mother asked him to go to the market to buy some items and gave him $80, so he spent $15 on grapes and $20 on pears."
+        question: "How much money does he have left?"
+        expect: 45
+        verification: projection
+    arithmetic/earned-fraction-of-that-amount-on-weekday:
+      - ask: ask/more-money-needed-for-target
+        premise: "Owen earned $24 on Saturday but he only managed to earn half that amount on Sunday. He earned $14 the previous weekend."
+        question: "How much more money does he need to earn to give him the $70 he needs to buy a new coat?"
+        expect: 20
+        verification: projection
+    arithmetic/earned-currency-relative-period:
+      - ask: ask/more-money-needed-for-target
+        premise: "Owen earned $24 on Saturday but he only managed to earn half that amount on Sunday. He earned $14 the previous weekend."
+        question: "How much more money does he need to earn to give him the $70 he needs to buy a new coat?"
+        expect: 20
+        verification: projection
+    arithmetic/each-account-fraction-of-reference:
+      - ask: ask/combined-multi-account-balance
+        premise: "Clara has two bank accounts. Each account has a quarter of the balance in Nora's account."
+        question: "If Nora's account balance is $2,000, what is the combined balance of both Clara's accounts?"
+        expect: 1000
+        verification: projection
+    arithmetic/reference-account-balance:
+      - ask: ask/combined-multi-account-balance
+        premise: "Clara has two bank accounts. Each account has a quarter of the balance in Nora's account. Nora's account balance is $2,000."
+        question: "What is the combined balance of both Clara's accounts?"
+        expect: 1000
+        verification: projection
+    arithmetic/owned-fee-liability:
+      - ask: ask/how-much-need-pay
+        premise: "Owen's course fee is $100. He does a part-time job that pays him $15 per month and he has a scholarship that takes care of 20% of his course fee."
+        question: "If he needs to pay his course fee within 4 months, how much does Owen still need to pay?"
+        expect: 20
+        verification: projection
+    arithmetic/job-pays-periodic-currency:
+      - ask: ask/how-much-need-pay
+        premise: "Owen's course fee is $100. He does a part-time job that pays him $15 per month and he has a scholarship that takes care of 20% of his course fee."
+        question: "If he needs to pay his course fee within 4 months, how much does Owen still need to pay?"
+        expect: 20
+        verification: projection
+    arithmetic/scholarship-covers-percent-of-fee:
+      - ask: ask/how-much-need-pay
+        premise: "Owen's course fee is $100. He does a part-time job that pays him $15 per month and he has a scholarship that takes care of 20% of his course fee."
+        question: "If he needs to pay his course fee within 4 months, how much does Owen still need to pay?"
+        expect: 20
+        verification: projection
+    arithmetic/need-to-pay-fee-within-duration:
+      - ask: ask/how-much-need-pay
+        premise: "Owen's course fee is $100. He does a part-time job that pays him $15 per month and he has a scholarship that takes care of 20% of his course fee. He needs to pay his course fee within 4 months."
+        question: "How much does Owen still need to pay?"
+        expect: 20
+        verification: projection
+    arithmetic/fleet-used-to-transport:
+      - ask: ask/complement-class-count
+        premise: "Four buses are used to transport passengers. Each bus carries 30 passengers, 50 of which are boys."
+        question: "How many are girls?"
+        expect: 70
+        verification: projection
+    arithmetic/of-which-subset-are-class:
+      - ask: ask/complement-class-count
+        premise: "Four buses are used to transport passengers. Each bus carries 30 passengers, 50 of which are boys."
+        question: "How many are girls?"
+        expect: 70
+        verification: projection
+    arithmetic/fraction-of-possessed-sales-are-class:
+      - ask: ask/how-many-of-them-are-class
+        premise: "Nora owns a shop. Half of their sales are laptops, one-third are netbooks, and the rest are desktops."
+        question: "If Nora's shop was able to sell a total of 60 computers, how many of them are desktops?"
+        expect: 10
+        verification: projection
+    arithmetic/bare-fraction-are-class:
+      - ask: ask/how-many-of-them-are-class
+        premise: "Nora owns a shop. Half of their sales are laptops, one-third are netbooks, and the rest are desktops."
+        question: "If Nora's shop was able to sell a total of 60 computers, how many of them are desktops?"
+        expect: 10
+        verification: projection
+    arithmetic/able-to-sell-total-items:
+      - ask: ask/how-many-of-them-are-class
+        premise: "Nora owns a shop. Half of their sales are laptops, one-third are netbooks, and the rest are desktops. Nora's shop was able to sell a total of 60 computers."
+        question: "How many of them are desktops?"
+        expect: 10
+        verification: projection
+    arithmetic/store-sold-total-items:
+      - ask: ask/how-many-of-them-are-class
+        premise: "Nora owns a shop. Half of their sales are laptops, one-third are netbooks, and the rest are desktops. Nora's shop sold a total of 60 computers."
+        question: "How many of them are desktops?"
+        expect: 10
+        verification: projection
+    arithmetic/colon-ratio-of-subgroups-in-group:
+      - ask: ask/each-subgroup-member-receives-money
+        premise: "The ratio of boys to girls in a group is 3:5. The total number of children in the group is 80."
+        question: "If the boys are given $1200 to share, how much money does each boy receive?"
+        expect: 40
+        verification: projection
+    arithmetic/total-number-of-group-is:
+      - ask: ask/each-subgroup-member-receives-money
+        premise: "The ratio of boys to girls in a group is 3:5. The total number of children in the group is 80."
+        question: "If the boys are given $1200 to share, how much money does each boy receive?"
+        expect: 40
+        verification: projection
+    arithmetic/subgroup-given-amount-to-share:
+      - ask: ask/each-subgroup-member-receives-money
+        premise: "The ratio of boys to girls in a group is 3:5. The total number of children in the group is 80. The boys are given $1200 to share."
+        question: "How much money does each boy receive?"
+        expect: 40
+        verification: projection
+    arithmetic/institution-teaches-cohort-in-groups:
+      - ask: ask/how-many-in-demonstrative-group
+        premise: "Bram goes to a small school, which teaches 100 students in three classes. 30% of the students are in class A, and class B has 10 students fewer than class A. The rest are in class C."
+        question: "How many students are in this class?"
+        expect: 50
+        verification: projection
+    arithmetic/percent-of-cohort-in-labeled-group:
+      - ask: ask/how-many-in-demonstrative-group
+        premise: "Bram goes to a small school, which teaches 100 students in three classes. 30% of the students are in class A, and class B has 10 students fewer than class A. The rest are in class C."
+        question: "How many students are in this class?"
+        expect: 50
+        verification: projection
+    arithmetic/labeled-group-comparative-offset:
+      - ask: ask/how-many-in-demonstrative-group
+        premise: "Bram goes to a small school, which teaches 100 students in three classes. 30% of the students are in class A, and class B has 10 students fewer than class A. The rest are in class C."
+        question: "How many students are in this class?"
+        expect: 50
+        verification: projection
+    arithmetic/rest-in-labeled-group:
+      - ask: ask/how-many-in-demonstrative-group
+        premise: "Bram goes to a small school, which teaches 100 students in three classes. 30% of the students are in class A, and class B has 10 students fewer than class A. The rest are in class C."
+        question: "How many students are in this class?"
+        expect: 50
+        verification: projection
+    arithmetic/fraction-of-guests-bring-counted-companion:
+      - ask: ask/how-many-supply-needed-for-guests
+        premise: "Bram invites 20 people. Half of the guests bring 1 friend. He plans to serve a 3-course meal for the guests."
+        question: "If he uses a new plate for every course, how many plates does he need in total for his guests?"
+        expect: 90
+        verification: projection
+    arithmetic/fraction-of-guests-bring-plus-one:
+      - ask: ask/how-many-supply-needed-for-guests
+        premise: "Bram invites 20 people. Half of the guests bring a plus one. He plans to serve a 3-course meal for the guests."
+        question: "If he uses a new plate for every course, how many plates does he need in total for his guests?"
+        expect: 90
+        verification: projection
+    arithmetic/plan-to-serve-multi-course-meal:
+      - ask: ask/how-many-supply-needed-for-guests
+        premise: "Bram invites 20 people. Half of the guests bring a plus one. He plans to serve a 3-course meal for the guests."
+        question: "If he uses a new plate for every course, how many plates does he need in total for his guests?"
+        expect: 90
+        verification: projection
+    arithmetic/use-item-for-every-course:
+      - ask: ask/how-many-supply-needed-for-guests
+        premise: "Bram invites 20 people. Half of the guests bring a plus one. He plans to serve a 3-course meal for the guests. He uses a new plate for every course."
+        question: "How many plates does he need in total for his guests?"
+        expect: 90
+        verification: projection
+    arithmetic/appliance-uses-substance-for-tier:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash, 8 gallons of water for a regular wash, and 4 gallons of water for a light wash per load of laundry. If bleach is used, there is an extra light wash cycle added. There are two heavy washes, two regular washes, and one light wash. One of the loads needs to be bleached."
+        question: "How many gallons of water will be needed?"
+        expect: 56
+        verification: projection
+    arithmetic/additional-substance-for-tier:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash, 8 gallons of water for a regular wash, and 4 gallons of water for a light wash per load of laundry. If bleach is used, there is an extra light wash cycle added. There are two heavy washes, two regular washes, and one light wash. One of the loads needs to be bleached."
+        question: "How many gallons of water will be needed?"
+        expect: 56
+        verification: projection
+    arithmetic/conditional-extra-cycle-added:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash, 8 gallons of water for a regular wash, and 4 gallons of water for a light wash per load of laundry. If bleach is used, there is an extra light wash cycle added. There are two heavy washes, two regular washes, and one light wash. One of the loads needs to be bleached."
+        question: "How many gallons of water will be needed?"
+        expect: 56
+        verification: projection
+    arithmetic/tiered-cycle-demand-three:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash, 8 gallons of water for a regular wash, and 4 gallons of water for a light wash per load of laundry. If bleach is used, there is an extra light wash cycle added. There are two heavy washes, two regular washes, and one light wash. One of the loads needs to be bleached."
+        question: "How many gallons of water will be needed?"
+        expect: 56
+        verification: projection
+    arithmetic/tiered-cycle-demand-two:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash and 8 gallons of water for a regular wash. There are two heavy washes and three regular washes."
+        question: "How many gallons of water will be needed?"
+        expect: 56
+        verification: projection
+    arithmetic/loads-need-treatment:
+      - ask: ask/how-many-units-substance-needed
+        premise: "A washing machine uses 16 gallons of water for a heavy wash, 8 gallons of water for a regular wash, and 4 gallons of water for a light wash per load of laundry. If bleach is used, there is an extra light wash cycle added. There are two heavy washes, two regular washes, and one light wash. Two of the loads need to be bleached."
+        question: "How many gallons of water will be needed?"
+        expect: 60
+        verification: projection
+    arithmetic/fraction-containers-have-each:
+      - ask: ask/how-many-in-total-at-place
+        premise: "There are 20 tables in a hall. Half the tables have 2 chairs each, 4 have 3 chairs each and the rest have 4 chairs each."
+        question: "How many chairs in total are in the hall?"
+        expect: 56
+        verification: projection
+    arithmetic/count-containers-have-each:
+      - ask: ask/how-many-in-total-at-place
+        premise: "There are 20 tables in a hall. Half the tables have 2 chairs each, 4 have 3 chairs each and the rest have 4 chairs each."
+        question: "How many chairs in total are in the hall?"
+        expect: 56
+        verification: projection
+    arithmetic/rest-containers-have-each:
+      - ask: ask/how-many-in-total-at-place
+        premise: "There are 20 tables in a hall. Half the tables have 2 chairs each, 4 have 3 chairs each and the rest have 4 chairs each."
+        question: "How many chairs in total are in the hall?"
+        expect: 56
+        verification: projection
+    arithmetic/planned-sets-of-reps:
+      - ask: ask/how-many-did-entity-do-in-total
+        premise: "Bram decides to do 4 sets of 12 push-ups each. He does 3 fewer push-ups."
+        question: "How many push-ups did Bram do in total?"
+        expect: 45
+        verification: projection
+    arithmetic/set-rep-adjustment:
+      - ask: ask/how-many-did-entity-do-in-total
+        premise: "Bram decides to do 4 sets of 12 push-ups each. He does 3 fewer push-ups."
+        question: "How many push-ups did Bram do in total?"
+        expect: 45
+        verification: projection
+    arithmetic/bought-two-qualified-pack-lots:
+      - ask: ask/how-many-more-label-comparative-held
+        premise: "Maren bought 8 packs of red balls and 5 packs of blue balls. Each pack contained 12 balls."
+        question: "How many more red balls than blue balls did Maren buy?"
+        expect: 36
+        verification: projection
+    arithmetic/existential-containers-that-each-contain:
+      - ask: ask/how-many-pieces-of-superclass-in-containers
+        premise: "There are 10 crates that each contain 40 apples. There are 8 boxes that each hold 25 pears."
+        question: "How many pieces of fruit are in the crates and the boxes in total?"
+        expect: 600
+        verification: projection
+    arithmetic/ordinal-container-items-cost-each:
+      - ask: ask/total-cost-in-unit-of-bought-items
+        premise: "The shop has two boxes of pens. The first box contains pens that cost $1.50 each. The second box contains pens that cost $2.50 each. Bram buys 4 pens from each box."
+        question: "What was the total cost, in dollars, of the pens he bought?"
+        expect: 16
+        verification: projection
+    arithmetic/buy-count-from-each-container:
+      - ask: ask/total-cost-in-unit-of-bought-items
+        premise: "The shop has two boxes of pens. The first box contains pens that cost $1.50 each. The second box contains pens that cost $2.50 each. Bram buys 4 pens from each box."
+        question: "What was the total cost, in dollars, of the pens he bought?"
+        expect: 16
+        verification: projection
+    arithmetic/periodic-population-flow-passive:
+      - ask: ask/how-many-there-in-place-at-first
+        premise: "Tiger cubs are born at the rate of 4 per month and tigers die at the rate of 1 per month."
+        question: "If there are 86 tigers in Denali after 1 year, how many tigers were there in Denali at first?"
+        expect: 50
+        verification: projection
+    arithmetic/periodic-population-flow-active:
+      - ask: ask/how-many-there-in-place-at-first
+        premise: "Tiger cubs are born at the rate of 4 per month and tigers die at the rate of 1 per month."
+        question: "If there are 86 tigers in Denali after 1 year, how many tigers were there in Denali at first?"
+        expect: 50
+        verification: projection
+    arithmetic/located-population-after-duration:
+      - ask: ask/how-many-there-in-place-at-first
+        premise: "Tiger cubs are born at the rate of 4 per month and tigers die at the rate of 1 per month. There are 86 tigers in Denali after 1 year."
+        question: "How many tigers were there in Denali at first?"
+        expect: 50
+        verification: projection
+    arithmetic/container-contained-currency-after-duration:
+      - ask: ask/how-much-deposited-first-period
+        premise: "After 4 years, the jar was opened and it contained $300 in change."
+        question: "If the second, third, and fourth-year she doubled the amount of money she put in the jar from the amount she had put in the previous year, how much money, in dollars, did she put in the jar the first year?"
+        expect: 20
+        verification: projection
+    arithmetic/ordinal-three-periods-scaled-deposit:
+      - ask: ask/how-much-deposited-first-period
+        premise: "After 4 years, the jar was opened and it contained $300 in change. The second, third, and fourth-year she doubled the amount of money she put in the jar from the amount she had put in the previous year."
+        question: "How much money, in dollars, did she put in the jar the first year?"
+        expect: 20
+        verification: projection
+    arithmetic/ordinal-two-periods-scaled-deposit:
+      - ask: ask/how-much-deposited-first-period
+        premise: "After 3 years, the jar contained $140. The second and third year she doubled the amount of money she put in the jar from the amount she had put in the previous year."
+        question: "How much money, in dollars, did she put in the jar the first year?"
+        expect: 20
+        verification: projection
+    arithmetic/ordinal-object-age-years:
+      - ask: ask/how-old-is-ordinal-object
+        premise: "A cabinet houses four scrolls. The first scroll is 160 years old."
+        question: "If each scroll is older than the last by half as many years as the last scroll's age, how old is the fourth scroll?"
+        expect: 540
+        verification: projection
+    arithmetic/each-object-older-by-fraction-of-last:
+      - ask: ask/how-old-is-ordinal-object
+        premise: "A cabinet houses four scrolls. The first scroll is 160 years old. Each scroll is older than the last by half as many years as the last scroll's age."
+        question: "How old is the fourth scroll?"
+        expect: 540
+        verification: projection
+    arithmetic/three-ordinal-included-counts:
+      - ask: ask/average-number-in-containers
+        premise: "The first included 8 roses; the second included 12 roses; the third included 10 roses."
+        question: "What is the average number of roses in the bouquets?"
+        expect: 10
+        verification: projection
+    arithmetic/two-ordinal-included-counts:
+      - ask: ask/average-number-in-containers
+        premise: "The first included 8 roses; the second included 12 roses."
+        question: "What is the average number of roses in the bouquets?"
+        expect: 10
+        verification: projection
+    arithmetic/one-of-possessed-resolutions-saving:
+      - ask: ask/total-savings-after-months
+        premise: "One of Bram's resolutions is to start saving. He started to save $3 in January. This is followed by $6 in February and $12 in March."
+        question: "If he continues this saving pattern, how much will be his total savings after 5 months?"
+        expect: 93
+        verification: projection
+        assumptions: ["extrapolated-sequence-pattern"]
+    arithmetic/started-to-save-currency-in-month:
+      - ask: ask/total-savings-after-months
+        premise: "He started to save $3 in January. This is followed by $6 in February and $12 in March."
+        question: "If he continues this saving pattern, how much will be his total savings after 5 months?"
+        expect: 93
+        verification: projection
+        assumptions: ["extrapolated-sequence-pattern"]
+    arithmetic/followed-by-two-month-terms:
+      - ask: ask/total-savings-after-months
+        premise: "He started to save $3 in January. This is followed by $6 in February and $12 in March."
+        question: "If he continues this saving pattern, how much will be his total savings after 5 months?"
+        expect: 93
+        verification: projection
+        assumptions: ["extrapolated-sequence-pattern"]
+    arithmetic/followed-by-one-month-term:
+      - ask: ask/total-savings-after-months
+        premise: "He started to save $5 in January. This is followed by $10 in February. This is followed by $15 in March."
+        question: "If he continues this saving pattern, how much will be his total savings after 4 months?"
+        expect: 50
+        verification: projection
+        assumptions: ["extrapolated-sequence-pattern"]
+    arithmetic/continues-saving-pattern:
+      - ask: ask/total-savings-after-months
+        premise: "He started to save $3 in January. This is followed by $6 in February and $12 in March. He continues this saving pattern."
+        question: "How much will be his total savings after 5 months?"
+        expect: 93
+        verification: projection
+        assumptions: ["extrapolated-sequence-pattern"]
+    arithmetic/relative-period-percent-change:
+      - ask: ask/how-much-substance-used-for-periods
+        premise: "Maren used 20 gallons of fuel this week. Last week she used 25% less."
+        question: "How much fuel did she use in total for the two weeks?"
+        expect: 35
+        verification: projection
+    arithmetic/took-fraction-of-all-and-more:
+      - ask: ask/how-many-on-surface-at-first
+        premise: "Bram came and took half of all the candies and 5 more candies. Then Maren came and took the remaining 9 sweets."
+        question: "How many sweets were on the table at first?"
+        expect: 28
+        verification: projection
+    arithmetic/frequency-and-session-duration:
+      - ask: ask/periodic-activity-duration-rate
+        premise: "Bram volunteers at a shelter twice a month for 4 hours at a time."
+        question: "How many hours does he volunteer per year?"
+        expect: 96
+        verification: projection
+    arithmetic/turned-age-and-started-activity:
+      - ask: ask/required-daily-hours-under-schedule
+        premise: "Toby just turned 10 and started playing the guitar. His friend Maren told him about the 5000-hour rule which says, after 5000 hours of practice, you become an expert or master in your field. Toby wants to become a guitar expert before he is 20. He practices every day, Monday – Friday, and takes two weeks off for vacation each year."
+        question: "How many hours a day will he need to practice?"
+        expect: 2
+        verification: projection
+    arithmetic/mastery-duration-rule:
+      - ask: ask/required-daily-hours-under-schedule
+        premise: "Toby just turned 10 and started playing the guitar. His friend Maren told him about the 5000-hour rule which says, after 5000 hours of practice, you become an expert or master in your field. Toby wants to become a guitar expert before he is 20. He practices every day, Monday – Friday, and takes two weeks off for vacation each year."
+        question: "How many hours a day will he need to practice?"
+        expect: 2
+        verification: projection
+    arithmetic/target-mastery-before-age:
+      - ask: ask/required-daily-hours-under-schedule
+        premise: "Toby just turned 10 and started playing the guitar. His friend Maren told him about the 5000-hour rule which says, after 5000 hours of practice, you become an expert or master in your field. Toby wants to become a guitar expert before he is 20. He practices every day, Monday – Friday, and takes two weeks off for vacation each year."
+        question: "How many hours a day will he need to practice?"
+        expect: 2
+        verification: projection
+    arithmetic/weekly-practice-and-vacation-schedule:
+      - ask: ask/required-daily-hours-under-schedule
+        premise: "Toby just turned 10 and started playing the guitar. His friend Maren told him about the 5000-hour rule which says, after 5000 hours of practice, you become an expert or master in your field. Toby wants to become a guitar expert before he is 20. He practices every day, Monday – Friday, and takes two weeks off for vacation each year."
+        question: "How many hours a day will he need to practice?"
+        expect: 2
+        verification: projection
+    arithmetic/record-quota-in-duration:
+      - ask: ask/required-rate-to-match-record
+        premise: "She has decided to try and match Owen Reed's record of eating 60 burgers in 10 minutes. Halfway through the time Maren has eaten 25 burgers."
+        question: "How many burgers will she have to eat per minute to at least tie Owen Reed's record?"
+        expect: 7
+        verification: projection
+    arithmetic/record-quota-in-duration-named:
+      - ask: ask/required-rate-to-match-record
+        premise: "Maren has decided to try and match Owen Reed's record of eating 60 burgers in 10 minutes. Halfway through the time Maren has eaten 25 burgers."
+        question: "How many burgers will she have to eat per minute to at least tie Owen Reed's record?"
+        expect: 7
+        verification: projection
+    arithmetic/partial-progress-done-count:
+      - ask: ask/required-rate-to-match-record
+        premise: "Maren has decided to try and match Owen Reed's record of eating 60 burgers in 10 minutes. Halfway through the time Maren has eaten 25 burgers."
+        question: "How many burgers will she have to eat per minute to at least tie Owen Reed's record?"
+        expect: 7
+        verification: projection
+    arithmetic/obligation-quota-for-context:
+      - ask: ask/required-rate-over-remaining-duration
+        premise: "Sora had to read 240 pages for science class. She read 60 pages over the weekend and has 6 days left to finish her reading."
+        question: "How many pages will she need to read each day for 6 days to complete her assignment?"
+        expect: 30
+        verification: projection
+    arithmetic/progress-and-remaining-duration:
+      - ask: ask/required-rate-over-remaining-duration
+        premise: "Sora had to read 240 pages for science class. She read 60 pages over the weekend and has 6 days left to finish her reading."
+        question: "How many pages will she need to read each day for 6 days to complete her assignment?"
+        expect: 30
+        verification: projection
+    arithmetic/vehicle-fuel-distance-rate:
+      - ask: ask/more-fuel-needed-for-trip
+        premise: "Bram's van uses 10 gallons of fuel to travel 200 miles. Bram's van has 5 gallons in it."
+        question: "How many more gallons of fuel does he need to travel 300 miles, back and forth?"
+        expect: 25
+        verification: projection
+    arithmetic/motion-speed-capability:
+      - ask: ask/constant-speed-distance
+        premise: "A deer can run at the maximum speed of 40 kilometers per hour."
+        question: "Considering the deer would run at a constant speed, what distance would he make during 180 minutes?"
+        expect: 120
+        verification: projection
+        assumptions: ["constant-speed-at-stated-maximum"]
+    arithmetic/constant-speed-regime-assumption:
+      - ask: ask/constant-speed-distance
+        premise: "A deer can run at the maximum speed of 40 kilometers per hour. The deer would run at a constant speed."
+        question: "What distance would he make during 180 minutes?"
+        expect: 120
+        verification: projection
+        assumptions: ["constant-speed-at-stated-maximum"]
+    arithmetic/periodic-venue-visit-frequency:
+      - ask: ask/weekly-venue-duration
+        premise: "Bram goes to the gym 4 times a week. He spends 2 hours each day lifting weight. Additionally, he also spends a quarter of his weightlifting time warming up and doing cardio each day."
+        question: "How many hours does he spend at the gym a week?"
+        expect: 10
+        verification: projection
+        assumptions: ["activity-session-day-scope"]
+    arithmetic/per-day-workout-duration:
+      - ask: ask/weekly-venue-duration
+        premise: "Bram goes to the gym 4 times a week. He spends 2 hours each day lifting weight. Additionally, he also spends a quarter of his weightlifting time warming up and doing cardio each day."
+        question: "How many hours does he spend at the gym a week?"
+        expect: 10
+        verification: projection
+        assumptions: ["activity-session-day-scope"]
+    arithmetic/per-day-fractional-addon-duration:
+      - ask: ask/weekly-venue-duration
+        premise: "Bram goes to the gym 4 times a week. He spends 2 hours each day lifting weight. Additionally, he also spends a quarter of his weightlifting time warming up and doing cardio each day."
+        question: "How many hours does he spend at the gym a week?"
+        expect: 10
+        verification: projection
+        assumptions: ["activity-session-day-scope"]
+    arithmetic/venue-allotted-duration:
+      - ask: ask/items-makeable-from-remaining-stock
+        premise: "The market only gave him 4 hours to do so. He bought a 15kg sack of flour to make his pies and he takes 15 min to make each pie for the customers. At the end of the 4 hours, he saw some flour was left."
+        question: "Knowing that each pie needs 0.5kg of flour to make, how many pies can he make to bring home with the flour left?"
+        expect: 14
+        verification: projection
+    arithmetic/unit-ingredient-requirement:
+      - ask: ask/items-makeable-from-remaining-stock
+        premise: "The market only gave him 4 hours to do so. He bought a 15kg sack of flour to make his pies and he takes 15 min to make each pie for the customers. At the end of the 4 hours, he saw some flour was left. Each pie needs 0.5kg of flour to make."
+        question: "How many pies can he make to bring home with the flour left?"
+        expect: 14
+        verification: projection
+    arithmetic/bought-measured-container-ingredient:
+      - ask: ask/items-makeable-from-remaining-stock
+        premise: "The market only gave him 4 hours to do so. He bought a 15kg sack of flour to make his pies and he takes 15 min to make each pie for the customers. At the end of the 4 hours, he saw some flour was left."
+        question: "Knowing that each pie needs 0.5kg of flour to make, how many pies can he make to bring home with the flour left?"
+        expect: 14
+        verification: projection
+    arithmetic/unit-production-duration:
+      - ask: ask/items-makeable-from-remaining-stock
+        premise: "The market only gave him 4 hours to do so. He bought a 15kg sack of flour to make his pies and he takes 15 min to make each pie for the customers. At the end of the 4 hours, he saw some flour was left."
+        question: "Knowing that each pie needs 0.5kg of flour to make, how many pies can he make to bring home with the flour left?"
+        expect: 14
+        verification: projection
+    arithmetic/end-of-duration-leftover-ingredient:
+      - ask: ask/items-makeable-from-remaining-stock
+        premise: "The market only gave him 4 hours to do so. He bought a 15kg sack of flour to make his pies and he takes 15 min to make each pie for the customers. At the end of the 4 hours, he saw some flour was left."
+        question: "Knowing that each pie needs 0.5kg of flour to make, how many pies can he make to bring home with the flour left?"
+        expect: 14
+        verification: projection
+    arithmetic/unit-service-charge-rate:
+      - ask: ask/periodic-service-bill-contracted
+        premise: "Each phone call is charged 10 cents per minute. Each call lasts 1 hour. She manages to talk to 25 customers a week."
+        question: "What's the phone bill at the end of the week?"
+        expect: 150
+        verification: projection
+    arithmetic/periodic-customer-contact-count:
+      - ask: ask/periodic-service-bill-contracted
+        premise: "Each phone call is charged 10 cents per minute. Each call lasts 1 hour. She manages to talk to 25 customers a week."
+        question: "What's the phone bill at the end of the week?"
+        expect: 150
+        verification: projection
+    arithmetic/setting-frequency-rate:
+      - ask: ask/total-device-events-experienced
+        premise: "Bram buys a massager. At the lowest setting, it vibrates at 1000 vibrations per second. At the highest setting, it vibrates 50% faster. Bram uses it for 2 minutes at the highest setting."
+        question: "How many vibrations does he experience?"
+        expect: 180000
+        verification: projection
+    arithmetic/setting-percent-speed-delta:
+      - ask: ask/total-device-events-experienced
+        premise: "Bram buys a massager. At the lowest setting, it vibrates at 1000 vibrations per second. At the highest setting, it vibrates 50% faster. Bram uses it for 2 minutes at the highest setting."
+        question: "How many vibrations does he experience?"
+        expect: 180000
+        verification: projection
+    arithmetic/device-usage-duration-at-setting:
+      - ask: ask/total-device-events-experienced
+        premise: "Bram buys a massager. At the lowest setting, it vibrates at 1000 vibrations per second. At the highest setting, it vibrates 50% faster. Bram uses it for 2 minutes at the highest setting."
+        question: "How many vibrations does he experience?"
+        expect: 180000
+        verification: projection
+    arithmetic/multi-occasion-fractional-dose:
+      - ask: ask/containers-needed-for-duration
+        premise: "Sora gets 1/2 of a dog cookie in the morning and before bed. She gets 1 whole cookie during the day. Sora's cookies are packaged with 30 cookies per box."
+        question: "How many boxes will she need to last her for 30 days?"
+        expect: 2
+        verification: projection
+        assumptions: ["distributive-occasion-dose"]
+    arithmetic/daytime-whole-dose:
+      - ask: ask/containers-needed-for-duration
+        premise: "Sora gets 1/2 of a dog cookie in the morning and before bed. She gets 1 whole cookie during the day. Sora's cookies are packaged with 30 cookies per box."
+        question: "How many boxes will she need to last her for 30 days?"
+        expect: 2
+        verification: projection
+        assumptions: ["distributive-occasion-dose"]
+    arithmetic/packaged-count-per-container:
+      - ask: ask/containers-needed-for-duration
+        premise: "Sora gets 1/2 of a dog cookie in the morning and before bed. She gets 1 whole cookie during the day. Sora's cookies are packaged with 30 cookies per box."
+        question: "How many boxes will she need to last her for 30 days?"
+        expect: 2
+        verification: projection
+        assumptions: ["distributive-occasion-dose"]
+    arithmetic/period-actor-amount-while-multiple:
+      - ask: ask/combined-paired-period-total
+        premise: "In the morning, Bram planted 30 seeds while Toby planted twice as much as Bram. In the afternoon, Bram planted 40 seeds while Toby planted 10 fewer seeds than Bram."
+        question: "How many seeds did they plant altogether?"
+        expect: 160
+        verification: projection
+    arithmetic/period-actor-amount-while-offset:
+      - ask: ask/combined-paired-period-total
+        premise: "In the morning, Bram planted 30 seeds while Toby planted twice as much as Bram. In the afternoon, Bram planted 40 seeds while Toby planted 10 fewer seeds than Bram."
+        question: "How many seeds did they plant altogether?"
+        expect: 160
+        verification: projection
+    arithmetic/simultaneous-future-age-multiples:
+      - ask: ask/simultaneous-future-age
+        premise: "By the time Maren is three times as old as Sora, Sora will be four times as old as Toby."
+        question: "If Toby will be 5 years old, how old will Maren be?"
+        expect: 60
+        verification: projection
+    arithmetic/future-age-condition:
+      - ask: ask/simultaneous-future-age
+        premise: "By the time Maren is three times as old as Sora, Sora will be four times as old as Toby. Toby will be 5 years old."
+        question: "How old will Maren be?"
+        expect: 60
+        verification: projection
+    arithmetic/couple-children-count:
+      - ask: ask/ordinal-child-age-in-years
+        premise: "Bram and Maren have four children, each with the same birthday. They gave birth to their first child exactly 18 years ago. They gave birth to their second child exactly two years after the birth of their first child. They gave birth to their third child on the third birthday of their second child. Four years after the birth of their third child, they gave birth to their fourth child."
+        question: "How old, in years, is their fourth child?"
+        expect: 9
+        verification: projection
+    arithmetic/birth-years-ago:
+      - ask: ask/ordinal-child-age-in-years
+        premise: "Bram and Maren have four children, each with the same birthday. They gave birth to their first child exactly 18 years ago. They gave birth to their second child exactly two years after the birth of their first child. They gave birth to their third child on the third birthday of their second child. Four years after the birth of their third child, they gave birth to their fourth child."
+        question: "How old, in years, is their fourth child?"
+        expect: 9
+        verification: projection
+    arithmetic/birth-interval-after-prior:
+      - ask: ask/ordinal-child-age-in-years
+        premise: "Bram and Maren have four children, each with the same birthday. They gave birth to their first child exactly 18 years ago. They gave birth to their second child exactly two years after the birth of their first child. They gave birth to their third child on the third birthday of their second child. Four years after the birth of their third child, they gave birth to their fourth child."
+        question: "How old, in years, is their fourth child?"
+        expect: 9
+        verification: projection
+    arithmetic/birth-interval-after-prior-fronted:
+      - ask: ask/ordinal-child-age-in-years
+        premise: "Bram and Maren have four children, each with the same birthday. They gave birth to their first child exactly 18 years ago. They gave birth to their second child exactly two years after the birth of their first child. They gave birth to their third child on the third birthday of their second child. Four years after the birth of their third child, they gave birth to their fourth child."
+        question: "How old, in years, is their fourth child?"
+        expect: 9
+        verification: projection
+    arithmetic/birth-on-ordinal-birthday:
+      - ask: ask/ordinal-child-age-in-years
+        premise: "Bram and Maren have four children, each with the same birthday. They gave birth to their first child exactly 18 years ago. They gave birth to their second child exactly two years after the birth of their first child. They gave birth to their third child on the third birthday of their second child. Four years after the birth of their third child, they gave birth to their fourth child."
+        question: "How old, in years, is their fourth child?"
+        expect: 9
+        verification: projection
+    arithmetic/annual-two-occasion-gift-schedule:
+      - ask: ask/how-many-entity
+        premise: "He asks for two for every birthday of his, and asks for three each Easter. Toby always gets the gifts he asks for, and asks for these same gifts every year for 4 years. At the end of the 4 years, his parents give him double the number of dolls he already has."
+        question: "How many dolls does Toby have now?"
+        expect: 60
+        verification: projection
+        assumptions: ["zero-opening-balance"]
+    arithmetic/repeated-annual-gift-years:
+      - ask: ask/how-many-entity
+        premise: "He asks for two for every birthday of his, and asks for three each Easter. Toby always gets the gifts he asks for, and asks for these same gifts every year for 4 years. At the end of the 4 years, his parents give him double the number of dolls he already has."
+        question: "How many dolls does Toby have now?"
+        expect: 60
+        verification: projection
+        assumptions: ["zero-opening-balance"]
+    arithmetic/end-of-period-multiplicative-gift:
+      - ask: ask/how-many-entity
+        premise: "He asks for two for every birthday of his, and asks for three each Easter. Toby always gets the gifts he asks for, and asks for these same gifts every year for 4 years. At the end of the 4 years, his parents give him double the number of dolls he already has."
+        question: "How many dolls does Toby have now?"
+        expect: 60
+        verification: projection
+        assumptions: ["zero-opening-balance"]
+    arithmetic/relative-full-container-capacity:
+      - ask: ask/capacity-fit-multiple
+        premise: "Maren's basket can hold twice as much as Bram's basket when both are full. Bram's basket is full when it has 15 pears, but currently space for 5 more."
+        question: "How many times could Bram's current number of pears fit into Maren's basket?"
+        expect: 3
+        verification: projection
+    arithmetic/full-capacity-minus-free-space:
+      - ask: ask/capacity-fit-multiple
+        premise: "Maren's basket can hold twice as much as Bram's basket when both are full. Bram's basket is full when it has 15 pears, but currently space for 5 more."
+        question: "How many times could Bram's current number of pears fit into Maren's basket?"
+        expect: 3
+        verification: projection
+    arithmetic/created-duration-work:
+      - ask: ask/work-duration-after-changes
+        premise: "She created a 40-second long commercial. Her boss told her to shorten the commercial by 25%."
+        question: "How long will this commercial be after Sora makes the desired changes?"
+        expect: 30
+        verification: projection
+    arithmetic/created-duration-work-named:
+      - ask: ask/work-duration-after-changes
+        premise: "Sora created a 40-second long commercial. Her boss told her to shorten the commercial by 25%."
+        question: "How long will this commercial be after Sora makes the desired changes?"
+        expect: 30
+        verification: projection
+    arithmetic/created-duration-work-counted:
+      - ask: ask/work-duration-after-changes
+        premise: "Sora created a 40-second commercial. Her boss told her to shorten the commercial by 25%."
+        question: "How long will this commercial be after Sora makes the desired changes?"
+        expect: 30
+        verification: projection
+    arithmetic/directive-scale-work-duration:
+      - ask: ask/work-duration-after-changes
+        premise: "Sora created a 40-second commercial. Her boss told her to shorten the commercial by 25%."
+        question: "How long will this commercial be after Sora makes the desired changes?"
+        expect: 30
+        verification: projection
+    arithmetic/three-category-affine-system:
+      - ask: ask/how-many-named-category-entity
+        premise: "Bram collects model cars, and he has 125 models total. Bram has 3 times as many Volvos as Hondas, and 2 more Hondas than twice the number of Mazdas."
+        question: "How many Volvos does Bram have?"
+        expect: 84
+        verification: projection
+    arithmetic/coin-comparative-two-step:
+      - ask: ask/how-much-noun-entity
+        premise: "Toby has some coins. He has 3 more quarters than nickels and 3 more dimes than quarters."
+        question: "If he has 4 nickels, how much money does he have?"
+        expect: 295
+        verification: projection
+        assumptions: ["coin-sum-in-cents"]
+    arithmetic/split-length-into-sections:
+      - ask: ask/remaining-sections-on-hand
+        premise: "Maren buys 800 feet of rope. She splits it up into 20-foot sections. She gives 1/4 of that to a friend. She then puts half of the rest in storage."
+        question: "How many sections does she keep on hand?"
+        expect: 15
+        verification: projection
+    arithmetic/give-fraction-of-that:
+      - ask: ask/remaining-sections-on-hand
+        premise: "Maren buys 800 feet of rope. She splits it up into 20-foot sections. She gives 1/4 of that to a friend. She then puts half of the rest in storage."
+        question: "How many sections does she keep on hand?"
+        expect: 15
+        verification: projection
+    arithmetic/store-fraction-of-rest:
+      - ask: ask/remaining-sections-on-hand
+        premise: "Maren buys 800 feet of rope. She splits it up into 20-foot sections. She gives 1/4 of that to a friend. She then puts half of the rest in storage."
+        question: "How many sections does she keep on hand?"
+        expect: 15
+        verification: projection
+    arithmetic/unit-piece-price:
+      - ask: ask/piece-production-earnings
+        premise: "One cake costs $3 for a piece. Each cake has 4 pieces. During one hour the bakery can make 10 cakes. Creating one cake costs the bakery $1."
+        question: "Considering the bakery would be able to sell all cake pieces, how much profit would it make?"
+        expect: 110
+        verification: projection
+    arithmetic/timed-production-output:
+      - ask: ask/piece-production-earnings
+        premise: "One cake costs $3 for a piece. Each cake has 4 pieces. During one hour the bakery can make 10 cakes. Creating one cake costs the bakery $1."
+        question: "Considering the bakery would be able to sell all cake pieces, how much profit would it make?"
+        expect: 110
+        verification: projection
+    arithmetic/unit-creation-cost:
+      - ask: ask/piece-production-earnings
+        premise: "One cake costs $3 for a piece. Each cake has 4 pieces. During one hour the bakery can make 10 cakes. Creating one cake costs the bakery $1."
+        question: "Considering the bakery would be able to sell all cake pieces, how much profit would it make?"
+        expect: 110
+        verification: projection
+    arithmetic/sell-all-pieces-assumption:
+      - ask: ask/piece-production-earnings
+        premise: "One cake costs $3 for a piece. Each cake has 4 pieces. During one hour the bakery can make 10 cakes. Creating one cake costs the bakery $1. The bakery would be able to sell all cake pieces."
+        question: "How much profit would it make?"
+        expect: 110
+        verification: projection
+    arithmetic/relative-activity-speed-ratio:
+      - ask: ask/average-pair-reading-duration
+        premise: "Maren can read four times as fast as Bram. The book takes Maren 12 days to read."
+        question: "What is the average number of days the two take to read the book?"
+        expect: 30
+        verification: projection
+    arithmetic/object-activity-duration-named:
+      - ask: ask/average-pair-reading-duration
+        premise: "Maren can read four times as fast as Bram. The book takes Maren 12 days to read."
+        question: "What is the average number of days the two take to read the book?"
+        expect: 30
+        verification: projection
+    arithmetic/object-activity-duration-pronoun:
+      - ask: ask/average-pair-reading-duration-contracted
+        premise: "Maren can read four times as fast as Bram. The book takes her 12 days to read."
+        question: "What's the average number of days the two take to read the book?"
+        expect: 30
+        verification: projection
+        assumptions: ["coordinated-clause-subject-antecedent"]
     arithmetic/times-as-old-as-possessive-standard:
       - ask: ask/how-many-years-old-is
         premise: "Priya is twice Ravi's age. Naledi is 5 years older than Priya."

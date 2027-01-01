@@ -97,8 +97,12 @@ class Document:
     def competing_person(self, actor, pronoun, sentence, reg):
         """An embedded personal subject can refer beyond its local clause."""
         candidates = _discourse_candidates(self.readings, sentence, reg, pronoun)
-        return any(ref != actor and not _only_geographic_location_mentions(
-            ref, self.readings, sentence, reg) for ref in candidates)
+        return any(
+            ref != actor
+            and not _only_geographic_location_mentions(ref, self.readings, sentence, reg)
+            and not _only_prenominal_modifier_mentions(ref, self.readings, sentence, reg)
+            for ref in candidates
+        )
 
     @property
     def class_readings(self):
@@ -471,6 +475,41 @@ def _only_geographic_location_mentions(identity, readings, upto, reg):
         )
         for r, u in mentions
     )
+
+
+def _only_prenominal_modifier_mentions(identity, readings, upto, reg):
+    """An unregistered capitalized token used strictly as a prenominal modifier
+    inside an article-determined noun phrase ('a huge Christmas party',
+    'a new Toyota van') modifies its head noun rather than introducing a
+    personal discourse participant."""
+    if identity.head in reg.lexicon:
+        return False
+    mentions = [
+        (r, idx, u)
+        for r in readings
+        if r.sentence_index < upto
+        for idx, u in enumerate(r.units)
+        if u.sense() == "name" and reference_from_unit(u) == identity
+    ]
+    if not mentions:
+        return False
+    for r, idx, u in mentions:
+        if idx == 0 or idx + 1 >= len(r.units):
+            return False
+        if r.units[idx + 1].sense() != "noun":
+            return False
+        cursor = idx - 1
+        while cursor >= 0 and r.units[cursor].sense() == "adjective":
+            cursor -= 1
+        if cursor < 0 or r.units[cursor].sense() != "article":
+            return False
+        if any(
+            v.sense() == "verb"
+            and any(ob.need == "subject" and ob.target is u for ob in v.obligations())
+            for v in r.units
+        ):
+            return False
+    return True
 
 
 def _intra_sentence_clause_candidates(
@@ -2365,11 +2404,29 @@ def _bind_discourse(
                             if measured and (not candidates or measured.keys() == candidates.keys()):
                                 candidates = measured
                                 measured_actor = True
-                    # A named owner may be hidden in a condensed noun.
-                    if (not candidates and reg is not None and personal_form(unit, reg)
+                    # A named owner may be hidden in a condensed noun, including
+                    # when every visible noun candidate explicitly disagrees in
+                    # grammatical gender with this pronoun ("Phillip's mother ... he").
+                    if (reg is not None and personal_form(unit, reg)
                             and not reg.word_in_category(lemma, "possessive_determiner")
                             and not any(u.sense() == "name" for u in reading.units)):
-                        candidates = _named_possessor_candidates(visible, reading.sentence_index)
+                        pron_paradigm = getattr(
+                            reg.lexicon.get(unit.surface.casefold()), "anaphoric_form", None
+                        )
+                        all_gender_incompatible = bool(candidates) and pron_paradigm is not None and all(
+                            u.sense() == "noun"
+                            and (
+                                (reg.word_in_category(u.features.get("lemma", u.features["fold"]), "feminine_referent_noun")
+                                 and pron_paradigm.paradigm == "third-person-masculine")
+                                or (reg.word_in_category(u.features.get("lemma", u.features["fold"]), "masculine_referent_noun")
+                                    and pron_paradigm.paradigm == "third-person-feminine")
+                            )
+                            for _, u in candidates.values()
+                        )
+                        if not candidates or all_gender_incompatible:
+                            possessors = _named_possessor_candidates(visible, reading.sentence_index)
+                            if possessors:
+                                candidates = possessors
                 # Only a declared geographic name used exclusively as a
                 # locative object can be removed from personal antecedents.
                 # An independent subject mention remains a live competitor.
@@ -2379,6 +2436,7 @@ def _bind_discourse(
                     candidates = {
                         key: candidate for key, candidate in candidates.items()
                         if not _only_geographic_location_mentions(key, readings, reading.sentence_index, reg)
+                        and not _only_prenominal_modifier_mentions(key, readings, reading.sentence_index, reg)
                     }
                 # A possessive determiner cannot resolve to the head it
                 # governs: in "her child", choosing an earlier `child` as

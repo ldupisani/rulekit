@@ -1,0 +1,1385 @@
+format: rulekit/rules@1
+# Phase 6 (GSM8K 201–300): Periodic activity schedules, multi-stage mastery
+# schedules, remaining-rate quotas, vehicle fuel deficits, constant-vs-max
+# speed distances, gym session schedules, time-bounded production stock
+# remainders, per-minute service bills, device-setting frequency totals, and
+# multi-occasion packaged consumption.
+
+templates:
+  record-quota-in-duration:
+    parameters:
+      description: ""
+      subject_slot: {}
+      satisfies: {}
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: quota, min: 20, max: 80}
+        - {slot: dur, min: 4, max: 20}
+      match:
+        sentence:
+          - {parameter: subject_slot}
+          - {slot: dec_v, cat: loan_decision_verb, finite_form: true, generation_forms: [decided]}
+          - {lit: to}
+          - {slot: try_v, cat: attempt_goal_verb, bare_form: true, generation_forms: [try]}
+          - {lit: and}
+          - {slot: match_v, cat: match_tie_verb, bare_form: true, generation_forms: [match]}
+          - opt: [{slot: rec_first, type: name}]
+          - {slot: rec, cat: record_target_noun, possessed: true, uncounted: true, number: singular, generation_forms: [record]}
+          - {lit: of}
+          - {slot: act_v, cat: competitive_eating_verb, present_participle: true, generation_forms: [eating]}
+          - {slot: quota, cat: edible_quantity_object, counted: true, value_positive: true}
+          - opt:
+              - {lit: ",", consume_skipped: true}
+              - {slot: side_n, cat: side_component_food_noun, uncounted: true, number: plural, generation_forms: [buns]}
+              - {slot: inc_v, cat: contain_include_verb, past_participle: true, generation_forms: [included]}
+              - {lit: ",", consume_skipped: true}
+          - {lit: in}
+          - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      consumes: [quota, dur]
+      emits:
+        - fact: batch_evidence
+          kind: quota-target-in-duration
+          entity: "{who}"
+          measure: "{quota}"
+          container: "{dur}"
+          verb: "{act_v}"
+          site: "{rec.owner}"
+          value: quota
+          per_member: dur
+          position: "{quota.span_start}"
+
+variants:
+  - id: arithmetic/record-quota-in-duration
+    template: record-quota-in-duration
+    arguments:
+      description: >
+        Target performance record of consuming a counted quota within a duration
+        ("She has decided to try and match Joey Chestnut's record of eating
+        75 full hotdogs, buns included, in 10 minutes.").
+      subject_slot: {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+      satisfies:
+        who: [refers]
+
+  - id: arithmetic/record-quota-in-duration-named
+    template: record-quota-in-duration
+    arguments:
+      description: >
+        Named-subject sibling of `record-quota-in-duration`
+        ("Maren has decided to try and match Owen Reed's record of eating
+        60 burgers in 10 minutes.").
+      subject_slot: {slot: who, type: name}
+
+rules:
+  # --- (A) Periodic activity frequency + session duration (r0=207) ---
+  - id: arithmetic/frequency-and-session-duration
+    phase: read
+    description: >
+      Activity performed at a stated frequency per period for a fixed duration
+      per session ("John volunteers at a shelter twice a month for 3 hours at a time.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate}
+        - {slot: act, cat: community_activity_verb, finite_form: true, generation_forms: [volunteers, practices]}
+        - {lit: at}
+        - {slot: place, cat: activity_location, uncounted: true, number: singular}
+        - {slot: freq, type: multiplier, multiplier_cat: frequency_multiplier, generation_forms: [twice]}
+        - {role: unit_rate_article, consume_skipped: true}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week]}
+        - {lit: for}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: at}
+        - {slot: time_n, cat: occasion_time_noun, uncounted: true, number: singular, generation_forms: [time]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+      - absent: {cat: negation}
+    consumes: [freq, dur]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-session-schedule
+        entity: "{who}"
+        verb: "{act}"
+        site: "{place}"
+        container: "{per}"
+        measure: "{dur}"
+        value: dur
+        per_member: freq
+        position: "{dur.span_start}"
+
+  # --- (B) Age span + mastery duration goal + target age (r0=212) ---
+  - id: arithmetic/turned-age-and-started-activity
+    phase: read
+    description: >
+      Current age milestone when starting an activity
+      ("Randy just turned 12 and started playing the piano.").
+    generation_quantities:
+      - {slot: age, min: 8, max: 20}
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - opt: [{slot: rec, cat: temporal_recency_adverb, generation_forms: [just]}]
+          generation_include: true
+        - {slot: turn_v, cat: age_turning_verb, finite_form: true, generation_forms: [turned]}
+        - {slot: age, type: number, value_positive: true}
+        - opt:
+            - {lit: and}
+            - {slot: start_v, cat: stock_start_action, finite_form: true, generation_forms: [started]}
+            - {slot: play_v, cat: timed_activity_verb, generation_forms: [playing, practicing]}
+            - {slot: obj, cat: timed_activity_object, uncounted: true, number: singular, generation_forms: [piano, guitar]}
+          generation_include: true
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      age: [quantifies]
+    consumes: [age]
+    emits:
+      - fact: batch_evidence
+        kind: participant-current-age
+        entity: "{who}"
+        measure: "year"
+        verb: "{turn_v}"
+        value: age
+        position: "{age.span_start}"
+
+  - id: arithmetic/mastery-duration-rule
+    phase: read
+    description: >
+      Named mastery rule specifying total practice duration required to attain
+      expertise ("His friend Sheila told him about the 10,000-hour rule which
+      says, after 10,000 hours of practice, you become an expert or master in your field.").
+    generation_quantities:
+      - {slot: rule_n, min: 20, max: 100}
+      - {slot: hrs, min: 20, max: 100}
+    match:
+      sentence:
+        - opt:
+            - {slot: poss, cat: possessive_determiner, generation_forms: [his, her]}
+            - {slot: rel, cat: personal_relation_role, uncounted: true, number: singular, generation_forms: [friend]}
+            - {slot: speaker, type: name}
+            - {slot: tell_v, cat: direct_listener_report, finite_form: true, generation_forms: [told]}
+            - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+            - {lit: about}
+          generation_include: true
+        - {slot: rule_n, cat: mastery_rule_noun, attributive_counted: true, qualified: true, qualifier_cat: duration_measure}
+        - opt: [{lit: which}]
+          generation_include: true
+        - {slot: say_v, cat: loan_report_verb, finite_form: true, generation_forms: [says]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: after}
+        - {slot: hrs, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: act_n, cat: mastery_activity_noun, uncounted: true, number: singular, generation_forms: [practice]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: you_p, cat: addressee_pronoun, generation_forms: [you]}
+        - {slot: bec_v, cat: inchoative_change_verb, finite_form: true, generation_forms: [become]}
+        - {slot: role1, cat: mastery_role_noun, uncounted: true, number: singular, generation_forms: [expert]}
+        - opt:
+            - {lit: or}
+            - {slot: role2, cat: mastery_role_noun, uncounted: true, number: singular, generation_forms: [master]}
+          generation_include: true
+        - {lit: in}
+        - {slot: poss2, cat: possessive_determiner, generation_forms: [your]}
+        - {slot: fld, cat: mastery_domain_noun, uncounted: true, number: singular, generation_forms: [field]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+      recip: [refers]
+    consumes: [rule_n, hrs]
+    emits:
+      - fact: batch_evidence
+        kind: mastery-duration-goal
+        entity: ""
+        measure: "{hrs}"
+        container: "{rule_n.qualifier}"
+        attribute: "{act_n}"
+        marker: "{role1}"
+        value: hrs
+        per_member: rule_n
+        position: "{hrs.span_start}"
+
+  - id: arithmetic/target-mastery-before-age
+    phase: read
+    question_assumption: true
+    description: >
+      Target age deadline for reaching mastery
+      ("Randy wants to become a piano expert before he is 20.").
+    generation_quantities:
+      - {slot: target_age, min: 15, max: 35}
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: want_v, cat: desire_goal_verb, finite_form: true, generation_forms: [wants]}
+        - {lit: to}
+        - {slot: bec_v, cat: inchoative_change_verb, bare_form: true, generation_forms: [become]}
+        - {slot: role, cat: mastery_role_noun, uncounted: true, number: singular, generation_forms: [expert, master]}
+        - {lit: before}
+        - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: target_age, type: number, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who2: [refers]
+      target_age: [quantifies]
+    consumes: [target_age]
+    emits:
+      - fact: batch_evidence
+        kind: target-age-deadline
+        entity: "{who}"
+        measure: "year"
+        attribute: "{role}"
+        value: target_age
+        position: "{target_age.span_start}"
+
+  - id: arithmetic/weekly-practice-and-vacation-schedule
+    phase: read
+    question_assumption: true
+    question_consumers: [required-daily-hours-under-schedule]
+    description: >
+      Weekday practice range and annual vacation allowance constraining daily
+      practice hours ("he practices every day, Monday – Friday, and takes two
+      weeks off for vacation each year.").
+    generation_quantities:
+      - {slot: vac, min: 1, max: 6}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, at_start: true, generation_forms: [he, she]}
+        - {slot: act_v, cat: timed_activity_verb, finite_form: true, generation_forms: [practices]}
+        - {slot: every, cat: distributive_quantifier, generation_forms: [every]}
+        - {slot: per_day, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: day_start, cat: named_weekday, uncounted: true, number: singular}
+        - {lit: "–", consume_skipped: true}
+        - {slot: day_end, cat: named_weekday, uncounted: true, number: singular}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: take_v, cat: counted_taking_verb, finite_form: true, generation_forms: [takes]}
+        - {slot: vac, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: off_p, cat: off_particle_adverb, generation_forms: [off]}
+        - {lit: for}
+        - {slot: vac_n, cat: vacation_noun, uncounted: true, number: singular, generation_forms: [vacation]}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: vac_per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [year]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, act_v]
+      - number_compatible: [who, take_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [vac]
+    emits:
+      - fact: batch_evidence
+        kind: practice-schedule-constraint
+        entity: "{who}"
+        attribute: "{day_start}"
+        site: "{day_end}"
+        measure: "{vac}"
+        container: "{vac_per}"
+        value: vac
+        position: "{vac.span_start}"
+
+  # --- (C) Record/assignment quota + partial progress -> remaining rate (r0=219, r0=222) ---
+  - id: arithmetic/partial-progress-done-count
+    phase: read
+    description: >
+      Completed count at a stated fractional point through the elapsed interval
+      ("Halfway through the time Lisa has eaten 20 hotdogs.").
+    generation_quantities:
+      - {slot: done, min: 5, max: 30}
+    match:
+      sentence:
+        - {slot: prog, cat: partial_progress_adverb, generation_forms: [halfway]}
+        - {lit: through}
+        - {slot: time_n, cat: occasion_time_noun, uncounted: true, number: singular, generation_forms: [time]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, type: name}
+        - {slot: act_v, cat: consumption_quantity_verb, finite_form: true, generation_forms: [ate]}
+        - {slot: done, cat: edible_quantity_object, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [done]
+    emits:
+      - fact: batch_evidence
+        kind: partial-progress-count
+        entity: "{who}"
+        measure: "{done}"
+        verb: "{act_v}"
+        attribute: "{prog}"
+        value: done
+        position: "{done.span_start}"
+
+  - id: arithmetic/obligation-quota-for-context
+    phase: read
+    description: >
+      Required total text quota for an assignment or course
+      ("Bekah had to read 408 pages for history class.").
+    generation_quantities:
+      - {slot: quota, min: 20, max: 100}
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [had, has]}
+        - {lit: to}
+        - {slot: act_v, cat: content_progress_quantity_verb, bare_form: true, generation_forms: [read]}
+        - {slot: quota, cat: text_skill_unit, counted: true, value_positive: true}
+        - {lit: for}
+        - {slot: ctx_n, cat: academic_course_noun, uncounted: true, number: singular, generation_forms: [class]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [quota]
+    emits:
+      - fact: batch_evidence
+        kind: quota-target-obligation
+        entity: "{who}"
+        measure: "{quota}"
+        verb: "{act_v}"
+        value: quota
+        position: "{quota.span_start}"
+
+  - id: arithmetic/progress-and-remaining-duration
+    phase: read
+    description: >
+      Progress completed so far together with remaining time to finish
+      ("She read 113 pages over the weekend and has 5 days left to finish her reading.").
+    generation_quantities:
+      - {slot: done, min: 5, max: 40}
+      - {slot: rem_dur, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: act_v, cat: content_progress_quantity_verb, finite_form: true, generation_forms: [read]}
+        - {slot: done, cat: text_skill_unit, counted: true, value_positive: true}
+        - opt:
+            - {slot: prep, cat: horizon_preposition, generation_forms: [over]}
+            - {slot: per_n, cat: timeperiod, uncounted: true, number: singular, generation_forms: [weekend, week]}
+          generation_include: true
+        - {lit: and}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: rem_dur, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: left_v, cat: batch_left_verb, generation_forms: [left]}
+        - {lit: to}
+        - {slot: fin_v, cat: task_completion_verb, bare_form: true, generation_forms: [finish]}
+        - {slot: poss, cat: possessive_determiner, generation_forms: [her, his]}
+        - {slot: act_v2, cat: content_progress_quantity_verb, present_participle: true, generation_forms: [reading]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      poss: [refers]
+    consumes: [done, rem_dur]
+    emits:
+      - fact: batch_evidence
+        kind: progress-with-remaining-duration
+        entity: "{who}"
+        measure: "{done}"
+        container: "{rem_dur}"
+        verb: "{act_v}"
+        value: done
+        per_member: rem_dur
+        position: "{done.span_start}"
+
+  # --- (D) Vehicle fuel consumption rate & on-hand stock (r0=220) ---
+  - id: arithmetic/vehicle-fuel-distance-rate
+    phase: read
+    description: >
+      Vehicle fuel usage for a stated travel distance
+      ("A car uses 20 gallons of gas to travel 400 miles.").
+    generation_quantities:
+      - {slot: fuel, min: 5, max: 30}
+      - {slot: dist, min: 20, max: 100}
+    match:
+      sentence:
+        - {slot: veh, cat: vehicle, uncounted: true, number: singular}
+        - {slot: use_v, cat: conveyance_use, finite_form: true, generation_forms: [uses, used]}
+        - {slot: fuel, cat: partitive_volume_measure, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: sub, cat: fuel_substance, uncounted: true, number: singular, generation_forms: [gas, fuel]}
+        - {lit: to}
+        - {slot: mot_v, cat: motion, bare_form: true, generation_forms: [travel, drive]}
+        - {slot: dist, cat: journey_distance_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [veh, use_v]
+      - absent: {cat: negation}
+    consumes: [fuel, dist]
+    emits:
+      - fact: batch_evidence
+        kind: vehicle-fuel-rate
+        entity: "{veh.owner}"
+        container: "{veh}"
+        measure: "{fuel}"
+        attribute: "{sub}"
+        site: "{dist}"
+        value: fuel
+        per_member: dist
+        position: "{fuel.span_start}"
+
+  # Current fuel volume in an owned vehicle ("Mr. Montero's car has 8 gallons
+  # in it.") is read directly by the canonical fold as `Quantity`.
+
+  # --- (E) Speed capability (maximum vs constant) -> distance (r0=244) ---
+  - id: arithmetic/motion-speed-capability
+    phase: read
+    description: >
+      Stated maximum or constant speed capability of a moving agent
+      ("A fox can run at the maximum speed of 50 kilometers per hour.").
+    generation_quantities:
+      - {slot: dist, min: 10, max: 80}
+    match:
+      sentence:
+        - {slot: agent, cat: motion_participant, uncounted: true, generation_number: singular}
+        - opt: [{slot: mod, type: modal, generation_forms: [can]}]
+          generation_include: true
+        - {slot: mot_v, cat: motion, bare_form: true, generation_forms: [run, travel]}
+        - {lit: at}
+        - {slot: spd, cat: travel_speed_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: speed_regime_modifier}
+        - {lit: of}
+        - {slot: dist, cat: journey_distance_measure, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [hour, minute]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [dist]
+    emits:
+      - fact: batch_evidence
+        kind: speed-capability
+        entity: "{agent}"
+        verb: "{mot_v}"
+        attribute: "{spd.qualifier}"
+        measure: "{dist}"
+        container: "{per}"
+        value: dist
+        position: "{dist.span_start}"
+
+  # --- (F) Weekly venue visit frequency + per-day workout duration + fractional add-on (r0=266) ---
+  - id: arithmetic/periodic-venue-visit-frequency
+    phase: read
+    description: >
+      Weekly or periodic visit frequency at an activity venue
+      ("Johns goes to the gym 3 times a week.").
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate}
+        - {slot: go_v, cat: journey_start_verb, finite_form: true, generation_forms: [goes, went]}
+        - {lit: to}
+        - {slot: place, cat: activity_location, uncounted: true, number: singular}
+        - {slot: freq, type: multiplier, multiplier_cat: frequency_multiplier, generation_forms: [twice]}
+        - {role: unit_rate_article, consume_skipped: true}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [week, month]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, go_v]
+      - absent: {cat: negation}
+    consumes: [freq]
+    emits:
+      - fact: batch_evidence
+        kind: venue-visit-frequency
+        entity: "{who}"
+        measure: "{per}"
+        site: "{place}"
+        container: "{per}"
+        value: freq
+        position: "{freq.span_start}"
+
+  - id: arithmetic/per-day-workout-duration
+    phase: read
+    description: >
+      Base per-day duration spent on a workout activity
+      ("He spends 1 hour each day lifting weight.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 5}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: spend_v, cat: spend_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - {slot: act_v, cat: workout_activity_verb, present_participle: true, generation_forms: [lifting]}
+        - {slot: obj, cat: workout_activity_object, uncounted: true, number: singular, generation_forms: [weight]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, spend_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: session-day-duration
+        entity: "{who}"
+        measure: "{dur}"
+        container: "{per}"
+        verb: "{act_v}"
+        attribute: "{obj}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/per-day-fractional-addon-duration
+    phase: read
+    description: >
+      Fractional additional per-day duration proportional to a workout activity
+      ("Additionally, he also spends a third of his weightlifting time warming up
+      and doing cardio each day.").
+    match:
+      sentence:
+        - opt:
+            - {slot: add_adv, cat: additive_clause_adverb, generation_forms: [additionally]}
+            - opt: [{lit: ",", consume_skipped: true}]
+          generation_include: true
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - opt: [{slot: also_adv, cat: additive_discourse_adverb, generation_forms: [also]}]
+          generation_include: true
+        - {slot: spend_v, cat: spend_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: frac, type: fraction, fraction_positive: true}
+        - {lit: of}
+        - {slot: poss, cat: possessive_determiner, generation_forms: [his, her]}
+        - {slot: ref_time, cat: occasion_time_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: workout_activity_modifier}
+        - {slot: act1, cat: warmup_activity_verb, present_participle: true, generation_forms: [warming]}
+        - opt: [{slot: up_p, cat: ascent_particle, generation_forms: [up]}]
+          generation_include: true
+        - opt:
+            - {lit: and}
+            - {slot: do_v, cat: do_activity_verb, generation_forms: [doing]}
+            - {slot: act2, cat: workout_activity_object, uncounted: true, number: singular, generation_forms: [cardio]}
+          generation_include: true
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, spend_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      poss: [refers]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: session-day-fractional-addon
+        entity: "{who}"
+        measure: "{ref_time}"
+        container: "{per}"
+        attribute: "{ref_time.qualifier}"
+        fraction: frac
+        value: "1"
+        position: "{frac.span_start}"
+
+  # --- (G) Time-bounded production + bulk ingredient stock -> remaining items (r0=267) ---
+  - id: arithmetic/venue-allotted-duration
+    phase: read
+    description: >
+      Time budget allotted by an event venue
+      ("The carnival only gave him 7 hours to do so.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: venue, cat: event_venue_noun, uncounted: true, number: singular, generation_forms: [carnival, market]}
+        - opt: [{slot: only_adv, cat: restriction_adverb, generation_forms: [only]}]
+          generation_include: true
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gave, gives]}
+        - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt:
+            - {lit: to}
+            - {slot: do_aux, cat: bare_performance_auxiliary, generation_forms: [do]}
+            - {lit: so}
+          generation_include: true
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      recip: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: production-time-budget
+        entity: "{recip}"
+        site: "{venue}"
+        measure: "{dur}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/bought-measured-container-ingredient
+    phase: read
+    description: >
+      Bulk mass-measured container of a baking ingredient purchased for production
+      ("He bought a 22kg sack of flour to make his pizzas").
+    generation_quantities:
+      - {slot: pack, min: 5, max: 40}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: buy_v, cat: purchase, finite_form: true, generation_forms: [bought]}
+        - {slot: pack, cat: bulk_goods_container, counted: true, qualified: true, qualifier_cat: mass_measure, value_positive: true}
+        - {lit: of}
+        - {slot: ing, cat: baking_ingredient, uncounted: true, number: singular, generation_forms: [flour, sugar]}
+        - opt:
+            - {lit: to}
+            - {slot: make_v, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake]}
+            - {slot: poss, cat: possessive_determiner, generation_forms: [his, her]}
+            - {slot: item, cat: baked_food_item, uncounted: true, number: plural, generation_forms: [pizzas, pies]}
+          generation_include: true
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      poss: [refers]
+    consumes: [pack]
+    emits:
+      - fact: batch_evidence
+        kind: production-ingredient-stock
+        entity: "{who}"
+        measure: "{pack.qualifier}"
+        container: "{pack}"
+        attribute: "{ing}"
+        value: pack
+        position: "{pack.span_start}"
+
+  - id: arithmetic/unit-production-duration
+    phase: read
+    description: >
+      Time taken to produce each individual baked item
+      ("he takes 10 min to make each pizza for the customers.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 20}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: take_v, cat: elapsed_duration_verb, finite_form: true, generation_forms: [takes]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: to}
+        - {slot: make_v, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake]}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: item, cat: baked_food_item, uncounted: true, number: singular, generation_forms: [pizza, pie]}
+        - opt:
+            - {lit: for}
+            - {slot: cust, cat: animate, uncounted: true, number: plural, generation_forms: [customers]}
+          generation_include: true
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, take_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: unit-production-duration
+        entity: "{who}"
+        measure: "{dur}"
+        attribute: "{item}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/end-of-duration-leftover-ingredient
+    phase: read
+    description: >
+      Observation confirming elapsed production budget and leftover ingredient
+      ("At the end of the 7 hours, he saw some flour was left.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 12}
+    match:
+      sentence:
+        - {lit: at, at_start: true}
+        - {slot: end_n, cat: period_end_boundary_noun, uncounted: true, number: singular, generation_forms: [end]}
+        - {lit: of}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: see_v, cat: factive_observation_verb, finite_form: true, generation_forms: [saw]}
+        - {slot: some, cat: vague_plural_quantifier, generation_forms: [some]}
+        - {slot: ing, cat: baking_ingredient, uncounted: true, number: singular, generation_forms: [flour, sugar]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [was]}
+        - {slot: left_a, cat: remnant_adj, generation_forms: [left]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: elapsed-budget-confirmation
+        entity: "{who}"
+        measure: "{dur}"
+        attribute: "{ing}"
+        value: dur
+        position: "{dur.span_start}"
+
+  # --- (H) Per-minute call charge + weekly customer count -> monthly bill (r0=270) ---
+  - id: arithmetic/unit-service-charge-rate
+    phase: read
+    description: >
+      Per-unit duration tariff charged on each service call
+      ("each phone call is charged five cents per minute.").
+    generation_quantities:
+      - {slot: amt, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: svc, cat: service_call_noun, uncounted: true, number: singular, generation_forms: [call]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: chg_v, cat: service_tariff_verb, past_participle: true, generation_forms: [charged]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [minute, hour]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: unit-service-charge-rate
+        entity: ""
+        container: "{svc}"
+        attribute: "{svc.qualifier}"
+        measure: "{amt}"
+        site: "{per}"
+        value: amt
+        position: "{amt.span_start}"
+
+  # Stated/assumed call duration ("each call lasts 1 hour.") is read directly
+  # by the canonical fold as a distributive `Quantity` (`call`/`hour`).
+
+  - id: arithmetic/periodic-customer-contact-count
+    phase: read
+    question_assumption: true
+    question_consumers: [periodic-service-bill]
+    description: >
+      Periodic count of customers contacted
+      ("she manages to talk to 50 customers a week.").
+    generation_quantities:
+      - {slot: custs, min: 10, max: 60}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - opt:
+            - {slot: man_v, cat: accomplishment_verb, finite_form: true, generation_forms: [manages]}
+            - {lit: to}
+          generation_include: true
+        - {slot: talk_v, cat: addressee_verb, bare_form: true, generation_forms: [talk]}
+        - {lit: to}
+        - {slot: custs, cat: animate, counted: true, value_positive: true}
+        - {role: unit_rate_article, consume_skipped: true}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [week, day]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [custs]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-customer-count
+        entity: "{who}"
+        measure: "{custs}"
+        container: "{per}"
+        value: custs
+        position: "{custs.span_start}"
+
+  - id: arithmetic/constant-speed-regime-assumption
+    phase: read
+    question_assumption: true
+    description: >
+      Assumed speed regime for a moving participant
+      ("the fox would run at a constant speed.").
+    match:
+      sentence:
+        - {slot: agent, cat: motion_participant, uncounted: true, generation_number: singular}
+        - {slot: mod1, type: modal, generation_forms: [would]}
+        - {slot: mot_v, cat: motion, bare_form: true, generation_forms: [run, travel]}
+        - {lit: at}
+        - {slot: spd, cat: travel_speed_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: speed_regime_modifier}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    emits:
+      - fact: batch_evidence
+        kind: constant-speed-regime
+        entity: "{agent}"
+        measure: "{spd}"
+        attribute: "{spd.qualifier}"
+        value: "1"
+        position: "{spd.span_start}"
+
+  - id: arithmetic/unit-ingredient-requirement
+    phase: read
+    question_assumption: true
+    description: >
+      Per-item ingredient requirement ("each pizza needs 0.5kg of flour to make.").
+    generation_quantities:
+      - {slot: ing_amt, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, at_start: true, generation_forms: [each, every]}
+        - {slot: req_item, cat: baked_food_item, uncounted: true, number: singular, generation_forms: [pizza, pie]}
+        - {slot: need_v, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needs]}
+        - {slot: ing_amt, cat: mass_measure, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: ing, cat: baking_ingredient, uncounted: true, number: singular, generation_forms: [flour, sugar]}
+        - {lit: to}
+        - {slot: make_v, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [ing_amt]
+    emits:
+      - fact: batch_evidence
+        kind: unit-ingredient-requirement
+        entity: ""
+        container: "{req_item}"
+        measure: "{ing_amt}"
+        attribute: "{ing}"
+        value: ing_amt
+        position: "{ing_amt.span_start}"
+
+  # --- (I) Device setting frequency + percent speed delta + usage duration (r0=284) ---
+  - id: arithmetic/setting-frequency-rate
+    phase: read
+    description: >
+      Baseline event frequency of a device at a named setting
+      ("At the lowest setting, it vibrates at 1600 vibrations per second.").
+    generation_quantities:
+      - {slot: ev, min: 10, max: 100}
+    match:
+      sentence:
+        - {lit: at, at_start: true}
+        - {slot: set_n, cat: device_setting_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: device_setting_level}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: dev, cat: expletive_pronoun, generation_forms: [it]}
+        - {slot: op_v, cat: vibration_operation_verb, finite_form: true, generation_forms: [vibrates]}
+        - {lit: at}
+        - {slot: ev, cat: mechanical_event_noun, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [second, minute]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      dev: [refers]
+    consumes: [ev]
+    emits:
+      - fact: batch_evidence
+        kind: setting-event-rate
+        entity: "{dev}"
+        attribute: "{set_n.qualifier}"
+        measure: "{ev}"
+        container: "{per}"
+        verb: "{op_v}"
+        value: ev
+        position: "{ev.span_start}"
+
+  - id: arithmetic/setting-percent-speed-delta
+    phase: read
+    description: >
+      Percentage speed change of a device at another setting
+      ("At the highest setting, it vibrates 60% faster.").
+    match:
+      sentence:
+        - {lit: at, at_start: true}
+        - {slot: set_n, cat: device_setting_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: device_setting_level}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: dev, cat: expletive_pronoun, generation_forms: [it]}
+        - {slot: op_v, cat: vibration_operation_verb, finite_form: true, generation_forms: [vibrates]}
+        - {slot: pct, type: fraction, fraction_positive: true}
+        - {slot: dir, cat: task_completion_speed_comparative, generation_forms: [faster, slower]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      dev: [refers]
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: setting-rate-delta
+        entity: "{dev}"
+        measure: "{set_n}"
+        attribute: "{set_n.qualifier}"
+        verb: "{op_v}"
+        marker: "{dir}"
+        fraction: pct
+        value: "1"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/device-usage-duration-at-setting
+    phase: read
+    description: >
+      Duration a person operates a device at a named setting
+      ("Matt uses it for 5 minutes at the highest setting.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: use_v, cat: conveyance_use, finite_form: true, generation_forms: [uses, used]}
+        - {slot: dev, cat: expletive_pronoun, generation_forms: [it]}
+        - {lit: for}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: at}
+        - {slot: set_n, cat: device_setting_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: device_setting_level}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      dev: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: device-usage-at-setting
+        entity: "{who}"
+        measure: "{dev}"
+        container: "{dur}"
+        attribute: "{set_n.qualifier}"
+        value: dur
+        position: "{dur.span_start}"
+
+  # --- (J) Multi-occasion fractional dose + whole daily dose + package count (r0=299) ---
+  - id: arithmetic/multi-occasion-fractional-dose
+    phase: read
+    description: >
+      Fractional item dose given across two conjoined daily occasions
+      ("Basil gets 1/2 of a dog cookie in the morning and before bed.").
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: get_v, cat: return_action, finite_form: true, generation_forms: [gets]}
+        - {slot: frac, type: fraction, fraction_positive: true}
+        - {lit: of}
+        - {slot: item, cat: baked_food_item, uncounted: true, number: singular, generation_forms: [cookie]}
+        - {slot: p1, cat: temporal_occasion_preposition, generation_forms: [in]}
+        - {slot: occ1, cat: daily_occasion_noun, uncounted: true, number: singular, generation_forms: [morning]}
+        - {lit: and}
+        - {slot: p2, cat: temporal_occasion_preposition, generation_forms: [before]}
+        - {slot: occ2, cat: daily_occasion_noun, uncounted: true, number: singular, generation_forms: [bed, night]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - distinct: [occ1, occ2]
+      - absent: {cat: negation}
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: multi-occasion-dose
+        entity: "{who}"
+        measure: "{item}"
+        attribute: "{occ1}"
+        site: "{occ2}"
+        fraction: frac
+        value: "2"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/daytime-whole-dose
+    phase: read
+    description: >
+      Additional whole-item daily dose during the day
+      ("She gets 2 whole cookies during the day.").
+    generation_quantities:
+      - {slot: amt, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: get_v, cat: return_action, finite_form: true, generation_forms: [gets]}
+        - {slot: amt, cat: baked_food_item, counted: true, value_positive: true}
+        - {slot: prep, cat: during_preposition, generation_forms: [during]}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, get_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: daily-whole-dose
+        entity: "{who}"
+        measure: "{amt}"
+        container: "{per}"
+        value: amt
+        position: "{amt.span_start}"
+
+  - id: arithmetic/packaged-count-per-container
+    phase: read
+    description: >
+      Item count packaged per container
+      ("Basil's cookies are packaged with 45 cookies per box.").
+    generation_quantities:
+      - {slot: cnt, min: 10, max: 60}
+    match:
+      sentence:
+        - {slot: items, cat: baked_food_item, possessed: true, uncounted: true, number: plural, generation_forms: [cookies]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are]}
+        - {slot: pkg_v, cat: packaging_verb, past_participle: true, generation_forms: [packaged]}
+        - {lit: with}
+        - {slot: cnt, cat: baked_food_item, counted: true, value_positive: true}
+        - {lit: per}
+        - {slot: cont, cat: fill_container_noun, uncounted: true, number: singular, generation_forms: [box, bag]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [items, cnt]
+      - absent: {cat: negation}
+    consumes: [cnt]
+    emits:
+      - fact: batch_evidence
+        kind: package-count-per-container
+        entity: "{items.owner}"
+        measure: "{cnt}"
+        container: "{cont}"
+        value: cnt
+        position: "{cnt.span_start}"
+
+asks:
+  # --- (A) r0=207 ---
+  - id: ask/periodic-activity-duration-rate
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [hours, minutes]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: act, cat: community_activity_verb, bare_form: true, generation_forms: [volunteer, practice]}
+        - {lit: per}
+        - {slot: target_per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [year, month]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: periodic-activity-duration-rate
+      entity: "{who}"
+      unit: "{unit}"
+      verb: "{act}"
+      target_per: "{target_per}"
+
+  # --- (B) r0=212 ---
+  # Core ask for daily practice hours ("how many hours a day will he need to
+  # practice?"). Pairs with `weekly-practice-and-vacation-schedule`.
+  - id: ask/required-daily-hours-under-schedule
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [hours, minutes]}
+        - {role: unit_rate_article, consume_skipped: true}
+        - {slot: per_day, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: need_v, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: act_v, cat: timed_activity_verb, bare_form: true, generation_forms: [practice]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: required-daily-hours-under-schedule
+      entity: "{who}"
+      unit: "{unit}"
+      per_day: "{per_day}"
+
+  # --- (C1) r0=219 ---
+  - id: ask/required-rate-to-match-record
+    local_evidence:
+      - kind: match-record-goal
+        role: goal
+        status: intended
+        anchors: [tie_v, rec]
+        connector: to
+        fields: [rec_owner]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: edible_quantity_object, uncounted: true, number: plural}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: have_v, cat: plain_have_state, bare_form: true, generation_forms: [have]}
+        - {lit: to}
+        - {slot: act_v, cat: consumption_quantity_verb, bare_form: true, generation_forms: [eat]}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [minute, hour]}
+        - {lit: to}
+        - opt:
+            - {lit: at}
+            - {slot: least_q, cat: least_bound_quantifier, generation_forms: [least]}
+          generation_include: true
+        - {slot: tie_v, cat: match_tie_verb, bare_form: true, generation_forms: [tie, match]}
+        - opt: [{slot: rec_first, type: name}]
+        - {slot: rec, cat: record_target_noun, possessed: true, uncounted: true, number: singular, generation_forms: [record]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: required-remaining-rate
+      mode: "record"
+      entity: "{who}"
+      measure: "{item}"
+      per: "{per}"
+      rec_owner: "{rec.owner}"
+
+  # --- (C2) r0=222 ---
+  - id: ask/required-rate-over-remaining-duration
+    local_evidence:
+      - kind: completion-horizon
+        role: goal
+        status: intended
+        anchors: [for_dur]
+        connector: for
+        fields: [for_dur_val, for_dur_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: text_skill_unit, uncounted: true, number: plural, generation_forms: [pages]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: need_v, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: act_v, cat: content_progress_quantity_verb, bare_form: true, generation_forms: [read]}
+        - {slot: each, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day]}
+        - {lit: for}
+        - {slot: for_dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: to}
+        - {slot: comp_v, cat: assignment_completion_verb, bare_form: true, generation_forms: [complete]}
+        - {slot: poss, cat: possessive_determiner, generation_forms: [her, his]}
+        - {slot: task, cat: activity_context, uncounted: true, number: singular, generation_forms: [assignment]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+      poss: [refers]
+    resolves:
+      consumer: required-remaining-rate
+      mode: "assignment"
+      entity: "{who}"
+      measure: "{item}"
+      per: "{per}"
+      for_dur_val: "{for_dur.value}"
+      for_dur_unit: "{for_dur}"
+
+  # --- (D) r0=220 ---
+  - id: ask/more-fuel-needed-for-trip
+    local_evidence:
+      - kind: trip-distance-goal
+        role: goal
+        status: intended
+        anchors: [dist]
+        connector: to
+        fields: [dist_val, dist_unit, return_adv]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: more_tok, cat: quantity_more_dir, generation_forms: [more]}
+        - {slot: unit, cat: partitive_volume_measure, uncounted: true, number: plural, generation_forms: [gallons]}
+        - {lit: of}
+        - {slot: sub, cat: fuel_substance, uncounted: true, number: singular, generation_forms: [gas, fuel]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: need_v, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: mot_v, cat: motion, bare_form: true, generation_forms: [travel, drive]}
+        - {slot: dist, cat: journey_distance_measure, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{slot: ret, cat: return_direction_adverb, generation_forms: ["back and forth"]}]
+          generation_include: true
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: additional-fuel-needed
+      entity: "{who}"
+      unit: "{unit}"
+      substance: "{sub}"
+      dist_val: "{dist.value}"
+      dist_unit: "{dist}"
+      return_adv: "{ret}"
+
+  # --- (E) r0=244 ---
+  # Core ask for distance covered during a duration ("what distance would he
+  # make during 120 minutes?"). Pairs with `constant-speed-regime-assumption`.
+  - id: ask/constant-speed-distance
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: dist_n, cat: distance_metric_noun, uncounted: true, number: singular, generation_forms: [distance]}
+        - {slot: mod2, type: modal, generation_forms: [would]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: make_v, cat: distance_coverage_verb, bare_form: true, generation_forms: [make, travel]}
+        - {slot: prep, cat: during_preposition, generation_forms: [during]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: constant-speed-distance
+      dur_val: "{dur.value}"
+      dur_unit: "{dur}"
+
+  # --- (F) r0=266 ---
+  - id: ask/weekly-venue-duration
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [hours, minutes]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: spend_v, cat: spend_verb, bare_form: true, generation_forms: [spend]}
+        - {lit: at}
+        - {slot: place, cat: activity_location, uncounted: true, number: singular}
+        - {role: unit_rate_article, consume_skipped: true}
+        - {slot: target_per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [week, month]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: weekly-venue-duration
+      entity: "{who}"
+      unit: "{unit}"
+      place: "{place}"
+      target_per: "{target_per}"
+
+  # --- (G) r0=267 ---
+  # Core ask for items makeable from leftover ingredient ("how many pizzas can
+  # he make to bring home with the flour left?"). Pairs with `unit-ingredient-requirement`.
+  - id: ask/items-makeable-from-remaining-stock
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: baked_food_item, uncounted: true, number: plural, generation_forms: [pizzas, pies]}
+        - {slot: mod, type: modal, generation_forms: [can]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: make_v2, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake]}
+        - opt:
+            - {lit: to}
+            - {slot: bring_v, cat: supply_transport_verb, bare_form: true, generation_forms: [bring]}
+            - {slot: home_a, cat: home_direction_adverb, generation_forms: [home]}
+          generation_include: true
+        - {lit: with}
+        - {slot: ing2, cat: baking_ingredient, uncounted: true, number: singular, generation_forms: [flour, sugar]}
+        - {slot: left_v, cat: batch_left_verb, generation_forms: [left]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: remaining-stock-production-count
+      entity: "{who}"
+      item: "{item}"
+      ing_name: "{ing2}"
+
+  # --- (H) r0=270 ---
+  # Core asks for periodic service bill ("what's / what is the phone bill at
+  # the end of the month?"). Pairs with `unit-call-duration-premise` and
+  # `periodic-customer-contact-count`.
+  - id: ask/periodic-service-bill-contracted
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {role: contracted_copula, slot: contraction, capture_role: possessive}
+        - {slot: bill, cat: charge, uncounted: true, number: singular, generation_forms: [bill]}
+        - {lit: at}
+        - {slot: end_n, cat: period_end_boundary_noun, uncounted: true, number: singular, generation_forms: [end]}
+        - {lit: of}
+        - {slot: bill_per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      contraction: [owner, owned]
+    resolves:
+      consumer: periodic-service-bill
+      bill_per: "{bill_per}"
+
+  - id: ask/periodic-service-bill
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: bill, cat: charge, uncounted: true, number: singular, generation_forms: [bill]}
+        - {lit: at}
+        - {slot: end_n, cat: period_end_boundary_noun, uncounted: true, number: singular, generation_forms: [end]}
+        - {lit: of}
+        - {slot: bill_per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: periodic-service-bill
+      bill_per: "{bill_per}"
+
+  # --- (I) r0=284 ---
+  - id: ask/total-device-events-experienced
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: ev, cat: mechanical_event_noun, uncounted: true, number: plural, generation_forms: [vibrations]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: exp_v, cat: sensation_experience_verb, bare_form: true, generation_forms: [experience]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: device-setting-event-total
+      entity: "{who}"
+      event: "{ev}"
+
+  # --- (J) r0=299 ---
+  - id: ask/containers-needed-for-duration
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: cont, cat: fill_container_noun, uncounted: true, number: plural, generation_forms: [boxes, bags]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: need_v, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: last_v, cat: event_duration_verb, bare_form: true, generation_forms: [last]}
+        - opt: [{slot: obj, cat: singular_animate_object_pronoun, generation_forms: [her, him]}]
+          generation_include: true
+        - {lit: for}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      who: [refers]
+      obj: [refers]
+    resolves:
+      consumer: containers-needed-for-duration
+      entity: "{who}"
+      container: "{cont}"
+      dur_val: "{dur.value}"
+      dur_unit: "{dur}"

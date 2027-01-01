@@ -1,0 +1,586 @@
+format: rulekit/rules@1
+# Phase 1 (GSM8K 201–300): Denominated cash, multi-item purchase residuals,
+# equal-spend two-buyer balances, change-implied consumption rates, and
+# impersonal per-unit reproduction services with conditional tender.
+
+templates:
+  # --- (A) Equal-spend two-buyer balances (r0=223) ---
+  same-amount-spent:
+    parameters:
+      description: ""
+      subject_tokens: []
+      extra_where: []
+      satisfies: {}
+      entity: ""
+      container: ""
+    rule:
+      phase: read
+      description: {parameter: description}
+      match:
+        sentence:
+          - {parameter: subject_tokens}
+          - {slot: spend, cat: spend_verb, finite_form: true, generation_forms: [spent, paid]}
+          - {slot: same_amt, cat: quantity_amount_noun, qualified: true, qualifier_cat: identity_descriptor, uncounted: true, number: singular}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      emits:
+        - fact: batch_evidence
+          kind: equal-spend-pair
+          entity: {parameter: entity}
+          container: {parameter: container}
+          measure: ""
+          value: 0
+          position: "{spend.span_start}"
+
+variants:
+  - id: arithmetic/same-amount-spent-pronoun
+    template: same-amount-spent
+    arguments:
+      description: >
+        Two previously introduced buyers spent the same total amount
+        ("They spent the same amount.", "Both spent the same sum.").
+      subject_tokens:
+        - {slot: who, cat: clause_subject_personal_pronoun, number: plural, at_start: true, generation_forms: [they]}
+      extra_where:
+        - number_compatible: [who, spend]
+      satisfies:
+        who: [refers]
+      entity: "{who}"
+
+  - id: arithmetic/same-amount-spent-named
+    template: same-amount-spent
+    arguments:
+      description: >
+        Named pair sibling of `same-amount-spent-pronoun`
+        ("Owen and Nora spent the same amount.").
+      subject_tokens:
+        - {slot: first, type: name, at_start: true}
+        - {lit: and}
+        - {slot: second, type: name}
+      extra_where:
+        - distinct: [first, second]
+      entity: "{first}"
+      container: "{second}"
+
+rules:
+  - id: arithmetic/partitive-and-unit-priced-order
+    phase: read
+    description: >
+      Itemized purchase combining a flat-priced partitive container item and a
+      counted unit-priced item ("Andy bought a can of soda at $1 and two
+      hamburgers at $2 each.").
+    generation_profiles:
+      - slots: {cont: quantity_container, item1: food, item2: food}
+    generation_quantities:
+      - {slot: p1, min: 1, max: 10}
+      - {slot: item2, min: 2, max: 6}
+      - {slot: p2, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: itemized_acquisition_verb, finite_form: true, generation_forms: [bought, ordered]}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: cont, cat: quantity_container, uncounted: true, number: singular, generation_forms: [can, bottle, cup]}
+        - {lit: of}
+        - {slot: item1, cat: purchase_item, uncounted: true, number: singular}
+        - {slot: p1_prep, cat: transaction_unit_price_preposition, generation_forms: [at]}
+        - {slot: p1, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: and}
+        - {slot: item2, cat: purchase_item, counted: true, value_positive: true}
+        - {slot: p2_prep, cat: transaction_unit_price_preposition, generation_forms: [at]}
+        - {slot: p2, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - distinct: [item1, item2]
+      - same_lemma: [p1, p2]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [p1, item2, p2]
+    emits:
+      - fact: batch_evidence
+        kind: equal-spend-line-priced
+        entity: "{who}"
+        measure: "{p1}"
+        value: p1
+        per_member: 1
+        container: "{item1}"
+        position: "{p1.span_start}"
+      - fact: batch_evidence
+        kind: equal-spend-line-priced
+        entity: "{who}"
+        measure: "{p2}"
+        value: p2
+        per_member: item2
+        container: "{item2}"
+        position: "{p2.span_start}"
+
+  - id: arithmetic/flat-priced-and-unpriced-order
+    phase: read
+    description: >
+      Itemized purchase combining a flat-priced counted item and one unpriced
+      item ("Bob ordered two sandwiches for $3 and a can of fruit drink.",
+      "Nora bought two muffins for $4 and a juice.").
+    generation_profiles:
+      - slots: {item1: food, cont: quantity_container, item2: food}
+    generation_quantities:
+      - {slot: item1, min: 2, max: 6}
+      - {slot: p1, min: 2, max: 20}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: itemized_acquisition_verb, finite_form: true, generation_forms: [ordered, bought]}
+        - {slot: item1, cat: purchase_item, counted: true, value_positive: true}
+        - {slot: p1_prep, cat: transaction_unit_price_preposition, generation_forms: [for]}
+        - {slot: p1, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: and}
+        - {role: indefinite_article, consume_skipped: true}
+        - opt:
+            - {slot: cont, cat: quantity_container, uncounted: true, number: singular, generation_forms: [can, bottle, cup]}
+            - {lit: of}
+        - {slot: item2, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - distinct: [item1, item2]
+      - absent: {cat: negation}
+    consumes: [item1, p1]
+    emits:
+      - fact: batch_evidence
+        kind: equal-spend-line-priced
+        entity: "{who}"
+        measure: "{p1}"
+        value: p1
+        per_member: 1
+        container: "{item1}"
+        marker: flat-bundle
+        position: "{p1.span_start}"
+      - fact: batch_evidence
+        kind: equal-spend-line-unpriced
+        entity: "{who}"
+        measure: "{item2}"
+        value: 1
+        position: "{item2.span_start}"
+
+  # --- (B) Lot total cost & on-sale subset pricing (r0=277) ---
+  - id: arithmetic/bought-items-for-total-cost
+    phase: read
+    description: >
+      A buyer purchased N items for a stated total cost
+      ("Arven bought five puppies for a total cost of $800.").
+    generation_profiles:
+      - slots: {item: counted_holding_item}
+    generation_quantities:
+      - {slot: item, min: 3, max: 12}
+      - {slot: amt, min: 50, max: 900}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, purchased]}
+        - {slot: item, cat: counted_holding_item, counted: true, value_min: 2}
+        - {lit: for}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: agg, cat: prenominal_group_total_marker, generation_forms: [total]}
+        - {slot: cost_n, cat: charge, uncounted: true, number: singular, generation_forms: [cost, price]}
+        - {lit: of}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - absent: {cat: negation}
+    consumes: [item, amt]
+    emits:
+      - fact: batch_evidence
+        kind: lot-total-cost
+        entity: "{who}"
+        measure: "{item}"
+        value: amt
+        per_member: item
+        container: "{amt}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/subset-on-sale-unit-price
+    phase: read
+    description: >
+      A counted subset of items carries a promotional per-unit price
+      ("Three puppies are on sale for $150 each.").
+    generation_profiles:
+      - slots: {item: counted_holding_item}
+    generation_quantities:
+      - {slot: item, min: 1, max: 6}
+      - {slot: amt, min: 10, max: 200}
+    match:
+      sentence:
+        - {slot: item, cat: counted_holding_item, counted: true, value_positive: true, at_start: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: on}
+        - {slot: sale, cat: completed_sale, uncounted: true, number: singular, generation_forms: [sale]}
+        - {lit: for}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, cop]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [item, amt]
+    emits:
+      - fact: batch_evidence
+        kind: subset-unit-price
+        entity: ""
+        measure: "{item}"
+        value: amt
+        per_member: item
+        container: "{amt}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/uniform-cost-assumption
+    phase: read
+    question_assumption: true
+    question_consumers: [remaining-subset-unit-price]
+    description: >
+      Condition that remaining items all carry the same unit price
+      ("They cost the same.", "...if they cost the same?").
+    match:
+      sentence:
+        - {slot: they_tok, cat: clause_subject_personal_pronoun, number: plural, at_start: true, generation_forms: [they]}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: same, cat: identity_descriptor, generation_forms: [same]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      they_tok: [refers]
+    emits:
+      - fact: batch_evidence
+        kind: uniform-cost-policy
+        entity: ""
+        measure: ""
+        attribute: "{same}"
+        value: "1"
+        position: "{same.span_start}"
+
+  # --- (C) Measure unit price, remaining change & consumption span (r0=239) ---
+  - id: arithmetic/relative-measure-unit-price
+    phase: read
+    description: >
+      Relative clause stating a per-measure unit price of a purchased good
+      ("He goes to buy peanuts, which cost $3 a pound.").
+    generation_profiles:
+      - slots: {item: food, unit: mass_unit}
+    generation_quantities:
+      - {slot: amt, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: item, cat: purchase_item, uncounted: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {role: relative_link}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {role: unit_rate, consume_skipped: true}
+        - {slot: unit, cat: mass_unit, uncounted: true, number: singular, generation_forms: [pound, kilogram, ounce]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: measure-unit-price
+        entity: ""
+        measure: "{item}"
+        value: amt
+        container: "{unit}"
+        attribute: "{amt}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/purchase-change-remaining
+    phase: read
+    description: >
+      Remaining cash held as change after purchasing ("Frank has $4 in change.",
+      "He buys what he wants and has $4 in change.").
+    generation_quantities:
+      - {slot: amt, min: 1, max: 50}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - opt:
+            - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buys, bought]}
+            - {lit: what}
+            - {slot: who2, type: pronoun}
+            - {slot: want, cat: quantity_preference_predicate, finite_form: true, generation_forms: [wants, wanted]}
+            - {lit: and}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: chg, cat: cash_remainder_noun, uncounted: true, number: singular, generation_forms: [change]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: purchase-change-remaining
+        entity: "{who}"
+        measure: "{amt}"
+        value: amt
+        position: "{amt.span_start}"
+
+  - id: arithmetic/consume-all-in-duration
+    phase: read
+    description: >
+      Planned or actual consumption of an entire purchased stock over one
+      duration ("He plans to eat the peanuts all in one week.",
+      "Nora eats the apples all in 5 days.").
+    generation_profiles:
+      - slots: {item: food}
+    generation_quantities:
+      - {slot: dur, min: 1, max: 4}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - opt:
+            - {slot: plan, cat: consumption_plan_verb, finite_form: true, generation_forms: [plans, planned]}
+            - {lit: to}
+          generation_include: true
+        - {slot: act, cat: resource_consumption_loss_verb, generation_forms: [eat]}
+        - {slot: item, cat: purchase_item, uncounted: true, referential: true}
+        - {slot: all_tok, cat: group_total_quantifier}
+        - {lit: in}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      all_tok: [collection]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: consume-over-duration
+        entity: "{who}"
+        measure: "{item}"
+        value: dur
+        container: "{dur}"
+        verb: "{act}"
+        position: "{dur.span_start}"
+
+  # --- (D) Impersonal per-unit service cost & planned copies/purchases (r0=300) ---
+  - id: arithmetic/impersonal-unit-service-cost
+    phase: read
+    description: >
+      Impersonal per-unit reproduction or service rate ("It costs $.10 to print
+      one page.", "It costs $2 to copy one page.").
+    generation_quantities:
+      - {slot: amt, min: 1, max: 5}
+      - {slot: unit, values: [1]}
+    match:
+      sentence:
+        - {slot: it_pron, cat: singular_inanimate_pronoun, at_start: true}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs, cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: to}
+        - {slot: act, cat: service_reproduction_verb, bare_form: true, generation_forms: [print, copy, scan]}
+        - {slot: unit, cat: output_quantity_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      it_pron: [refers]
+    consumes: [amt, unit]
+    emits:
+      - fact: batch_evidence
+        kind: impersonal-service-rate
+        entity: ""
+        verb: "{act}"
+        measure: "{unit}"
+        value: amt
+        per_member: unit
+        container: "{amt}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/planned-copy-extent-service
+    phase: read
+    description: >
+      Planned reproduction of N copies of an extent-attributed document
+      ("Jenny wants to print 7 copies of her 25-page essay.").
+    generation_quantities:
+      - {slot: copies, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - opt: [{lit: also}]
+        - {slot: want, cat: quantity_preference_predicate, finite_form: true, generation_forms: [wants, wanted]}
+        - {lit: to}
+        - {slot: act, cat: service_reproduction_verb, bare_form: true, generation_forms: [print, copy, scan]}
+        - {slot: copies, cat: reproduced_copy_noun, counted: true, value_positive: true}
+        - {lit: of}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: doc, cat: attributed_document_noun, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, want]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [copies, doc]
+    emits:
+      - fact: batch_evidence
+        kind: planned-extent-service
+        entity: "{who}"
+        verb: "{act}"
+        measure: "{doc.attributive_unit}"
+        value: copies
+        per_member: "{doc.attributive_value}"
+        container: "{doc}"
+        position: "{copies.span_start}"
+
+  - id: arithmetic/planned-item-each-cost
+    phase: read
+    description: >
+      Planned purchase of N items with a relative per-unit cost clause
+      ("She also wants to buy 7 pens that each cost $1.50.").
+    generation_profiles:
+      - slots: {item: tangible_purchase_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+      - {slot: amt, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - opt: [{lit: also}]
+        - {slot: want, cat: quantity_preference_predicate, finite_form: true, generation_forms: [wants, wanted]}
+        - {lit: to}
+        - {slot: buy, cat: purchase, bare_form: true, generation_forms: [buy, purchase]}
+        - {slot: item, cat: purchase_item, counted: true, value_positive: true}
+        - {role: restrictive_link}
+        - {slot: each_tok, cat: partitive_distributive_quantifier}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, want]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [item, amt]
+    emits:
+      - fact: batch_evidence
+        kind: planned-unit-purchase
+        entity: "{who}"
+        measure: "{item}"
+        value: item
+        per_member: amt
+        container: "{amt}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/cash-tender-payment
+    phase: read
+    question_assumption: true
+    description: >
+      Cash tender offered to a store or shop, optionally denominated in bills
+      ("She pays the store with 2 twenty dollar bills.",
+      "If Nora pays the shop with $50, ..."). Bare tenders without a store
+      object ("He paid with a $50 bill.") remain handled by the general fold.
+    generation_quantities:
+      - {slot: tender, min: 10, max: 90}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - {slot: pay, cat: payment_verb, finite_form: true, generation_forms: [pays, paid]}
+        - {slot: dest, cat: sale_context_location, uncounted: true, number: singular, generation_forms: [store, shop]}
+        - {lit: with}
+        - {slot: tender, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{slot: tok, cat: cashtoken, uncounted: true, generation_forms: [bill, bills]}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, pay]
+      - absent: {cat: negation}
+    consumes: [tender]
+    emits:
+      - fact: quantity
+        attribution: {predicate: pay, actor: who}
+        entity: "{who}"
+        measure: "{tender}"
+        value: tender
+        verb: "{pay}"
+        segment: "{tender.uid}"
+
+asks:
+  # Core ask for remaining uniform subset unit price ("How much does each of
+  # those two other puppies cost?"). Pairs with `uniform-cost-assumption`.
+  - id: ask/remaining-subset-unit-price
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: each_tok, cat: partitive_distributive_quantifier}
+        - {lit: of}
+        - {slot: rem, cat: counted_holding_item, counted: true, qualified: true, qualifier_cat: contrastive_counterpart, value_min: 1}
+        - {slot: cost, cat: price_verb, bare_form: true, generation_forms: [cost]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      each_tok: [collection]
+    resolves:
+      consumer: remaining-subset-unit-price
+      item: "{rem}"
+      remaining_count: "{rem.value}"
+
+  # Split core ask for average daily/periodic consumption rate implied by
+  # cash-minus-change spend ("How many pounds does he eat on average per day?").
+  - id: ask/average-measure-per-period
+    local_evidence:
+      - kind: reporting-period
+        role: input
+        status: specified
+        anchors: [per_unit]
+        connector: per
+        fields: [per_unit]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: mass_unit, uncounted: true, number: plural, generation_forms: [pounds, kilograms]}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, type: entity}
+        - {slot: act, cat: resource_consumption_loss_verb, bare_form: true, generation_forms: [eat]}
+        - {lit: on}
+        - {slot: avg, cat: mean_aggregate, generation_forms: [average]}
+        - {role: period_rate, consume_skipped: true}
+        - {slot: per_unit, cat: duration_measure, uncounted: true, number: singular, generation_forms: [day, hour, week]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    resolves:
+      consumer: cash-change-consumption-rate
+      entity: "{who}"
+      unit: "{unit}"
+      verb: "{act}"
+      per_unit: "{per_unit}"
+
+  # Core ask for change received from a cash tender ("How much money should
+  # she get in change?"). Pairs with `cash-tender-payment`.
+  - id: ask/change-from-conditional-tender
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {slot: mod, cat: planned_progress_modal, generation_forms: [should]}
+        - {slot: who, type: entity}
+        - {slot: rec, cat: change_receipt_verb, bare_form: true, generation_forms: [get, receive]}
+        - {lit: in}
+        - {slot: chg, cat: cash_remainder_noun, uncounted: true, number: singular, generation_forms: [change]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: service-and-purchase-change
+      entity: "{who}"

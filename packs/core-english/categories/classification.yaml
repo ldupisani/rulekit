@@ -165,3 +165,6 @@ attribute_compatibility:
   - ordered_assessment
   inventory_classification_attribute:
   - inventory_item
+  identity_descriptor:
+  - birthday_noun
+  - gift_item_noun

@@ -616,10 +616,20 @@ def _unit_price_from_total(
         q for q in store.by_kind(Quantity)
         if q.owner == entity and reg.word_in_category(q.measure, "currency")
     ]
+    spend_fallback = False
+    if not totals:
+        totals = [
+            q for q in store.by_kind(Quantity)
+            if q.entity == entity
+            and q.owner is None
+            and reg.word_in_category(q.measure, "currency")
+            and reg.word_in_category(q.verb, "spend_verb")
+        ]
+        spend_fallback = bool(totals)
     if len(totals) != 1:
         return None
     total = totals[0]
-    if (not reg.word_in_category(total.entity, "purchase_collection_noun")
+    if ((not spend_fallback and not reg.word_in_category(total.entity, "purchase_collection_noun"))
             or total.provenance.sentence < holder.provenance.sentence
             or holder.provenance.assumption or total.provenance.assumption
             or holder.time != total.time or holder.measure_qualifier

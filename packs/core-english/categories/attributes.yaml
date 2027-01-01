@@ -202,6 +202,34 @@ attrs:
   fiftieth: {ordinal_index: 50}
   hundredth: {ordinal_index: 100}
   thousandth: {ordinal_index: 1000}
+  boy: {binary_cohort_pair: 1}
+  girl: {binary_cohort_pair: 1}
+  man: {binary_cohort_pair: 2}
+  woman: {binary_cohort_pair: 2}
+  adult: {binary_cohort_pair: 3}
+  child: {binary_cohort_pair: 3}
+  male: {binary_cohort_pair: 4}
+  female: {binary_cohort_pair: 4}
+  son: {binary_cohort_pair: 5}
+  daughter: {binary_cohort_pair: 5}
+  brother: {binary_cohort_pair: 6}
+  sister: {binary_cohort_pair: 6}
+  husband: {binary_cohort_pair: 7}
+  wife: {binary_cohort_pair: 7}
+  father: {binary_cohort_pair: 8}
+  mother: {binary_cohort_pair: 8}
+  halfway: {progress_fraction: 0.5}
+  back and forth: {trip_multiplier: 2}
+  faster: {speed_delta_sign: 1}
+  slower: {speed_delta_sign: -1}
+  maximum: {is_upper_bound_speed: 1}
+  constant: {is_constant_speed: 1}
+  month: {word_problem_weeks: 4}
+  shorten: {duration_delta_sign: -1}
+  lengthen: {duration_delta_sign: 1}
+  extend: {duration_delta_sign: 1}
+  more: {count_dir_sign: 1}
+  fewer: {count_dir_sign: -1}
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:

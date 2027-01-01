@@ -1,0 +1,352 @@
+format: rulekit/rules@1
+# Phase 8 (GSM8K 201–300): Coin comparative chains (`coin-sum-in-cents`),
+# cut-length sequential remainders (explicit section/length asks; unitless
+# stays safely declined), and multi-piece production profit (strict finite
+# 'has' only — progressive 'is having' stays safely declined).
+
+rules:
+  # --- (A) Conjoined two-step coin comparative chain (r0=218) ---
+  # Single-clause coin comparisons ("He has 2 more quarters than nickels.")
+  # are read directly by core.yaml's `arithmetic/anchored-relation` (Relation).
+  - id: arithmetic/coin-comparative-two-step
+    phase: read
+    description: >
+      Two conjoined coin-count comparisons for one holder
+      ("He has 2 more quarters than nickels and 4 more dimes than quarters.").
+    generation_quantities:
+      - {slot: n1, min: 1, max: 10}
+      - {slot: n2, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [has]}
+        - {slot: n1, type: number, value_positive: true}
+        - {slot: dir1, cat: count_quantity_delta, generation_forms: [more, fewer]}
+        - {slot: c1, cat: coin, uncounted: true, number: plural, generation_forms: [quarters, dimes]}
+        - {lit: than}
+        - {slot: c2, cat: coin, uncounted: true, number: plural, generation_forms: [nickels, pennies]}
+        - {lit: and}
+        - {slot: n2, type: number, value_positive: true}
+        - {slot: dir2, cat: count_quantity_delta, generation_forms: [more, fewer]}
+        - {slot: c3, cat: coin, uncounted: true, number: plural, generation_forms: [dimes, pennies]}
+        - {lit: than}
+        - {slot: c4, cat: coin, uncounted: true, number: plural, generation_forms: [quarters, nickels]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have_v]
+      - distinct: [c1, c2]
+      - distinct: [c3, c4]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      n1: [quantifies]
+      n2: [quantifies]
+    consumes: [n1, n2]
+    emits:
+      - fact: batch_evidence
+        kind: coin-count-offset
+        entity: "{who}"
+        measure: "{c1}"
+        container: "{c2}"
+        marker: "{dir1}"
+        value: n1
+        position: "{n1.span_start}"
+      - fact: batch_evidence
+        kind: coin-count-offset
+        entity: "{who}"
+        measure: "{c3}"
+        container: "{c4}"
+        marker: "{dir2}"
+        value: n2
+        position: "{n2.span_start}"
+
+  # --- (B) Cut-length sequential remainders (r0=229* explicit clean form) ---
+  - id: arithmetic/split-length-into-sections
+    phase: read
+    description: >
+      Splitting a measured length into equal length-qualified sections
+      ("She splits it up into 25-foot sections.").
+    generation_quantities:
+      - {slot: sec, min: 5, max: 40}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: split_v, cat: divide, finite_form: true, generation_forms: [splits]}
+        - {slot: it_p, cat: expletive_pronoun, generation_forms: [it]}
+        - opt: [{slot: up_p, cat: ascent_particle, generation_forms: [up]}]
+          generation_include: true
+        - {lit: into}
+        - {slot: sec, cat: route_segment_unit, attributive_counted: true, qualified: true, qualifier_cat: length_measure}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, split_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      it_p: [refers]
+    consumes: [sec]
+    emits:
+      - fact: batch_evidence
+        kind: cut-length-into-sections
+        entity: "{who}"
+        container: "{sec}"
+        measure: "{sec.qualifier}"
+        value: sec
+        position: "{sec.span_start}"
+
+  - id: arithmetic/give-fraction-of-that
+    phase: read
+    description: >
+      Transferring a fractional share of the cut sections to a recipient
+      ("She gives 1/4 of that to a friend.").
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gives]}
+        - {slot: frac, type: fraction, fraction_positive: true}
+        - {lit: of}
+        - {role: distal}
+        - {lit: to}
+        - {slot: recip, cat: animate, uncounted: true, number: singular, generation_forms: [friend]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, give_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-fraction-removal
+        entity: "{who}"
+        measure: "section"
+        attribute: "whole"
+        fraction: frac
+        value: "1"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/store-fraction-of-rest
+    phase: read
+    description: >
+      Storing a fractional share of the remaining sections
+      ("She then puts half of the rest in storage.").
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - opt: [{slot: then_a, cat: conditional_consequent_marker, generation_forms: [then]}]
+          generation_include: true
+        - {slot: put_v, cat: resource_transfer_verb, finite_form: true, generation_forms: [puts]}
+        - {slot: frac, type: fraction, fraction_positive: true}
+        - {lit: of}
+        - {slot: rest_n, cat: residual_subset_noun, uncounted: true, number: singular, generation_forms: [rest]}
+        - {lit: in}
+        - {slot: stor, cat: storage_place_noun, uncounted: true, number: singular, generation_forms: [storage]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, put_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-fraction-removal
+        entity: "{who}"
+        measure: "section"
+        attribute: "rest"
+        fraction: frac
+        value: "1"
+        position: "{frac.span_start}"
+
+  # --- (C) Multi-piece production profit (r0=251* clean finite 'has' only) ---
+  - id: arithmetic/unit-piece-price
+    phase: read
+    description: >
+      Sale price per individual piece of a whole baked product
+      ("One pie costs $4 for a piece.").
+    generation_quantities:
+      - {slot: whole, min: 1, max: 1}
+      - {slot: price, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: whole, cat: baked_food_item, counted: true, value_min: 1, value_max: 1}
+        - {slot: cost_v, cat: price_verb, finite_form: true, generation_forms: [costs]}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: for}
+        - {slot: piece_n, cat: partitive_piece_measure, uncounted: true, number: singular, generation_forms: [piece]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [whole, price]
+    emits:
+      - fact: batch_evidence
+        kind: piece-unit-price
+        entity: ""
+        container: "{whole}"
+        attribute: "{piece_n}"
+        measure: "{price}"
+        value: price
+        position: "{price.span_start}"
+
+  # Finite piece-per-whole composition ("Each pie has 3 pieces.") is read
+  # directly by the general fold as a distributive `Quantity` (`pie`/`piece`).
+  - id: arithmetic/timed-production-output
+    phase: read
+    description: >
+      Counted production output of a bakery or shop during a stated duration
+      ("During one hour the bakery can make 12 pies.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 4}
+      - {slot: out, min: 4, max: 30}
+    match:
+      sentence:
+        - {slot: prep, cat: during_preposition, generation_forms: [during], at_start: true}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true, generation_forms: [1 hour, 2 hours, 1 day, 2 days]}
+        - opt: [{role: definite_article, consume_skipped: true}]
+          generation_include: true
+        - {slot: maker, cat: commercial_bakery_maker, uncounted: true, number: singular, generation_forms: [bakery, shop]}
+        - opt: [{slot: mod, type: modal, generation_forms: [can]}]
+          generation_include: true
+        - {slot: make_v, cat: fill_supply_verb, bare_form: true, generation_forms: [make, bake]}
+        - {slot: out, cat: baked_food_item, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [dur, out]
+    emits:
+      - fact: batch_evidence
+        kind: timed-production-output
+        entity: "{maker}"
+        container: "{dur}"
+        measure: "{out}"
+        value: out
+        per_member: dur
+        position: "{out.span_start}"
+
+  - id: arithmetic/unit-creation-cost
+    phase: read
+    description: >
+      Unit production cost incurred by a bakery or shop per baked item
+      ("Creating one pie costs the bakery $0.5.").
+    generation_quantities:
+      - {slot: whole, min: 1, max: 1}
+      - {slot: cost, min: 1, max: 10}
+    match:
+      sentence:
+        - {slot: create_v, cat: production_gerund_verb, present_participle: true, generation_forms: [creating, making]}
+        - {slot: whole, cat: baked_food_item, counted: true, value_min: 1, value_max: 1}
+        - {slot: cost_v, cat: price_verb, finite_form: true, generation_forms: [costs]}
+        - opt: [{role: definite_article, consume_skipped: true}]
+          generation_include: true
+        - {slot: maker, cat: commercial_bakery_maker, uncounted: true, number: singular, generation_forms: [bakery, shop]}
+        - {slot: cost, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [whole, cost]
+    emits:
+      - fact: batch_evidence
+        kind: unit-creation-cost
+        entity: "{maker}"
+        container: "{whole}"
+        measure: "{cost}"
+        value: cost
+        position: "{cost.span_start}"
+
+  - id: arithmetic/sell-all-pieces-assumption
+    phase: read
+    question_assumption: true
+    description: >
+      Assumed sell-through condition that a bakery or shop sells all produced
+      pieces ("the bakery would be able to sell all pie pieces.").
+    match:
+      sentence:
+        - {slot: maker, cat: commercial_bakery_maker, uncounted: true, number: singular, generation_forms: [bakery, shop]}
+        - {slot: mod1, type: modal, generation_forms: [would]}
+        - {lit: be}
+        - {slot: able_a, cat: achievement_capacity_adjective, generation_forms: [able]}
+        - {lit: to}
+        - {slot: sell_v, cat: goods_transaction, bare_form: true, generation_forms: [sell]}
+        - {slot: all_q, cat: universal_plural_quantifier, generation_forms: [all]}
+        - {slot: pieces, cat: partitive_piece_measure, uncounted: true, number: plural, qualified: true, qualifier_cat: baked_food_item}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    emits:
+      - fact: batch_evidence
+        kind: sell-all-pieces-policy
+        entity: "{maker}"
+        container: "{pieces.qualifier}"
+        measure: "{pieces}"
+        value: "1"
+        position: "{pieces.span_start}"
+
+asks:
+  # --- (B1) r0=229* explicit sections ---
+  - id: ask/remaining-sections-on-hand
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: sec, cat: route_segment_unit, uncounted: true, number: plural, generation_forms: [sections]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: keep_v, cat: retention_verb, bare_form: true, generation_forms: [keep]}
+        - {lit: on}
+        - {slot: hand_n, cat: hand_noun, uncounted: true, number: singular, generation_forms: [hand]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: cut-length-remainder
+      mode: "sections"
+      entity: "{who}"
+      section: "{sec}"
+
+  # --- (B2) r0=229* explicit length of material ---
+  - id: ask/remaining-length-of-material-on-hand
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: length_measure, uncounted: true, number: plural, generation_forms: [feet, meters]}
+        - {lit: of}
+        - {slot: mat, cat: length_measurable_material, uncounted: true, number: singular, generation_forms: [cable, rope]}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+        - {slot: keep_v, cat: retention_verb, bare_form: true, generation_forms: [keep]}
+        - {lit: on}
+        - {slot: hand_n, cat: hand_noun, uncounted: true, number: singular, generation_forms: [hand]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: cut-length-remainder
+      mode: "length"
+      entity: "{who}"
+      unit: "{unit}"
+      material: "{mat}"
+
+  # --- (C) r0=251* clean earnings/profit ---
+  # Core ask ("how much money/profit would it make?"). Pairs with
+  # `sell-all-pieces-assumption`.
+  - id: ask/piece-production-earnings
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: metric, cat: bakery_earnings_metric, uncounted: true, number: singular, generation_forms: [money, profit]}
+        - {slot: mod2, type: modal, generation_forms: [would]}
+        - {slot: it_p, cat: expletive_pronoun, generation_forms: [it]}
+        - {slot: make_v, cat: income_action, bare_form: true, generation_forms: [make, earn]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      it_p: [refers]
+    resolves:
+      consumer: piece-production-profit
+      metric: "{metric}"

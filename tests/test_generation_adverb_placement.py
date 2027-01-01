@@ -289,7 +289,20 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/additional-containers-purchase': ((1, 0), 'seq_adv', ((1,),)),
                            'arithmetic/additional-more-containers-purchase': ((1, 0), 'seq_adv', ((1,),)),
                            'arithmetic/loan-repayment-horizon-baseline': ((10,), 'part', ()),
-                           'arithmetic/loan-repayment-horizon-revised': ((6,), 'part', ())}
+                           'arithmetic/loan-repayment-horizon-revised': ((6,), 'part', ()),
+                           'arithmetic/birth-interval-after-prior': ((6, 0), 'ex_a', ((6,),)),
+                           'arithmetic/birth-years-ago': ((8,), 'ago_a', ()),
+                           'arithmetic/end-of-period-multiplicative-gift': ((14, 0), 'alr', ((14,),)),
+                           'arithmetic/full-capacity-minus-free-space': ((9, 0), 'cur_a', ((9,),)),
+                           'arithmetic/partial-progress-done-count': ((0,), 'prog', ()),
+                           'arithmetic/per-day-fractional-addon-duration': ((9, 0), 'up_p', ((9,),)),
+                           'arithmetic/relative-activity-speed-ratio': ((5,), 'spd', ()),
+                           'arithmetic/repeated-annual-gift-years': ((1, 0), 'alw', ((1,),)),
+                           'arithmetic/split-length-into-sections': ((3, 0), 'up_p', ((3,),)),
+                           'arithmetic/store-fraction-of-rest': ((1, 0), 'then_a', ((1,),)),
+                           'arithmetic/turned-age-and-started-activity': ((1, 0), 'rec', ((1,),)),
+                           'arithmetic/venue-allotted-duration': ((1, 0), 'only_adv', ((1,),)),
+                           'arithmetic/weekly-practice-and-vacation-schedule': ((12,), 'off_p', ())}
     assert MOVED_WORD in core.lexicon
     assert set(project.registry.lexicon[MOVED_WORD].senses) == {"adverb"}
     assert project.registry.word_categories.get(MOVED_WORD, ()) == (
@@ -444,7 +457,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "tersely", "thereabouts", "thereinto", "thereout", "thirteenfold", "truly", "twentiethly",
         "unfailingly", "unreservedly", "unstintingly", "unwittingly", "vehemently", "veritably",
         "vividly", "whenso", "whereunder", "whereunto", "whiles", "widdershins", "wittingly",
-        "woefully", "wryly",
+        "woefully", "wryly", "part-time",
     ])
 
 
@@ -563,7 +576,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 917
+    assert len(adverbs) == 918
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

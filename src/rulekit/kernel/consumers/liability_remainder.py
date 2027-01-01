@@ -52,6 +52,10 @@ def liability_remainder(ctx: ConsumerContext):
                      key=lambda e: (e.provenance.sentence, int(e.position)))
     entity = ctx.query.get("entity")
     if not entries and not ctx.store.quarantined and not ctx.store.collisions and not ctx.query.get("role"):
+        from ..sequential_cash_accounts import resolve_fee_liability_shortfall
+        fee_res = resolve_fee_liability_shortfall(ctx)
+        if fee_res is not None:
+            return fee_res
         from ..model import BatchEvidence, Quantity
 
         costs = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "definite-item-cost"]

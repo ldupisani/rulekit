@@ -134,7 +134,7 @@ def test_recursive_optional_class_inventory() -> None:
     # Speech reports can mark the listener with a licensed preposition.
     # A redeemed coupon can specify the item it was applied to.
     # Total selection and transfer each admit a possessive determiner.
-    assert _optional_profile(project) == (744, 1338, 108, 2)
+    assert _optional_profile(project) == (833, 1481, 110, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

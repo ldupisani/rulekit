@@ -12,8 +12,8 @@ categories:
     parent: inanimate_edible_object
     notes: Culinary vegetables; a counted category distinct from flowers and fruit.
 members:
-  flower: [daffodil, daisy, flower, hydrangea, lilac, lily, pansy, petunia, rose, sunflower, tulip]
-  fruit: [apple, apricot, avocado, banana, berry, blackberry, blueberry, cherry, fruit, grape, lemon, mango, olive, 
+  flower: [carnation, daffodil, daisy, flower, hydrangea, lilac, lily, pansy, petunia, rose, sunflower, tulip]
+  fruit: [apple, apricot, avocado, banana, berry, blackberry, blueberry, cherry, fruit, grape, lemon, mango, nectarine, olive, 
       orange, peach, pear, pineapple, plum, raspberry, strawberry, watermelon]
   vegetable:
   - carrot

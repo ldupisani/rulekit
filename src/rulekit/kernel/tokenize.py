@@ -48,7 +48,7 @@ _TOKEN = re.compile(
     # transform); only the fold normalizes, below.
     r"|[^\W\d_]+(?:['’][^\W\d_]+)?"              # words (with contractions)
     r"|['’]s"                                    # bare possessive clitic
-    r"|[.,!?;:]"
+    r"|[.,!?;:–]"
     # Arithmetic signs are semantic boundaries, not disposable whitespace.
     # Keep isolated minus too, without splitting lexical/numeric hyphens, and
     # preserve standalone/rate slashes ("$10/hour", "$1.25/bag") after numeric

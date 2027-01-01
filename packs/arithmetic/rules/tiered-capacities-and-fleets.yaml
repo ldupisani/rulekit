@@ -1,0 +1,795 @@
+format: rulekit/rules@1
+# Phase 4 (GSM8K 201–300): Event guest + plus-one supplies, tiered cycle
+# consumption with conditional extra cycles, partitioned container capacities,
+# counted sets with shortfalls, qualified pack differences, superclass container
+# fleets, and ordinal priced boxes.
+
+templates:
+  fraction-of-guests-bring:
+    parameters:
+      description: ""
+      quantities: []
+      companion_tokens: []
+      satisfies: {}
+      extra_consumes: []
+      per_member: "1"
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities: {parameter: quantities}
+      match:
+        sentence:
+          - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+          - {lit: of}
+          - {slot: guests, cat: person, uncounted: true, number: plural, generation_forms: [guests, visitors]}
+          - {slot: bring, cat: supply_transport_verb, finite_form: true, generation_forms: [bring, brought]}
+          - {parameter: companion_tokens}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      consumes: [frac, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: event-guest-companion-fraction
+          entity: ""
+          measure: "{guests}"
+          value: frac
+          per_member: {parameter: per_member}
+          position: "{frac.span_start}"
+
+  tiered-cycle-demand:
+    parameters:
+      description: ""
+      extra_quantities: []
+      tail_tokens: []
+      extra_consumes: []
+      extra_emits: []
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: w1, min: 1, max: 6}
+        - {slot: w2, min: 1, max: 6}
+        - {parameter: extra_quantities}
+      match:
+        sentence:
+          - {role: existential_subject, consume_skipped: true, at_start: true}
+          - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+          - {slot: w1, cat: wash_cycle_process_noun, counted: true, value_positive: true, qualified: true, qualifier_cat: wash_tier_adjective}
+          - {parameter: tail_tokens}
+          - opt:
+              - {lit: to}
+              - {lit: do}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      consumes: [w1, w2, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: tiered-cycle-demand
+          entity: ""
+          measure: "{w1}"
+          attribute: "{w1.qualifier}"
+          value: w1
+          position: "{w1.span_start}"
+        - fact: batch_evidence
+          kind: tiered-cycle-demand
+          entity: ""
+          measure: "{w2}"
+          attribute: "{w2.qualifier}"
+          value: w2
+          position: "{w2.span_start}"
+        - {parameter: extra_emits}
+
+variants:
+  - id: arithmetic/fraction-of-guests-bring-counted-companion
+    template: fraction-of-guests-bring
+    arguments:
+      description: >
+        Fraction of guests bringing a counted companion
+        ("...and half of the guests bring a plus one (one other person).",
+        "Half of the guests bring 2 friends.").
+      quantities:
+        - {slot: comp, min: 1, max: 3}
+      companion_tokens:
+        - {slot: comp, cat: person, counted: true, value_positive: true}
+      extra_consumes: [comp]
+      per_member: comp
+
+  - id: arithmetic/fraction-of-guests-bring-plus-one
+    template: fraction-of-guests-bring
+    arguments:
+      description: >
+        Fraction of guests bringing one uncounted plus-one companion
+        ("Half of the guests bring a plus one.").
+      companion_tokens:
+        - {role: indefinite_article, consume_skipped: true}
+        - {lit: plus}
+        - {slot: one_n, type: number, value_min: 1, value_max: 1}
+      satisfies:
+        one_n: [quantifies]
+      extra_consumes: [one_n]
+      per_member: "1"
+
+  - id: arithmetic/tiered-cycle-demand-three
+    template: tiered-cycle-demand
+    arguments:
+      description: >
+        Three-tier counted cycle demand
+        ("There are two heavy washes, three regular washes, and one light wash to do.").
+      extra_quantities:
+        - {slot: w3, min: 1, max: 6}
+      tail_tokens:
+        - {lit: ",", consume_skipped: true}
+        - {slot: w2, cat: wash_cycle_process_noun, counted: true, value_positive: true, qualified: true, qualifier_cat: wash_tier_adjective}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: w3, cat: wash_cycle_process_noun, counted: true, value_positive: true, qualified: true, qualifier_cat: wash_tier_adjective}
+      extra_consumes: [w3]
+      extra_emits:
+        - fact: batch_evidence
+          kind: tiered-cycle-demand
+          entity: ""
+          measure: "{w3}"
+          attribute: "{w3.qualifier}"
+          value: w3
+          position: "{w3.span_start}"
+
+  - id: arithmetic/tiered-cycle-demand-two
+    template: tiered-cycle-demand
+    arguments:
+      description: >
+        Two-tier sibling of `tiered-cycle-demand-three`
+        ("There are two heavy washes and three regular washes.").
+      tail_tokens:
+        - {lit: and}
+        - {slot: w2, cat: wash_cycle_process_noun, counted: true, value_positive: true, qualified: true, qualifier_cat: wash_tier_adjective}
+
+rules:
+  - id: arithmetic/plan-to-serve-multi-course-meal
+    phase: read
+    description: >
+      Multi-course meal planned for guests
+      ("He plans to serve a 3-course meal for the guests.").
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, at_start: true, generation_forms: [he, she]}
+        - {slot: plan, cat: loan_decision_verb, finite_form: true, generation_forms: [plans, planned]}
+        - {lit: to}
+        - {slot: serve, cat: meal_service_verb, bare_form: true, generation_forms: [serve, prepare]}
+        - {slot: meal, cat: meal_application, qualified: true, attributive_counted: true, qualifier_cat: meal_course_noun, number: singular}
+        - {lit: for}
+        - {slot: guests, cat: person, uncounted: true, number: plural, generation_forms: [guests, visitors]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, plan]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [meal]
+    emits:
+      - fact: batch_evidence
+        kind: event-meal-courses
+        entity: "{who}"
+        measure: "{meal}"
+        value: "{meal.attributive_value}"
+        container: "{meal.qualifier}"
+        position: "{meal.span_start}"
+
+  - id: arithmetic/use-item-for-every-course
+    phase: read
+    question_assumption: true
+    description: >
+      One tableware supply item used per course
+      ("If he uses a new plate for every course...").
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, at_start: true, generation_forms: [he, she]}
+        - {slot: use_v, cat: use_purpose_verb, finite_form: true, generation_forms: [uses, used]}
+        - {slot: item, cat: tableware_or_supply_noun, uncounted: true, number: singular}
+        - {lit: for}
+        - {slot: each_tok, cat: distributive_quantifier, generation_forms: [every, each]}
+        - {slot: course, cat: meal_course_noun, uncounted: true, number: singular, generation_forms: [course]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, use_v]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      each_tok: [collection]
+    emits:
+      - fact: batch_evidence
+        kind: event-supply-per-course
+        entity: "{who}"
+        measure: "{item}"
+        value: "1"
+        container: "{course}"
+        position: "{item.span_start}"
+
+  # --- (B) Tiered cycle consumption + conditional extra cycle (r0=225) ---
+  - id: arithmetic/appliance-uses-substance-for-tier
+    phase: read
+    description: >
+      Lead clause stating liquid consumption for one qualified wash tier
+      ("A washing machine uses 20 gallons of water for a heavy wash,").
+    generation_quantities:
+      - {slot: vol, min: 2, max: 30}
+    match:
+      sentence:
+        - {slot: app, cat: laundry_appliance, uncounted: true, number: singular}
+        - {slot: use_v, cat: use_purpose_verb, finite_form: true, generation_forms: [uses, used]}
+        - {slot: vol, cat: volume_measure, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: sub, cat: mixture_solvent, uncounted: true, number: singular, generation_forms: [water]}
+        - {lit: for}
+        - {slot: tier, cat: wash_cycle_process_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: wash_tier_adjective}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [app, use_v]
+      - absent: {cat: negation}
+    consumes: [vol]
+    emits:
+      - fact: batch_evidence
+        kind: tiered-cycle-rate
+        entity: "{app}"
+        measure: "{vol}"
+        container: "{sub}"
+        attribute: "{tier.qualifier}"
+        site: "{tier}"
+        value: vol
+        position: "{vol.span_start}"
+
+  - id: arithmetic/additional-substance-for-tier
+    phase: read
+    description: >
+      Continuation clause stating liquid consumption for another wash tier
+      ("10 gallons of water for a regular wash,",
+      "and 2 gallons of water for a light wash per load of laundry.").
+    generation_quantities:
+      - {slot: vol, min: 2, max: 30}
+    match:
+      sentence:
+        - opt: [{lit: and}]
+        - {slot: vol, cat: volume_measure, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: sub, cat: mixture_solvent, uncounted: true, number: singular, generation_forms: [water]}
+        - {lit: for}
+        - {slot: tier, cat: wash_cycle_process_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: wash_tier_adjective}
+        - opt:
+            - {role: unit_rate, consume_skipped: true}
+            - {slot: batch, cat: processing_batch_unit, uncounted: true, number: singular, generation_forms: [load]}
+            - opt:
+                - {lit: of}
+                - {slot: mat, cat: laundry_collection, uncounted: true, number: singular, generation_forms: [laundry]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [vol]
+    emits:
+      - fact: batch_evidence
+        kind: tiered-cycle-rate
+        entity: ""
+        measure: "{vol}"
+        container: "{sub}"
+        attribute: "{tier.qualifier}"
+        site: "{tier}"
+        value: vol
+        position: "{vol.span_start}"
+
+  - id: arithmetic/conditional-extra-cycle-added
+    phase: read
+    description: >
+      Conditional extra cycle triggered when an additive is used
+      ("If bleach is used, there is an extra light wash cycle added...").
+    match:
+      sentence:
+        - {lit: if, at_start: true}
+        - {slot: add, cat: laundry_additive_noun, uncounted: true, number: singular, generation_forms: [bleach, soap]}
+        - {slot: cop1, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: use_v, cat: use_purpose_verb, past_participle: true, generation_forms: [used]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {role: existential_subject, consume_skipped: true}
+        - {slot: cop2, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: cyc, cat: cycle_unit_noun, uncounted: true, number: singular, qualified: true, generation_forms: ["light cycle", "regular cycle"]}
+        - {slot: add_v, cat: cycle_add_verb, past_participle: true, generation_forms: [added]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    emits:
+      - fact: batch_evidence
+        kind: conditional-extra-cycle
+        entity: ""
+        measure: "{add}"
+        attribute: "{cyc.surface}"
+        site: "{cyc}"
+        value: "1"
+        position: "{cyc.span_start}"
+
+  - id: arithmetic/loads-need-treatment
+    phase: read
+    description: >
+      Count of loads requiring a conditional treatment
+      ("Two of the loads need to be bleached.").
+    generation_quantities:
+      - {slot: cnt, min: 1, max: 6}
+    match:
+      sentence:
+        - {slot: cnt, type: number, value_positive: true, at_start: true}
+        - {lit: of}
+        - {slot: batch, cat: processing_batch_unit, uncounted: true, number: plural, generation_forms: [loads, batches]}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [need, needed]}
+        - {lit: to}
+        - {lit: be}
+        - {slot: treat, cat: laundry_treatment_verb, past_participle: true, generation_forms: [bleached, soaked]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      cnt: [quantifies]
+    consumes: [cnt]
+    emits:
+      - fact: batch_evidence
+        kind: conditional-cycle-trigger
+        entity: ""
+        measure: "{treat}"
+        container: "{batch}"
+        value: cnt
+        position: "{cnt.span_start}"
+
+  # --- (C) Partitioned container capacities (r0=226) ---
+  - id: arithmetic/fraction-containers-have-each
+    phase: read
+    description: >
+      Fractional share of containers holding a per-unit item count
+      ("Half the tables have 2 chairs each,").
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: frac, type: fraction, at_start: true, generation_forms: [half, "one-third", "one-fourth"]}
+        - opt: [{lit: of}]
+        - {slot: cont, cat: tiered_capacity_unit, uncounted: true, number: plural}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [have, had]}
+        - {slot: item, cat: arrangeable_quantity_object, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - distinct: [cont, item]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [frac, item]
+    emits:
+      - fact: batch_evidence
+        kind: container-tier-fraction
+        entity: ""
+        container: "{cont}"
+        measure: "{item}"
+        value: frac
+        per_member: item
+        position: "{frac.span_start}"
+
+  - id: arithmetic/count-containers-have-each
+    phase: read
+    description: >
+      Counted subset of containers holding a per-unit item count
+      ("5 have 3 chairs each").
+    generation_quantities:
+      - {slot: cnt, min: 2, max: 10}
+      - {slot: item, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: cnt, type: number, standalone: true, value_positive: true}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [have, had]}
+        - {slot: item, cat: arrangeable_quantity_object, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      cnt: [quantifies]
+      each_tok: [collection]
+    consumes: [cnt, item]
+    emits:
+      - fact: batch_evidence
+        kind: container-tier-count
+        entity: ""
+        measure: "{item}"
+        value: cnt
+        per_member: item
+        position: "{cnt.span_start}"
+
+  - id: arithmetic/rest-containers-have-each
+    phase: read
+    description: >
+      Remaining containers holding a per-unit item count
+      ("the rest have 4 chairs each.").
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: rem, cat: partition_remnant, referential: true}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [have, had]}
+        - {slot: item, cat: arrangeable_quantity_object, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: container-tier-rest
+        entity: ""
+        measure: "{item}"
+        value: "0"
+        per_member: item
+        position: "{item.span_start}"
+
+  # --- (D) Counted sets × reps per set − shortfall (r0=233) ---
+  - id: arithmetic/planned-sets-of-reps
+    phase: read
+    description: >
+      Planned workout sets of counted repetitions
+      ("he decides to do 3 sets of 15 push-ups each.").
+    generation_quantities:
+      - {slot: sets, min: 2, max: 8}
+      - {slot: reps, min: 5, max: 30}
+    match:
+      sentence:
+        - {slot: who, type: entity}
+        - {slot: dec, cat: loan_decision_verb, finite_form: true, generation_forms: [decides, decided, plans, planned]}
+        - {lit: to}
+        - {lit: do}
+        - {slot: sets, cat: exercise_set_noun, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: reps, cat: exercise_rep_noun, counted: true, value_positive: true}
+        - opt: [{slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}]
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, dec]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [sets, reps]
+    emits:
+      - fact: batch_evidence
+        kind: planned-sets-reps
+        entity: "{who}"
+        measure: "{reps}"
+        container: "{sets}"
+        value: sets
+        per_member: reps
+        position: "{sets.span_start}"
+
+  - id: arithmetic/set-rep-adjustment
+    phase: read
+    description: >
+      Shortfall or surplus of repetitions on one set
+      ("...and does 5 fewer push-ups.").
+    generation_quantities:
+      - {slot: diff, min: 1, max: 10}
+    match:
+      sentence:
+        - opt: [{slot: who, type: entity, at_start: true}]
+          generation_include: true
+        - {slot: do_v, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: diff, type: number, value_positive: true}
+        - {slot: dir, cat: count_quantity_delta, generation_forms: [fewer, more]}
+        - {slot: reps, cat: exercise_rep_noun, uncounted: true, number: plural}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      diff: [quantifies]
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: set-rep-adjustment
+        entity: "{who.optional}"
+        measure: "{reps}"
+        value: diff
+        verb: "{dir}"
+        position: "{diff.span_start}"
+
+  # --- (E) Qualified pack-count difference × uniform pack size (r0=240) ---
+  - id: arithmetic/bought-two-qualified-pack-lots
+    phase: read
+    description: >
+      Purchase of two differently qualified lots of packs
+      ("Kate bought 7 packs of red bouncy balls and 6 packs of yellow bouncy balls.").
+    generation_profiles:
+      - slots: {i1: tangible_purchase_item, i2: tangible_purchase_item}
+    generation_quantities:
+      - {slot: p1, min: 2, max: 12}
+      - {slot: p2, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - {slot: buy, cat: purchase, finite_form: true, generation_forms: [bought, buys]}
+        - {slot: p1, cat: offer_purchase_lot, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: i1, cat: purchase_item, uncounted: true, number: plural, qualified: true, qualifier_cat: color_attribute}
+        - {lit: and}
+        - {slot: p2, cat: offer_purchase_lot, counted: true, value_positive: true}
+        - {lit: of}
+        - {slot: i2, cat: purchase_item, uncounted: true, number: plural, qualified: true, qualifier_cat: color_attribute}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - same_lemma: [p1, p2]
+      - same_lemma: [i1, i2]
+      - absent: {cat: negation}
+    consumes: [p1, p2]
+    emits:
+      - fact: batch_evidence
+        kind: qualified-pack-lot
+        entity: "{who}"
+        container: "{p1}"
+        measure: "{i1}"
+        attribute: "{i1.qualifier}"
+        value: p1
+        position: "{p1.span_start}"
+      - fact: batch_evidence
+        kind: qualified-pack-lot
+        entity: "{who}"
+        container: "{p2}"
+        measure: "{i2}"
+        attribute: "{i2.qualifier}"
+        value: p2
+        position: "{p2.span_start}"
+
+  # --- (F) Heterogeneous container fleets under shared superclass (r0=245) ---
+  - id: arithmetic/existential-containers-that-each-contain
+    phase: read
+    description: >
+      Existential fleet of containers that each hold a counted item
+      ("There are 12 crates that each contain 150 oranges.",
+      "There are 16 boxes that each hold 30 nectarines.").
+    generation_profiles:
+      - slots: {items: fruit}
+    generation_quantities:
+      - {slot: cont, min: 2, max: 20}
+      - {slot: items, min: 5, max: 80}
+    match:
+      sentence:
+        - {role: existential_subject, consume_skipped: true, at_start: true}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cont, cat: sized_quantity_container, counted: true, value_positive: true}
+        - {role: restrictive_link}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - {slot: verb, cat: container_content_state_verb, bare_form: true, generation_forms: [contain, hold]}
+        - {slot: items, cat: purchase_item, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+      verb: [subject]
+    consumes: [cont, items]
+    emits:
+      - fact: batch_evidence
+        kind: container-fleet-contents
+        entity: ""
+        container: "{cont}"
+        measure: "{items}"
+        value: cont
+        per_member: items
+        position: "{cont.span_start}"
+
+  # --- (G) Ordinal priced boxes × uniform purchase from each (r0=280) ---
+  - id: arithmetic/ordinal-container-items-cost-each
+    phase: read
+    description: >
+      Ordinal container holding items with a stated unit price
+      ("The first box contains cards that cost $1.25 each.").
+    generation_profiles:
+      - slots: {item: tangible_purchase_item}
+    generation_quantities:
+      - {slot: price, min: 1, max: 20}
+    match:
+      sentence:
+        - {slot: box, cat: sized_quantity_container, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {slot: cont, cat: container_content_state_verb, finite_form: true, generation_forms: [contains, holds]}
+        - {slot: item, cat: purchase_item, uncounted: true, number: plural}
+        - {role: restrictive_link}
+        - {slot: cost_v, cat: price_verb, finite_form: true, generation_forms: [cost]}
+        - {slot: price, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [box, cont]
+      - absent: {cat: negation}
+    satisfies:
+      cost_v: [subject]
+      each_tok: [collection]
+    consumes: [price]
+    emits:
+      - fact: batch_evidence
+        kind: ordinal-container-item-price
+        entity: ""
+        container: "{box}"
+        attribute: "{box.qualifier}"
+        measure: "{item}"
+        site: "{price}"
+        value: price
+        position: "{price.span_start}"
+
+  - id: arithmetic/buy-count-from-each-container
+    phase: read
+    description: >
+      Uniform item count bought from each container
+      ("...and buys 6 cards from each box.").
+    generation_profiles:
+      - slots: {qty: tangible_purchase_item}
+    generation_quantities:
+      - {slot: qty, min: 2, max: 20}
+    match:
+      sentence:
+        - opt: [{slot: who, type: entity, at_start: true}]
+          generation_include: true
+        - {slot: buy_v, cat: purchase, finite_form: true, generation_forms: [buys, bought]}
+        - {slot: qty, cat: purchase_item, counted: true, value_positive: true}
+        - {lit: from}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each, every]}
+        - {slot: box, cat: sized_quantity_container, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [qty]
+    emits:
+      - fact: batch_evidence
+        kind: uniform-buy-from-each-container
+        entity: "{who.optional}"
+        measure: "{qty}"
+        container: "{box}"
+        value: qty
+        position: "{qty.span_start}"
+
+asks:
+  # Core ask for total guest tableware supplies ("how many plates does he need in total for his guests?").
+  - id: ask/how-many-supply-needed-for-guests
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: tableware_or_supply_noun, uncounted: true, number: plural}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: need, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: in}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: for}
+        - {slot: poss, cat: possessive_determiner}
+        - {slot: guests, cat: person, uncounted: true, number: plural, generation_forms: [guests, visitors]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+      poss: [refers]
+    resolves:
+      consumer: event-guest-supplies
+      entity: "{who}"
+      measure: "{item}"
+
+  # Core ask for total liquid needed across tiered cycles ("How many gallons of water will be needed?").
+  - id: ask/how-many-units-substance-needed
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: volume_measure, uncounted: true, number: plural}
+        - {lit: of}
+        - {slot: sub, cat: mixture_solvent, uncounted: true, number: singular, generation_forms: [water]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {lit: be}
+        - {slot: need, cat: direct_quantity_goal_predicate, past_participle: true, generation_forms: [needed, required]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: tiered-cycle-resource
+      unit: "{unit}"
+      substance: "{sub}"
+
+  # Core ask for total exercise reps completed ("How many push-ups did he do in total?").
+  - id: ask/how-many-did-entity-do-in-total
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: reps, cat: exercise_rep_noun, uncounted: true, number: plural}
+        - {slot: aux, type: auxiliary, generation_forms: [did]}
+        - {slot: who, type: entity}
+        - {lit: do}
+        - {lit: in}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: sets-reps-total
+      entity: "{who}"
+      measure: "{reps}"
+
+  # Core ask for superclass produce count across two container fleets
+  # ("How many pieces of fruit are in the crates and the boxes in total?").
+  - id: ask/how-many-pieces-of-superclass-in-containers
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: piece, cat: partitive_piece_measure, uncounted: true, number: plural, generation_forms: [pieces]}
+        - {lit: of}
+        - {slot: super_cls, cat: superclass_produce_noun, uncounted: true, number: singular, generation_forms: [fruit, vegetable]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: in}
+        - {slot: c1, cat: sized_quantity_container, uncounted: true, number: plural}
+        - {lit: and}
+        - {slot: c2, cat: sized_quantity_container, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - distinct: [c1, c2]
+    resolves:
+      consumer: superclass-container-fleet-total
+      super_class: "{super_cls}"
+      c1: "{c1}"
+      c2: "{c2}"
+
+  # Core ask for total cost in currency of items bought across ordinal boxes
+  # ("What was the total cost, in dollars, of the cards he bought?").
+  - id: ask/total-cost-in-unit-of-bought-items
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [was, is]}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {slot: cost_n, cat: charge, uncounted: true, number: singular, generation_forms: [cost, price]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: in}
+        - {slot: unit, cat: currency_unit, uncounted: true, number: plural, generation_forms: [dollars, euros]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: of}
+        - {slot: item, cat: purchase_item, uncounted: true, number: plural}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: buy_v, cat: purchase, finite_form: true, generation_forms: [bought]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      cop: [subject]
+      who: [refers]
+    resolves:
+      consumer: ordinal-container-purchase-total
+      unit: "{unit}"
+      measure: "{item}"
+
+  # Core ask for total items across partitioned containers at a place
+  # ("How many chairs in total are in the hall?").
+  - id: ask/how-many-in-total-at-place
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: arrangeable_quantity_object, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: in}
+        - {slot: place, cat: quantity_location, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: partitioned-container-total
+      measure: "{item}"
+      place: "{place}"

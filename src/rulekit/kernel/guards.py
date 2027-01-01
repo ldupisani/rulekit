@@ -1136,7 +1136,11 @@ def _check_number(
             if p.provenance.source == "synth/partition"
         }
         for p in store.by_kind(PartitionQuantity):
-            if p.provenance.source == "synth/partition" or p.collection in known_measures:
+            if (
+                p.provenance.source == "synth/partition"
+                or p.collection in known_measures
+                or p.key() in log.consumed_partition_keys
+            ):
                 continue
             if p.is_fraction or p.is_rest:
                 resolved = (p.attribute, p.verb, p.provenance.sentence) in resolved_by_shape

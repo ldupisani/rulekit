@@ -66,3 +66,7 @@ members:
   flavor_source: [coconut, vanilla, chocolate, mint]
 attribute_compatibility:
   food_component_modifier: [prepared_food_piece]
+context_synonyms:
+  sweet_candy:
+    gate: treat
+    forms: [candy, candies, sweet, sweets]

@@ -1,0 +1,989 @@
+format: rulekit/rules@1
+# Phase 7 (GSM8K 201–300): Paired multi-period comparisons, simultaneous future
+# age chains, inverse speed-ratio duration averages, ordinal birth-chain ages,
+# annual occasion gift accumulation, relative container capacity fit ratios,
+# created-work percentage duration adjustments, and clean 3-variable affine
+# brand/category linear systems.
+
+templates:
+  # --- (A) Paired multi-period actor comparisons (r0=213) ---
+  period-actor-amount-while:
+    parameters:
+      description: ""
+      quantities: []
+      comparison_tokens: []
+      extra_where: []
+      satisfies: {}
+      extra_consumes: []
+      emit_kind: ""
+      emit_marker: ""
+      emit_per_member: ""
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities: {parameter: quantities}
+      match:
+        sentence:
+          - {lit: in, at_start: true}
+          - {slot: per, cat: part_of_day, uncounted: true, number: singular, generation_forms: [morning, afternoon]}
+          - opt: [{lit: ",", consume_skipped: true}]
+          - {slot: a1, type: name}
+          - {slot: v1, cat: planting_or_gathering_verb, finite_form: true, generation_forms: [planted, collected]}
+          - {slot: cnt, cat: countable_arrangement_item, counted: true, value_positive: true}
+          - {slot: conj, cat: task_comparison_coordinator, generation_forms: [while]}
+          - {slot: a2, type: name}
+          - {slot: v2, cat: planting_or_gathering_verb, finite_form: true, generation_forms: [planted, collected]}
+          - {parameter: comparison_tokens}
+          - {slot: a1b, type: name}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - same_lemma: [a1, a1b]
+        - same_lemma: [v1, v2]
+        - {parameter: extra_where}
+        - distinct: [a1, a2]
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      consumes: [cnt, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: {parameter: emit_kind}
+          entity: "{a1}"
+          site: "{a2}"
+          measure: "{cnt}"
+          attribute: "{cnt.qualifier}"
+          container: "{per}"
+          verb: "{v1}"
+          marker: {parameter: emit_marker}
+          value: cnt
+          per_member: {parameter: emit_per_member}
+          position: "{cnt.span_start}"
+
+  # --- (C) Object activity completion duration (r0=230 decomposed premise) ---
+  object-activity-duration:
+    parameters:
+      description: ""
+      actor_slot: {}
+      satisfies: {}
+    rule:
+      phase: read
+      question_assumption: true
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: dur, min: 2, max: 30}
+      match:
+        sentence:
+          - {role: definite_article, consume_skipped: true}
+          - {slot: obj, cat: attributed_document_noun, uncounted: true, number: singular, generation_forms: [book]}
+          - {slot: take_v, cat: elapsed_duration_verb, finite_form: true, generation_forms: [takes]}
+          - {parameter: actor_slot}
+          - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+          - {lit: to}
+          - {slot: act, cat: literacy_skill_verb, bare_form: true, generation_forms: [read]}
+          - opt: [{lit: ".", consume_skipped: true}]
+            generation_include: true
+      where:
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      consumes: [dur]
+      emits:
+        - fact: batch_evidence
+          kind: work-activity-duration
+          entity: "{who}"
+          container: "{obj}"
+          verb: "{act}"
+          measure: "{dur}"
+          value: dur
+          position: "{dur.span_start}"
+
+  # --- (G) Created duration work (r0=273) ---
+  created-duration-work:
+    parameters:
+      description: ""
+      subject_slot: {}
+      work_slot: {}
+      satisfies: {}
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: work, min: 10, max: 60}
+      match:
+        sentence:
+          - {parameter: subject_slot}
+          - {slot: create_v, cat: creative_production_verb, finite_form: true, generation_forms: [created, made]}
+          - {parameter: work_slot}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - absent: {cat: negation}
+      satisfies: {parameter: satisfies}
+      consumes: [work]
+      emits:
+        - fact: batch_evidence
+          kind: work-initial-duration
+          entity: "{who}"
+          container: "{work}"
+          measure: "{work.qualifier}"
+          value: work
+          position: "{work.span_start}"
+
+variants:
+  - id: arithmetic/period-actor-amount-while-multiple
+    template: period-actor-amount-while
+    arguments:
+      description: >
+        Time-of-day paired activity where a second participant matches a multiple
+        of the first ("In the morning, Mike planted 50 tomato seeds while Ted
+        planted twice as much as Mike.").
+      quantities:
+        - {slot: cnt, min: 10, max: 60}
+      comparison_tokens:
+        - {slot: mult, type: multiplier, generation_forms: [twice, thrice]}
+        - {lit: as}
+        - {lit: much}
+        - {lit: as}
+      extra_consumes: [mult]
+      emit_kind: period-paired-multiple
+      emit_per_member: mult
+
+  - id: arithmetic/period-actor-amount-while-offset
+    template: period-actor-amount-while
+    arguments:
+      description: >
+        Time-of-day paired activity where a second participant differs by a
+        counted offset ("In the afternoon, Mike planted 60 tomato seeds while Ted
+        planted 20 fewer tomato seeds than Mike.").
+      quantities:
+        - {slot: cnt, min: 25, max: 80}
+        - {slot: off, min: 5, max: 20}
+      comparison_tokens:
+        - {slot: off, type: number, value_positive: true}
+        - {slot: dir, cat: count_quantity_delta, generation_forms: [fewer, more]}
+        - {slot: item2, cat: countable_arrangement_item, uncounted: true, number: plural}
+        - {lit: than}
+      extra_where:
+        - same_lemma: [cnt, item2]
+      satisfies:
+        off: [quantifies]
+      extra_consumes: [off]
+      emit_kind: period-paired-offset
+      emit_marker: "{dir}"
+      emit_per_member: off
+
+  - id: arithmetic/object-activity-duration-named
+    template: object-activity-duration
+    arguments:
+      description: >
+        Duration a document takes a named person to read
+        ("The book takes Emery 20 days to read.").
+      actor_slot: {slot: who, type: name}
+
+  - id: arithmetic/object-activity-duration-pronoun
+    template: object-activity-duration
+    arguments:
+      description: >
+        Pronominal sibling of `object-activity-duration-named`
+        ("The book takes her 20 days to read.").
+      actor_slot: {slot: who, cat: singular_animate_object_pronoun, generation_forms: [her, him]}
+      satisfies:
+        who: [refers]
+
+  - id: arithmetic/created-duration-work
+    template: created-duration-work
+    arguments:
+      description: >
+        Creative work created with an initial duration
+        ("She created a 30-second long commercial.").
+      subject_slot: {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+      work_slot: {slot: work, cat: creative_work_noun, attributive_counted: true, qualified: true, qualifier_cat: duration_measure}
+      satisfies:
+        who: [refers]
+
+  - id: arithmetic/created-duration-work-named
+    template: created-duration-work
+    arguments:
+      description: >
+        Named-subject sibling of `created-duration-work`
+        ("Maren created a 40-second long commercial.").
+      subject_slot: {slot: who, type: name}
+      work_slot: {slot: work, cat: creative_work_noun, attributive_counted: true, qualified: true, qualifier_cat: duration_measure}
+
+  - id: arithmetic/created-duration-work-counted
+    template: created-duration-work
+    arguments:
+      description: >
+        Compact duration-qualified sibling without 'long'
+        ("Sora created a 40-second commercial.").
+      subject_slot: {slot: who, type: name}
+      work_slot: {slot: work, cat: creative_work_noun, counted: true, qualified: true, qualifier_cat: duration_measure, value_positive: true}
+
+rules:
+  # --- (B) Simultaneous future age multiples (r0=217) ---
+  - id: arithmetic/simultaneous-future-age-multiples
+    phase: read
+    description: >
+      Simultaneous future age ratio chain across three people
+      ("By the time Anne is two times as old as Emile, Emile will be six times
+      as old as Maude.").
+    match:
+      sentence:
+        - {lit: by, at_start: true}
+        - {slot: time_n, cat: occasion_time_noun, uncounted: true, number: singular, generation_forms: [time]}
+        - {slot: a, type: name}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: m1, type: multiplier, generation_forms: [twice, "three times"]}
+        - {lit: as}
+        - {slot: old1, cat: age_state_descriptor, generation_forms: [old]}
+        - {lit: as}
+        - {slot: b1, type: name}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: b2, type: name}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {lit: be}
+        - {slot: m2, type: multiplier, generation_forms: ["three times", "four times"]}
+        - {lit: as}
+        - {slot: old2, cat: age_state_descriptor, generation_forms: [old]}
+        - {lit: as}
+        - {slot: c, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [b1, b2]
+      - distinct: [a, b1]
+      - distinct: [b1, c]
+      - distinct: [a, c]
+      - absent: {cat: negation}
+    consumes: [m1, m2]
+    emits:
+      - fact: batch_evidence
+        kind: simultaneous-age-chain
+        entity: "{a}"
+        container: "{b1}"
+        site: "{c}"
+        measure: "year"
+        value: m1
+        per_member: m2
+        position: "{m1.span_start}"
+
+  - id: arithmetic/future-age-condition
+    phase: read
+    question_assumption: true
+    question_consumers: [simultaneous-future-age]
+    description: >
+      Hypothetical future age anchor
+      ("Maude will be 8 years old.").
+    generation_quantities:
+      - {slot: age, min: 4, max: 30}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {lit: be}
+        - {slot: age, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: old_a, cat: age_state_descriptor, generation_forms: [old]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [age]
+    emits:
+      - fact: batch_evidence
+        kind: future-age-anchor
+        entity: "{who}"
+        measure: "{age}"
+        value: age
+        position: "{age.span_start}"
+
+  # --- (C) Relative activity speed ratio (r0=230 decomposed premise) ---
+  - id: arithmetic/relative-activity-speed-ratio
+    phase: read
+    question_assumption: true
+    description: >
+      Multiplicative speed comparison between two named participants
+      ("Emery can read five times as fast as Serena.").
+    match:
+      sentence:
+        - {slot: a1, type: name, at_start: true}
+        - {slot: mod, type: modal, generation_forms: [can]}
+        - {slot: act, cat: literacy_skill_verb, bare_form: true, generation_forms: [read]}
+        - {slot: mult, type: multiplier, generation_forms: ["five times", twice]}
+        - {lit: as}
+        - {slot: spd, cat: speed_rate_adverb, generation_forms: [fast]}
+        - {lit: as}
+        - {slot: a2, type: name}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - distinct: [a1, a2]
+      - absent: {cat: negation}
+    consumes: [mult]
+    emits:
+      - fact: batch_evidence
+        kind: activity-speed-ratio
+        entity: "{a1}"
+        site: "{a2}"
+        verb: "{act}"
+        measure: "{spd}"
+        value: mult
+        position: "{mult.span_start}"
+
+  # --- (D) Ordinal child birth-order chain (r0=232) ---
+  - id: arithmetic/couple-children-count
+    phase: read
+    description: >
+      Couple's total count of children sharing a birthday
+      ("Jolene and Phil have four children, each with the same birthday.").
+    generation_quantities:
+      - {slot: cnt, min: 2, max: 6}
+    match:
+      sentence:
+        - {slot: p1, type: name, at_start: true}
+        - {lit: and}
+        - {slot: p2, type: name}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [have]}
+        - {slot: cnt, cat: offspring_noun, counted: true, value_min: 2}
+        - opt:
+            - {lit: ",", consume_skipped: true}
+            - {slot: each, cat: distributive_quantifier, generation_forms: [each]}
+            - {lit: with}
+            - {slot: bday, cat: birthday_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: identity_descriptor}
+          generation_include: true
+        - {lit: ".", consume_skipped: true}
+    where:
+      - distinct: [p1, p2]
+      - absent: {cat: negation}
+    consumes: [cnt]
+    emits:
+      - fact: batch_evidence
+        kind: birth-chain-total
+        entity: "{p1}"
+        site: "{p2}"
+        measure: "{cnt}"
+        value: cnt
+        position: "{cnt.span_start}"
+
+  - id: arithmetic/birth-years-ago
+    phase: read
+    description: >
+      Anchor birth event stated as a duration ago
+      ("They gave birth to their first child exactly 15 years ago.").
+    generation_quantities:
+      - {slot: dur, min: 5, max: 25}
+    match:
+      sentence:
+        - {slot: they, cat: discourse_subject_group_pronoun, generation_forms: [they]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gave]}
+        - {slot: birth_n, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: to}
+        - {slot: poss, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: child_n, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - opt: [{slot: ex_a, cat: exact_precision_adverb, generation_forms: [exactly]}]
+          generation_include: true
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {slot: ago_a, cat: past_offset_adverb, generation_forms: [ago]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      they: [refers]
+      poss: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: birth-chain-anchor
+        entity: ""
+        attribute: "{child_n.qualifier}"
+        measure: "{dur}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/birth-interval-after-prior
+    phase: read
+    description: >
+      Subsequent birth stated as a duration after an earlier child's birth
+      ("They gave birth to their second child exactly one year after the birth
+      of their first child.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 5}
+    match:
+      sentence:
+        - {slot: they, cat: discourse_subject_group_pronoun, generation_forms: [they]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gave]}
+        - {slot: birth1, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: to}
+        - {slot: poss1, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_new, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - opt: [{slot: ex_a, cat: exact_precision_adverb, generation_forms: [exactly]}]
+          generation_include: true
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: after}
+        - {slot: birth2, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: of}
+        - {slot: poss2, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_prev, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      they: [refers]
+      poss1: [refers]
+      poss2: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: birth-chain-gap
+        entity: ""
+        attribute: "{c_new.qualifier}"
+        site: "{c_prev.qualifier}"
+        measure: "{dur}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/birth-interval-after-prior-fronted
+    phase: read
+    description: >
+      Fronted-interval sibling of `birth-interval-after-prior`
+      ("Two years after the birth of their third child, they gave birth to
+      their fourth child.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 5}
+    match:
+      sentence:
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true, at_start: true}
+        - {lit: after}
+        - {slot: birth1, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: of}
+        - {slot: poss1, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_prev, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: they, cat: discourse_subject_group_pronoun, generation_forms: [they]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gave]}
+        - {slot: birth2, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: to}
+        - {slot: poss2, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_new, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      they: [refers]
+      poss1: [refers]
+      poss2: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: birth-chain-gap
+        entity: ""
+        attribute: "{c_new.qualifier}"
+        site: "{c_prev.qualifier}"
+        measure: "{dur}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/birth-on-ordinal-birthday
+    phase: read
+    description: >
+      Subsequent birth occurring on an earlier child's ordinal birthday
+      ("They gave birth to their third child on the fourth birthday of their
+      second child.").
+    match:
+      sentence:
+        - {slot: they, cat: discourse_subject_group_pronoun, generation_forms: [they]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [gave]}
+        - {slot: birth_n, cat: birth_event_noun, uncounted: true, number: singular, generation_forms: [birth]}
+        - {lit: to}
+        - {slot: poss1, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_new, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: on}
+        - {slot: bday, cat: birthday_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: of}
+        - {slot: poss2, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: c_prev, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      they: [refers]
+      poss1: [refers]
+      poss2: [refers]
+    emits:
+      - fact: batch_evidence
+        kind: birth-chain-birthday-gap
+        entity: ""
+        attribute: "{c_new.qualifier}"
+        site: "{c_prev.qualifier}"
+        container: "{bday.qualifier}"
+        measure: "year"
+        value: "1"
+        position: "{bday.span_start}"
+
+  # --- (E) Annual occasion gift schedule + end-of-period multiplier gift (r0=235) ---
+  - id: arithmetic/annual-two-occasion-gift-schedule
+    phase: read
+    description: >
+      Two annual gift requests per year
+      ("He asks for one for every birthday of his, and asks for two each Christmas.").
+    generation_quantities:
+      - {slot: n1, min: 1, max: 5}
+      - {slot: n2, min: 1, max: 5}
+    match:
+      sentence:
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: ask1, cat: request_gift_verb, finite_form: true, generation_forms: [asks]}
+        - {lit: for}
+        - {slot: n1, type: number, value_positive: true}
+        - {lit: for}
+        - {slot: ev1, cat: distributive_quantifier, generation_forms: [every, each]}
+        - {slot: occ1, cat: birthday_noun, uncounted: true, number: singular, generation_forms: [birthday]}
+        - opt:
+            - {lit: of}
+            - {slot: poss, cat: possessive_determiner, generation_forms: [his, her]}
+          generation_include: true
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: ask2, cat: request_gift_verb, finite_form: true, generation_forms: [asks]}
+        - {lit: for}
+        - {slot: n2, type: number, value_positive: true}
+        - {slot: ev2, cat: distributive_quantifier, generation_forms: [each, every]}
+        - {slot: occ2, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, ask1]
+      - number_compatible: [who, ask2]
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+      poss: [refers]
+      n1: [quantifies]
+      n2: [quantifies]
+    consumes: [n1, n2]
+    emits:
+      - fact: batch_evidence
+        kind: annual-gift-schedule
+        entity: "{who}"
+        measure: "gift"
+        value: n1
+        per_member: n2
+        position: "{n1.span_start}"
+
+  - id: arithmetic/repeated-annual-gift-years
+    phase: read
+    description: >
+      Confirmation that requested annual gifts are received each year over a span
+      ("Max always gets the gifts he asks for, and asks for these same gifts
+      every year for 5 years.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 10}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - opt: [{slot: alw, cat: habitual_frequency_adverb, generation_forms: [always]}]
+          generation_include: true
+        - {slot: get_v, cat: return_action, finite_form: true, generation_forms: [gets]}
+        - {slot: g1, cat: gift_item_noun, uncounted: true, number: plural, generation_forms: [gifts]}
+        - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: ask1, cat: request_gift_verb, finite_form: true, generation_forms: [asks]}
+        - {lit: for}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: ask2, cat: request_gift_verb, finite_form: true, generation_forms: [asks]}
+        - {lit: for}
+        - {slot: g2, cat: gift_item_noun, uncounted: true, number: plural, qualified: true, qualifier_cat: identity_descriptor}
+        - {slot: ev, cat: distributive_quantifier, generation_forms: [every, each]}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, generation_forms: [year]}
+        - {lit: for}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who2, ask1]
+      - absent: {cat: negation}
+    satisfies:
+      who2: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: annual-gift-horizon
+        entity: "{who}"
+        measure: "{dur}"
+        container: "{per}"
+        value: dur
+        position: "{dur.span_start}"
+
+  - id: arithmetic/end-of-period-multiplicative-gift
+    phase: read
+    description: >
+      Bonus gift at the end of the accumulation period equal to a multiple of
+      the accumulated count ("At the end of the 5 years, his parents give him
+      double the number of trains he already has.").
+    generation_quantities:
+      - {slot: dur, min: 2, max: 10}
+    match:
+      sentence:
+        - {lit: at, at_start: true}
+        - {slot: end_n, cat: period_end_boundary_noun, uncounted: true, number: singular, generation_forms: [end]}
+        - {lit: of}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: poss, cat: possessive_determiner, generation_forms: [his, her]}
+        - {slot: givers, cat: personal_relation_role, uncounted: true, number: plural, generation_forms: [parents]}
+        - {slot: give_v, cat: transfer_out, finite_form: true, generation_forms: [give]}
+        - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+        - {slot: mult, type: multiplier, generation_forms: [double]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: item, cat: counted_holding_item, uncounted: true, number: plural}
+        - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - opt: [{slot: alr, cat: prior_state_adverb, generation_forms: [already]}]
+          generation_include: true
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [has]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who2, have_v]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+      recip: [refers]
+      who2: [refers]
+    consumes: [dur, mult]
+    emits:
+      - fact: batch_evidence
+        kind: end-of-period-multiple-gift
+        entity: "{recip}"
+        measure: "{item}"
+        container: "{dur}"
+        value: dur
+        per_member: mult
+        position: "{mult.span_start}"
+
+  # --- (F) Relative full container capacity + free space (r0=262) ---
+  - id: arithmetic/relative-full-container-capacity
+    phase: read
+    description: >
+      Multiplicative capacity ratio between two possessed containers when full
+      ("Jill's basket can hold twice as much as Jack's basket when both are full.").
+    match:
+      sentence:
+        - {slot: c1, cat: fill_container_noun, possessed: true, uncounted: true, number: singular, generation_forms: [basket, box]}
+        - {slot: mod, type: modal, generation_forms: [can]}
+        - {slot: hold_v, cat: carry_capacity_verb, bare_form: true, generation_forms: [hold]}
+        - {slot: mult, type: multiplier, generation_forms: [twice, thrice]}
+        - {lit: as}
+        - {lit: much}
+        - {lit: as}
+        - {slot: c2, cat: fill_container_noun, possessed: true, uncounted: true, number: singular, generation_forms: [basket, box]}
+        - {lit: when}
+        - {slot: both_q, cat: joint_pair_quantifier, generation_forms: [both]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are]}
+        - {slot: full_a, cat: capacity_attribute, generation_forms: [full]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [c1, c2]
+      - absent: {cat: negation}
+    consumes: [mult]
+    emits:
+      - fact: batch_evidence
+        kind: relative-full-capacity
+        entity: "{c1.owner}"
+        site: "{c2.owner}"
+        container: "{c1}"
+        measure: "{c2}"
+        value: mult
+        position: "{mult.span_start}"
+
+  - id: arithmetic/full-capacity-minus-free-space
+    phase: read
+    description: >
+      Full capacity of a container paired with current remaining space
+      ("Jack's basket is full when it has 12 apples, but currently space for 4 more.").
+    generation_quantities:
+      - {slot: cap, min: 8, max: 40}
+      - {slot: free, min: 1, max: 7}
+    match:
+      sentence:
+        - {slot: c, cat: fill_container_noun, possessed: true, uncounted: true, number: singular, generation_forms: [basket, box]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: full_a, cat: capacity_attribute, generation_forms: [full]}
+        - {lit: when}
+        - {slot: it_p, cat: expletive_pronoun, generation_forms: [it]}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [has]}
+        - {slot: cap, cat: counted_holding_item, counted: true, value_positive: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: but_c, cat: contrastive_conjunction, generation_forms: [but]}
+        - opt: [{slot: cur_a, cat: current_holding_anchor_adverb, generation_forms: [currently]}]
+          generation_include: true
+        - {slot: spc, cat: capacity_space_noun, uncounted: true, number: singular, generation_forms: [space]}
+        - {lit: for}
+        - {slot: free, type: number, value_positive: true}
+        - {slot: more_d, cat: quantity_more_dir, generation_forms: [more]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      it_p: [refers]
+      free: [quantifies]
+    consumes: [cap, free]
+    emits:
+      - fact: batch_evidence
+        kind: capacity-and-free-space
+        entity: "{c.owner}"
+        container: "{c}"
+        measure: "{cap}"
+        value: cap
+        per_member: free
+        position: "{cap.span_start}"
+
+  - id: arithmetic/directive-scale-work-duration
+    phase: read
+    description: >
+      Percentage shortening or lengthening directive on a creative work
+      ("shorten the commercial by 30%.").
+    match:
+      sentence:
+        - {slot: adj_v, cat: duration_adjust_verb, bare_form: true, generation_forms: [shorten, lengthen]}
+        - {slot: work, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [commercial, episode]}
+        - {lit: by}
+        - {slot: pct, type: fraction, fraction_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: work-duration-percent-change
+        entity: ""
+        container: "{work}"
+        verb: "{adj_v}"
+        measure: "percent"
+        fraction: pct
+        value: "1"
+        position: "{pct.span_start}"
+
+  # --- (H) Clean 3-variable affine brand/category linear system (r0=289* clean) ---
+  - id: arithmetic/three-category-affine-system
+    phase: read
+    description: >
+      Three-category affine comparative system over named classes
+      ("Jim has 4 times as many Buicks as Fords, and 3 more Fords than twice
+      the number of Chevys." — intentionally excludes malformed
+      "more than twice the number of Fords than Chevys").
+    generation_quantities:
+      - {slot: off, min: 1, max: 15}
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: have_v, cat: plain_have_state, finite_form: true, generation_forms: [has]}
+        - {slot: m1, type: multiplier, generation_forms: ["3 times", "4 times"]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: a, type: name}
+        - {lit: as}
+        - {slot: b1, type: name}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: off, type: number, value_positive: true}
+        - {slot: dir, cat: count_quantity_delta, generation_forms: [more, fewer]}
+        - {slot: b2, type: name}
+        - {lit: than}
+        - {slot: m2, type: multiplier, generation_forms: [twice, "3 times"]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: c, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [b1, b2]
+      - distinct: [a, b1]
+      - distinct: [b1, c]
+      - distinct: [a, c]
+      - absent: {cat: negation}
+    satisfies:
+      off: [quantifies]
+    consumes: [m1, off, m2]
+    emits:
+      - fact: batch_evidence
+        kind: three-var-affine-system
+        entity: "{who}"
+        measure: "{a}"
+        container: "{b1}"
+        site: "{c}"
+        marker: "{dir}"
+        value: m1
+        per_member: m2
+        subtotal: off
+        position: "{m1.span_start}"
+
+asks:
+  # --- (A) r0=213 ---
+  - id: ask/combined-paired-period-total
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: countable_arrangement_item, uncounted: true, number: plural}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [did, does]}
+        - {slot: they, cat: discourse_subject_group_pronoun, generation_forms: [they]}
+        - {slot: v, cat: planting_or_gathering_verb, bare_form: true, generation_forms: [plant, collect]}
+        - {slot: agg, cat: group_total_marker, generation_forms: [altogether, combined]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      they: [refers]
+    resolves:
+      consumer: paired-period-combined-total
+      measure: "{item}"
+      qualifier: "{item.qualifier}"
+      verb: "{v}"
+
+  # --- (B) r0=217 ---
+  - id: ask/simultaneous-future-age
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {slot: old_a, cat: age_state_descriptor, generation_forms: [old]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {slot: who, type: name}
+        - {lit: be}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: simultaneous-future-age
+      entity: "{who}"
+
+  # --- (C) r0=230 ---
+  # Core asks for average pair activity duration ("what's / what is the
+  # average number of days the two take to read the book?"). Pairs with
+  # `relative-activity-speed-ratio` and `object-activity-duration-*`.
+  - id: ask/average-pair-reading-duration-contracted
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {role: contracted_copula, slot: contraction, capture_role: possessive}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: avg, cat: mean_aggregate, generation_forms: [average]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [days, hours]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: pair_n, type: number, value_min: 2, value_max: 2}
+        - {slot: take2, cat: elapsed_duration_verb, bare_form: true, generation_forms: [take]}
+        - {lit: to}
+        - {slot: act, cat: literacy_skill_verb, bare_form: true, generation_forms: [read]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: obj, cat: attributed_document_noun, uncounted: true, number: singular, generation_forms: [book]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      pair_n: [quantifies]
+      contraction: [owner, owned]
+    resolves:
+      consumer: inverse-speed-pair-average
+      asked_unit: "{unit}"
+      pair_count: "{pair_n.value}"
+      verb: "{act}"
+      object: "{obj}"
+
+  - id: ask/average-pair-reading-duration
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: avg, cat: mean_aggregate, generation_forms: [average]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [days, hours]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: pair_n, type: number, value_min: 2, value_max: 2}
+        - {slot: take2, cat: elapsed_duration_verb, bare_form: true, generation_forms: [take]}
+        - {lit: to}
+        - {slot: act, cat: literacy_skill_verb, bare_form: true, generation_forms: [read]}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: obj, cat: attributed_document_noun, uncounted: true, number: singular, generation_forms: [book]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      pair_n: [quantifies]
+    resolves:
+      consumer: inverse-speed-pair-average
+      asked_unit: "{unit}"
+      pair_count: "{pair_n.value}"
+      verb: "{act}"
+      object: "{obj}"
+
+  # --- (D) r0=232 ---
+  - id: ask/ordinal-child-age-in-years
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {slot: old_a, cat: age_state_descriptor, generation_forms: [old]}
+        - opt:
+            - opt: [{lit: ",", consume_skipped: true}]
+            - {lit: in}
+            - {slot: unit, cat: duration_measure, uncounted: true, number: plural, generation_forms: [years]}
+            - opt: [{lit: ",", consume_skipped: true}]
+          generation_include: true
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {slot: poss, cat: plural_possessive_determiner, generation_forms: [their]}
+        - {slot: child_n, cat: offspring_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      poss: [refers]
+    resolves:
+      consumer: ordinal-birth-chain-age
+      ordinal: "{child_n.qualifier}"
+      unit: "{unit}"
+
+  # --- (F) r0=262 ---
+  - id: ask/capacity-fit-multiple
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: times_n, cat: occasion_time_noun, uncounted: true, number: plural, generation_forms: [times]}
+        - {slot: mod, type: modal, generation_forms: [could, can]}
+        - {slot: num_n, cat: countable_aggregate_noun, possessed: true, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: item, cat: counted_holding_item, uncounted: true, number: plural}
+        - {slot: fit_v, cat: container_fit_verb, bare_form: true, generation_forms: [fit]}
+        - {lit: into}
+        - {slot: dest, cat: fill_container_noun, possessed: true, uncounted: true, number: singular, generation_forms: [basket, box]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: capacity-fit-multiple
+      source_owner: "{num_n.owner}"
+      dest_owner: "{dest.owner}"
+      item: "{item}"
+      container: "{dest}"
+
+  # --- (G) r0=273 ---
+  - id: ask/work-duration-after-changes
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {slot: long_a, cat: elapsed_extent_adjective, generation_forms: [long]}
+        - {slot: mod, type: modal, generation_forms: [will]}
+        - {role: proximal, consume_skipped: true}
+        - {slot: work, cat: creative_work_noun, uncounted: true, number: singular, generation_forms: [commercial, episode]}
+        - {lit: be}
+        - {lit: after}
+        - {slot: who, type: name}
+        - {slot: make_v, cat: fill_supply_verb, finite_form: true, generation_forms: [makes]}
+        - {slot: des_v, cat: desired_participle_verb, past_participle: true, generation_forms: [desired]}
+        - {slot: chg_v, cat: modification_change_form, finite_form: true, generation_forms: [changes]}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: work-duration-after-changes
+      work: "{work}"
+      entity: "{who}"
+
+  # --- (H) r0=289* clean ---
+  - id: ask/how-many-named-category-entity
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: target, type: name}
+        - {slot: aux, cat: do_action_auxiliary, generation_forms: [does, did]}
+        - {slot: who, type: name}
+        - {slot: have_v, cat: plain_have_state, bare_form: true, generation_forms: [have]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - distinct: [target, who]
+    resolves:
+      consumer: three-var-affine-system
+      entity: "{who}"
+      target: "{target}"

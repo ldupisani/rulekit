@@ -6,6 +6,15 @@ categories:
   question_assumption_introducer:
     parent: verb
     notes: Participial introductions of a question-local assumed clause.
+  clause_assumption_introducer:
+    parent: verb
+    surface_only: true
+    notes: >
+      Participial clause introducers ('considering', 'considering that',
+      'knowing', 'knowing that') that promote a leading question-local clause
+      only when consumed by a rule declaring question_assumption: true. Kept
+      separate from question_assumption_introducer so domain model templates
+      such as gas-law assumptions keep their own phrasing set.
   clause_marker:
     parent: conjunction
     notes: >
@@ -34,6 +43,7 @@ categories:
 members:
   personal_relative_subject_marker: [who]
   question_assumption_introducer: [assuming, given that]
+  clause_assumption_introducer: [considering, considering that, knowing, knowing that]
   clause_marker: [when]
   clause_marker_prep: [after]
   causal_conjunction: [because]

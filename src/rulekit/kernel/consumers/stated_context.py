@@ -318,6 +318,18 @@ def distance(ctx):
 @consumer("stated-members", time_scoped=True)
 def members(ctx):
     groups = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "group-members"]
+    if not groups and any(
+        b.kind == "labeled-group-cohort" for b in ctx.store.by_kind(BatchEvidence)
+    ):
+        grp_slot = ctx.match.slots.get("group")
+        if grp_slot is not None:
+            from ..ratio_and_class_partitions import resolve_labeled_group_count
+
+            return resolve_labeled_group_count(
+                ctx,
+                measure_override=ctx.query.get("entity"),
+                group_override=grp_slot.features.get("lemma", grp_slot.surface.casefold()),
+            )
     row = select(ctx, (r for r in groups if r.entity_ref == ctx.query_reference()), "member")
     if (unscoped(ctx) or not row or len({r.provenance.sentence for r in groups}) != 1
             or any(not _complete_source(ctx, p) for p in ctx.premises)):

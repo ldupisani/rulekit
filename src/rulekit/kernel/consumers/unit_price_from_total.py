@@ -49,8 +49,18 @@ def unit_price_from_total(ctx: ConsumerContext):
     entity, unit_price, count = resolved
     lines = [q for q in ctx.store.by_kind(Quantity)
              if q.entity == entity and ctx.reg.word_in_category(q.verb, "purchase")]
-    total = next(q for q in ctx.store.by_kind(Quantity)
-                 if q.owner == entity and ctx.reg.word_in_category(q.measure, "currency"))
+    total = next(
+        (q for q in ctx.store.by_kind(Quantity)
+         if q.owner == entity and ctx.reg.word_in_category(q.measure, "currency")),
+        None,
+    )
+    if total is None:
+        total = next(
+            q for q in ctx.store.by_kind(Quantity)
+            if q.entity == entity and q.owner is None
+            and ctx.reg.word_in_category(q.measure, "currency")
+            and ctx.reg.word_in_category(q.verb, "spend_verb")
+        )
     if any(q.provenance.sentence > total.provenance.sentence or q.time != total.time
            or q.provenance.assumption for q in lines):
         return Answer("decline", None, "the grand total and purchases must share one account interval")

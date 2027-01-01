@@ -664,11 +664,16 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                 and reg.unit_in_category(units[0], "plural_copula")
                 and all(u.sense() == "punct" for u in units[i + 2:])
             )
-            # A recipient preceding a quantified payment is its own argument.
-            # Keep the NP intact for the payment frame to bind or decline.
+            # A recipient or commercial establishment preceding a quantified
+            # payment/cost is its own argument ("paid the clerk $20",
+            # "costs the bakery $1"). Keep the NP intact for the frame to bind.
             and not (
                 b.features.get("value_kind") == "count"
-                and reg.word_in_category(a.features.get("lemma", ""), "payment_recipient")
+                and (
+                    reg.word_in_category(a.features.get("lemma", ""), "payment_recipient")
+                    or reg.word_in_category(a.features.get("lemma", ""), "commercial_organization")
+                    or reg.word_in_category(a.features.get("lemma", ""), "commercial_bakery_maker")
+                )
                 and reg.word_in_category(b.features.get("lemma", ""), "currency_unit")
             )
             # A counted monetary amount followed by an adjustment or direct
@@ -880,6 +885,34 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
     return _nominal_attribute_postmodifier(reading, reg)
 
 
+def _precedes_cashtoken(units: list[Unit], idx: int, reg: Registry) -> bool:
+    """True when `units[idx]` is directly followed by a `cashtoken` ('bills')
+    or belongs to a coordinated currency-denomination list ending in one
+    ('10 $20 and 3 $5 bills')."""
+    k = idx + 1
+    while k < len(units):
+        u = units[k]
+        if u.sense() == "noun" and reg.word_in_category(
+            u.features.get("lemma", u.features.get("fold", "")), "cashtoken"
+        ):
+            return True
+        if (
+            (u.sense() == "punct" and u.surface == ",")
+            or u.sense() == "conjunction"
+            or (u.sense() == "value" and u.features.get("value_kind") == "count")
+            or (
+                u.sense() == "noun"
+                and reg.word_in_category(
+                    u.features.get("lemma", u.features.get("fold", "")), "currency_unit"
+                )
+            )
+        ):
+            k += 1
+            continue
+        return False
+    return False
+
+
 def _count_pass(reading: Reading, reg: Registry) -> bool:
     units = reading.units
     for i in range(len(units) - 1):
@@ -892,6 +925,32 @@ def _count_pass(reading: Reading, reg: Registry) -> bool:
             and b.sense() == "noun"
             and not a.features.get("pattern_consumed")
         ):
+            if (
+                b.features.get("value_kind") == "count"
+                and reg.word_in_category(b.features.get("lemma", ""), "currency_unit")
+            ):
+                if (
+                    not b.features.get("denominated_cashtoken")
+                    and _precedes_cashtoken(units, i + 1, reg)
+                ):
+                    count_val = float(a.features["value"])
+                    denom_val = float(b.features["value"])
+                    _merge(
+                        reading,
+                        i,
+                        b,
+                        "merge-denominated-currency",
+                        f"{a.surface!r} notes of denomination {b.surface!r}",
+                        {
+                            "value": count_val * denom_val,
+                            "value_kind": "count",
+                            "denomination_count": count_val,
+                            "denomination_value": denom_val,
+                            "denominated_cashtoken": True,
+                        },
+                    )
+                    return True
+                continue
             if (
                 b.features.get("qualifier") is not None
                 and (

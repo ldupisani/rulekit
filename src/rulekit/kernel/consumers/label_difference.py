@@ -5,15 +5,35 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("label-difference", time_scoped=True)
+@consumer("label-difference", time_scoped=True, batch_kinds=(
+    "qualified-pack-lot", "cohort-fraction-share", "cohort-total-count",
+))
 def label_difference(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..model import Quantity
+    from ..ratio_and_class_partitions import resolve_partition_class_difference
+    from ..tiered_capacities_fleets import resolve_qualified_pack_difference
     from ..totals import _entity_total, _verb_total
+
+    pack_diff = resolve_qualified_pack_difference(ctx)
+    if pack_diff is not None:
+        return pack_diff
+    part_diff = resolve_partition_class_difference(ctx)
+    if part_diff is not None:
+        return part_diff
 
     measure_a = ctx.reg.plural_to_singular.get(ctx.query["a"], ctx.query["a"])
     measure_b = ctx.reg.plural_to_singular.get(ctx.query["b"], ctx.query["b"])
+    slot_a = ctx.match.slots.get("a") if ctx.match else None
+    slot_b = ctx.match.slots.get("b") if ctx.match else None
+    qual_a = slot_a.features.get("qualifier") if slot_a is not None else None
+    qual_b = slot_b.features.get("qualifier") if slot_b is not None else None
+    if measure_a == measure_b and qual_a != qual_b:
+        return Answer(
+            "decline", None,
+            f"cannot compare differently qualified variants ({qual_a!r} vs {qual_b!r}) of {measure_a!r} as unqualified totals",
+        )
     entities_a = sorted(
         {q.entity for q in ctx.store.by_kind(Quantity) if q.measure == measure_a}
     )

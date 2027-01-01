@@ -2365,6 +2365,7 @@ entries:
   bedrock: {senses: [noun]}
   bedroom: {"senses": ["noun"], "plural": "bedrooms"}
   beds: {senses: [noun, verb], number: plural, verb: {lemma: bed, number: singular}}
+  bedtime: {senses: [noun], plural: bedtimes}
   bee: {senses: [noun], plural: bees}
   beef:
     senses:
@@ -3274,6 +3275,7 @@ entries:
   bounced: {senses: [verb], verb: {lemma: bounce, past_participle: true}}
   bounces: {senses: [verb], number: singular, verb: {lemma: bounce, number: singular}}
   bouncing: {senses: [verb], verb: {lemma: bounce}}
+  bouncy: {senses: [adjective]}
   bound: {senses: [verb, adjective], verb: {lemma: bind, past_participle: true}}
   boundless: {senses: [adjective]}
   bounty: {senses: [noun], plural: bounties}
@@ -4413,6 +4415,7 @@ entries:
   cardinal: {senses: [adjective, noun], plural: cardinals}
   cardinality: {senses: [noun]}
   carding: {senses: [verb], verb: {lemma: card}}
+  cardio: {senses: [noun]}
   cardiologist: {senses: [noun], plural: cardiologists}
   cards: {senses: [noun, verb], verb: {lemma: card, number: singular}, number: plural}
   care:
@@ -4453,6 +4456,7 @@ entries:
   caricatures: {senses: [noun, verb], number: plural, verb: {lemma: caricature, number: singular}}
   caricaturing: {senses: [verb], verb: {lemma: caricature}}
   caring: {senses: [verb], verb: {lemma: care}}
+  carnation: {senses: [noun], plural: carnations}
   carnival: {senses: [noun], plural: carnivals}
   carol: {senses: [verb, noun, name], plural: carols, verb: {lemma: carol, number: plural}}
   caroled: {senses: [verb], verb: {lemma: carol, past_participle: true}}
@@ -5648,6 +5652,7 @@ entries:
   coarser: {senses: [comparative]}
   coarsest: {senses: [adjective]}
   coast: {senses: [noun], plural: coasts}
+  coaster: {senses: [noun], plural: coasters}
   coat:
     senses: [noun, verb]
     plural: coats
@@ -6017,6 +6022,7 @@ entries:
   complained: {senses: [verb], verb: {lemma: complain, past_participle: true}}
   complaining: {senses: [verb], verb: {lemma: complain}}
   complains: {senses: [verb], number: singular, verb: {lemma: complain, number: singular}}
+  complaint: {senses: [noun], plural: complaints}
   complement: {senses: [verb], number: plural, verb: {lemma: complement, number: plural}}
   complementary: {senses: [adjective]}
   complemented: {senses: [verb], verb: {lemma: complement, past_participle: true}}
@@ -6390,6 +6396,7 @@ entries:
   considerably: {senses: [adverb]}
   considered: {senses: [verb], verb: {lemma: consider}}
   considering: {senses: [preposition, conjunction, verb], verb: {lemma: consider}}
+  considering that: {senses: [verb]}
   considers: {senses: [verb], number: singular, verb: {lemma: consider}}
   consign: {senses: [verb], number: plural, verb: {lemma: consign, number: plural}}
   consigned: {senses: [verb], verb: {lemma: consign, past_participle: true}}
@@ -7365,6 +7372,7 @@ entries:
     - verb
     verb:
       lemma: crystallize
+  cub: {senses: [noun], plural: cubs}
   cube: {senses: [noun, verb], plural: cubes, verb: {lemma: cube, number: plural}}
   cubed: {senses: [verb], verb: {lemma: cube, past_participle: true}}
   cubes: {senses: [noun, verb], number: plural, verb: {lemma: cube, number: singular}}
@@ -15312,6 +15320,7 @@ entries:
   hosting: {senses: [verb], verb: {lemma: host}}
   hosts: {senses: [verb], number: singular, verb: {lemma: host, number: singular}}
   hot: {senses: [adjective]}
+  hotdog: {senses: [noun], plural: hotdogs}
   hotel:
     senses:
     - noun
@@ -17399,6 +17408,7 @@ entries:
     - adjective
   know: {senses: [verb], number: plural}
   knowing: {senses: [verb], verb: {lemma: know}}
+  knowing that: {senses: [verb]}
   knowingly: {senses: [adverb]}
   knowledge: {senses: [noun]}
   known: {senses: [adjective, verb], verb: {lemma: know, finite: false, past_participle: true}}
@@ -19081,6 +19091,7 @@ entries:
     verb:
       lemma: masquerade
   mass: {senses: [noun], plural: masses}
+  massager: {senses: [noun], plural: massagers}
   massive:
     senses:
     - adjective
@@ -19562,6 +19573,7 @@ entries:
   milliwatt: {senses: [noun], plural: milliwatts}
   milliweber: {senses: [noun], plural: milliwebers}
   mills: {senses: [noun, verb], number: plural, verb: {lemma: mill, number: singular}}
+  min: {senses: [noun], plural: mins}
   mince: {senses: [verb], number: plural, verb: {lemma: mince, number: plural}}
   minced: {senses: [verb], verb: {lemma: mince, past_participle: true}}
   minces: {senses: [verb], number: singular, verb: {lemma: mince, number: singular}}
@@ -22185,6 +22197,7 @@ entries:
     senses:
     - noun
     plural: parts
+  part-time: {senses: [adjective, adverb]}
   partial: {senses: [adjective]}
   partially: {senses: [adverb]}
   participant: {senses: [noun], plural: participants}
@@ -24312,6 +24325,7 @@ entries:
   pursues: {senses: [verb], number: singular, verb: {lemma: pursue, number: singular}}
   pursuing: {senses: [verb], verb: {lemma: pursue}}
   push: {senses: [verb, noun], verb: {lemma: push, number: plural}, plural: pushes}
+  push-up: {senses: [noun], plural: push-ups}
   pushed: {senses: [verb], verb: {lemma: push}}
   pushes: {senses: [noun, verb], number: plural, verb: {lemma: push, number: singular}}
   pushier: {senses: [comparative]}
@@ -26088,6 +26102,7 @@ entries:
   reskilling: {senses: [verb], verb: {lemma: reskill}}
   reskills: {senses: [verb], verb: {lemma: reskill, number: singular}}
   resold: {senses: [verb], verb: {lemma: resell, past_participle: true}}
+  resolution: {senses: [noun], plural: resolutions}
   resolve: {senses: [verb], number: plural, verb: {lemma: resolve, number: plural}}
   resolved: {senses: [verb], verb: {lemma: resolve, past_participle: true}}
   resolves: {senses: [verb], number: singular, verb: {lemma: resolve, number: singular}}
@@ -27195,6 +27210,7 @@ entries:
   schemes: {senses: [verb], number: singular, verb: {lemma: scheme, number: singular}}
   scheming: {senses: [verb], verb: {lemma: scheme}}
   scholar: {senses: [noun], plural: scholars}
+  scholarship: {senses: [noun], plural: scholarships}
   school: {senses: [noun, verb], plural: schools, verb: {lemma: school, number: plural}}
   school project:
     senses:
@@ -27360,6 +27376,7 @@ entries:
     verb:
       lemma: scrimp
       number: singular
+  scroll: {senses: [noun, verb], plural: scrolls, verb: {lemma: scroll, number: plural}}
   scrounge: {senses: [verb], number: plural, verb: {lemma: scrounge, number: plural}}
   scrounged: {senses: [verb], verb: {lemma: scrounge, past_participle: true}}
   scrounges: {senses: [verb], number: singular, verb: {lemma: scrounge, number: singular}}
@@ -33832,6 +33849,7 @@ entries:
     - verb
     verb:
       lemma: vibrate
+  vibration: {senses: [noun], plural: vibrations}
   vicarage: {senses: [noun], plural: vicarages}
   vice: {senses: [noun], plural: vices}
   video:
@@ -34337,10 +34355,10 @@ entries:
   wasabi:
     senses:
     - noun
-  wash: {senses: [verb], verb: {number: plural}}
+  wash: {senses: [noun, verb], plural: washes, verb: {number: plural}}
   washed: {senses: [verb], verb: {lemma: wash}}
   washer: {senses: [noun], plural: washers}
-  washes: {senses: [verb], number: singular, verb: {lemma: wash, number: singular}}
+  washes: {senses: [noun, verb], number: plural, verb: {lemma: wash, number: singular}}
   washing: {"senses": ["verb"], "verb": {"lemma": "wash"}}
   washing machine: {senses: [noun], plural: washing machines, lexical_phrase: true}
   waspish:
@@ -34539,6 +34557,7 @@ entries:
   weight: {senses: [noun], plural: weights}
   weightier: {senses: [comparative]}
   weightiest: {senses: [adjective]}
+  weightlifting: {senses: [noun]}
   weighty: {senses: [adjective]}
   weld: {senses: [verb], number: plural, verb: {lemma: weld, number: plural}}
   welded: {senses: [verb], verb: {lemma: weld, past_participle: true}}

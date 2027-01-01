@@ -1,0 +1,620 @@
+format: rulekit/rules@1
+# Phase 2 (GSM8K 201–300): Relative payment chains, sequential remainder-fraction
+# spends/losses, multi-target cash spend lists, multi-occasion earnings shortfalls,
+# multi-account fractional balances, and scholarship/income fee shortfalls.
+
+templates:
+  # --- (A) Relative payment chains from an opening fund (r0=227) ---
+  paid-scaled-to-recipient:
+    parameters:
+      description: ""
+      opt_then: []
+      factor_slot: {}
+      extra_where: []
+    rule:
+      phase: read
+      description: {parameter: description}
+      match:
+        sentence:
+          - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+          - {parameter: opt_then}
+          - {slot: pay, cat: payment_verb, finite_form: true, generation_forms: [paid]}
+          - {parameter: factor_slot}
+          - {lit: as}
+          - {slot: much, cat: mass_amount_quantifier, generation_forms: [much]}
+          - {lit: to}
+          - {slot: recip, type: name}
+          - opt: [{lit: ",", consume_skipped: true}]
+          - {lit: as}
+          - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+          - {slot: pay2, cat: payment_verb, finite_form: true, generation_forms: [paid]}
+          - {lit: to}
+          - {slot: std, type: name}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - {parameter: extra_where}
+        - distinct: [recip, std]
+        - absent: {cat: negation}
+      satisfies:
+        who: [refers]
+        who2: [refers]
+        much: [collection]
+      consumes: [k]
+      emits:
+        - fact: batch_evidence
+          kind: debt-payment-relative
+          entity: "{who}"
+          measure: ""
+          value: k
+          container: "{recip}"
+          marker: "{std}"
+          position: "{k.span_start}"
+
+  # --- (C) Coordinated cash gift + result-clause itemized cash spend lists (r0=294) ---
+  # Scoped strictly to 'and gave <him/her> $N, so <he/she> spent ...' so neither
+  # standalone gifts ('Alice walked over and gave him $20.') nor standalone
+  # itemized spends ('She spent $30 on X, $13 on Y, and $23 on Z.') are shadowed.
+  spent-result-itemized-amounts:
+    parameters:
+      description: ""
+      profile_slots: {}
+      extra_quantities: []
+      tail_tokens: []
+      extra_where: []
+      extra_consumes: []
+      extra_emits: []
+    rule:
+      phase: read
+      description: {parameter: description}
+      generation_profiles:
+        - slots: {parameter: profile_slots}
+      generation_quantities:
+        - {slot: amt, min: 40, max: 100}
+        - {slot: a1, min: 2, max: 20}
+        - {slot: a2, min: 2, max: 20}
+        - {parameter: extra_quantities}
+      match:
+        sentence:
+          - opt:
+              - {slot: giver, type: name, at_start: true}
+              - {slot: came, cat: motion, finite_form: true, generation_forms: [walked, ran]}
+            generation_include: true
+          - {lit: and}
+          - {slot: give, cat: transfer_out, finite_form: true, generation_forms: [gave, gives]}
+          - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+          - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+          - opt: [{lit: ",", consume_skipped: true}]
+          - {lit: so}
+          - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+          - {slot: spend, cat: spend_action_verb, finite_form: true, generation_forms: [spent, spends]}
+          - {slot: a1, cat: currency_unit, counted: true, value_positive: true}
+          - {lit: on}
+          - {slot: t1, cat: purchase_item, uncounted: true}
+          - {parameter: tail_tokens}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - number_compatible: [who, spend]
+        - same_lemma: [amt, a1]
+        - same_lemma: [a1, a2]
+        - distinct: [t1, t2]
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      satisfies:
+        recip: [refers]
+        who: [refers]
+      consumes: [amt, a1, a2, {parameter: extra_consumes}]
+      emits:
+        - fact: batch_evidence
+          kind: cash-gift-received
+          entity: "{recip}"
+          measure: "{amt}"
+          value: amt
+          position: "{amt.span_start}"
+        - fact: batch_evidence
+          kind: itemized-cash-spend-line
+          entity: "{who}"
+          measure: "{a1}"
+          value: a1
+          container: "{t1}"
+          position: "{a1.span_start}"
+        - fact: batch_evidence
+          kind: itemized-cash-spend-line
+          entity: "{who}"
+          measure: "{a2}"
+          value: a2
+          container: "{t2}"
+          position: "{a2.span_start}"
+        - {parameter: extra_emits}
+
+variants:
+  - id: arithmetic/paid-multiplier-to-recipient
+    template: paid-scaled-to-recipient
+    arguments:
+      description: >
+        Multiplicative relative payment compared to an earlier recipient's payment
+        ("He then paid twice as much to Helen, as he had paid to Colin.").
+      opt_then: [{opt: [{lit: then}]}]
+      factor_slot: {slot: k, type: nonunit_multiplier}
+      extra_where:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+
+  - id: arithmetic/paid-fraction-to-recipient
+    template: paid-scaled-to-recipient
+    arguments:
+      description: >
+        Fractional relative payment compared to an earlier recipient's payment
+        ("Then finally, he paid half as much to Benedict, as he had paid to Helen.").
+      factor_slot: {slot: k, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+
+  - id: arithmetic/spent-three-itemized-amounts
+    template: spent-result-itemized-amounts
+    arguments:
+      description: >
+        Result-clause three-item itemized cash spend list
+        ("...so he spent $14 on oranges, $25 on apples and $6 on candy.").
+      profile_slots: {t1: food, t2: food, t3: food}
+      extra_quantities:
+        - {slot: a3, min: 2, max: 30}
+      tail_tokens:
+        - {lit: ",", consume_skipped: true}
+        - {slot: a2, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: on}
+        - {slot: t2, cat: purchase_item, uncounted: true}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: and}
+        - {slot: a3, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: on}
+        - {slot: t3, cat: purchase_item, uncounted: true}
+      extra_where:
+        - same_lemma: [a2, a3]
+        - distinct: [t2, t3]
+        - distinct: [t1, t3]
+      extra_consumes: [a3]
+      extra_emits:
+        - fact: batch_evidence
+          kind: itemized-cash-spend-line
+          entity: "{who}"
+          measure: "{a3}"
+          value: a3
+          container: "{t3}"
+          position: "{a3.span_start}"
+
+  - id: arithmetic/spent-two-itemized-amounts
+    template: spent-result-itemized-amounts
+    arguments:
+      description: >
+        Result-clause two-item sibling of `spent-three-itemized-amounts`
+        ("...so he spent $14 on oranges and $25 on apples.").
+      profile_slots: {t1: food, t2: food}
+      tail_tokens:
+        - {lit: and}
+        - {slot: a2, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: on}
+        - {slot: t2, cat: purchase_item, uncounted: true}
+
+rules:
+  # --- (B) Sequential "what's left" / "what he has left" fractional deductions (r0=236) ---
+  - id: arithmetic/spend-fraction-of-whats-left
+    phase: read
+    description: >
+      Sequential spend of a fraction of the remaining balance
+      ("...and then spends half of what's left on a concert ticket.").
+    generation_profiles:
+      - slots: {target: tangible_purchase_item}
+    match:
+      sentence:
+        - opt: [{slot: who, type: entity, at_start: true}]
+          generation_include: true
+        - {slot: spend, cat: spend_action_verb, finite_form: true, generation_forms: [spends, spent]}
+        - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+        - {lit: of}
+        - {lit: what}
+        - {role: contracted_copula, slot: contraction, capture_role: possessive}
+        - {slot: left_tok, cat: batch_left_verb, generation_forms: [left]}
+        - {lit: on}
+        - {slot: target, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      contraction: [owner, owned]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-remainder-fraction
+        entity: "{who.optional}"
+        measure: "{target}"
+        value: frac
+        verb: "{spend}"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/lose-fraction-of-what-has-left
+    phase: read
+    description: >
+      Sequential loss or expenditure of a fraction of what remains
+      ("Jake then loses a fourth of what he has left.").
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - opt: [{lit: then}]
+        - {slot: act, cat: lose, finite_form: true, generation_forms: [loses, lost, spends, spent]}
+        - {slot: frac, type: fraction, generation_forms: [half, fourth, "one-third"]}
+        - {lit: of}
+        - {lit: what}
+        - {slot: who2, type: entity}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: rem, cat: remnant_adj, generation_forms: [left]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+      - number_compatible: [who2, have]
+      - absent: {cat: negation}
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: sequential-remainder-fraction
+        entity: "{who}"
+        measure: ""
+        value: frac
+        verb: "{act}"
+        position: "{frac.span_start}"
+
+  # --- (D) Relative day-amount earning shortfall (r0=269) ---
+  # Base weekday/relative-period earnings ("John earned $18 on Saturday.",
+  # "He earned $20 the previous weekend.") are read directly as Quantity facts
+  # by the general fold.
+  - id: arithmetic/earned-fraction-of-that-amount-on-weekday
+    phase: read
+    description: >
+      Fractional earning referencing the preceding occasion's amount
+      ("...but he only managed to earn half that amount on Sunday.").
+    match:
+      sentence:
+        - {slot: who, type: entity}
+        - opt: [{lit: only}]
+        - opt:
+            - {slot: mgr, cat: accomplishment_verb, finite_form: true, generation_forms: [managed]}
+            - {lit: to}
+          generation_include: true
+        - {slot: earn, cat: income_action, generation_forms: [earn]}
+        - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+        - {role: distal}
+        - {slot: amt_n, cat: quantity_amount_noun, uncounted: true, number: singular, generation_forms: [amount]}
+        - {lit: on}
+        - {slot: day, cat: named_weekday, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      who: [refers]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: relative-occasion-earning
+        entity: "{who}"
+        measure: ""
+        value: frac
+        container: "{day}"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/earned-currency-relative-period
+    phase: read
+    description: >
+      Earnings during a bare relative period ("He earned $20 the previous
+      weekend.", "Nora made $30 last week."), emitting a canonical earning
+      Quantity rather than a per-period Rate.
+    generation_quantities:
+      - {slot: amt, min: 5, max: 100}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - {slot: earn, cat: income_action, finite_form: true, generation_forms: [earned, made]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: per, cat: timeperiod, uncounted: true, number: singular, qualified: true, qualifier_cat: relative_period_attribute}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, earn]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amt}"
+        value: amt
+        verb: "{earn}"
+        time: "{per.qualifier} {per}"
+
+  # --- (E) Multi-account fractional shares of a reference account (r0=281) ---
+  - id: arithmetic/each-account-fraction-of-reference
+    phase: read
+    description: >
+      Each of an owner's accounts holds a stated fraction of another owner's
+      account balance ("Each account has a quarter of the balance in Betty's account.").
+    match:
+      sentence:
+        - {slot: each_tok, cat: partitive_distributive_quantifier, at_start: true}
+        - {slot: acct, cat: bank_account_noun, uncounted: true, number: singular, generation_forms: [account]}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: frac, type: fraction, generation_forms: [quarter, half, "one-third"]}
+        - {lit: of}
+        - {slot: bal, cat: monetary_holding_metric, uncounted: true, number: singular, generation_forms: [balance]}
+        - {lit: in}
+        - {slot: ref_acct, cat: bank_account_noun, possessed: true, uncounted: true, number: singular, generation_forms: [account]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [acct, have]
+      - absent: {cat: negation}
+    satisfies:
+      each_tok: [collection]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: account-share-of-reference
+        entity: ""
+        measure: "{acct}"
+        value: frac
+        container: "{ref_acct.owner}"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/reference-account-balance
+    phase: read
+    question_assumption: true
+    description: >
+      Stated or conditional balance of a reference owner's account
+      ("Betty's account balance is $3,456.", "If Betty's account balance is $3,456, ...").
+    generation_quantities:
+      - {slot: ref_amt, min: 20, max: 90}
+    match:
+      sentence:
+        - {slot: ref_bal, cat: monetary_holding_metric, possessed: true, uncounted: true, number: singular, at_start: true, generation_forms: [balance]}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: ref_amt, cat: currency_unit, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [ref_amt]
+    emits:
+      - fact: batch_evidence
+        kind: reference-account-balance
+        entity: "{ref_bal.owner}"
+        measure: "{ref_amt}"
+        value: ref_amt
+        position: "{ref_amt.span_start}"
+
+  # --- (F) Fee liability offset by percentage scholarship + periodic pay (r0=287) ---
+  - id: arithmetic/owned-fee-liability
+    phase: read
+    description: >
+      Owned fee or charge liability ("Bran's tuition fee is $90.",
+      "Nora's membership fee is $120.").
+    generation_quantities:
+      - {slot: amt, min: 30, max: 500}
+    match:
+      sentence:
+        - {slot: fee, cat: nominal_charge_head, possessed: true, uncounted: true, number: singular, at_start: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [fee, cop]
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: fee-liability
+        entity: "{fee.owner}"
+        measure: "{amt}"
+        value: amt
+        container: "{fee}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/job-pays-periodic-currency
+    phase: read
+    description: >
+      Employment paying a periodic currency wage
+      ("He does a part-time job that pays him $15 per month...").
+    generation_quantities:
+      - {slot: amt, min: 10, max: 200}
+    match:
+      sentence:
+        - opt:
+            - {slot: who, type: entity, at_start: true}
+            - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+          generation_include: true
+        - {slot: job, cat: employment_noun, uncounted: true, number: singular, generation_forms: [job]}
+        - {role: restrictive_link}
+        - {slot: pay, cat: payment_verb, finite_form: true, generation_forms: [pays, paid]}
+        - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {role: period_rate, consume_skipped: true}
+        - {slot: period, cat: duration_measure, uncounted: true, number: singular, generation_forms: [month, week, day]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      pay: [subject]
+      recip: [refers]
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-pay-income
+        entity: "{who.optional}"
+        measure: "{amt}"
+        value: amt
+        container: "{period}"
+        position: "{amt.span_start}"
+
+  - id: arithmetic/scholarship-covers-percent-of-fee
+    phase: read
+    description: >
+      Scholarship or third-party provider covering a percentage of a fee
+      ("...he has a scholarship that takes care of 30% of his tuition fee.").
+    match:
+      sentence:
+        - {slot: who, type: entity}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: prov, cat: coverage_provider_noun, uncounted: true, number: singular, generation_forms: [scholarship, subsidy, policy]}
+        - {role: restrictive_link}
+        - {slot: take, cat: counted_taking_verb, finite_form: true, generation_forms: [takes, took]}
+        - {slot: care, cat: coverage_care_noun, uncounted: true, number: singular, generation_forms: [care]}
+        - {lit: of}
+        - {slot: pct, type: percent, generation_forms: ["20%", "30%", "50%"]}
+        - {lit: of}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: fee, cat: nominal_charge_head, uncounted: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have]
+      - absent: {cat: negation}
+    satisfies:
+      take: [subject]
+      poss: [refers]
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: fee-coverage-percent
+        entity: "{who}"
+        measure: ""
+        value: pct
+        container: "{fee}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/need-to-pay-fee-within-duration
+    phase: read
+    question_assumption: true
+    description: >
+      Payment deadline for a stated fee ("If he needs to pay his tuition fee
+      within 3 months...", "Nora needs to pay her fee within 2 months.").
+    generation_quantities:
+      - {slot: dur, min: 1, max: 6}
+    match:
+      sentence:
+        - {slot: who, type: entity, at_start: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needs, needed]}
+        - {lit: to}
+        - {slot: pay, cat: payment_verb, bare_form: true, generation_forms: [pay]}
+        - opt: [{slot: poss, cat: possessive_determiner}]
+        - {slot: fee, cat: nominal_charge_head, uncounted: true, number: singular}
+        - {slot: within_p, cat: deadline_preposition, generation_forms: [within]}
+        - {slot: dur, cat: duration_measure, counted: true, value_positive: true}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [who, need]
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [dur]
+    emits:
+      - fact: batch_evidence
+        kind: fee-payment-deadline
+        entity: "{who}"
+        measure: "{dur}"
+        value: dur
+        container: "{fee}"
+        position: "{dur.span_start}"
+
+asks:
+  # Split core ask for remaining money in a requested currency unit after paying
+  # off debts ("How much money, in dollars, does he have left after paying off debts?").
+  - id: ask/money-left-in-unit-after-activity
+    local_evidence:
+      - kind: settlement-context
+        role: event
+        status: presupposed
+        anchors: [oblig]
+        connector: after
+        fields: [oblig]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {lit: in}
+        - {slot: unit, cat: currency_unit, uncounted: true, number: plural, generation_forms: [dollars, euros]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: have, cat: plain_have_state, bare_form: true, generation_forms: [have]}
+        - {slot: rem, cat: batch_left_verb, generation_forms: [left]}
+        - {lit: after}
+        - {slot: pay_act, cat: spend_verb, generation_forms: [paying]}
+        - {slot: oblig, cat: debt_obligation_noun, uncounted: true, number: plural, generation_forms: [debts, bills, loans]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    satisfies:
+      who: [refers]
+    resolves:
+      consumer: sequential-cash-balance
+      entity: "{who}"
+      unit: "{unit}"
+      oblig: "{oblig}"
+
+  # Split core ask for remaining earnings needed to hit a purchase target
+  # ("How much more money does he need to earn to give him the $60 he needs to
+  # buy a new pogo stick?").
+  - id: ask/more-money-needed-for-target
+    local_evidence:
+      - kind: purchase-target-goal
+        role: goal
+        status: intended
+        anchors: [target_amt]
+        connector: to
+        fields: [target_amt, target_currency]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: who, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: need, cat: direct_quantity_goal_predicate, bare_form: true, generation_forms: [need]}
+        - {lit: to}
+        - {slot: earn, cat: income_action, bare_form: true, generation_forms: [earn, make]}
+        - {lit: to}
+        - {slot: give, cat: transfer_out, bare_form: true, generation_forms: [give]}
+        - {slot: recip, cat: singular_animate_object_pronoun, generation_forms: [him, her]}
+        - {slot: target_amt, cat: currency_unit, counted: true, value_positive: true}
+        - {slot: who2, cat: clause_subject_personal_pronoun, generation_forms: [he, she]}
+        - {slot: need2, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needs, needed]}
+        - {lit: to}
+        - {slot: buy, cat: purchase, bare_form: true, generation_forms: [buy]}
+        - {slot: item, cat: purchase_item, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - number_compatible: [who2, need2]
+    satisfies:
+      who: [refers]
+      who2: [refers]
+      recip: [refers]
+    resolves:
+      consumer: earnings-target-shortfall
+      entity: "{who}"
+      target_amt: "{target_amt.value}"
+      target_currency: "{target_amt}"
+
+  # Core ask for combined balance of multiple fractional accounts
+  # ("What is the combined balance of both Gina's accounts?").
+  - id: ask/combined-multi-account-balance
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: agg, cat: group_total_marker, generation_forms: [combined, total]}
+        - {slot: bal, cat: monetary_holding_metric, uncounted: true, number: singular, generation_forms: [balance]}
+        - {lit: of}
+        - opt: [{slot: both_tok, cat: joint_pair_quantifier, generation_forms: [both]}]
+        - {slot: accts, cat: bank_account_noun, possessed: true, uncounted: true, number: plural, generation_forms: [accounts]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      cop: [subject]
+      both_tok: [collection]
+    resolves:
+      consumer: multi-account-balance
+      entity: "{accts.owner}"

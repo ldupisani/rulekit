@@ -1167,6 +1167,8 @@ _COVERED_BY_UNIT_TEST = {
     ("discounted-item-cost", "unresolvable base price for"),
     ("discounted-item-cost", "unusable percent discount"),
     ("item-cost", "discounted item asks must apply a stated"),
+    # Defensive Phase 4 label-difference qualifier guard probed in tests/test_tiered_capacities_and_fleets.py:
+    ("label-difference", "cannot compare differently qualified var"),
 }
 
 

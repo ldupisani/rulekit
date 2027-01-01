@@ -93,6 +93,10 @@ def difference(ctx: ConsumerContext):
     direct = direct_difference(ctx)
     if direct is not None:
         return direct
+    from ..denominated_cash_accounts import resolve_denominated_cash_difference
+    denom_diff = resolve_denominated_cash_difference(ctx, a, b, measure)
+    if denom_diff is not None:
+        return denom_diff
 
     # mining candidate partitive-measure-asks: the SAME opt-in
     # decline-safety guard `single-entity`/`unique-entity`/`combined`

@@ -110,6 +110,7 @@ def test_age_noun_has_one_complete_occurrence_set() -> None:
         ("arithmetic/trailing-offset-fraction-possessive-age-future", "std", True, "singular"),
         ("arithmetic/trailing-offset-fraction-possessive-age-past", "std", True, "singular"),
         ("arithmetic/trailing-offset-multiplier-possessive-age-future", "std", True, "singular"),
+        ("arithmetic/each-object-older-by-fraction-of-last", "age_n", True, "singular"),
     }
 
 

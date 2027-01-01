@@ -83,8 +83,7 @@ categories:
     includes:
     - organization
     - dining_venue
-    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes 
-      domestic rooms and storage containers.
+    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes domestic rooms and storage containers.
   exchange_verb:
     parent: verb
   currency_material_attribute:
@@ -312,6 +311,354 @@ categories:
   max_count_modifier:
     parent: grammatical_noun_modifier
     notes: Prenominal superlative bound modifier before a nominal count comparison head ('maximum number').
+  service_reproduction_verb:
+    parent: verb
+    notes: Verbs naming document reproduction or printing billed per unit ('print', 'copy', 'scan').
+  reproduced_copy_noun:
+    parent: noun
+    notes: Countable copies produced of an extent-bearing document ('copy').
+  attributed_document_noun:
+    parent: noun
+    notes: Documents that carry an explicit page or section extent ('essay', 'report', 'article', 'booklet', 'paper', 'book').
+  consumption_plan_verb:
+    parent: verb
+    notes: Intention predicates introducing a planned consumption interval ('plan', 'intend').
+  debt_obligation_noun:
+    parent: noun
+    notes: Financial obligations settled from available cash ('debt', 'bill', 'loan').
+  coverage_care_noun:
+    parent: noun
+    notes: Idiomatic noun in 'takes care of X%' fee coverage clauses ('care').
+  partition_member_class:
+    parent: noun
+    includes: [person, purchase_item, computing_device, animal]
+    notes: Countable person, product, device, or animal classes partitioned by percentages, fractions, or ratios.
+  population_group_noun:
+    parent: noun
+    includes: [supply_group, recipient_cohort]
+    notes: Collective social or institutional group nouns ('family', 'team', 'group', 'class', 'club', 'crew').
+  instruct_cohort_verb:
+    parent: verb
+    notes: Instructional verbs stating cohort size across classes ('teach', 'train').
+  use_purpose_verb:
+    parent: verb
+    notes: Purpose-passive verbs ('use', 'employ') licensing 'are used to <verb>' fleet descriptions.
+  carry_capacity_verb:
+    parent: verb
+    notes: Vehicle passenger/cargo capacity verbs ('carry', 'seat', 'hold').
+  invite_event_verb:
+    parent: verb
+    notes: Event invitation verbs ('invite', 'host').
+  meal_service_verb:
+    parent: verb
+    notes: Meal serving verbs ('serve', 'prepare').
+  meal_course_noun:
+    parent: noun
+    notes: Course unit of a multi-course meal ('course').
+  tableware_or_supply_noun:
+    parent: noun
+    includes: [plated_serving_measure]
+    notes: Tableware items supplied per course or guest ('plate', 'bowl', 'platter', 'cup', 'fork', 'glass', 'napkin', 'spoon').
+  laundry_appliance:
+    parent: noun
+    notes: Appliances consuming measured liquid per wash cycle ('washing machine', 'machine').
+  wash_tier_adjective:
+    parent: adjective
+    notes: Cycle intensity qualifiers ('heavy', 'light', 'regular').
+  wash_cycle_process_noun:
+    parent: noun
+    notes: Wash-cycle process head ('wash').
+  cycle_unit_noun:
+    parent: noun
+    notes: Machine cycle head ('cycle').
+  laundry_additive_noun:
+    parent: noun
+    notes: Laundry treatment substances triggering an extra rinse cycle ('bleach', 'soap').
+  laundry_treatment_verb:
+    parent: verb
+    notes: Verbs naming load treatment ('bleach', 'soak', 'wash').
+  cycle_add_verb:
+    parent: verb
+    notes: Passive addition verb for an extra cycle ('add').
+  exercise_set_noun:
+    parent: noun
+    notes: Grouped workout set nouns ('set', 'round').
+  exercise_rep_noun:
+    parent: noun
+    notes: Counted exercise repetition nouns ('push-up', 'lap').
+  tiered_capacity_unit:
+    parent: noun
+    includes: [quantity_container, paintable_furniture]
+    notes: Containers or furniture units holding per-unit items across tiered partitions.
+  superclass_produce_noun:
+    parent: noun
+    notes: Superclass produce categories summed across heterogeneous container fleets ('fruit', 'vegetable').
+  do_action_auxiliary:
+    parent: auxiliary
+    notes: Finite action auxiliaries ('does', 'did') in 'does 5 fewer push-ups'.
+  young_animal_noun:
+    parent: animal
+    notes: Offspring nouns qualified by species ('lion cub', 'bear cub', 'cat kitten', 'dog puppy').
+  savings_container_noun:
+    parent: noun
+    notes: Containers accumulating periodic monetary deposits ('bank', 'piggy bank', 'jar', 'box').
+  container_open_verb:
+    parent: verb
+    notes: Verbs naming opening a savings container ('open').
+  bouquet_container_noun:
+    parent: noun
+    notes: Floral or counted-item containers averaged across ordinals ('bouquet', 'basket', 'vase', 'box').
+  contain_include_verb:
+    parent: verb
+    notes: Inclusion verbs in ordinal container lists ('include', 'contain').
+  goal_resolution_noun:
+    parent: noun
+    notes: Personal goal nouns in 'One of X's resolutions is to start saving' ('resolution', 'goal', 'plan').
+  sequence_continue_verb:
+    parent: verb
+    notes: Pattern continuation verb ('continue').
+  sequence_pattern_noun:
+    parent: noun
+    notes: Pattern head in 'continues this saving pattern' ('pattern').
+  table_surface_noun:
+    parent: noun
+    notes: Surfaces holding removable items ('table', 'desk', 'counter', 'shelf').
+  come_arrive_verb:
+    parent: verb
+    notes: Arrival verbs introducing a participant taking from a surface ('come', 'arrive').
+  countable_arrangement_item:
+    parent: noun
+    includes: [flower, purchase_item]
+    notes: Countable flowers or purchased items arranged in ordinal containers.
+  community_activity_verb:
+    parent: verb
+    notes: Ongoing community or skill activity verbs paired with periodic session schedules ('volunteer', 'practice').
+  occasion_time_noun:
+    parent: noun
+    notes: Generic occasion or duration head noun ('time') in 'at a time', 'halfway through the time', and 'weightlifting time'.
+  temporal_recency_adverb:
+    parent: adverb
+    notes: Recency focus adverb before age-turning verbs ('just').
+  age_turning_verb:
+    parent: verb
+    notes: Age milestone verb ('turn').
+  mastery_rule_noun:
+    parent: noun
+    notes: Named rule or guideline carrying a duration-qualified name ('rule').
+  mastery_activity_noun:
+    parent: noun
+    notes: Nominalized practice/training activity in mastery duration rules ('practice').
+  mastery_role_noun:
+    parent: noun
+    notes: Proficiency roles attained after mastery training ('expert', 'master').
+  mastery_domain_noun:
+    parent: noun
+    notes: Domain or discipline noun in 'in your field' ('field').
+  desire_goal_verb:
+    parent: verb
+    notes: Volitional goal verbs introducing an infinitival objective ('want').
+  off_particle_adverb:
+    parent: adverb
+    notes: Time-off adverbial particle in 'takes two weeks off' ('off').
+  vacation_noun:
+    parent: noun
+    notes: Leave or vacation period nouns ('vacation').
+  attempt_goal_verb:
+    parent: verb
+    notes: Effort or attempt verbs introducing a competitive target ('try', 'attempt').
+  match_tie_verb:
+    parent: verb
+    notes: Competitive parity verbs ('match', 'tie').
+  record_target_noun:
+    parent: noun
+    notes: Benchmark performance noun ('record').
+  side_component_food_noun:
+    parent: noun
+    notes: Accompaniment food component nouns ('bun').
+  least_bound_quantifier:
+    parent: quantifier
+    notes: Lower-bound quantifier in 'at least' ('least').
+  fuel_substance:
+    parent: noun
+    notes: Liquid or gaseous motor fuels ('gas', 'fuel', 'gasoline').
+  speed_regime_modifier:
+    parent: grammatical_noun_modifier
+    notes: Modifiers distinguishing upper-bound vs constant/average speed ('maximum', 'constant', 'average', 'top').
+  distance_metric_noun:
+    parent: noun
+    notes: Path extent head noun ('distance').
+  distance_coverage_verb:
+    parent: verb
+    notes: Verbs naming covering a distance during a timed interval ('make', 'travel', 'run').
+  during_preposition:
+    parent: preposition
+    notes: Interval-spanning preposition ('during').
+  workout_activity_verb:
+    parent: verb
+    notes: Exercise session activity verbs ('lift', 'practice').
+  workout_activity_object:
+    parent: noun
+    notes: Exercise session activity objects ('weight', 'cardio').
+  workout_activity_modifier:
+    parent: noun
+    notes: Prenominal exercise modifiers qualifying a time noun ('weightlifting').
+  additive_clause_adverb:
+    parent: adverb
+    notes: Sentence-initial additive discourse adverbs ('additionally').
+  warmup_activity_verb:
+    parent: verb
+    notes: Pre-workout preparation verbs ('warm').
+  do_activity_verb:
+    parent: verb
+    surface_only: true
+    notes: Gerund activity verb form ('doing') in compound exercise clauses.
+  event_venue_noun:
+    parent: noun
+    includes: [sale_context_location]
+    notes: Event or pop-up sales venues granting a bounded operating window ('carnival', 'market', 'mall').
+  home_direction_adverb:
+    parent: adverb
+    notes: Directional destination adverb ('home') in 'bring home'.
+  service_call_noun:
+    parent: noun
+    notes: Billed communication interaction noun ('call').
+  service_channel_modifier:
+    parent: noun
+    notes: Communication channel modifier qualifying calls and bills ('phone').
+  device_setting_noun:
+    parent: noun
+    notes: Configurable appliance operating level head noun ('setting').
+  device_setting_level:
+    parent: adjective
+    notes: Superlative operating level modifiers ('lowest', 'highest').
+  vibration_operation_verb:
+    parent: verb
+    notes: Periodic mechanical oscillation verbs ('vibrate').
+  mechanical_event_noun:
+    parent: noun
+    notes: Countable periodic mechanical pulses or oscillations ('vibration').
+  sensation_experience_verb:
+    parent: verb
+    notes: Verbs naming undergoing or receiving mechanical events ('experience').
+  temporal_occasion_preposition:
+    parent: preposition
+    notes: Prepositions introducing daily routine occasions ('in', 'before', 'after', 'at').
+  daily_occasion_noun:
+    parent: noun
+    notes: Daily routine times or anchors ('morning', 'evening', 'night', 'bed').
+  packaging_verb:
+    parent: verb
+    notes: Passive packaging verbs ('package').
+  pet_animal_modifier:
+    parent: animal
+    notes: Domestic animal modifiers qualifying pet treats ('dog', 'cat').
+  competitive_eating_verb:
+    parent: verb
+    notes: Ingestion verbs with full inflections including present participle ('eat').
+  assignment_completion_verb:
+    parent: verb
+    notes: Verbs naming completing or finishing an assignment or reading ('complete', 'finish').
+  planting_or_gathering_verb:
+    parent: verb
+    notes: Action verbs for paired multi-period countable output comparisons ('plant', 'collect', 'pick').
+  speed_rate_adverb:
+    parent: adverb
+    notes: Manner speed adverbs in equative speed comparisons ('fast', 'quickly').
+  offspring_noun:
+    parent: noun
+    notes: Child/offspring nouns in ordinal birth-order chains ('child').
+  birth_event_noun:
+    parent: noun
+    notes: Birth event noun in 'gave birth to' and 'after the birth of' ('birth').
+  birthday_noun:
+    parent: noun
+    notes: Annual birth anniversary noun ('birthday').
+  past_offset_adverb:
+    parent: adverb
+    notes: Retrospective time-offset adverb ('ago').
+  exact_precision_adverb:
+    parent: adverb
+    notes: Precision adverb modifying exact elapsed durations ('exactly').
+  travel_speed_noun:
+    parent: noun
+    notes: Speed quantity head noun in motion capability and distance asks ('speed').
+  habitual_frequency_adverb:
+    parent: adverb
+    notes: Habitual frequency adverbs in recurring gift-receipt rules ('always', 'regularly', 'usually').
+  request_gift_verb:
+    parent: verb
+    notes: Request verbs introducing recurring occasion gifts ('ask').
+  gift_item_noun:
+    parent: noun
+    notes: Recurring gift noun ('gift').
+  capacity_space_noun:
+    parent: noun
+    notes: Remaining capacity headroom noun ('space').
+  current_state_adj:
+    parent: adjective
+    notes: Present-state prenominal modifier ('current').
+  duration_adjust_verb:
+    parent: verb
+    notes: Verbs naming shortening, lengthening, or extending a work's duration ('shorten', 'lengthen', 'extend').
+  desired_participle_verb:
+    parent: verb
+    notes: Past-participle modifier naming requested edits ('desire').
+  modification_change_form:
+    parent: verb
+    surface_only: true
+    notes: Plural-looking surface 'changes' in 'makes the desired changes'.
+  storage_place_noun:
+    parent: noun
+    notes: Storage destination nouns in fractional storage rules ('storage').
+  hand_noun:
+    parent: noun
+    notes: Idiomatic availability head noun in 'on hand' ('hand').
+  commercial_bakery_maker:
+    parent: noun
+    notes: Food production establishment nouns ('bakery', 'shop').
+  bakery_earnings_metric:
+    parent: noun
+    includes: [mass_currency_noun, profit_measure]
+    notes: Monetary earnings metrics distinguishing explicit profit from generic money.
+  production_gerund_verb:
+    parent: verb
+    notes: Creation/production verbs with full inflections including present participle ('create', 'make').
+  countable_flow_population:
+    parent: noun
+    includes: [animate, population_member]
+    notes: Countable populations (animals, people, items, containers) participating in periodic inflow/outflow rate reconstructions.
+  population_flow_verb:
+    parent: verb
+    notes: Active finite verbs stating periodic population inflow or outflow.
+  population_inflow_verb:
+    parent: population_flow_verb
+    polarity: 1
+    antonym: population_outflow_verb
+    notes: Active inflow verbs ('arrive', 'enter', 'join') contributing positive rate polarity.
+  population_outflow_verb:
+    parent: population_flow_verb
+    polarity: -1
+    antonym: population_inflow_verb
+    notes: Active outflow verbs ('depart', 'die', 'exit', 'leave', 'perish') contributing negative rate polarity.
+  population_flow_participle:
+    parent: verb
+    surface_only: true
+    notes: Passive participles stating periodic population inflow or outflow.
+  population_inflow_participle:
+    parent: population_flow_participle
+    surface_only: true
+    polarity: 1
+    antonym: population_outflow_participle
+    notes: Passive inflow participles ('added', 'adopted', 'born', 'delivered', 'hatched', 'hired', 'planted') with positive polarity.
+  population_outflow_participle:
+    parent: population_flow_participle
+    surface_only: true
+    polarity: -1
+    antonym: population_inflow_participle
+    notes: Passive outflow participles ('harvested', 'lost', 'released', 'removed', 'retired', 'sold') with negative polarity.
+  deadline_preposition:
+    parent: preposition
+    notes: Prepositions introducing a bounded payment or completion deadline ('in', 'within').
 members:
   last_sale_descriptor: [last, final]
   completed_sale: [sale]
@@ -341,7 +688,7 @@ members:
   basket_summary_noun: [gift, good, grocery, item, order, purchase]
   order_threshold_modifier: [advanced, online]
   discount_policy_preposition: [after, with]
-  coverage_provider_noun: [insurance, plan, policy, subsidy]
+  coverage_provider_noun: [insurance, plan, policy, scholarship, subsidy]
   coverage_action_verb: [cover, covered, covers, reimburse, reimbursed, reimburses]
   service_charge_noun: [exam, procedure, service]
   venue_visit_verb: [attend, attended, attends, go, goes, went, visit, visited, visits]
@@ -366,7 +713,7 @@ members:
   fill_supply_verb: [bake, buy, collect, fold, make, pack]
   container_material_modifier: [cardboard, glass, metal, paper, plastic, wood]
   recipient_group_noun: [neighbor]
-  bank_account_noun: [account, fund]
+  bank_account_noun: [account, bank account, fund]
   interest_noun: [interest]
   simple_interest_descriptor: [simple]
   interest_kind_descriptor: [compound, simple]
@@ -375,7 +722,7 @@ members:
   media_duration_item: [show]
   media_source_noun: [channel, station]
   vague_plural_quantifier: [several, some]
-  creative_work_noun: [episode, show]
+  creative_work_noun: [commercial, episode, show]
   creative_production_verb: [build, builds, built, create, created, creates, film, filmed, films, made, make, makes, produce, produced, produces, record, recorded, records]
   loan_borrow_verb: [borrow, borrowed, borrows]
   loan_decision_verb: [decide, decided, decides, plan, planned, plans]
@@ -386,6 +733,12 @@ members:
   nominal_charge_head: [expense, fee]
   priced_commodity_modifier: [bread, juice, salad, sandwich, soup]
   max_count_modifier: [maximum]
+  service_reproduction_verb: [copy, copied, copies, print, printed, prints, scan, scanned, scans]
+  reproduced_copy_noun: [copy]
+  attributed_document_noun: [article, book, essay, paper, report]
+  consumption_plan_verb: [plan, planned, plans]
+  debt_obligation_noun: [bill, debt, loan]
+  coverage_care_noun: [care]
   audio_product: [album, cd]
   audiovisual_product: [dvd, film, movie, video]
   commercial_organization: [business, company, empire]
@@ -487,6 +840,101 @@ members:
   - cent
   sale_activity_verb:
   - selling
+  instruct_cohort_verb: [teach, teaches, taught, train, trains, trained]
+  use_purpose_verb: [use, used, uses, employ, employed, employs]
+  carry_capacity_verb: [carry, carries, carried, seat, seats, seated, hold, holds, held]
+  invite_event_verb: [invite, invites, invited, host, hosts, hosted]
+  meal_service_verb: [serve, serves, served, prepare, prepares, prepared]
+  meal_course_noun: [course]
+  tableware_or_supply_noun: [cup, fork, glass, napkin, spoon]
+  laundry_appliance: [washing machine, machine]
+  wash_tier_adjective: [heavy, light, regular]
+  wash_cycle_process_noun: [wash]
+  cycle_unit_noun: [cycle]
+  laundry_additive_noun: [bleach, soap]
+  laundry_treatment_verb: [bleach, bleached, bleaches, soak, soaked, soaks, wash, washed, washes]
+  cycle_add_verb: [add, added, adds]
+  exercise_set_noun: [set, round]
+  exercise_rep_noun: [push-up, lap]
+  superclass_produce_noun: [fruit, vegetable]
+  do_action_auxiliary: [does, did]
+  young_animal_noun: [cub, kitten, puppy]
+  savings_container_noun: [bank, piggy bank, jar, box]
+  container_open_verb: [open, opened, opens]
+  bouquet_container_noun: [bouquet, basket, vase, box]
+  contain_include_verb: [include, includes, included, contain, contains, contained]
+  goal_resolution_noun: [resolution, goal, plan]
+  sequence_continue_verb: [continue, continues, continued]
+  sequence_pattern_noun: [pattern]
+  table_surface_noun: [table, desk, counter, shelf]
+  come_arrive_verb: [come, comes, came, arrive, arrives, arrived]
+  community_activity_verb: [practice, practiced, practices, practicing, volunteer, volunteered, volunteering, volunteers]
+  occasion_time_noun: [time]
+  temporal_recency_adverb: [just]
+  age_turning_verb: [turn, turned, turning, turns]
+  mastery_rule_noun: [rule]
+  mastery_activity_noun: [practice]
+  mastery_role_noun: [expert, master]
+  mastery_domain_noun: [field]
+  desire_goal_verb: [want, wanted, wanting, wants]
+  off_particle_adverb: [off]
+  vacation_noun: [vacation]
+  attempt_goal_verb: [attempt, attempted, attempting, attempts, tried, tries, try, trying]
+  match_tie_verb: [match, matched, matches, matching, tie, tied, ties, tying]
+  record_target_noun: [record]
+  side_component_food_noun: [bun]
+  least_bound_quantifier: [least]
+  fuel_substance: [fuel, gas, gasoline]
+  speed_regime_modifier: [constant, maximum]
+  distance_metric_noun: [distance]
+  distance_coverage_verb: [made, make, makes, making, ran, run, running, runs, travel, traveled, traveling, travels]
+  during_preposition: [during]
+  workout_activity_verb: [lift, lifted, lifting, lifts, practice, practiced, practices, practicing]
+  workout_activity_object: [cardio, weight]
+  workout_activity_modifier: [weightlifting]
+  additive_clause_adverb: [additionally]
+  warmup_activity_verb: [warm, warmed, warming, warms]
+  do_activity_verb: [doing]
+  event_venue_noun: [carnival]
+  home_direction_adverb: [home]
+  service_call_noun: [call]
+  service_channel_modifier: [phone]
+  device_setting_noun: [setting]
+  device_setting_level: [highest, lowest]
+  vibration_operation_verb: [vibrate, vibrated, vibrates, vibrating]
+  mechanical_event_noun: [vibration]
+  sensation_experience_verb: [experience, experienced, experiences, experiencing]
+  temporal_occasion_preposition: [after, at, before, in]
+  daily_occasion_noun: [bed, evening, morning, night]
+  packaging_verb: [package, packaged, packages, packaging]
+  pet_animal_modifier: [cat, dog]
+  competitive_eating_verb: [ate, eat, eaten, eating, eats]
+  assignment_completion_verb: [complete, completed, completes, completing]
+  planting_or_gathering_verb: [collect, collected, collecting, collects, plant, planted, planting, plants]
+  speed_rate_adverb: [fast, quickly]
+  offspring_noun: [child]
+  birth_event_noun: [birth]
+  birthday_noun: [birthday]
+  past_offset_adverb: [ago]
+  exact_precision_adverb: [exactly]
+  travel_speed_noun: [speed]
+  habitual_frequency_adverb: [always, regularly, usually]
+  request_gift_verb: [ask, asked, asking, asks]
+  gift_item_noun: [gift]
+  capacity_space_noun: [space]
+  current_state_adj: [current]
+  duration_adjust_verb: [extend, extended, extending, extends, lengthen, lengthened, lengthening, lengthens, shorten, shortened, shortening, shortens]
+  desired_participle_verb: [desire, desired, desires, desiring]
+  modification_change_form: [changes]
+  storage_place_noun: [storage]
+  hand_noun: [hand]
+  commercial_bakery_maker: [bakery, shop]
+  production_gerund_verb: [create, created, creates, creating, made, make, makes, making]
+  population_inflow_verb: [arrive, arrived, arrives, arriving, enter, entered, entering, enters, join, joined, joining, joins]
+  population_outflow_verb: [depart, departed, departing, departs, die, died, dies, dying, exit, exited, exiting, exits, leave, leaves, leaving, left, perish, perished, perishes, perishing]
+  population_inflow_participle: [added, adopted, born, delivered, hatched, hired, planted]
+  population_outflow_participle: [harvested, lost, released, removed, retired, sold]
+  deadline_preposition: [in, within]
 attribute_compatibility:
   complimentary_descriptor: [promotion_good]
   regular_price_descriptor: [priced_offering, price_anaphor]
@@ -510,3 +958,21 @@ attribute_compatibility:
   - interest_noun
   priced_commodity_modifier:
   - nominal_charge_head
+  wash_tier_adjective:
+  - wash_cycle_process_noun
+  - cycle_unit_noun
+  speed_regime_modifier:
+  - travel_speed_noun
+  workout_activity_modifier:
+  - occasion_time_noun
+  device_setting_level:
+  - device_setting_noun
+  service_channel_modifier:
+  - service_call_noun
+  - charge
+  pet_animal_modifier:
+  - baked_food_item
+  current_state_adj:
+  - countable_aggregate_noun
+measure_holder_compatibility:
+  meal_course_noun: [meal_application, quantity_event_participant, institution_quantity_holder]

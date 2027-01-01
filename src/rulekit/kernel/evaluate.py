@@ -55,6 +55,7 @@ class ArithmeticLog:
     consumed_allocation_ratio_keys: set[tuple] = field(default_factory=set)
     consumed_inventory_keys: set[tuple] = field(default_factory=set)
     consumed_fraction_keys: set[tuple] = field(default_factory=set)
+    consumed_partition_keys: set[tuple] = field(default_factory=set)
     consumed_proportional_base_keys: set[tuple] = field(default_factory=set)
     consumed_batch_keys: set[tuple] = field(default_factory=set)
     # Observations excluded by a disjoint event, shape or finite-time restriction.

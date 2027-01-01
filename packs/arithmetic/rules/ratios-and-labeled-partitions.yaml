@@ -1,0 +1,498 @@
+format: rulekit/rules@1
+# Phase 3 (GSM8K 201–300): Fleet capacity complements, bare percent & fraction
+# class partitions, colon ratios in groups, shared subgroup payouts, and
+# labeled-class ('class A/B/C') cohort partitions.
+
+templates:
+  store-total-sales:
+    parameters:
+      description: ""
+      verb_tokens: []
+      extra_where: []
+    rule:
+      phase: read
+      question_assumption: true
+      description: {parameter: description}
+      generation_quantities:
+        - {slot: items, min: 10, max: 90}
+      match:
+        sentence:
+          - {slot: shop, cat: shopping_site, possessed: true, uncounted: true, number: singular, at_start: true}
+          - {parameter: verb_tokens}
+          - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+          - {lit: of}
+          - {slot: items, cat: partition_member_class, counted: true, value_positive: true}
+          - opt: [{lit: ".", consume_skipped: true}]
+            generation_include: true
+      where:
+        - {parameter: extra_where}
+        - absent: {cat: negation}
+      consumes: [items]
+      emits:
+        - fact: batch_evidence
+          kind: cohort-total-count
+          entity: "{shop.owner}"
+          measure: "{items}"
+          value: items
+          container: "{shop}"
+          position: "{items.span_start}"
+
+variants:
+  - id: arithmetic/able-to-sell-total-items
+    template: store-total-sales
+    arguments:
+      description: >
+        Conditional total sales capacity of an owned store
+        ("Mr. Lu's store was able to sell a total of 72 computers.").
+      verb_tokens:
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [was, is]}
+        - {slot: able, cat: achievement_capacity_adjective, generation_forms: [able]}
+        - {lit: to}
+        - {slot: sell_v, cat: sell, bare_form: true, generation_forms: [sell]}
+
+  - id: arithmetic/store-sold-total-items
+    template: store-total-sales
+    arguments:
+      description: >
+        Direct past-tense total sales of an owned store
+        ("Nora's store sold a total of 60 computers.").
+      verb_tokens:
+        - {slot: sell_v, cat: sell, finite_form: true, generation_forms: [sold, sells]}
+      extra_where:
+        - number_compatible: [shop, sell_v]
+
+rules:
+  # --- (A) Fleet capacity × per-vehicle count − named subset complement (r0=209) ---
+  - id: arithmetic/fleet-used-to-transport
+    phase: read
+    description: >
+      Fleet of counted vehicles used to transport participants
+      ("Five coaster vans are used to transport students...").
+    generation_quantities:
+      - {slot: fleet, min: 2, max: 12}
+    match:
+      sentence:
+        - {slot: fleet, cat: vehicle, counted: true, value_positive: true, at_start: true}
+        - {slot: cop, cat: copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: use_v, cat: use_purpose_verb, past_participle: true, generation_forms: [used, employed]}
+        - {lit: to}
+        - {slot: act, cat: transport_processing_action, bare_form: true, generation_forms: [transport, carry]}
+        - {slot: pax, cat: person, uncounted: true, number: plural}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - number_compatible: [fleet, cop]
+      - absent: {cat: negation}
+    consumes: [fleet]
+    emits:
+      - fact: batch_evidence
+        kind: fleet-count
+        entity: ""
+        measure: "{fleet}"
+        value: fleet
+        container: "{pax}"
+        position: "{fleet.span_start}"
+
+  # Per-vehicle participant capacity ("Each van carries 28 students,") is read
+  # directly by the canonical fold as a distributive `Quantity`.
+
+  - id: arithmetic/of-which-subset-are-class
+    phase: read
+    description: >
+      Named subgroup count inside a relative 'of which' clause
+      ("...60 of which are boys.").
+    generation_quantities:
+      - {slot: sub_n, min: 2, max: 80}
+    match:
+      sentence:
+        - {slot: sub_n, type: number, value_min: 0}
+        - {lit: of}
+        - {lit: which}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cls, cat: person, uncounted: true, number: plural}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      sub_n: [quantifies]
+    consumes: [sub_n]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-subset-count
+        entity: ""
+        measure: "{cls}"
+        value: sub_n
+        position: "{sub_n.span_start}"
+
+  # --- (B) Bare percentage & fraction class partitions (r0=215*, r0=241) ---
+  # Both bare percentages ("40% are adults.") and bare fractions ("one-third
+  # are netbooks,") are matched by `arithmetic/bare-fraction-are-class` below.
+  - id: arithmetic/fraction-of-possessed-sales-are-class
+    phase: read
+    description: >
+      Fractional share of possessed sales naming a product class
+      ("half of their sales are laptops,").
+    match:
+      sentence:
+        - {slot: frac, type: fraction, generation_forms: [half, "one-third", "one-fourth"]}
+        - {lit: of}
+        - {slot: poss, cat: possessive_determiner}
+        - {slot: sale, cat: completed_sale, uncounted: true, number: plural, generation_forms: [sales]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cls, cat: partition_member_class, uncounted: true, number: plural}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      poss: [refers]
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-fraction-share
+        entity: ""
+        measure: "{cls}"
+        value: frac
+        container: "{sale}"
+        position: "{frac.span_start}"
+
+  - id: arithmetic/bare-fraction-are-class
+    phase: read
+    description: >
+      Bare fractional membership clause ("one-third are netbooks,").
+    match:
+      sentence:
+        - {slot: frac, type: fraction, generation_forms: ["one-third", "one-fourth", half]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cls, cat: partition_member_class, uncounted: true, number: plural}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [frac]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-fraction-share
+        entity: ""
+        measure: "{cls}"
+        value: frac
+        position: "{frac.span_start}"
+
+  # --- (C) Colon ratio in a group + total population + shared payout (r0=246) ---
+  - id: arithmetic/colon-ratio-of-subgroups-in-group
+    phase: read
+    description: >
+      Located two-part colon ratio inside a named group
+      ("The ratio of boys to girls in a family is 5:7.").
+    generation_quantities:
+      - {slot: m, min: 1, max: 9}
+      - {slot: n, min: 1, max: 9}
+    match:
+      sentence:
+        - {slot: rat, cat: allocation_ratio_noun, uncounted: true, number: singular}
+        - {lit: of}
+        - {slot: a, cat: partition_member_class, uncounted: true, number: plural}
+        - {lit: to}
+        - {slot: b, cat: partition_member_class, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: grp, cat: population_group_noun, uncounted: true, number: singular}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: m, type: number, value_positive: true}
+        - {lit: ":", consume_skipped: true}
+        - {slot: n, type: number, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - distinct: [a, b]
+      - absent: {cat: negation}
+    satisfies:
+      m: [quantifies]
+      n: [quantifies]
+    consumes: [m, n]
+    emits:
+      - fact: batch_evidence
+        kind: ratio-part
+        entity: ""
+        measure: "{a}"
+        value: m
+        container: "{grp}"
+        position: "{m.span_start}"
+      - fact: batch_evidence
+        kind: ratio-part
+        entity: ""
+        measure: "{b}"
+        value: n
+        container: "{grp}"
+        position: "{n.span_start}"
+
+  - id: arithmetic/total-number-of-group-is
+    phase: read
+    description: >
+      Total population count of a named group
+      ("The total number of children in the family is 180.").
+    generation_quantities:
+      - {slot: total_v, min: 10, max: 90}
+    match:
+      sentence:
+        - {role: definite_article, consume_skipped: true}
+        - {slot: tot, cat: group_total_marker, generation_forms: [total]}
+        - {slot: num_n, cat: countable_aggregate_noun, uncounted: true, number: singular, generation_forms: [number]}
+        - {lit: of}
+        - {slot: whole_cls, cat: partition_member_class, uncounted: true, number: plural}
+        - {lit: in}
+        - {slot: grp, cat: population_group_noun, uncounted: true, number: singular}
+        - {slot: cop, cat: singular_copula, finite_form: true, generation_forms: [is, was]}
+        - {slot: total_v, type: number, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    satisfies:
+      total_v: [quantifies]
+    consumes: [total_v]
+    emits:
+      - fact: batch_evidence
+        kind: cohort-total-count
+        entity: ""
+        measure: "{whole_cls}"
+        value: total_v
+        container: "{grp}"
+        position: "{total_v.span_start}"
+
+  - id: arithmetic/subgroup-given-amount-to-share
+    phase: read
+    question_assumption: true
+    description: >
+      Monetary pool given to a subgroup to share equally
+      ("If the boys are given $3900 to share...").
+    generation_quantities:
+      - {slot: amt, min: 20, max: 100}
+    match:
+      sentence:
+        - {slot: cls, cat: person, uncounted: true, number: plural, at_start: true}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: give, cat: transfer_out, past_participle: true, generation_forms: [given]}
+        - {slot: amt, cat: currency_unit, counted: true, value_positive: true}
+        - {lit: to}
+        - {slot: share_v, cat: equal_division_verb, bare_form: true, generation_forms: [share, divide, split]}
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [amt]
+    emits:
+      - fact: batch_evidence
+        kind: subgroup-shared-pool
+        entity: ""
+        measure: "{cls}"
+        value: amt
+        container: "{amt}"
+        position: "{amt.span_start}"
+
+  # --- (D) Labeled-group ('class A/B/C') cohort partitions (r0=259) ---
+  - id: arithmetic/institution-teaches-cohort-in-groups
+    phase: read
+    description: >
+      School or institution cohort count split into counted groups
+      ("...which teaches 80 students in three classes.",
+      "A school teaches 80 students in three classes.").
+    generation_quantities:
+      - {slot: members, min: 20, max: 90}
+      - {slot: groups, min: 2, max: 6}
+    match:
+      sentence:
+        - opt:
+            - {slot: inst, cat: educational_institution, uncounted: true, number: singular}
+          generation_include: true
+        - opt: [{lit: which}]
+        - {slot: verb, cat: instruct_cohort_verb, finite_form: true, generation_forms: [teaches, taught]}
+        - {slot: members, cat: person, counted: true, value_positive: true}
+        - {lit: in}
+        - {slot: groups, cat: recipient_cohort, counted: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    consumes: [members, groups]
+    emits:
+      - fact: batch_evidence
+        kind: labeled-group-cohort
+        entity: ""
+        measure: "{members}"
+        value: members
+        container: "{groups}"
+        content_count: groups
+        position: "{members.span_start}"
+
+  - id: arithmetic/percent-of-cohort-in-labeled-group
+    phase: read
+    description: >
+      Percentage of a cohort assigned to a labeled group
+      ("40% of the students are in class A,").
+    match:
+      sentence:
+        - {slot: pct, type: percent, at_start: true, generation_forms: ["20%", "40%", "50%"]}
+        - {lit: of}
+        - {slot: members, cat: person, uncounted: true, number: plural}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: in}
+        - {slot: grp, cat: recipient_cohort, labeled: true, uncounted: true, number: singular, generation_forms: ["class A", "group A"]}
+        - opt: [{lit: ",", consume_skipped: true}]
+        - opt: [{lit: ".", consume_skipped: true}]
+          generation_include: true
+    where:
+      - absent: {cat: negation}
+    consumes: [pct]
+    emits:
+      - fact: batch_evidence
+        kind: labeled-group-percent
+        entity: ""
+        measure: "{members}"
+        value: pct
+        container: "{grp}"
+        attribute: "{grp.label}"
+        position: "{pct.span_start}"
+
+  - id: arithmetic/labeled-group-comparative-offset
+    phase: read
+    description: >
+      Labeled group has K fewer/more members than another labeled group
+      ("class B has 21 students fewer than class A.").
+    generation_quantities:
+      - {slot: diff, min: 1, max: 30}
+    match:
+      sentence:
+        - {slot: grp, cat: recipient_cohort, labeled: true, uncounted: true, number: singular, generation_forms: ["class B", "group B"]}
+        - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: diff, cat: person, counted: true, value_positive: true}
+        - {slot: comp, cat: count_quantity_delta, generation_forms: [fewer, more]}
+        - {lit: than}
+        - {slot: ref_grp, cat: recipient_cohort, labeled: true, uncounted: true, number: singular, generation_forms: ["class A", "group A"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [grp, ref_grp]
+      - absent: {cat: negation}
+    consumes: [diff]
+    emits:
+      - fact: batch_evidence
+        kind: labeled-group-offset
+        entity: ""
+        measure: "{diff}"
+        value: diff
+        verb: "{comp}"
+        container: "{grp}"
+        attribute: "{grp.label}"
+        marker: "{ref_grp}"
+        site: "{ref_grp.label}"
+        position: "{diff.span_start}"
+
+  - id: arithmetic/rest-in-labeled-group
+    phase: read
+    description: >
+      Remaining members of a cohort assigned to a labeled group
+      ("The rest are in class C.").
+    match:
+      sentence:
+        - {slot: rem, cat: partition_remnant, referential: true, at_start: true}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: in}
+        - {slot: grp, cat: recipient_cohort, labeled: true, uncounted: true, number: singular, generation_forms: ["class C", "group C"]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - absent: {cat: negation}
+    emits:
+      - fact: batch_evidence
+        kind: labeled-group-rest
+        entity: ""
+        measure: ""
+        value: "0"
+        container: "{grp}"
+        attribute: "{grp.label}"
+        position: "{grp.span_start}"
+
+asks:
+  # Binary complement count over a fleet or single cohort ("How many are girls?").
+  - id: ask/complement-class-count
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cls, cat: person, uncounted: true, number: plural}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: complement-class-count
+      measure: "{cls}"
+
+  # Clean grammatical partition class difference ("How many more children are there than adults?").
+  - id: ask/partition-class-difference
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: a_cls, cat: partition_member_class, uncounted: true, number: plural}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {role: existential_subject, consume_skipped: true}
+        - {lit: than}
+        - {slot: b_cls, cat: partition_member_class, uncounted: true, number: plural}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - distinct: [a_cls, b_cls]
+    resolves:
+      consumer: label-difference
+      a: "{a_cls}"
+      b: "{b_cls}"
+
+  # Anaphoric class count over a partitioned total ("how many of them are desktop computers?").
+  - id: ask/how-many-of-them-are-class
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {lit: of}
+        - {slot: them, cat: plural_object_pronoun, generation_forms: [them]}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: cls, cat: partition_member_class, uncounted: true, number: plural}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      them: [refers]
+    resolves:
+      consumer: cohort-class-count
+      measure: "{cls}"
+
+  # Per-member equal payout for a ratio subgroup ("how much money does each boy receive?").
+  - id: ask/each-subgroup-member-receives-money
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: money, cat: mass_currency_noun, uncounted: true, generation_forms: [money]}
+        - {slot: aux, type: auxiliary, generation_forms: [does, did]}
+        - {slot: each_tok, cat: partitive_distributive_quantifier, generation_forms: [each]}
+        - {slot: cls, cat: person, uncounted: true, number: singular}
+        - {slot: recv, cat: periodic_income_verb, bare_form: true, generation_forms: [receive, get]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [cls, aux]
+    satisfies:
+      each_tok: [collection]
+    resolves:
+      consumer: ratio-subgroup-share
+      measure: "{cls}"
+
+  # Anaphoric demonstrative labeled-group count ("How many students are in this class?").
+  - id: ask/how-many-in-demonstrative-group
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: members, cat: person, uncounted: true, number: plural}
+        - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
+        - {lit: in}
+        - {role: proximal, consume_skipped: true}
+        - {slot: grp, cat: recipient_cohort, uncounted: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    resolves:
+      consumer: labeled-group-count
+      measure: "{members}"
+      group: "{grp}"

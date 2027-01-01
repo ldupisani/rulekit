@@ -132,3 +132,5 @@ context_synonyms:
 attribute_compatibility:
   initiation_timing:
   - initiation_noun
+  timed_activity_object:
+  - mastery_role_noun

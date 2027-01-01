@@ -16,6 +16,7 @@ from ..data.registry import Registry
 from .event_evidence import conjunct_id, event_id
 from .model import (
     AnchorQuantity,
+    BatchEvidence,
     EventTime,
     Existential,
     Fact,
@@ -4239,6 +4240,40 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # does NOT have 5 apples") declines this contribution entirely
             # rather than fold the stated count as a real holding.
             if not negated_clause:
+                # Multi-denomination cash holdings ("10 $20 and 3 $5 bills",
+                # "7 one-dollar bills, 4 five-dollar bills, ..."): emit one
+                # BatchEvidence component per denominated bill group instead of
+                # colliding Quantity facts on the same (entity, currency, verb).
+                if is_state and dobj.features.get("denominated_cashtoken"):
+                    try:
+                        dobj_idx = reading.units.index(dobj)
+                    except ValueError:
+                        dobj_idx = -1
+                    denom_siblings = []
+                    if dobj_idx >= 0:
+                        for sib in reading.units[dobj_idx + 1:]:
+                            if sib.sense() == "verb" or sib.surface in (".", "?", "!"):
+                                break
+                            if (
+                                sib.features.get("denominated_cashtoken")
+                                and _lemma(sib) == _lemma(dobj)
+                            ):
+                                denom_siblings.append(sib)
+                    if denom_siblings:
+                        for bill_unit in (dobj, *denom_siblings):
+                            facts.append(
+                                BatchEvidence(
+                                    provenance=prov,
+                                    kind="denominated-cash-component",
+                                    entity=_lemma(subject),
+                                    measure=_lemma(bill_unit),
+                                    value=float(bill_unit.features["value"]),
+                                    per_member=float(bill_unit.features.get("denomination_count", 1.0)),
+                                    subtotal=float(bill_unit.features.get("denomination_value", bill_unit.features["value"])),
+                                    position=bill_unit.span[0],
+                                )
+                            )
+                        continue
                 count_prov = prov if is_state else _count_provenance(prov, verb, subject, dobj, reg)
                 # Date a container snapshot before admission. A later observation
                 # of the same contents can have a different value. Do not stamp

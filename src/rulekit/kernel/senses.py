@@ -12,7 +12,7 @@ from ..data.registry import Registry
 from .model import Reading
 
 SHARED_NUMBERS = ("singular", "plural")
-PUNCT = {".", ",", "!", "?", ";", ":"}
+PUNCT = {".", ",", "!", "?", ";", ":", "–"}
 
 
 def noun_form_senses(reg: Registry, surface: str, entry, *, inherited: bool = False) -> list[str]:
