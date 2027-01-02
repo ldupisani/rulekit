@@ -1,0 +1,38 @@
+format: rulekit/templates@1
+templates:
+  measured-property:
+    kind: ask
+    description: >
+      Look up a measured property in the requested units, using the
+      auxiliary to select the evidence tense and the verb to select the property.
+    parameters:
+      unit: measure_unit
+      unit_forms: null
+      holder: {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true, generation_forms: [the wire, the cable, the line]}
+      action: {slot: verb, cat: unit_measurement_verb, bare_form: true, generation_forms: [carry]}
+      complement: []
+      restrictions: []
+      roles: {verb: [subject, dobj]}
+      forms: {}
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {lit: many}
+          - {slot: unit, cat: {parameter: unit}, number: plural, uncounted: true, bare: true, generation_forms: {parameter: unit_forms}}
+          - {slot: aux, cat: do_support_auxiliary, number: singular}
+          - {parameter: holder}
+          - {parameter: action}
+          - {parameter: complement}
+          - {lit: "?", consume_skipped: true}
+      where:
+        - {number_compatible: [aux, who]}
+        - {parameter: restrictions}
+      satisfies: {parameter: roles}
+      alternate_forms: {parameter: forms}
+      resolves:
+        consumer: single-entity
+        entity: "{who}"
+        measure: "{unit}"
+        verb: "{verb}"
+        evidence_temporal_perspective: "{aux.surface}"

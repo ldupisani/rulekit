@@ -1,45 +1,91 @@
 format: rulekit/templates@1
-# Shared ask template for impersonal truth-wrapper negative-universal questions
-# across `activities.yaml` and `logic.yaml`
-# ("Is it true that no CLS VERB COMPLEMENT?").
+# The wrapper and its obligations are common to all four questions. Each
+# quantifier fixes the consumer and polarity. Direct forms have their own
+# agreement constraints and stay with the variant that licenses them.
 templates:
   impersonal-universal-no-ask:
     kind: ask
     description: >
-      Impersonal truth-wrapper negative-universal ask
-      ("Is it true that no CLS VERB COMPLEMENT?"), resolving via
-      `universal-verdict` with negative polarity.
-    parameters:
-      subject_class:
-        slot: cls
-        span: true
-        span_blocks: [negation]
-      verb:
-        lit: has
-      complement:
-        slot: pred
-        span: true
-        span_blocks: [negation]
+      Is it true that no members of the class satisfy the predicate?
+    parameters: &singularDefaults
+      subject_class: &subjectClass {slot: cls, span: true, span_blocks: [negation]}
+      verb: {lit: has}
+      complement: &complement {slot: pred, span: true, span_blocks: [negation]}
       temporal_perspective: present
       cls_key: "{cls}"
       pred_key: "have {pred}"
+      forms: {}
     rule:
       match:
         question:
-          - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-          - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-          - {lit: 'true'}
-          - {role: clause_link}
+          - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+          - &expletive {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
+          - &truth {lit: 'true'}
+          - &that {role: clause_link}
           - {lit: 'no'}
-          - {parameter: subject_class}
-          - {parameter: verb}
-          - {parameter: complement}
-      satisfies:
+          - &subject {parameter: subject_class}
+          - &verb {parameter: verb}
+          - &object {parameter: complement}
+      satisfies: &impersonal
         wrapper: [subject]
         expletive: [refers]
+      alternate_forms: &forms {parameter: forms}
       resolves:
         consumer: universal-verdict
-        evidence_temporal_perspective: {parameter: temporal_perspective}
-        cls: {parameter: cls_key}
-        pred: {parameter: pred_key}
+        evidence_temporal_perspective: &tense {parameter: temporal_perspective}
+        cls: &clsKey {parameter: cls_key}
+        pred: &predKey {parameter: pred_key}
         polarity: "false"
+
+  impersonal-existential-some-ask:
+    kind: ask
+    description: >
+      Is it true that some member of the class satisfies the predicate?
+    parameters: *singularDefaults
+    rule:
+      match:
+        question: [*wrapper, *expletive, *truth, *that, {lit: some}, *subject, *verb, *object]
+      satisfies: *impersonal
+      alternate_forms: *forms
+      resolves:
+        consumer: existential-verdict
+        evidence_temporal_perspective: *tense
+        cls: *clsKey
+        pred: *predKey
+        polarity: "true"
+
+  impersonal-universal-every-ask:
+    kind: ask
+    description: >
+      Is it true that every member of the class satisfies the predicate?
+    parameters: *singularDefaults
+    rule:
+      match:
+        question: [*wrapper, *expletive, *truth, *that, {lit: every}, *subject, *verb, *object]
+      satisfies: *impersonal
+      alternate_forms: *forms
+      resolves: &positiveUniversal
+        consumer: universal-verdict
+        evidence_temporal_perspective: *tense
+        cls: *clsKey
+        pred: *predKey
+        polarity: "true"
+
+  impersonal-universal-all-ask:
+    kind: ask
+    description: >
+      Is it true that all members of the class satisfy the predicate?
+    parameters:
+      subject_class: *subjectClass
+      verb: {lit: are}
+      complement: *complement
+      temporal_perspective: present
+      cls_key: "{cls.singular}"
+      pred_key: "{pred.singular}"
+      forms: {}
+    rule:
+      match:
+        question: [*wrapper, *expletive, *truth, *that, {lit: all}, *subject, *verb, *object]
+      satisfies: *impersonal
+      alternate_forms: *forms
+      resolves: *positiveUniversal

@@ -1,5 +1,7 @@
 format: rulekit/rules@1
 template_imports:
+  ages: templates/age-ratios.yaml
+  measures: templates/measured-properties.yaml
   poss_std: templates/possessive-standards.yaml
 # Authoring principles
 #
@@ -1193,79 +1195,6 @@ rules:
         offset: 0.0
         verb: "{verb}"
 
-  - id: arithmetic/temporal-offset-times-as-old-as-future
-    phase: read
-    description: >
-      "In four years, Annika will be three times as old as Hans" (mining
-      candidate temporal-offset-age-recut) — the FUTURE-offset sibling of
-      arithmetic/times-as-old-as: the ratio is stated at a point N years
-      from now, not today, and — per this candidate's stated convention —
-      a BARE comparative (no explicit "is now"/"today" marker on the
-      standard) inherits the sentence's own offset on BOTH sides. Emits
-      the SAME Relation shape times-as-old-as does, plus the two new
-      `subject_offset`/`standard_offset` fields (model.py, default 0.0 —
-      "today" — on every relation that predates this candidate) set to
-      the stated `n`, so `_relations_synth`'s general offset-aware
-      formula resolves EITHER direction with zero further kernel change:
-      the standard's stated current age resolving the subject, or the
-      subject's stated current age resolving the standard (the inverse
-      direction `_relations_synth` already supports for a plain
-      relation). ask/how-old-is answers off the resulting Quantity
-      exactly as it does for a plain relation — no new consumer. `{lit:
-      be}` (not `cat: state`) mirrors arithmetic/temporal-offset-age-
-      future's own reasoning: English always uses the bare infinitive
-      after a modal ("will be"), never 'is'/'was' — structure, not
-      lexicon.
-
-      Decline-safety: `absent: {cat: temporal_marker}` blocks this BARE
-      form the instant the clause ALSO carries a trailing "is now"/
-      "today" standard-marker — the sibling -future-std-now rule below
-      handles that shape with a DIFFERENT `standard_offset`. Without this
-      gate both rules would match the same clause and emit two Relation
-      facts that disagree only in `standard_offset` (now part of `key()`,
-      so they would NOT dedupe as one restated fact); `_relations_synth`
-      would then derive two conflicting Quantity values for the same
-      entity, and facts.py's collision handling quarantines both —
-      silently losing the correct answer instead of committing it.
-      `distinct: [who, std]` blocks the genuinely self-referential
-      reading ("he will be... as he was... years ago") the same way
-      every other relation rule does; `_relations_synth` additionally
-      declines that shape defense-in-depth (saturate.py), since a self-
-      reference could in principle reach this synth some OTHER way in
-      the future.
-    match:
-      sentence:
-        - {lit: in}
-        - {slot: n, cat: age_year_unit, counted: true}
-        - {slot: who, type: name}
-        - {slot: aux, cat: future_modal}
-        - {lit: be}
-        - {slot: k, type: multiplier}
-        - {lit: as}
-        - {lit: old}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: person}
-        - {slot: std, type: name}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - distinct: [who, std]
-      - absent: {cat: temporal_marker}
-    consumes: [n]
-    emits:
-      - fact: relation
-        temporal_perspective: present
-        subject: "{who}"
-        standard: "{std}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: be
-        subject_offset: "n"
-        standard_offset: "n"
-
   - id: arithmetic/temporal-offset-times-as-old-as-future-std-now
     phase: read
     description: >
@@ -1324,53 +1253,6 @@ rules:
         verb: be
         subject_offset: "n"
         standard_offset: 0.0
-
-  - id: arithmetic/temporal-offset-times-as-old-as-past
-    phase: read
-    description: >
-      "N years ago, WHO was K times as old as STD" — the PAST-offset
-      mirror of -future above (mining candidate temporal-offset-age-
-      recut), exactly like arithmetic/temporal-offset-age-past mirrors
-      arithmetic/temporal-offset-age-future: same bare-comparative-
-      inherits-the-sentence's-own-offset convention, just NEGATIVE (N
-      years ago = -n from today) and the ordinary state verb ('was'/
-      'were', gated by `cat: past_copula`) instead of a bare infinitive after a
-      modal — a past tense needs no modal at all. Symmetric completion of
-      the same class, not a guess: shipped once the full dev-train/
-      holdout diff (0 BROKE, 0 DECL->WRONG) confirmed it, the same gate
-      every increment in this file goes through.
-    match:
-      sentence:
-        - {slot: n, cat: age_year_unit, counted: true}
-        - {lit: ago}
-        - {slot: who, type: name}
-        - {slot: verb, cat: past_copula}
-        - {slot: k, type: multiplier}
-        - {lit: as}
-        - {lit: old}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: name}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - distinct: [who, std]
-      - absent: {cat: temporal_marker}
-    consumes: [n]
-    emits:
-      - fact: relation
-        temporal_perspective: present
-        subject: "{who}"
-        standard: "{std}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_offset: "-n"
-        standard_offset: "-n"
 
   - id: arithmetic/times-as-old-as-possessive-standard
     phase: read
@@ -13364,65 +13246,6 @@ asks:
       measure: "{unit}"
       verb: "{verb}"
 
-  - id: ask/how-many-power-units-does-entity-use
-    generation:
-      scenario:
-        domains: {dev: [motor, engine, heater], n: [2, 3, 5]}
-        question: {unit: watts, aux: does, who: 'the @dev', verb: use}
-        steps:
-          - rule: arithmetic/stated-power-consumption
-            slots: {who: 'the @dev', verb: uses, amount: '@n kilowatts', dim: power}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: power_unit, number: plural, uncounted: true, bare: true}
-        - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {slot: verb, cat: power_consumption_verb, bare_form: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [aux, who]
-      - bound_requires_category: {bound: who, slot: who, cat: power_consuming_device}
-    satisfies:
-      verb: [subject, dobj]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-      evidence_temporal_perspective: "{aux.surface}"
-
-  - id: ask/how-many-duration-units-did-structure-endure
-    generation:
-      slot_categories: {unit: calendar_year_unit}
-      scenario:
-        domains: {struct: [temple, castle, monument], n: [2, 3, 5]}
-        question: {unit: years, aux: did, who: 'the @struct', verb: stand}
-        steps:
-          - rule: arithmetic/finite-structure-duration
-            slots: {who: 'the @struct', act: stood, amount: '@n millennia'}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: duration_measure, number: plural, uncounted: true, bare: true}
-        - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {slot: verb, cat: endurance_state_verb, bare_form: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [aux, who]
-      - bound_requires_category: {bound: who, slot: who, cat: enduring_structure_noun}
-    satisfies:
-      verb: [subject]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-      evidence_temporal_perspective: "{aux.surface}"
-
   - id: ask/how-many-good-items
     generation:
       slot_categories: {item: fruit}
@@ -14223,7 +14046,144 @@ asks:
       dimension_measure: "true"
       verb: "{verb}"
 
+ask_variants:
+  - id: ask/how-many-power-units-does-entity-use
+    template: measures/measured-property
+    arguments:
+      unit: power_unit
+      holder: {slot: who, type: common_noun, number: singular, generation_referential: true}
+      action: {slot: verb, cat: power_consumption_verb, bare_form: true}
+      restrictions:
+        - bound_requires_category: {bound: who, slot: who, cat: power_consuming_device}
+    generation:
+      scenario:
+        domains: {dev: [motor, engine, heater], n: [2, 3, 5]}
+        question: {unit: watts, aux: does, who: 'the @dev', verb: use}
+        steps:
+          - rule: arithmetic/stated-power-consumption
+            slots: {who: 'the @dev', verb: uses, amount: '@n kilowatts', dim: power}
+  - id: ask/how-many-duration-units-did-structure-endure
+    template: measures/measured-property
+    arguments:
+      unit: duration_measure
+      holder: {slot: who, type: common_noun, number: singular, generation_referential: true}
+      action: {slot: verb, cat: endurance_state_verb, bare_form: true}
+      restrictions:
+        - bound_requires_category: {bound: who, slot: who, cat: enduring_structure_noun}
+      roles: {verb: [subject]}
+    generation:
+      slot_categories: {unit: calendar_year_unit}
+      scenario:
+        domains: {struct: [temple, castle, monument], n: [2, 3, 5]}
+        question: {unit: years, aux: did, who: 'the @struct', verb: stand}
+        steps:
+          - rule: arithmetic/finite-structure-duration
+            slots: {who: 'the @struct', act: stood, amount: '@n millennia'}
 variants:
+  - id: arithmetic/temporal-offset-times-as-old-as-future
+    template: ages/offset-age-ratio
+    description: >
+      "In four years, Annika will be three times as old as Hans" (mining
+      candidate temporal-offset-age-recut) — the FUTURE-offset sibling of
+      arithmetic/times-as-old-as: the ratio is stated at a point N years
+      from now, not today, and — per this candidate's stated convention —
+      a BARE comparative (no explicit "is now"/"today" marker on the
+      standard) inherits the sentence's own offset on BOTH sides. Emits
+      the SAME Relation shape times-as-old-as does, plus the two new
+      `subject_offset`/`standard_offset` fields (model.py, default 0.0 —
+      "today" — on every relation that predates this candidate) set to
+      the stated `n`, so `_relations_synth`'s general offset-aware
+      formula resolves EITHER direction with zero further kernel change:
+      the standard's stated current age resolving the subject, or the
+      subject's stated current age resolving the standard (the inverse
+      direction `_relations_synth` already supports for a plain
+      relation). ask/how-old-is answers off the resulting Quantity
+      exactly as it does for a plain relation — no new consumer. `{lit:
+      be}` (not `cat: state`) mirrors arithmetic/temporal-offset-age-
+      future's own reasoning: English always uses the bare infinitive
+      after a modal ("will be"), never 'is'/'was' — structure, not
+      lexicon.
+
+      Decline-safety: `absent: {cat: temporal_marker}` blocks this BARE
+      form the instant the clause ALSO carries a trailing "is now"/
+      "today" standard-marker — the sibling -future-std-now rule below
+      handles that shape with a DIFFERENT `standard_offset`. Without this
+      gate both rules would match the same clause and emit two Relation
+      facts that disagree only in `standard_offset` (now part of `key()`,
+      so they would NOT dedupe as one restated fact); `_relations_synth`
+      would then derive two conflicting Quantity values for the same
+      entity, and facts.py's collision handling quarantines both —
+      silently losing the correct answer instead of committing it.
+      `distinct: [who, std]` blocks the genuinely self-referential
+      reading ("he will be... as he was... years ago") the same way
+      every other relation rule does; `_relations_synth` additionally
+      declines that shape defense-in-depth (saturate.py), since a self-
+      reference could in principle reach this synth some OTHER way in
+      the future.
+    arguments:
+      leading_offset:
+        - {lit: in}
+        - {slot: n, cat: age_year_unit, counted: true}
+      predicate:
+        - {slot: aux, cat: future_modal}
+        - {lit: be}
+      ratio:
+        - {slot: k, type: multiplier}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - opt:
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: person}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      guards:
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct: [who, std]
+      ending: []
+      quantity_ranges: []
+
+  - id: arithmetic/temporal-offset-times-as-old-as-past
+    template: ages/offset-age-ratio
+    description: >
+      "N years ago, WHO was K times as old as STD" — the PAST-offset
+      mirror of -future above (mining candidate temporal-offset-age-
+      recut), exactly like arithmetic/temporal-offset-age-past mirrors
+      arithmetic/temporal-offset-age-future: same bare-comparative-
+      inherits-the-sentence's-own-offset convention, just NEGATIVE (N
+      years ago = -n from today) and the ordinary state verb ('was'/
+      'were', gated by `cat: past_copula`) instead of a bare infinitive after a
+      modal — a past tense needs no modal at all. Symmetric completion of
+      the same class, not a guess: shipped once the full dev-train/
+      holdout diff (0 BROKE, 0 DECL->WRONG) confirmed it, the same gate
+      every increment in this file goes through.
+    arguments:
+      leading_offset:
+        - {slot: n, cat: age_year_unit, counted: true}
+        - {lit: ago}
+      predicate:
+        - {slot: verb, cat: past_copula}
+      ratio:
+        - {slot: k, type: multiplier}
+        - {lit: as}
+        - {lit: old}
+        - {lit: as}
+        - opt:
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: animate}
+        - {slot: std, type: name}
+      standard_value: "{std}"
+      verb_value: "{verb}"
+      offset_expr: "-n"
+      guards:
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+        - number_compatible: [who, verb]
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+        - distinct: [who, std]
+      ending: []
+      quantity_ranges: []
+
   - id: arithmetic/times-as-many-possessive-standard
     template: poss_std/possessive-standard-relation
     description: >

@@ -1,5 +1,6 @@
 format: rulekit/rules@1
 template_imports:
+  quantified: templates/quantified-predications.yaml
   truth: templates/truth-wrapper.yaml
 # The FOLIO campaign's extraction + ask layer. Design rules this file lives by:
 #
@@ -209,23 +210,6 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "have {pred}", polarity: true}
 
-  # Phase B reader 12: plural-agreeing negative event universals —
-  # "No CLSs V P". A bare-form, single-token event verb is the structural
-  # plural-agreement signal, licensing `.singular` on the class while the
-  # verbal predicate stays unfolded to echo ground-verbal keys. Relative,
-  # modal, negated, coordinated, perfect, and singular-agreeing forms fail
-  # the exact spans/gates and remain unread.
-  - id: logic/universal-no-verbal-plural
-    phase: read
-    match:
-      sentence:
-        - {lit: 'no', at_start: true}
-        - {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which, practice_frequency, repeated_weekday], generation_phrase: *genOccupations}
-        - {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
-        - {slot: pred, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: &genDestinations {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {pred}", polarity: false, temporal_perspective: present}
-
   # Phase B reader 59: PP-restricted singular negative verbal universals —
   # "No CLS PREPOSITION RESTRICTION V P". Singular event agreement leaves
   # the full PP-qualified subject as the quantified class; the event and its
@@ -262,7 +246,7 @@ rules:
         - {lit: will}
         - {lit: not, slot: negative, capture_role: negator}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
-        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genDestinations {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
     bindings: {negative: {negates: v}}
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{v} {pred}", polarity: false, temporal_perspective: future}
@@ -2267,17 +2251,6 @@ rules:
       - {fact: atom, entity: "{s3}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{s4}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
-  - id: logic/existential-some-are
-    phase: read
-    match:
-      sentence:
-        - {lit: some, at_start: true}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
-    emits:
-      - {fact: existential, cls: "{cls.singular}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
-
   - id: logic/existential-some-are-not
     phase: read
     match:
@@ -2289,43 +2262,6 @@ rules:
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
     emits:
       - {fact: existential, cls: "{cls.singular}", pred: "{pred.singular}", polarity: false, temporal_perspective: present}
-
-  # Stage 9f: the VERBAL existential premise — "Some CLS <v> <obj>" ("Some
-  # football referees become referee observers"). The copular 'some' pair
-  # above already consumed its quantifier; this is the same reading for a
-  # verbal predicate, mirroring the verbal universal's construction
-  # exactly: the cls span blocks verbs (so it cannot swallow the verb and
-  # fall back to a junk copular parse), `bare_form` on the verb is the
-  # plural-agreement signal, and the object span does NOT fold (the 8f
-  # unfolded-render contract — it must mirror the embedded-verbal ask's
-  # render or the keys drift). cls folds, exactly like the copular pair.
-  - id: logic/existential-some-verbal
-    phase: read
-    match:
-      sentence:
-        - {lit: some, at_start: true}
-        - {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, conjunction, capacity_modal, future_modal], span_blocks_counted: true, generation_phrase: *genOccupations}
-        - {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
-        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
-    emits:
-      - {fact: existential, cls: "{cls.singular}", pred: "{v} {p}", polarity: true, temporal_perspective: present}
-
-  # Phase B reader 48: the intransitive verbal existential —
-  # "Some CLSs VERB." `Some` supplies existence; one overt bare-plural class
-  # and one single-token bare event verb prove plural agreement and close the
-  # predicate without inventing an object. Transitive, copular, stative,
-  # modal, passive, signed, coordinated, restricted-class, counted, singular,
-  # and missing-boundary siblings remain unread.
-  - id: logic/existential-some-intransitive
-    phase: read
-    match:
-      sentence:
-        - {lit: some, at_start: true}
-        - {slot: cls, type: bare_plural, generation_forms: [teachers, doctors, artists]}
-        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [work]}
-        - {lit: ".", consume_skipped: true}
-    emits:
-      - {fact: existential, cls: "{cls.singular}", pred: "{v}", polarity: true, temporal_perspective: present}
 
   # Phase B reader 49: past-passive verbal existential —
   # "Some CLSs RESTRICTION were V-ed REST." `Some` and plural-only `were`
@@ -2703,6 +2639,50 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: past}
 
+variants:
+  # Phase B reader 12: plural-agreeing negative event universals —
+  # "No CLSs V P". A bare-form, single-token event verb is the structural
+  # plural-agreement signal, licensing `.singular` on the class while the
+  # verbal predicate stays unfolded to echo ground-verbal keys. Relative,
+  # modal, negated, coordinated, perfect, and singular-agreeing forms fail
+  # the exact spans/gates and remain unread.
+  - id: logic/universal-no-verbal-plural
+    template: quantified/verbal-no
+
+  - id: logic/existential-some-are
+    template: quantified/some-predication
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
+      predicate_head: {lit: are}
+      predicate_end: {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+      pred_key: "{pred.singular}"
+
+  # Stage 9f: the VERBAL existential premise — "Some CLS <v> <obj>" ("Some
+  # football referees become referee observers"). The copular 'some' pair
+  # already consumed its quantifier; this is the same reading for a
+  # verbal predicate, mirroring the verbal universal's construction
+  # exactly: the cls span blocks verbs (so it cannot swallow the verb and
+  # fall back to a junk copular parse), `bare_form` on the verb is the
+  # plural-agreement signal, and the object span does NOT fold (the 8f
+  # unfolded-render contract — it must mirror the embedded-verbal ask's
+  # render or the keys drift). cls folds, exactly like the copular pair.
+  - id: logic/existential-some-verbal
+    template: quantified/some-predication
+    arguments:
+      subject_class: {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, conjunction, capacity_modal, future_modal], span_blocks_counted: true, generation_phrase: *genOccupations}
+      predicate_head: {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
+      predicate_end: {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+      pred_key: "{v} {p}"
+
+  # Phase B reader 48: the intransitive verbal existential —
+  # "Some CLSs VERB." `Some` supplies existence; one overt bare-plural class
+  # and one single-token bare event verb prove plural agreement and close the
+  # predicate without inventing an object. Transitive, copular, stative,
+  # modal, passive, signed, coordinated, restricted-class, counted, singular,
+  # and missing-boundary siblings remain unread.
+  - id: logic/existential-some-intransitive
+    template: quantified/some-predication
+
 asks:
   # ---- asks: the FOLIO wrapper + an embedded declarative -------------------
   # The wrapper tokens are matched as literals — 'true' needs no sense for
@@ -2882,33 +2862,6 @@ asks:
       pred: "have {pred}"
       polarity: "true"
 
-  - id: ask/logic-existential-some-are
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: some}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
-        - {lit: are}
-        - &directExistentialSomeArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
-    alternate_forms:
-      direct:
-        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: some}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directExistentialSomeArePred]
-        satisfies: {copula: [subject]}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/existential-some-are, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{pred.singular}"
-      polarity: "true"
-
   - id: ask/logic-existential-some-are-not
     match:
       question:
@@ -2932,116 +2885,6 @@ asks:
       cls: "{cls.singular}"
       pred: "{pred.singular}"
       polarity: "false"
-
-  # No-ask reader 2: singular existential possession, "Some CLS has P?".
-  # The existing existential-verdict consumer answers yes from a named witness
-  # and no from an exact negative universal; absence remains undetermined.
-  # Singular agreement, the explicit existential quantifier, and the complete
-  # possession key keep past, modal, signed, and coordinated siblings outside
-  # this family.
-  - id: ask/logic-existential-some-has
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: some}
-        - {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: singular, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genProfession}
-        - {lit: has}
-        - {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genApossession}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/ground-named-has-indefinite, bindings: {subj: $holder, pred: pred}}
-            - {rule: logic/ground-copular-is, bindings: {subj: $holder, pred: cls}}
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "have {pred}"
-      polarity: "true"
-
-  # The plural-agreeing surface is the same explicit existential:
-  # `some CLSs have Ps` denotes at least one witness, not a plural cardinality
-  # claim. Both phrase keys singularize into the exact Atom vocabulary already
-  # used by the witness consumer.
-  - id: ask/logic-existential-some-have
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: some}
-        - &directExistentialSomeHaveCls {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: plural, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
-        - {lit: have}
-        - &directExistentialSomeHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genPluralPossessions {parts: [{cat: noun, number: plural, forms: [car, bicycle, ticket]}]}}
-    alternate_forms:
-      direct:
-        question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeHaveCls, {lit: have}, *directExistentialSomeHavePred]
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/ground-named-has-indefinite, bindings: {subj: $holder, pred: pred}}
-            - {rule: logic/ground-copular-is, bindings: {subj: $holder, pred: cls}}
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "have {pred.singular}"
-      polarity: "true"
-
-  - id: ask/logic-universal-every-has
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: every}
-        - {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *genProfession}
-        - {lit: has}
-        - *possessionEveryHasPred
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-every-has, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "have {pred}"
-      polarity: "true"
-
-  - id: ask/logic-universal-all-have
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: all}
-        - *possessionAllHaveCls
-        - {lit: have}
-        - &directUniversalAllHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
-    alternate_forms:
-      direct:
-        question: [{lit: do, at_start: true}, {lit: all}, *possessionAllHaveCls, {lit: have}, *directUniversalAllHavePred]
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-all-have, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "have {pred.singular}"
-      polarity: "true"
 
   # An indefinite singular subject can introduce one witness or state a
   # class-wide property. The grammar does not choose between those readings.
@@ -3091,101 +2934,6 @@ asks:
           cls: "{cls.singular}"
           pred: "have {pred.singular}"
           polarity: "true"
-
-  # ---- universal conclusions: "Is it true that all/no CLS are PRED?" ---------
-  # The consumer (universal-verdict) reads the SATURATED Quantified closure:
-  # yes from an echo or synth/universal-chain fact at the claimed polarity;
-  # no ONLY from a counterexample WITNESS (an entity in the class holding the
-  # pred at the opposite polarity) — never from the opposite universal alone,
-  # which would smuggle existential import into FOL-verified golds (both
-  # universals are vacuously true over an empty class). "All X are not Y"
-  # stays unread by span_blocks: negation — ∀¬-vs-¬∀ scope is genuinely
-  # per-item in FOLIO (the v1 revert's 'All X are not Y' lesson).
-  # The quantifier lits match the wrapper's CAPITALIZED 'All'/'No' because a
-  # quantifier-sensed word is exempt from capitalization-naming (senses.py).
-  - id: ask/logic-universal-all-are
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: all}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
-        - {lit: are}
-        - &directUniversalAllArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
-    alternate_forms:
-      direct:
-        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: all}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directUniversalAllArePred]
-        satisfies: {copula: [subject]}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-copular-all-are, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{pred.singular}"
-      polarity: "true"
-
-  - id: ask/logic-universal-all-is
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: all}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genMass}
-        - {lit: is}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genShade}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-copular-all-is, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{pred}"
-      polarity: "true"
-
-  # ---- Stage 8b: the VERBAL 'some' conclusion — "Is it true that Some CLS
-  # <verb> P?" ("Some soccer team holds the Lithuanian Super Cup", gold True
-  # — the measured buyer; its witness is a ground-verbal atom + a copular
-  # membership). Reuses the Stage 4 existential-verdict consumer verbatim:
-  # yes from a WITNESS entity holding atom(e, cls) ∧ atom(e, 'v p'), no only
-  # from a refuting negative universal, else undetermined. The v slot's
-  # nonstate_verb gate keeps do-support negation OUT ("Some pets DO not have
-  # fur" — 'do' is not verb-sensed, the sentence stays unread; pinned).
-  - id: ask/logic-existential-some-verbal
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: some}
-        - &directExistentialSomeVerbalCls {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genOccupations}
-        - &directExistentialSomeVerbalV {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
-        - &directExistentialSomeVerbalP {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, verb, negation, disjunctive_marker, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
-    alternate_forms:
-      direct:
-        question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeVerbalCls, *directExistentialSomeVerbalV, *directExistentialSomeVerbalP]
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/existential-some-verbal, bindings: {cls: cls, v: v, p: p}}
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{v} {p}"
-      polarity: "true"
 
   # Reader 48's exact question-side twin; the terminal question boundary
   # itself closes the intransitive predicate.
@@ -3462,33 +3210,6 @@ asks:
       direct_obj: "{pred}"
       polarity: "true"
 
-  - id: ask/logic-is-every
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: every}
-        - &directUniversalEveryIsCls {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [indefinite_article, negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupation}
-        - {lit: is}
-        - &directUniversalEveryIsPred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
-    alternate_forms:
-      direct:
-        question: [{lit: is, at_start: true, slot: copula, capture_role: verb}, {lit: every}, *directUniversalEveryIsCls, *directUniversalEveryIsPred]
-        satisfies: {copula: [subject]}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-copular-every-is, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{pred}"
-      polarity: "true"
-
   - id: ask/logic-is-class-a-class
     match:
       question:
@@ -3587,6 +3308,165 @@ ask_variants:
       evidence_plans:
         - steps:
             - {rule: logic/ground-copular-definite-description-reduced-passive, bindings: {subj: subj, cls: cls, v: v, rest: rest}}
+
+  - id: ask/logic-existential-some-are
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
+      verb: {lit: are}
+      complement: &directExistentialSomeArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+      cls_key: "{cls.singular}"
+      pred_key: "{pred.singular}"
+      forms:
+        direct:
+          question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: some}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directExistentialSomeArePred]
+          satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/existential-some-are, bindings: {cls: cls, pred: pred}}
+
+  # No-ask reader 2: singular existential possession, "Some CLS has P?".
+  # The existing existential-verdict consumer answers yes from a named witness
+  # and no from an exact negative universal; absence remains undetermined.
+  # Singular agreement, the explicit existential quantifier, and the complete
+  # possession key keep past, modal, signed, and coordinated siblings outside
+  # this family.
+  - id: ask/logic-existential-some-has
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: singular, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genProfession}
+      complement: {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genApossession}
+      cls_key: "{cls.singular}"
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/ground-named-has-indefinite, bindings: {subj: $holder, pred: pred}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $holder, pred: cls}}
+
+  # The plural-agreeing surface is the same explicit existential:
+  # `some CLSs have Ps` denotes at least one witness, not a plural cardinality
+  # claim. Both phrase keys singularize into the exact Atom vocabulary already
+  # used by the witness consumer.
+  - id: ask/logic-existential-some-have
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: &directExistentialSomeHaveCls {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: plural, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
+      verb: {lit: have}
+      complement: &directExistentialSomeHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genPluralPossessions {parts: [{cat: noun, number: plural, forms: [car, bicycle, ticket]}]}}
+      cls_key: "{cls.singular}"
+      pred_key: "have {pred.singular}"
+      forms:
+        direct:
+          question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeHaveCls, {lit: have}, *directExistentialSomeHavePred]
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/ground-named-has-indefinite, bindings: {subj: $holder, pred: pred}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $holder, pred: cls}}
+
+  - id: ask/logic-universal-every-has
+    template: truth/impersonal-universal-every-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *genProfession}
+      complement: *possessionEveryHasPred
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-every-has, bindings: {cls: cls, pred: pred}}
+
+  - id: ask/logic-universal-all-have
+    template: truth/impersonal-universal-all-ask
+    arguments:
+      subject_class: *possessionAllHaveCls
+      verb: {lit: have}
+      complement: &directUniversalAllHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
+      pred_key: "have {pred.singular}"
+      forms:
+        direct:
+          question: [{lit: do, at_start: true}, {lit: all}, *possessionAllHaveCls, {lit: have}, *directUniversalAllHavePred]
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-all-have, bindings: {cls: cls, pred: pred}}
+
+  # ---- universal conclusions: "Is it true that all/no CLS are PRED?" ---------
+  # The consumer (universal-verdict) reads the SATURATED Quantified closure:
+  # yes from an echo or synth/universal-chain fact at the claimed polarity;
+  # no ONLY from a counterexample WITNESS (an entity in the class holding the
+  # pred at the opposite polarity) — never from the opposite universal alone,
+  # which would smuggle existential import into FOL-verified golds (both
+  # universals are vacuously true over an empty class). "All X are not Y"
+  # stays unread by span_blocks: negation — ∀¬-vs-¬∀ scope is genuinely
+  # per-item in FOLIO (the v1 revert's 'All X are not Y' lesson).
+  # The quantifier lits match the wrapper's CAPITALIZED 'All'/'No' because a
+  # quantifier-sensed word is exempt from capitalization-naming (senses.py).
+  - id: ask/logic-universal-all-are
+    template: truth/impersonal-universal-all-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
+      complement: &directUniversalAllArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+      forms:
+        direct:
+          question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: all}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directUniversalAllArePred]
+          satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-copular-all-are, bindings: {cls: cls, pred: pred}}
+
+  - id: ask/logic-universal-all-is
+    template: truth/impersonal-universal-all-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genMass}
+      verb: {lit: is}
+      complement: {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genShade}
+      cls_key: "{cls}"
+      pred_key: "{pred}"
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-copular-all-is, bindings: {cls: cls, pred: pred}}
+
+  # ---- Stage 8b: the VERBAL 'some' conclusion — "Is it true that Some CLS
+  # <verb> P?" ("Some soccer team holds the Lithuanian Super Cup", gold True
+  # — the measured buyer; its witness is a ground-verbal atom + a copular
+  # membership). Reuses the Stage 4 existential-verdict consumer verbatim:
+  # yes from a WITNESS entity holding atom(e, cls) ∧ atom(e, 'v p'), no only
+  # from a refuting negative universal, else undetermined. The v slot's
+  # nonstate_verb gate keeps do-support negation OUT ("Some pets DO not have
+  # fur" — 'do' is not verb-sensed, the sentence stays unread; pinned).
+  - id: ask/logic-existential-some-verbal
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: &directExistentialSomeVerbalCls {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genOccupations}
+      verb: &directExistentialSomeVerbalV {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
+      complement: &directExistentialSomeVerbalP {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, verb, negation, disjunctive_marker, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+      cls_key: "{cls.singular}"
+      pred_key: "{v} {p}"
+      forms:
+        direct:
+          question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeVerbalCls, *directExistentialSomeVerbalV, *directExistentialSomeVerbalP]
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/existential-some-verbal, bindings: {cls: cls, v: v, p: p}}
+
+  - id: ask/logic-is-every
+    template: truth/impersonal-universal-every-ask
+    arguments:
+      subject_class: &directUniversalEveryIsCls {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [indefinite_article, negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupation}
+      verb: {lit: is}
+      complement: &directUniversalEveryIsPred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
+      pred_key: "{pred}"
+      forms:
+        direct:
+          question: [{lit: is, at_start: true, slot: copula, capture_role: verb}, {lit: every}, *directUniversalEveryIsCls, *directUniversalEveryIsPred]
+          satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-copular-every-is, bindings: {cls: cls, pred: pred}}
 
   - id: ask/logic-universal-no-has
     template: truth/impersonal-universal-no-ask

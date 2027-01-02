@@ -1,0 +1,55 @@
+format: rulekit/templates@1
+# Quantifier, fact kind and polarity stay together. The variant controls
+# agreement, the predicate boundary and which keys undergo singularization.
+templates:
+  some-predication:
+    kind: premise
+    description: >
+      Assert the existence of a class member satisfying a predicate.
+    parameters:
+      subject_class: {slot: cls, type: bare_plural, generation_forms: [teachers, doctors, artists]}
+      predicate_head: {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [work]}
+      predicate_end: {lit: ".", consume_skipped: true}
+      cls_key: "{cls.singular}"
+      pred_key: "{v}"
+      tense: present
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {lit: some, at_start: true}
+          - {parameter: subject_class}
+          - {parameter: predicate_head}
+          - {parameter: predicate_end}
+      emits:
+        - fact: existential
+          cls: {parameter: cls_key}
+          pred: {parameter: pred_key}
+          polarity: true
+          temporal_perspective: {parameter: tense}
+
+  verbal-no:
+    kind: premise
+    description: >
+      Deny a verbal predicate for all members of a class.
+    parameters:
+      subject_class: {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which, practice_frequency, repeated_weekday], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, doctor, artist]}]}}
+      verb: {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
+      complement: {slot: pred, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
+      cls_key: "{cls.singular}"
+      pred_key: "{v} {pred}"
+      tense: present
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {lit: 'no', at_start: true}
+          - {parameter: subject_class}
+          - {parameter: verb}
+          - {parameter: complement}
+      emits:
+        - fact: quantified
+          cls: {parameter: cls_key}
+          pred: {parameter: pred_key}
+          polarity: false
+          temporal_perspective: {parameter: tense}

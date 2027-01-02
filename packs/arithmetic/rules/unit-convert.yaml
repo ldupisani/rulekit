@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  measures: templates/measured-properties.yaml
 # The difg `unit_conversion` domain: "How many inches are in 3 feet?" -> 36,
 # "How many seconds are in 5 minutes?" -> 300, "How many ounces are in 2
 # pounds?" -> 32.
@@ -142,45 +144,9 @@ asks:
       verb: be
       evidence_temporal_perspective: "{be.surface}"
 
-# A finite measurement lookup has one resolution contract. The participant,
-# unit family and valency belong to the construction, not to the conversion.
-templates:
-  measured-property:
-    parameters:
-      unit: measure_unit
-      unit_forms: null
-      holder: {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true, generation_forms: [the wire, the cable, the line]}
-      action: {slot: verb, cat: unit_measurement_verb, bare_form: true, generation_forms: [carry]}
-      complement: []
-      restrictions: []
-      roles: &transitive {verb: [subject, dobj]}
-      forms: {}
-    rule:
-      match:
-        question:
-          - &how {lit: how, at_start: true}
-          - &many {lit: many}
-          - {slot: unit, cat: {parameter: unit}, number: plural, uncounted: true, bare: true, generation_forms: {parameter: unit_forms}}
-          - &support {slot: aux, cat: do_support_auxiliary, number: singular}
-          - {parameter: holder}
-          - {parameter: action}
-          - {parameter: complement}
-          - &end {lit: "?", consume_skipped: true}
-      where:
-        - &agree {number_compatible: [aux, who]}
-        - {parameter: restrictions}
-      satisfies: {parameter: roles}
-      alternate_forms: {parameter: forms}
-      resolves:
-        consumer: single-entity
-        entity: "{who}"
-        measure: "{unit}"
-        verb: "{verb}"
-        evidence_temporal_perspective: "{aux.surface}"
-
 ask_variants:
   - id: ask/how-many-measure-units-does-entity-verb
-    template: measured-property
+    template: measures/measured-property
     generation:
       slot_categories: {unit: current_unit}
       scenario:
@@ -197,15 +163,15 @@ ask_variants:
       forms:
         storage:
           question:
-            - *how
-            - *many
+            - {lit: how, at_start: true}
+            - {lit: many}
             - {slot: unit, cat: data_storage_unit, number: plural, uncounted: true, bare: true, generation_forms: [gigabytes, megabytes, kilobytes]}
-            - *support
+            - {slot: aux, cat: do_support_auxiliary, number: singular}
             - {slot: who, cat: data_storage_holder, number: singular, uncounted: true, referential: true, bare: true, generation_referential: true}
             - {slot: verb, cat: data_storage_state_verb, bare_form: true}
-            - *end
-          where: [*agree]
-          satisfies: *transitive
+            - {lit: "?", consume_skipped: true}
+          where: [{number_compatible: [aux, who]}]
+          satisfies: {verb: [subject, dobj]}
           generation:
             scenario:
               domains: {dev: [drive, disk, server], n: [2, 4, 8]}
@@ -215,7 +181,7 @@ ask_variants:
                   slots: {who: 'the @dev', verb: holds, amount: '@n gigabytes'}
 
   - id: ask/how-many-duration-units-did-event-last
-    template: measured-property
+    template: measures/measured-property
     arguments:
       unit: duration_measure
       unit_forms: [seconds, minutes, hours]
@@ -234,7 +200,7 @@ ask_variants:
             slots: {who: 'the @ev', act: lasted, amount: '@n minutes'}
 
   - id: ask/how-many-frequency-units-does-entity-run-at
-    template: measured-property
+    template: measures/measured-property
     arguments:
       unit: frequency_unit
       holder: {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true, generation_forms: [the chip, the radio, the computer]}

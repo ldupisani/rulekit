@@ -1,55 +1,11 @@
 format: rulekit/rules@1
+template_imports:
+  ages: templates/age-ratios.yaml
 # Temporal-offset age ratios, fractional age comparisons, and milestone-age
 # projections. Every ratio rule emits the standard offset-aware `Relation`
 # fact solved by `synthesizers/relations.py`; milestone clauses stay scoped
 # to the question via `question_assumption: retained` so they never collide
 # with present-tense ages or wrongly scale multiplicative ratios.
-
-templates:
-  offset-age-ratio:
-    parameters:
-      leading_offset: []
-      trailing_offset: []
-      predicate:
-        - {slot: aux, cat: future_modal, generation_forms: [will]}
-        - {lit: be}
-      ratio:
-        - {slot: k, type: fraction}
-        - {lit: of}
-        - {slot: std, cat: age_noun, possessed: true, number: singular}
-      standard_value: "{std.owner}"
-      verb_value: be
-      offset_expr: "n"
-      guards:
-        - distinct_from_owner: {entity: who, possessed: std}
-      consumes: [n]
-    rule:
-      phase: read
-      generation_quantities:
-        - {slot: n, min: 2, max: 6}
-      match:
-        sentence:
-          - {parameter: leading_offset}
-          - {slot: who, type: name}
-          - {parameter: predicate}
-          - {parameter: ratio}
-          - {parameter: trailing_offset}
-          - {lit: ".", consume_skipped: true}
-      where:
-        - {parameter: guards}
-        - absent: {cat: temporal_marker}
-      consumes: {parameter: consumes}
-      emits:
-        - fact: relation
-          temporal_perspective: present
-          subject: "{who}"
-          standard: {parameter: standard_value}
-          measure: year
-          factor: "k"
-          offset: 0.0
-          verb: {parameter: verb_value}
-          subject_offset: {parameter: offset_expr}
-          standard_offset: {parameter: offset_expr}
 
 rules:
   - id: arithmetic/fraction-of-possessive-age
@@ -153,7 +109,7 @@ rules:
 
 variants:
   - id: arithmetic/temporal-offset-fraction-possessive-age-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Future temporal-offset fractional ratio against a possessed age noun
       ("In 3 years, Nora will be half of Liam's age.").
@@ -164,7 +120,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/temporal-offset-multiplier-possessive-age-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Future temporal-offset multiplier ratio against a possessed age noun
       ("In 3 years, Nora will be twice Liam's age.").
@@ -180,7 +136,7 @@ variants:
         - distinct_from_owner: {entity: who, possessed: std}
 
   - id: arithmetic/temporal-offset-fraction-as-old-as-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Future temporal-offset fractional equative age ratio
       ("In 3 years, Nora will be half as old as Liam.").
@@ -200,7 +156,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/trailing-offset-fraction-possessive-age-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing future temporal-offset fractional ratio against a possessed age
       noun ("Nora will be half of Liam's age in 3 years.").
@@ -211,7 +167,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/trailing-offset-multiplier-possessive-age-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing future temporal-offset multiplier ratio against a possessed age
       noun ("Nora will be twice Liam's age in 3 years.").
@@ -227,7 +183,7 @@ variants:
         - distinct_from_owner: {entity: who, possessed: std}
 
   - id: arithmetic/trailing-offset-as-old-as-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing future temporal-offset equative age ratio
       ("Nora will be twice as old as Liam in 3 years.").
@@ -247,7 +203,7 @@ variants:
         - distinct: [who, std]
 
   - id: arithmetic/trailing-offset-fraction-as-old-as-future
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing future temporal-offset fractional equative age ratio
       ("Nora will be half as old as Liam in 3 years.").
@@ -267,7 +223,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/temporal-offset-fraction-possessive-age-past
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Past temporal-offset fractional ratio against a possessed age noun
       ("3 years ago, Nora was half of Liam's age.").
@@ -285,7 +241,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/trailing-offset-fraction-possessive-age-past
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing past temporal-offset fractional ratio against a possessed age
       noun ("Nora was half of Liam's age 3 years ago.").
@@ -303,7 +259,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/temporal-offset-fraction-as-old-as-past
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Past temporal-offset fractional equative age ratio
       ("3 years ago, Nora was half as old as Liam.").
@@ -328,7 +284,7 @@ variants:
       consumes: [n, k]
 
   - id: arithmetic/trailing-offset-as-old-as-past
-    template: offset-age-ratio
+    template: ages/offset-age-ratio
     description: >
       Trailing past temporal-offset equative age ratio
       ("Nora was twice as old as Liam 3 years ago.").

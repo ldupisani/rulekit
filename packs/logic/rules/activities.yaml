@@ -1,5 +1,6 @@
 format: rulekit/rules@1
 template_imports:
+  quantified: templates/quantified-predications.yaml
   truth: templates/truth-wrapper.yaml
 # Each construction shares its head, complement and scope guards across
 # questions and premises. The finite head anchors time. Calendar restrictions
@@ -269,37 +270,44 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: false, temporal_perspective: present}
 
+variants:
   - id: logic/activity-some-past
-    phase: read
-    match:
-      sentence:
-        - *someStart
-        - &pastClass {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
-        - &pastPlural {slot: v, type: nonstate_verb, single_word: true, simple_tense: past, generation_forms: [visited, inspected]}
-        - *object
-    emits:
-      - {fact: existential, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: past}
+    template: quantified/some-predication
+    arguments:
+      subject_class: &pastClass {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
+      predicate_head: &pastPlural {slot: v, type: nonstate_verb, single_word: true, simple_tense: past, generation_forms: [visited, inspected]}
+      predicate_end: *object
+      cls_key: "{cls}"
+      pred_key: "{v} {p}"
+      tense: past
 
   - id: logic/activity-no-past
-    phase: read
-    match:
-      sentence: [*noStart, *pastClass, *pastPlural, *object]
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", polarity: false, temporal_perspective: past}
+    template: quantified/verbal-no
+    arguments:
+      subject_class: *pastClass
+      verb: *pastPlural
+      complement: *object
+      cls_key: "{cls}"
+      pred_key: "{v} {p}"
+      tense: past
 
   - id: logic/activity-some-singular
-    phase: read
-    match:
-      sentence: [*someStart, *singularClass, *present, *object]
-    emits:
-      - {fact: existential, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: present}
+    template: quantified/some-predication
+    arguments:
+      subject_class: *singularClass
+      predicate_head: *present
+      predicate_end: *object
+      cls_key: "{cls}"
+      pred_key: "{v} {p}"
 
   - id: logic/activity-no-singular
-    phase: read
-    match:
-      sentence: [*noStart, *singularClass, *present, *object]
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", polarity: false, temporal_perspective: present}
+    template: quantified/verbal-no
+    arguments:
+      subject_class: *singularClass
+      verb: *present
+      complement: *object
+      cls_key: "{cls}"
+      pred_key: "{v} {p}"
 
 asks:
   - id: ask/logic-activity-frequency
@@ -806,124 +814,6 @@ asks:
       recurrence: "on {period}"
       polarity: "false"
 
-  - id: ask/logic-activity-some-past
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *someAsk, *pastClass, *pastPlural, *object]
-    alternate_forms:
-      direct:
-        question: [{lit: did, at_start: true}, *someAsk, *pastClass, *plural, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-some-past, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: past
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "true"
-
-  - id: ask/logic-activity-some-singular
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *someAsk, *singularClass, *present, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-some-singular, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "true"
-
-  - id: ask/logic-activity-every
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *everyAsk, *singularClass, *present, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/universal-verbal-every, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "true"
-
-  - id: ask/logic-activity-all
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object]
-    alternate_forms:
-      direct:
-        question: [{lit: do, at_start: true}, *allAsk, *pluralClass, *plural, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/universal-verbal-all, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{v} {p}"
-      polarity: "true"
-
-  - id: ask/logic-activity-no
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *plural, *object]
-    alternate_forms:
-      direct:
-        question: [{lit: do, at_start: true}, *noAsk, *pluralClass, *plural, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/universal-no-verbal-plural, bindings: {cls: cls, v: v, pred: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{v} {p}"
-      polarity: "false"
-
-  - id: ask/logic-activity-every-past
-    match:
-      question:
-        - *wrapper
-        - *expletive
-        - *truth
-        - *that
-        - *everyAsk
-        - *singularClass
-        - &pastSingular {slot: v, type: nonstate_verb, single_word: true, singular_finite: true, simple_tense: past, generation_forms: [visited, inspected]}
-        - *object
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/universal-verbal-every-past, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: past
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "true"
-
-  - id: ask/logic-activity-all-past
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *pastPlural, *object]
-    alternate_forms:
-      direct:
-        question: [{lit: did, at_start: true}, *allAsk, *pluralClass, *plural, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/universal-verbal-all-past, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: past
-      cls: "{cls.singular}"
-      pred: "{v} {p}"
-      polarity: "true"
-
   - id: ask/logic-ambiguous-verbal
     match:
       question:
@@ -1300,3 +1190,96 @@ ask_variants:
     generation:
       evidence_plans:
         - steps: [{rule: logic/activity-no-singular, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-some-past
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: *pastClass
+      verb: *pastPlural
+      complement: *object
+      temporal_perspective: past
+      pred_key: "{v} {p}"
+      forms:
+        direct:
+          question: [{lit: did, at_start: true}, *someAsk, *pastClass, *plural, *object]
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-past, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-some-singular
+    template: truth/impersonal-existential-some-ask
+    arguments:
+      subject_class: *singularClass
+      verb: *present
+      complement: *object
+      pred_key: "{v} {p}"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-singular, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-every
+    template: truth/impersonal-universal-every-ask
+    arguments:
+      subject_class: *singularClass
+      verb: *present
+      complement: *object
+      pred_key: "{v} {p}"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-every, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-all
+    template: truth/impersonal-universal-all-ask
+    arguments:
+      subject_class: *pluralClass
+      verb: *plural
+      complement: *object
+      pred_key: "{v} {p}"
+      forms:
+        direct:
+          question: [{lit: do, at_start: true}, *allAsk, *pluralClass, *plural, *object]
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-all, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-no
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: *pluralClass
+      verb: *plural
+      complement: *object
+      cls_key: "{cls.singular}"
+      pred_key: "{v} {p}"
+      forms:
+        direct:
+          question: [{lit: do, at_start: true}, *noAsk, *pluralClass, *plural, *object]
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-no-verbal-plural, bindings: {cls: cls, v: v, pred: p}}]
+
+  - id: ask/logic-activity-every-past
+    template: truth/impersonal-universal-every-ask
+    arguments:
+      subject_class: *singularClass
+      verb: {slot: v, type: nonstate_verb, single_word: true, singular_finite: true, simple_tense: past, generation_forms: [visited, inspected]}
+      complement: *object
+      temporal_perspective: past
+      pred_key: "{v} {p}"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-every-past, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-all-past
+    template: truth/impersonal-universal-all-ask
+    arguments:
+      subject_class: *pluralClass
+      verb: *pastPlural
+      complement: *object
+      temporal_perspective: past
+      pred_key: "{v} {p}"
+      forms:
+        direct:
+          question: [{lit: did, at_start: true}, *allAsk, *pluralClass, *plural, *object]
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-all-past, bindings: {cls: cls, v: v, p: p}}]

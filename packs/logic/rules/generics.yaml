@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  quantified: templates/quantified-predications.yaml
 # Positive and negative characteristics admit individual exceptions.
 # The sign inside the operator differs from denial of the whole claim.
 rules:
@@ -305,13 +307,6 @@ rules:
     emits:
       - {fact: existential, bare_class: occurrence, cls: "{cls}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: past}
 
-  - id: logic/some-location
-    phase: read
-    match:
-      sentence: [{lit: some, at_start: true}, *allClass, *are, *location]
-    emits:
-      - {fact: existential, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
-
   - id: logic/all-location
     phase: read
     match:
@@ -325,6 +320,16 @@ rules:
       sentence: [*pluralStart, *are, *marker, *location]
     emits:
       - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+variants:
+  - id: logic/some-location
+    template: quantified/some-predication
+    arguments:
+      subject_class: *allClass
+      predicate_head: *are
+      predicate_end: *location
+      cls_key: "{cls}"
+      pred_key: "{p}"
 
 asks:
 

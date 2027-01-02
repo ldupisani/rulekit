@@ -1,0 +1,52 @@
+format: rulekit/templates@1
+templates:
+  offset-age-ratio:
+    kind: premise
+    description: >
+      Compare two ages at the same point in time. Both sides of the
+      relation inherit the signed year offset. A standard explicitly
+      pinned to today requires a separate equation.
+    parameters:
+      leading_offset: []
+      trailing_offset: []
+      predicate:
+        - {slot: aux, cat: future_modal, generation_forms: [will]}
+        - {lit: be}
+      ratio:
+        - {slot: k, type: fraction}
+        - {lit: of}
+        - {slot: std, cat: age_noun, possessed: true, number: singular}
+      standard_value: "{std.owner}"
+      verb_value: be
+      offset_expr: "n"
+      guards:
+        - distinct_from_owner: {entity: who, possessed: std}
+      consumes: [n]
+      ending: [{lit: ".", consume_skipped: true}]
+      quantity_ranges: [{slot: n, min: 2, max: 6}]
+    rule:
+      phase: read
+      generation_quantities: {parameter: quantity_ranges}
+      match:
+        sentence:
+          - {parameter: leading_offset}
+          - {slot: who, type: name}
+          - {parameter: predicate}
+          - {parameter: ratio}
+          - {parameter: trailing_offset}
+          - {parameter: ending}
+      where:
+        - {parameter: guards}
+        - absent: {cat: temporal_marker}
+      consumes: {parameter: consumes}
+      emits:
+        - fact: relation
+          temporal_perspective: present
+          subject: "{who}"
+          standard: {parameter: standard_value}
+          measure: year
+          factor: "k"
+          offset: 0.0
+          verb: {parameter: verb_value}
+          subject_offset: {parameter: offset_expr}
+          standard_offset: {parameter: offset_expr}
