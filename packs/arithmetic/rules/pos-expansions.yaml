@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  capacity: templates/capacity.yaml
 rules:
   - id: arithmetic/stated-overpayment
     phase: read
@@ -367,69 +369,6 @@ rules:
         value: amount
         measure: "{amount}"
 
-  - id: arithmetic/stated-definite-venue-capacity
-    phase: read
-    independent_clause: true
-    generation_profiles:
-      - slots: {holder: venue_capacity_holder, verb: venue_capacity_verb, item: venue_capacity_occupant}
-    description: >
-      "The hall seats 20 people." — states the occupant capacity of one
-      identified venue or vehicle, reusing the container-capacity evidence
-      contract.
-    match:
-      sentence:
-        - {role: definite_article, at_start: true, consume_skipped: true}
-        - {slot: holder, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, theater, bus]}
-        - {slot: verb, cat: venue_capacity_verb, finite_form: true, generation_forms: [seats]}
-        - {slot: item, cat: venue_capacity_occupant, counted: true, bare: true, value_min: 1, generation_forms: [20 people, 30 guests]}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [holder, verb]
-    consumes: [item]
-    emits:
-      - fact: batch_evidence
-        kind: container-capacity
-        temporal_perspective: "{verb.surface}"
-        entity: "{holder}"
-        entity_number: "{holder.number}"
-        marker: definite
-        measure: "{item}"
-        value: item
-        verb: "{verb}"
-        position: "{item.span_start}"
-
-  - id: arithmetic/stated-distributive-venue-capacity
-    phase: read
-    independent_clause: true
-    generation_profiles:
-      - slots: {holder: venue_capacity_holder, verb: venue_capacity_verb, item: venue_capacity_occupant}
-    description: >
-      "Each room houses 4 guests." — states a uniform per-unit occupant
-      capacity across members of a venue or vehicle class.
-    match:
-      sentence:
-        - {slot: each, cat: distributive_quantifier, at_start: true}
-        - {slot: holder, cat: venue_capacity_holder, number: singular, uncounted: true, bare: true, generation_forms: [room, hotel, tent]}
-        - {slot: verb, cat: venue_capacity_verb, finite_form: true, generation_forms: [houses, sleeps]}
-        - {slot: item, cat: venue_capacity_occupant, counted: true, bare: true, value_min: 1, generation_forms: [4 guests, 6 visitors]}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [holder, verb]
-    satisfies:
-      each: [collection]
-    consumes: [item]
-    emits:
-      - fact: batch_evidence
-        kind: container-capacity
-        temporal_perspective: "{verb.surface}"
-        entity: "{holder}"
-        entity_number: "{holder.number}"
-        marker: distributive
-        measure: "{item}"
-        value: item
-        verb: "{verb}"
-        position: "{item.span_start}"
-
   - id: arithmetic/stated-container-zeroing
     phase: read
     independent_clause: true
@@ -611,74 +550,6 @@ rules:
         position: "{dist2.span_start}"
 
 asks:
-  - id: ask/how-many-venue-can-accommodate
-    generation:
-      scenario:
-        domains: {amount: [12, 20, 30], occupants: [people, guests, students]}
-        variants:
-          - [{unit: hall, action: seat, finite: seats}, {unit: room, action: house, finite: houses}]
-        question: {item: '@occupants', modal: can, container: '@unit', verb: '@action'}
-        steps:
-          - rule: arithmetic/stated-definite-venue-capacity
-            slots: {holder: '@unit', verb: '@finite', item: '@amount @occupants'}
-      slot_categories: {item: venue_capacity_occupant}
-      where:
-        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
-        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: item, cat: venue_capacity_occupant, number: plural, uncounted: true, bare: true}
-        - {slot: modal, cat: stated_capacity_modal}
-        - {role: definite_article, consume_skipped: true}
-        - {slot: container, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, room, bus, tent]}
-        - {slot: verb, cat: venue_capacity_verb, bare_form: true, generation_forms: [seat, house, sleep]}
-        - {lit: "?", consume_skipped: true}
-    resolves:
-      consumer: container-capacity
-      verb: "{verb}"
-      entity: "{container}"
-      entity_number: "{container.number}"
-      measure: "{item}"
-
-  - id: ask/how-many-counted-venues-can-accommodate
-    local_evidence:
-      - kind: venue-count
-        role: input
-        status: specified
-        anchors: [container]
-        fields: [requested_count]
-    generation:
-      scenario:
-        domains: {number: [3, 4, 5], amount: [4, 6, 8], occupants: [guests, people, students]}
-        variants:
-          - [{unit: room, group: rooms, action: house, finite: houses}, {unit: bus, group: buses, action: seat, finite: seats}]
-        question: {item: '@occupants', modal: can, container: '@number @group', verb: '@action'}
-        steps:
-          - rule: arithmetic/stated-distributive-venue-capacity
-            slots: {each: each, holder: '@unit', verb: '@finite', item: '@amount @occupants'}
-      slot_categories: {item: venue_capacity_occupant}
-      where:
-        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
-        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: item, cat: venue_capacity_occupant, number: plural, uncounted: true, bare: true}
-        - {slot: modal, cat: stated_capacity_modal}
-        - {slot: container, cat: venue_capacity_holder, counted: true, bare: true, value_min: 1, generation_forms: [5 rooms, 4 buses]}
-        - {slot: verb, cat: venue_capacity_verb, bare_form: true, generation_forms: [house, seat, sleep]}
-        - {lit: "?", consume_skipped: true}
-    resolves:
-      consumer: container-capacity
-      verb: "{verb}"
-      entity: "{container}"
-      entity_number: "{container.number}"
-      measure: "{item}"
-      requested_count: "{container.value}"
-
   - id: ask/how-far-direction
     generation:
       scenario:
@@ -707,3 +578,95 @@ asks:
       direction: "{dir}"
       evidence_temporal_perspective: "{aux.surface}"
       verb: "{verb}"
+
+variants:
+  - id: arithmetic/stated-definite-venue-capacity
+    template: capacity/stated-capacity
+    description: >
+      "The hall seats 20 people." — states the occupant capacity of one
+      identified venue or vehicle, reusing the container-capacity evidence
+      contract.
+    arguments:
+      holder: {slot: holder, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, theater, bus]}
+      predicate:
+        tokens:
+          - {slot: verb, cat: venue_capacity_verb, finite_form: true, generation_forms: [seats]}
+        agreement: [{number_compatible: [holder, verb]}]
+        tense: "{verb.surface}"
+        independent: true
+      contents: venue_capacity_occupant
+      examples: [20 people, 30 guests]
+      profile: {holder: venue_capacity_holder, verb: venue_capacity_verb, item: venue_capacity_occupant}
+
+  - id: arithmetic/stated-distributive-venue-capacity
+    template: capacity/stated-capacity
+    description: >
+      "Each room houses 4 guests." — states a uniform per-unit occupant
+      capacity across members of a venue or vehicle class.
+    arguments:
+      scope:
+        determiner: {slot: each, cat: distributive_quantifier, at_start: true}
+        marker: distributive
+        roles: {each: [collection]}
+      holder: {slot: holder, cat: venue_capacity_holder, number: singular, uncounted: true, bare: true, generation_forms: [room, hotel, tent]}
+      predicate:
+        tokens:
+          - {slot: verb, cat: venue_capacity_verb, finite_form: true, generation_forms: [houses, sleeps]}
+        agreement: [{number_compatible: [holder, verb]}]
+        tense: "{verb.surface}"
+        independent: true
+      contents: venue_capacity_occupant
+      examples: [4 guests, 6 visitors]
+      profile: {holder: venue_capacity_holder, verb: venue_capacity_verb, item: venue_capacity_occupant}
+
+ask_variants:
+  - id: ask/how-many-venue-can-accommodate
+    template: capacity/capacity-question
+    arguments:
+      contents: venue_capacity_occupant
+      holder: {slot: container, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, room, bus, tent]}
+      action: {slot: verb, cat: venue_capacity_verb, bare_form: true, generation_forms: [seat, house, sleep]}
+      verb_key: "{verb}"
+    generation:
+      scenario:
+        domains: {amount: [12, 20, 30], occupants: [people, guests, students]}
+        variants:
+          - [{unit: hall, action: seat, finite: seats}, {unit: room, action: house, finite: houses}]
+        question: {item: '@occupants', modal: can, container: '@unit', verb: '@action'}
+        steps:
+          - rule: arithmetic/stated-definite-venue-capacity
+            slots: {holder: '@unit', verb: '@finite', item: '@amount @occupants'}
+      slot_categories: {item: venue_capacity_occupant}
+      where:
+        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
+        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}
+
+  - id: ask/how-many-counted-venues-can-accommodate
+    template: capacity/capacity-question
+    arguments:
+      contents: venue_capacity_occupant
+      determiner: []
+      holder: {slot: container, cat: venue_capacity_holder, counted: true, bare: true, value_min: 1, generation_forms: [5 rooms, 4 buses]}
+      action: {slot: verb, cat: venue_capacity_verb, bare_form: true, generation_forms: [house, seat, sleep]}
+      verb_key: "{verb}"
+      count:
+        value: "{container.value}"
+        evidence:
+          - kind: venue-count
+            role: input
+            status: specified
+            anchors: [container]
+            fields: [requested_count]
+    generation:
+      scenario:
+        domains: {number: [3, 4, 5], amount: [4, 6, 8], occupants: [guests, people, students]}
+        variants:
+          - [{unit: room, group: rooms, action: house, finite: houses}, {unit: bus, group: buses, action: seat, finite: seats}]
+        question: {item: '@occupants', modal: can, container: '@number @group', verb: '@action'}
+        steps:
+          - rule: arithmetic/stated-distributive-venue-capacity
+            slots: {each: each, holder: '@unit', verb: '@finite', item: '@amount @occupants'}
+      slot_categories: {item: venue_capacity_occupant}
+      where:
+        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
+        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}

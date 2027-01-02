@@ -36,6 +36,11 @@ def _reject_nested_references(node: Any) -> None:
             _reject_nested_references(value)
 
 
+def _optional_ref(node: Any) -> bool:
+    return (isinstance(node, dict) and node.get("omit_if_null") is True
+            and set(node) == {"parameter", "omit_if_null"})
+
+
 def expand_rule_template_with_owners(
     template: RuleTemplate,
     variant: TemplateVariant,
@@ -75,7 +80,17 @@ def expand_rule_template_with_owners(
         origins[path] = node
         owners[path] = owner
         if isinstance(node, dict):
-            return {key: expand(value, (*path, key), owner) for key, value in node.items()}
+            result = {}
+            for key, value in node.items():
+                child_owner = owner
+                if _optional_ref(value):
+                    # Only a mapping entry can be omitted. A plain null
+                    # parameter (e.g. an inferred measure) remains explicit.
+                    value, child_owner, _ = resolve_param({"parameter": value["parameter"]}, owner)
+                    if value is None:
+                        continue
+                result[key] = expand(value, (*path, key), child_owner)
+            return result
         if isinstance(node, list):
             result = []
             for child in node:
@@ -146,7 +161,8 @@ def _exact_eq(a: Any, b: Any) -> bool:
 
 
 def _is_param_ref(node: Any) -> str | None:
-    if isinstance(node, dict) and set(node) == {"parameter"} and isinstance(node["parameter"], str):
+    if (isinstance(node, dict) and isinstance(node.get("parameter"), str)
+            and (len(node) == 1 or _optional_ref(node))):
         return node["parameter"]
     return None
 
@@ -219,7 +235,6 @@ def _match_node(t_node: Any, r_node: Any, bindings: dict[str, Any], param_defaul
     if isinstance(t_node, dict):
         if not isinstance(r_node, dict):
             return None
-        # Allow template keys whose values are parameterized to be omitted in r_node only if default is empty/None
         if set(r_node) - set(t_node):
             return None
         cur = bindings
@@ -227,8 +242,8 @@ def _match_node(t_node: Any, r_node: Any, bindings: dict[str, Any], param_defaul
             if k not in r_node:
                 p = _is_param_ref(tv)
                 default_val = _resolve_dotted_default(param_defaults, p) if p is not None else None
-                if p is not None and default_val in (None, "", [], {}):
-                    cur = _bind_path(cur, p, default_val)
+                if p is not None and (_optional_ref(tv) or default_val in (None, "", [], {})):
+                    cur = _bind_path(cur, p, None if _optional_ref(tv) else default_val)
                     if cur is None:
                         return None
                     continue

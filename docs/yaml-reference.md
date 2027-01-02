@@ -1287,6 +1287,12 @@ parameter used in a list is spliced. Dotted paths select values from a mapping.
 Arguments are literal YAML, not executable expressions or recursive template
 references. A template cannot own an id: variants own public ids.
 
+In a mapping, `verb: {parameter: evidence_verb, omit_if_null: true}`
+omits the entire `verb` entry when the parameter is null. False, zero and
+empty values are retained. A plain `{parameter: evidence_verb}` retains
+an explicit null. Use the optional form only for mapping values, never for
+sequence elements.
+
 Use `ask_variants` for ask bodies with `match.question` and `resolves`
 or interpretations. Premise variants may override their description; ask
 variants may supply `generation` directly on the variant. Runtime sees

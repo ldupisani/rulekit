@@ -1,0 +1,85 @@
+format: rulekit/templates@1
+templates:
+  stated-capacity:
+    kind: premise
+    description: State the capacity of an identified holder or each member of a class.
+    parameters:
+      scope:
+        determiner: {role: definite_article, at_start: true, consume_skipped: true}
+        marker: definite
+        roles: {}
+      holder: {slot: holder, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag, boxes, bags]}
+      predicate:
+        tokens:
+          - {slot: can, cat: stated_capacity_modal}
+          - {slot: verb, cat: container_capacity_verb, bare_form: true}
+        agreement: []
+        tense: null
+        independent: false
+      contents: containable_quantity_object
+      examples: null
+      profile: {holder: bulk_goods_container, item: small_container_item}
+    rule:
+      phase: read
+      independent_clause: {parameter: predicate.independent}
+      generation_profiles: [{slots: {parameter: profile}}]
+      match:
+        sentence:
+          - {parameter: scope.determiner}
+          - {parameter: holder}
+          - {parameter: predicate.tokens}
+          - {slot: item, counted: true, bare: true, value_min: 1,
+             cat: {parameter: contents}, generation_forms: {parameter: examples}}
+          - {lit: ".", consume_skipped: true}
+      where: {parameter: predicate.agreement}
+      satisfies: {parameter: scope.roles}
+      consumes: [item]
+      emits:
+        - fact: batch_evidence
+          kind: container-capacity
+          temporal_perspective: {parameter: predicate.tense, omit_if_null: true}
+          entity: "{holder}"
+          entity_number: "{holder.number}"
+          marker: {parameter: scope.marker}
+          measure: "{item}"
+          value: item
+          verb: "{verb}"
+          position: "{item.span_start}"
+
+  capacity-question:
+    kind: ask
+    description: Request a capacity, preserving whether the question supplies a holder count.
+    parameters:
+      contents: containable_quantity_object
+      determiner: [{role: definite_article, consume_skipped: true}]
+      holder: {slot: container, cat: capacity_container, uncounted: true, bare: true, generation_forms: [box, bag]}
+      action: {slot: verb, cat: container_capacity_verb, bare_form: true}
+      verb_key: null
+      roles: {}
+      per_container: null
+      count: {value: null, evidence: []}
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {lit: many}
+          - slot: item
+            cat: {parameter: contents}
+            number: plural
+            uncounted: true
+            bare: true
+          - {slot: modal, cat: stated_capacity_modal}
+          - {parameter: determiner}
+          - {parameter: holder}
+          - {parameter: action}
+          - {lit: "?", consume_skipped: true}
+      satisfies: {parameter: roles}
+      local_evidence: {parameter: count.evidence}
+      resolves:
+        consumer: container-capacity
+        entity: "{container}"
+        entity_number: "{container.number}"
+        measure: "{item}"
+        verb: {parameter: verb_key, omit_if_null: true}
+        per_container: {parameter: per_container, omit_if_null: true}
+        requested_count: {parameter: count.value, omit_if_null: true}

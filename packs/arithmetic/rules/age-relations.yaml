@@ -8,71 +8,6 @@ template_imports:
 # with present-tense ages or wrongly scale multiplicative ratios.
 
 rules:
-  - id: arithmetic/fraction-of-possessive-age
-    phase: read
-    description: >
-      Fractional age comparison against a possessed age noun
-      ("Nora is half of Liam's age", "Nora was a third of Liam's age").
-      Emits a standard year-measure Relation resolved by the relation
-      synthesizer in both forward and inverse directions.
-    match:
-      sentence:
-        - {slot: who, type: name, at_start: true}
-        - {slot: verb, cat: copula}
-        - {slot: k, type: fraction}
-        - {lit: of}
-        - {slot: std, cat: age_noun, possessed: true, number: singular}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - same_number: [who, verb, std]
-      - distinct_from_owner: {entity: who, possessed: std}
-      - absent: {cat: temporal_marker}
-    consumes: [k]
-    emits:
-      - fact: relation
-        temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std.owner}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-
-  - id: arithmetic/fraction-as-old-as
-    phase: read
-    description: >
-      Fractional equative age comparison ("Nora is half as old as Liam").
-      Pairs with `arithmetic/times-as-old-as` for fractional ratios (`fraction`
-      sense rather than `nonunit_multiplier`).
-    match:
-      sentence:
-        - {slot: who, type: name, at_start: true}
-        - {slot: verb, cat: copula}
-        - {slot: k, type: fraction}
-        - {lit: as}
-        - {lit: old}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: name}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - distinct: [who, std]
-      - absent: {cat: temporal_marker}
-    consumes: [k]
-    emits:
-      - fact: relation
-        temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-
   - id: arithmetic/when-milestone-age
     phase: read
     question_assumption: retained
@@ -307,6 +242,33 @@ variants:
         - number_compatible: [who, verb]
         - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         - distinct: [who, std]
+
+  - id: arithmetic/fraction-as-old-as
+    template: ages/age-ratio
+    description: >
+      Fractional equative age comparison ("Nora is half as old as Liam").
+      Pairs with `arithmetic/times-as-old-as` for fractional ratios (`fraction`
+      sense rather than `nonunit_multiplier`).
+    arguments:
+      subject: {slot: who, type: name, at_start: true}
+      ratio: {slot: k, type: fraction}
+      ratio_guards: []
+      ending: [{lit: ".", consume_skipped: true}]
+      consumes: [k]
+
+  - id: arithmetic/fraction-of-possessive-age
+    template: ages/possessive-age-ratio
+    description: >
+      Fractional age comparison against a possessed age noun
+      ("Nora is half of Liam's age", "Nora was a third of Liam's age").
+      Emits a standard year-measure Relation resolved by the relation
+      synthesizer in both forward and inverse directions.
+    arguments:
+      subject: {slot: who, type: name, at_start: true}
+      ratio: [{slot: k, type: fraction}, {lit: of}]
+      guards: [{absent: {cat: temporal_marker}}]
+      ending: [{lit: ".", consume_skipped: true}]
+      consumes: [k]
 
 asks:
   # Core future-milestone age ask ("how old will Nora be [in years]?"),

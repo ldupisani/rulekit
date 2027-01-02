@@ -16,6 +16,7 @@ from rulekit.authoring import (
     align_rules,
     build_symmetry_matrix,
     compile_shadow_project,
+    draft_shared_template_migration,
     draft_template_abstraction,
     find_consolidation_targets,
     find_rule_clusters,
@@ -23,7 +24,9 @@ from rulekit.authoring import (
     find_similar_rules,
     probe_behavioral_overlap,
 )
+from rulekit.authoring.pattern_drafts import template_preview
 from rulekit.data.project import Project, load_project
+from rulekit.data.rule_templates import match_rule_against_template
 from rulekit.data.schemas import RulesDoc
 from rulekit.kernel.engine import solve
 
@@ -596,6 +599,43 @@ def test_draft_template_abstraction_schema_valid_and_shadow_compiles(tmp_path: P
     fresh_yaml = draft_p["yaml"].replace("sim/inflow-change", "sim/draft-in").replace("sim/outflow-change", "sim/draft-out")
     shadow = compile_shadow_project(proj, {str(domain_b): fresh_yaml})
     assert shadow.ok is True, shadow.error
+
+
+def test_shared_draft_keeps_consumer_and_optional_fields_separate():
+    project = load_project(_CURATED_ROOT)
+    ids = ["ask/how-many-venue-can-accommodate", "ask/how-many-containers-can-hold",
+           "ask/how-many-each-container-can-hold"]
+    draft = draft_shared_template_migration(project, ids)
+    assert draft["schema_valid"] and draft["expansion_matches"]
+    template = YAML(typ="safe").load(draft["library_yaml"])["templates"][draft["template_name"]]
+    resolves = template["rule"]["resolves"]
+    assert resolves["consumer"] == "container-capacity"
+    assert resolves["entity"] == "{container}"
+    assert resolves["verb"]["omit_if_null"] and resolves["per_container"]["omit_if_null"]
+    assert "resolves" not in template["parameters"]
+
+
+def test_draft_keeps_shared_emissions_and_preserves_missing_false_and_null():
+    def rule(name, **options):
+        return {"id": name, "match": {"sentence": [{"slot": "who", "type": "name"}]},
+                "emits": [{"fact": "relation", "subject": "{who}", "measure": None, **options},
+                          {"fact": "quantity", "entity": "{who}", "value": 1}]}
+
+    first = rule("example/one", factor=2, enabled=False)
+    second = rule("example/two", factor=3)
+    second["emits"].insert(1, {"fact": "atom", "entity": "{who}", "pred": "ready"})
+    rules = RulesDoc.model_validate({"format": "rulekit/rules@1", "rules": [first, second]}).rules
+    draft = template_preview(rules, "example")
+    assert draft["schema_valid"] and draft["expansion_matches"]
+    doc = RulesDoc.model_validate(YAML(typ="safe").load(draft["yaml"]))
+    template = doc.templates["example"]
+    relation, extra, quantity = template.rule["emits"]
+    assert relation["measure"] is None and relation["subject"] == "{who}"
+    assert "parameter" in relation["factor"] and relation["enabled"]["omit_if_null"]
+    assert "parameter" in extra and quantity["fact"] == "quantity"
+    assert doc.compiled_rules[0].emits[0].fields["enabled"] is False
+    assert "enabled" not in doc.compiled_rules[1].emits[0].fields
+    assert match_rule_against_template(rules[1], template) == doc.variants[1].arguments
 
 
 def test_align_reading_to_rules_prefers_ordered_structural_match(tmp_path: Path):

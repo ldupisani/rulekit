@@ -1,5 +1,6 @@
 format: rulekit/rules@1
 template_imports:
+  truth: templates/truth-wrapper.yaml
   quantified: templates/quantified-predications.yaml
 # Positive and negative characteristics admit individual exceptions.
 # The sign inside the operator differs from denial of the whole claim.
@@ -187,7 +188,7 @@ rules:
   - id: logic/universal-usual-property
     phase: read
     match:
-      sentence: [&allStart {lit: all, at_start: true}, &allClass {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, span_blocks_counted: true, span_blocks: [negation, conjunction, quantifier, verb, practice_frequency, characteristic_adverb, characteristic_modifier], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}, *are, *usual, *property]
+      sentence: [&allStart {lit: all, at_start: true}, &allClass {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, span_blocks_counted: true, span_blocks: &allClassBlocks [negation, conjunction, quantifier, verb, practice_frequency, characteristic_adverb, characteristic_modifier], generation_phrase: &allClassExamples {parts: [{forms: [teachers, doctors, artists]}]}}, *are, *usual, *property]
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
 
@@ -307,13 +308,6 @@ rules:
     emits:
       - {fact: existential, bare_class: occurrence, cls: "{cls}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: past}
 
-  - id: logic/all-location
-    phase: read
-    match:
-      sentence: [*allStart, *allClass, *are, *location]
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
-
   - id: logic/generic-location
     phase: read
     match:
@@ -330,6 +324,19 @@ variants:
       predicate_end: *location
       cls_key: "{cls}"
       pred_key: "{p}"
+
+  - id: logic/all-location
+    template: quantified/universal-all-copular
+    arguments:
+      class_blocks: *allClassBlocks
+      class_examples: *allClassExamples
+      head_number: plural
+      require_noun: true
+      block_counted: true
+      complement: *location
+      cls_key: "{cls}"
+      pred_key: "{p}"
+      tense: present
 
 asks:
 
@@ -836,56 +843,6 @@ asks:
       pred: "{v} {p}"
       polarity: "true"
 
-  - id: ask/logic-bare-progressive
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *ongoing, *object]
-    satisfies: *impersonal
-    where: *individualEvent
-    alternate_forms:
-      direct:
-        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
-        satisfies: {copula: [subject]}
-        where: *individualEvent
-      explicit:
-        question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *are, *ongoing, *object]
-        satisfies: *impersonal
-        where: *individualEvent
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/bare-progressive, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{v} {p}"
-      aspect: progressive
-      polarity: "true"
-
-  - id: ask/logic-bare-past-progressive
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *plural, *were, *ongoing, *object]
-    satisfies: *impersonal
-    where: *individualEvent
-    alternate_forms:
-      direct:
-        question: [{lit: were, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
-        satisfies: {copula: [subject]}
-        where: *individualEvent
-      explicit:
-        question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *were, *ongoing, *object]
-        satisfies: *impersonal
-        where: *individualEvent
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/bare-past-progressive, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: past
-      cls: "{cls}"
-      pred: "{v} {p}"
-      aspect: progressive
-      polarity: "true"
-
   - id: ask/logic-generic-possession
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *have, *possessions]
@@ -1203,3 +1160,45 @@ asks:
           aspect: habitual
           recurrence: "every {period}"
           polarity: "true"
+
+ask_variants:
+  - id: ask/logic-bare-progressive
+    template: truth/impersonal-existential-progressive-ask
+    arguments:
+      subject_class: *plural
+      copula: *are
+      complement: *object
+      guards: *individualEvent
+      forms:
+        direct:
+          question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
+          satisfies: {copula: [subject]}
+          where: *individualEvent
+        explicit:
+          question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *are, *ongoing, *object]
+          satisfies: *impersonal
+          where: *individualEvent
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/bare-progressive, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-bare-past-progressive
+    template: truth/impersonal-existential-progressive-ask
+    arguments:
+      subject_class: *plural
+      copula: *were
+      complement: *object
+      guards: *individualEvent
+      temporal_perspective: past
+      forms:
+        direct:
+          question: [{lit: were, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
+          satisfies: {copula: [subject]}
+          where: *individualEvent
+        explicit:
+          question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *were, *ongoing, *object]
+          satisfies: *impersonal
+          where: *individualEvent
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/bare-past-progressive, bindings: {cls: cls, v: v, p: p}}]

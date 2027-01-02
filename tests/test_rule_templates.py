@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from rulekit.data.rule_templates import expand_rule_template
+from rulekit.data.rule_templates import expand_rule_template, expand_rule_template_with_owners
 from rulekit.data.packs import load_pack
 from rulekit.data.registry import CompileError, compile_registry
 from rulekit.data.schemas import AskRule, PatternRule, RulesDoc
@@ -77,6 +77,29 @@ def test_compiles_independent_normal_rules_without_mutating_authoring_data():
     assert doc.templates["count"].parameters["actor"]["type"] == "name"
 
 
+def test_optional_mapping_parameter_preserves_explicit_nulls_and_origin():
+    raw = document()
+    template = raw["templates"]["count"]
+    template["parameters"]["label"] = {"text": None}
+    template["rule"]["emits"][0].update({
+        "qualifier": {"parameter": "label.text", "omit_if_null": True},
+        "other": {"parameter": "label.text"},
+    })
+    raw["variants"][1]["arguments"]["label"] = {"text": ""}
+    doc = RulesDoc.model_validate(raw)
+    plain, marked = doc.compiled_rules
+    assert "qualifier" not in plain.emits[0].fields
+    assert plain.emits[0].fields["other"] is None
+    assert marked.emits[0].fields["qualifier"] == ""
+    path = ("emits", 0, "qualifier")
+    for variant in doc.variants:
+        _, origins, owners = expand_rule_template_with_owners(doc.templates["count"], variant)
+        if "label" in variant.arguments:
+            assert origins[path] == "" and owners[path] == "variant"
+        else:
+            assert path not in origins and path not in owners
+
+
 def test_document_roundtrip_does_not_duplicate_expanded_rules():
     doc = RulesDoc.model_validate(document())
     restored = RulesDoc.model_validate_json(doc.model_dump_json())
@@ -97,6 +120,7 @@ def test_document_roundtrip_does_not_duplicate_expanded_rules():
     (lambda d: d["templates"]["count"]["rule"]["match"]["sentence"][0].update(parameter="missing"), "unknown parameter path"),
     (lambda d: d["templates"]["count"]["rule"]["match"]["sentence"][0].update(parameter="actor..slot"), "empty components"),
     (lambda d: d["templates"]["count"]["rule"]["match"]["sentence"][0].update(slot="other"), "only one string"),
+    (lambda d: d["templates"]["count"]["rule"]["match"]["sentence"][0].update(omit_if_null=True), "only one string"),
     (lambda d: d["variants"][0].update(arguments={"actor": {"slot": "who", "type": "not-a-token-type"}}), "Input should be"),
     (lambda d: d["variants"][0].update(arguments={"guards": [{"made_up_predicate": []}]}), "Extra inputs"),
 ])

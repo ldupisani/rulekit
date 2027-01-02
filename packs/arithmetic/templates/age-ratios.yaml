@@ -50,3 +50,101 @@ templates:
           verb: {parameter: verb_value}
           subject_offset: {parameter: offset_expr}
           standard_offset: {parameter: offset_expr}
+
+  age-ratio:
+    kind: premise
+    description: Compare two named people's ages at the time of the copula.
+    parameters:
+      subject: &named {slot: who, type: name}
+      ratio: &multiplier {slot: k, type: nonunit_multiplier}
+      ratio_guards: [{slot_not_category: {slot: k, cat: predeterminer_multiplier}}]
+      ending: []
+      consumes: []
+    rule:
+      phase: read
+      match:
+        sentence:
+          - &subject {parameter: subject}
+          - &copula {slot: verb, cat: copula}
+          - {parameter: ratio}
+          - {lit: as}
+          - {lit: old}
+          - {lit: as}
+          - opt:
+              - {slot: appos_det, cat: animate_possessive_determiner}
+              - {slot: appos_role, cat: animate}
+          - {slot: std, type: name}
+          - &end {parameter: ending}
+      where:
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+        - number_compatible: [who, verb]
+        - {parameter: ratio_guards}
+        - distinct: [who, std]
+        - absent: {cat: temporal_marker}
+      consumes: &consumes {parameter: consumes}
+      emits:
+        - &ratioFact
+          fact: relation
+          temporal_perspective: "{verb.surface}"
+          subject: "{who}"
+          standard: "{std}"
+          measure: year
+          factor: k
+          offset: 0.0
+          verb: "{verb}"
+
+  possessive-age-ratio:
+    kind: premise
+    description: Compare a named person's age with the owner of a possessed age noun.
+    parameters:
+      subject: *named
+      ratio: [*multiplier]
+      guards: []
+      ending: []
+      consumes: []
+    rule:
+      phase: read
+      match:
+        sentence:
+          - *subject
+          - *copula
+          - {parameter: ratio}
+          - {slot: std, cat: age_noun, possessed: true, number: singular}
+          - *end
+      where:
+        - same_number: [who, verb, std]
+        - distinct_from_owner: {entity: who, possessed: std}
+        - {parameter: guards}
+      consumes: *consumes
+      emits:
+        - <<: *ratioFact
+          standard: "{std.owner}"
+
+  directed-age-difference:
+    kind: ask
+    description: Ask for a directed difference in ages using an explicit unit.
+    parameters:
+      opening:
+        - {lit: how}
+        - {lit: many}
+        - {slot: unit, cat: age_measure, number: plural, uncounted: true}
+        - {slot: direction, cat: age_comparative}
+      than: {lit: than}
+    rule:
+      match:
+        question:
+          - {parameter: opening}
+          - {slot: be, cat: copula}
+          - {slot: a, type: entity, common_noun_cat: intentional_agent, referential: true}
+          - {parameter: than}
+          - {slot: b, type: entity, common_noun_cat: intentional_agent, referential: true}
+          - {lit: "?", consume_skipped: true}
+      where: [{number_compatible: [a, be]}, {distinct: [a, b]}]
+      satisfies: {be: [subject]}
+      resolves:
+        consumer: scoped-comparison
+        operation: age-difference
+        a: "{a}"
+        b: "{b}"
+        measure: "{unit}"
+        direction: "{direction}"

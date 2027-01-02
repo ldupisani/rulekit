@@ -6,6 +6,7 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.generation import generate_ask_scenario
+from rulekit.kernel.engine import solve
 
 
 @pytest.fixture(scope="module")
@@ -149,3 +150,186 @@ def test_some_predications_keep_distinct_predicate_boundaries(project):
     assert rules["logic/existential-some-are"].match["sentence"][-1].span_location == "exclude_whole"
     ending = rules["logic/existential-some-intransitive"].match["sentence"][-1]
     assert ending.lit == "." and ending.consume_skipped
+
+
+@pytest.mark.parametrize("template, multiplier, fraction, standard", [
+    ("age-ratio", "times-as-old-as", "fraction-as-old-as", "{std}"),
+    ("possessive-age-ratio", "times-as-old-as-possessive-standard", "fraction-of-possessive-age", "{std.owner}"),
+])
+def test_plain_age_ratios_keep_their_own_standard_and_fraction_boundary(
+    project, template, multiplier, fraction, standard,
+):
+    targets = family(project, "arithmetic/templates/age-ratios.yaml", template)
+    assert targets == {"arithmetic/" + multiplier, "arithmetic/" + fraction}
+    rules = {r.id: r for r in project.registry.rules}
+    times, part = (rules["arithmetic/" + name] for name in (multiplier, fraction))
+    assert times.emits == part.emits
+    assert part.emits[0].fields["standard"] == standard
+    assert part.emits[0].temporal_perspective == "{verb.surface}"
+    assert part.consumes == ["k"] and not times.consumes
+    assert part.match["sentence"][-1].lit == "." and times.match["sentence"][-1].slot == "std"
+    assert part.where[-1].absent == {"cat": "temporal_marker"}
+
+
+def test_age_difference_preserves_direction_for_both_unit_positions(project):
+    targets = family(project, "arithmetic/templates/age-ratios.yaml", "directed-age-difference")
+    assert targets == {"ask/stated-age-offset", "ask/directed-age-difference-in-unit"}
+    premise = "Nora is 4 years older than Mira. "
+    for question in ("How many years older is Nora than Mira?", "How much older in years is Nora than Mira?"):
+        assert solve(premise + question, project.registry).answer.value == 4
+
+
+def test_forward_rate_spans_share_evidence_but_keep_single_unit_duration(project):
+    targets = family(project, "arithmetic/templates/rate-spans.yaml", "forward-rate-span")
+    assert targets == {
+        "ask/how-many-rate-span", "ask/how-many-rate-span-modal", "ask/how-many-output-rate-span-one",
+    }
+    asks = {a.id: a for a in project.registry.asks}
+    ordinary = asks["ask/how-many-rate-span"].resolves
+    assert ordinary == asks["ask/how-many-rate-span-modal"].resolves
+    assert ordinary["span_value"] == "{span.value}"
+    assert asks["ask/how-many-output-rate-span-one"].resolves == {**ordinary, "span_value": "1"}
+    for span in ("a year", "in a year"):
+        text = f"Dena writes a 25-page book every week. How many pages does she write {span}?"
+        assert solve(text, project.registry).answer.value == 1300
+
+
+def test_finite_measurement_preserves_subject_binding_and_tense(project):
+    targets = family(project, "arithmetic/templates/measured-properties.yaml", "finite-measurement")
+    assert targets == {
+        "arithmetic/stated-data-storage-capacity", "arithmetic/finite-event-duration",
+        "arithmetic/finite-motion-duration", "arithmetic/finite-structure-duration",
+        "arithmetic/stated-power-consumption",
+    }
+    rules = {r.id: r for r in project.registry.rules}
+    for rid in targets:
+        rule = rules[rid]
+        action = rule.match["sentence"][1]
+        amount = next(token for token in rule.match["sentence"] if token.slot == "amount")
+        assert action.finite_form and amount.counted and amount.value_positive
+        assert rule.emits[0].temporal_perspective == "{" + action.slot + ".surface}"
+        assert rule.emits[0].fields["value"] == "amount"
+    assert rules["arithmetic/finite-event-duration"].bindings["act"]["dobj"] == "amount"
+    assert rules["arithmetic/finite-motion-duration"].bindings == {"act": {"subject": "who"}}
+    assert rules["arithmetic/stated-power-consumption"].satisfies == {"verb": ["subject", "dobj"]}
+
+
+def test_capacity_preserves_scope_time_and_question_local_count(project):
+    library = "arithmetic/templates/capacity.yaml"
+    rules = {r.id: r for r in project.registry.rules}
+    premises = family(project, library, "stated-capacity")
+    assert len(premises) == 4
+    for rid in premises:
+        rule = rules[rid]
+        emit, = rule.emits
+        assert emit.fields["kind"] == "container-capacity"
+        assert emit.fields["marker"] == ("distributive" if "distributive" in rid else "definite")
+        assert emit.temporal_perspective == ("{verb.surface}" if "venue" in rid else None)
+        assert bool(rule.satisfies) == ("distributive" in rid)
+    targets = family(project, library, "capacity-question")
+    assert len(targets) == 4
+    for ask in project.registry.asks:
+        if ask.id in targets:
+            assert ("per_container" in ask.resolves) == (ask.id == "ask/how-many-each-container-can-hold")
+            assert ("verb" in ask.resolves) == ("venue" in ask.id)
+            assert ("requested_count" in ask.resolves) == bool(ask.local_evidence) == ("counted" in ask.id)
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Each room houses 4 guests. How many guests can 5 rooms house?", 20),
+    ("Each box can hold 6 apples. How many apples can each box hold?", 6),
+])
+def test_capacity_uses_the_requested_number_of_holders(project, text, expected):
+    assert solve(text, project.registry).answer.value == expected
+
+
+def test_all_copular_preserves_location_boundary_and_class_keys(project):
+    targets = family(project, "logic/templates/quantified-predications.yaml", "universal-all-copular")
+    assert targets == {"logic/all-location", "logic/universal-copular-all-are", "logic/universal-copular-all-is"}
+    rules = {r.id: r for r in project.registry.rules}
+    location = rules["logic/all-location"]
+    plural = rules["logic/universal-copular-all-are"]
+    mass = rules["logic/universal-copular-all-is"]
+    assert location.match["sentence"][-1].span_location == "whole"
+    assert plural.match["sentence"][-1].span_location == "exclude_whole"
+    assert location.emits[0].temporal_perspective == "present"
+    assert plural.emits[0].temporal_perspective is None
+    assert plural.emits[0].fields["pred"] == "{pred.singular}"
+    assert mass.emits[0].fields["pred"] == "{pred}"
+    text = "All teachers are in Oslo. Mira is a teacher. Is it true that Mira is in Oslo?"
+    assert solve(text, project.registry).answer.value == "yes"
+
+
+def test_progressive_wrappers_keep_bare_plural_eligibility_and_forms(project):
+    targets = family(project, "logic/templates/truth-wrapper.yaml", "impersonal-existential-progressive-ask")
+    assert targets == {
+        "ask/logic-indefinite-progressive", "ask/logic-bare-progressive", "ask/logic-bare-past-progressive",
+    }
+    for ask in project.registry.asks:
+        if ask.id not in targets:
+            continue
+        assert ask.resolves["aspect"] == "progressive"
+        assert ask.resolves["evidence_temporal_perspective"] == ("past" if "past" in ask.id else "present")
+        if "bare" in ask.id:
+            assert set(ask.alternate_forms) == {"direct", "explicit"}
+            assert ask.where[0].bound_requires_category.cat == "individual_event_verb"
+            assert all(form.where == ask.where for form in ask.question_forms())
+        else:
+            assert not ask.alternate_forms and not ask.where
+
+
+def test_elided_comparisons_only_infer_the_missing_operand(project):
+    library = "arithmetic/templates/elided-comparisons.yaml"
+    measures = family(project, library, "elided-measure-comparison")
+    standards = family(project, library, "elided-standard-comparison")
+    assert len(measures) == 5 and len(standards) == 4
+    rules = {r.id: r for r in project.registry.rules}
+    for rid in measures | standards:
+        rule = rules[rid]
+        fields = rule.emits[0].fields
+        if rid in measures:
+            assert fields["measure"] is None and fields["standard"] == "{std}"
+        else:
+            assert fields["measure"] == "{item}" and fields["standard"] == "$elided:standard$"
+            assert any(g.unbound == ["std_seen"] for g in rule.where)
+        assert ("subject_label" in fields) == ("-many-" in rid)
+        if "/fraction-" in rid:
+            assert fields["factor"] == "f" and rule.consumes == ["f"]
+    affine = rules["arithmetic/affine-times-as-much-elided"]
+    assert affine.emits[0].fields["offset"] == "n * sign(dir)"
+    assert affine.consumes == ["n"] and affine.satisfies == {"n": ["quantifies"]}
+
+
+@pytest.mark.parametrize("claim, expected", [
+    ("Ruth has twice as many as Oscar.", 20),
+    ("Ruth has half as many marbles.", 5),
+    ("Mira has 8 marbles. Ruth has twice as many marbles.", None),
+])
+def test_elided_count_declines_ambiguous_standard(project, claim, expected):
+    text = f"Oscar has 10 marbles. {claim} How many marbles does Ruth have?"
+    answer = solve(text, project.registry).answer
+    assert answer.value == expected
+    assert answer.committed == (expected is not None)
+
+
+def test_shared_variants_keep_editable_token_and_guard_locations(project):
+    templates = {
+        "age-ratio", "possessive-age-ratio", "directed-age-difference", "forward-rate-span",
+        "finite-measurement", "stated-capacity", "capacity-question", "universal-all-copular",
+        "impersonal-existential-progressive-ask", "elided-measure-comparison", "elided-standard-comparison",
+    }
+    index = project.source_index
+    sources = {}
+    for rule in (*project.registry.rules, *project.registry.asks):
+        template = index.rule_templates.get(rule.id)
+        if not template or template.label not in templates:
+            continue
+        assert template.path.parent.name == "templates"
+        sequence = "question" if rule.id in index.asks else "sentence"
+        for entries, refs in ((rule.match[sequence], index.rule_tokens), (rule.where, index.rule_where)):
+            for number in range(len(entries)):
+                source = refs[rule.id, number]
+                if source.path not in sources:
+                    sources[source.path] = source.path.read_text().splitlines()
+                line = sources[source.path][source.line - 1]
+                assert source.line > 1 and "parameter:" not in line, (rule.id, line)

@@ -1,5 +1,5 @@
 format: rulekit/templates@1
-# The wrapper and its obligations are common to all four questions. Each
+# The wrapper and its obligations are common to these questions. Each
 # quantifier fixes the consumer and polarity. Direct forms have their own
 # agreement constraints and stay with the variant that licenses them.
 templates:
@@ -89,3 +89,38 @@ templates:
       satisfies: *impersonal
       alternate_forms: *forms
       resolves: *positiveUniversal
+
+  impersonal-existential-progressive-ask:
+    kind: ask
+    description: Ask whether an individual event is or was in progress.
+    parameters:
+      article: []
+      subject_class: {slot: cls, span: true, span_head_number: plural, span_blocks: [negation, verb]}
+      copula: {lit: are}
+      complement: {slot: p, span: true, span_blocks: [negation, verb]}
+      temporal_perspective: present
+      guards: []
+      forms: {}
+    rule:
+      match:
+        question:
+          - *wrapper
+          - *expletive
+          - *truth
+          - *that
+          - {parameter: article}
+          - *subject
+          - {parameter: copula}
+          - {slot: v, type: nonstate_verb, blocks_skipped: named_subject_article, single_word: true,
+             present_participle: true, generation_forms: [visiting, inspecting]}
+          - *object
+      where: {parameter: guards}
+      satisfies: *impersonal
+      alternate_forms: *forms
+      resolves:
+        consumer: existential-verdict
+        evidence_temporal_perspective: *tense
+        cls: "{cls}"
+        pred: "{v} {p}"
+        aspect: progressive
+        polarity: "true"

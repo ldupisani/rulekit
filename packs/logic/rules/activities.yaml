@@ -1109,23 +1109,6 @@ asks:
           recurrence: "on {period}"
           polarity: "true"
 
-  - id: ask/logic-indefinite-progressive
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *is, *ongoing, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/activity-progressive, bindings: {subj: $actor, v: v, p: p}}
-            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
-    resolves:
-      consumer: existential-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{v} {p}"
-      aspect: progressive
-      polarity: "true"
-
   - id: ask/logic-indefinite-former
     match:
       question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *used, *to, *base, *object]
@@ -1283,3 +1266,16 @@ ask_variants:
     generation:
       evidence_plans:
         - steps: [{rule: logic/universal-verbal-all-past, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-indefinite-progressive
+    template: truth/impersonal-existential-progressive-ask
+    arguments:
+      article: [*indefinite]
+      subject_class: *introducedClass
+      copula: *is
+      complement: *object
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/activity-progressive, bindings: {subj: $actor, v: v, p: p}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}

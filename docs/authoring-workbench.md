@@ -190,7 +190,10 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
    `rulekit/templates@1` library + per-file `template_imports:`/`variants:`
    migration patches). Check both `schema_valid` and `expansion_matches`. The
    second check reloads the exported YAML and compares each expanded variant
-   with its original definition. Test generation and answers again in the
+   with its original definition. The drafts keep common output fields in the
+   template, parameterize changing fields, and use `omit_if_null` for optional
+   entries. Inspect any whole mapping left as a parameter, particularly when
+   both a missing key and an explicit null occur. Test generation and answers again in the
    destination pack, and run `rulekit lint --fail-on-warning` to verify zero
    `standalone-matches-shared-template`, `template-duplicate-definition`, or
    `template-unused-shared` findings.

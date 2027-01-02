@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  ages: templates/age-ratios.yaml
 asks:
   - id: ask/stated-relative-extent
     match:
@@ -25,22 +27,6 @@ asks:
         - {lit: '?', consume_skipped: true}
     satisfies: {cop: [subject]}
     resolves: {consumer: stated-policy, item: '{item}'}
-
-  - id: ask/stated-age-offset
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: unit, cat: age_measure, number: plural, uncounted: true}
-        - {slot: direction, cat: age_comparative}
-        - {slot: be, cat: copula}
-        - {slot: a, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {lit: than}
-        - {slot: b, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {lit: '?', consume_skipped: true}
-    where: [{number_compatible: [a, be]}, {distinct: [a, b]}]
-    resolves: {consumer: scoped-comparison, operation: age-difference, a: '{a}', b: '{b}', measure: '{unit}', direction: '{direction}'}
-    satisfies: {be: [subject]}
 
   - id: ask/stated-count-factor
     match:
@@ -190,3 +176,6 @@ ask_variants:
   - id: ask/stated-rejection-fraction
     template: stated-event-share
     arguments: {action: entry_denial_action, scale: fraction_word, samples: {item: cohort_member}}
+
+  - id: ask/stated-age-offset
+    template: ages/directed-age-difference

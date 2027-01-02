@@ -1,6 +1,7 @@
 format: rulekit/rules@1
 
 template_imports:
+  elision: templates/elided-comparisons.yaml
   poss_std: templates/possessive-standards.yaml
 
 # Mass comparisons retain four distinct endpoint contracts: explicit,
@@ -86,134 +87,6 @@ templates:
         - {parameter: offset.consumes}
         - {parameter: ratio.consumes}
 
-  elided-mass-measure:
-    parameters:
-      ratio:
-        token: {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-        value: k
-        guards:
-          - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-        consumes: []
-      offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
-      possessive_category: possessive_determiner
-    rule:
-      phase: read
-      match:
-        sentence:
-          - {slot: who, type: name}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [earned, spent]}
-          - {parameter: offset.tokens}
-          - {parameter: ratio.token}
-          - {lit: as}
-          - {lit: much}
-          - {lit: as}
-          - generation_omit: true
-            opt:
-              - slot: appos_det
-                cat: {parameter: possessive_category}
-              - {slot: appos_role, cat: animate}
-          - {slot: std, type: name}
-      where:
-        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-        - {number_compatible: [who, verb]}
-        - slot_not_category: {slot: verb, cat: literal_containment_verb}
-        - {parameter: ratio.guards}
-        - verb_roles_compatible:
-            verb: verb
-            roles: {actor: [who, std]}
-            allow_proper_name: [who, std]
-        - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-        - slot_not_category: {slot: verb, cat: container_capacity_placement_verb}
-        - slot_not_category: {slot: who, cat: non_quantity_holder}
-        - {distinct: [who, std]}
-      satisfies: {parameter: offset.satisfies}
-      emits:
-        - fact: relation
-          subject: '{who}'
-          standard: '{std}'
-          measure:
-          factor: {parameter: ratio.value}
-          offset: {parameter: offset.value}
-          verb: '{verb}'
-      consumes:
-        - {parameter: offset.consumes}
-        - {parameter: ratio.consumes}
-
-  elided-mass-standard:
-    parameters:
-      extra_generation_profiles: []
-      ratio:
-        token: {slot: k, type: nonunit_multiplier}
-        value: k
-        guards:
-          - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-        consumes: []
-      offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
-      possessive_category: possessive_determiner
-      verb_guards:
-        - slot_not_category: {slot: verb, cat: frame_prepositional_verb}
-      pp_guards:
-        - slot_not_category: {slot: pp_prep, cat: quantity_surface_preposition}
-    rule:
-      generation_profiles: {parameter: extra_generation_profiles}
-      phase: read
-      match:
-        sentence:
-          - {slot: who, type: name}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [drank, bought]}
-          - {parameter: offset.tokens}
-          - {parameter: ratio.token}
-          - {lit: as}
-          - {lit: much}
-          - {slot: item, cat: mass_quantity_noun}
-          - generation_omit: true
-            opt:
-              - {slot: pp_prep, cat: preposition}
-              - opt:
-                  - slot: pp_det
-                    cat: {parameter: possessive_category}
-              - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object,
-                  determinerless_category: named_calendar_period}
-          - opt:
-              - {lit: as}
-              - generation_omit: true
-                opt:
-                  - slot: appos_det
-                    cat: {parameter: possessive_category}
-                  - {slot: appos_role, cat: animate}
-              - {slot: std_seen, type: name}
-      where:
-        - bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}
-        - {number_compatible: [who, verb]}
-        - slot_not_category: {slot: verb, cat: literal_containment_verb}
-        - {parameter: ratio.guards}
-        - verb_roles_compatible:
-            verb: verb
-            roles: {actor: [who], theme: [item]}
-            allow_proper_name: [who]
-        - verb_role_compatible: {verb: verb, roles: [item], verb_cat: transfer_out, excluded_role_cat: remnant}
-        - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-        - {parameter: verb_guards}
-        - slot_not_category: {slot: verb, cat: container_capacity_placement_verb}
-        - slot_not_category: {slot: who, cat: non_quantity_holder}
-        - slot_not_category: {slot: pp_prep, cat: quantity_remainder_preposition}
-        - {parameter: pp_guards}
-        - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
-        - {unbound: [std_seen]}
-        - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}
-      satisfies: {parameter: offset.satisfies}
-      emits:
-        - fact: relation
-          subject: '{who}'
-          standard: $elided:standard$
-          measure: '{item}'
-          factor: {parameter: ratio.value}
-          offset: {parameter: offset.value}
-          verb: '{verb}'
-      consumes:
-        - {parameter: offset.consumes}
-        - {parameter: ratio.consumes}
-
 variants:
 
   - id: arithmetic/times-as-much
@@ -280,7 +153,7 @@ variants:
         - {distinct: [who, pp_obj]}
 
   - id: arithmetic/times-as-much-elided
-    template: elided-mass-measure
+    template: elision/elided-measure-comparison
     description: >
       mining candidate elided-measure-relations: "Catherine has twice as much as Cecil" — times-as-much's elided-item sibling
       (no noun between 'much' and 'as'), exactly the additive-elision pairing arithmetic/anchored-relation-elided provides
@@ -289,7 +162,7 @@ variants:
       types.
 
   - id: arithmetic/fraction-as-much-elided
-    template: elided-mass-measure
+    template: elision/elided-measure-comparison
     description: >
       mining candidate elided-measure-relations: "Catherine has half as much as Cecil" — fraction-as-much with the item elided
       entirely (no noun between 'much' and 'as'), mirroring times-as-much-elided with a FRACTION ratio. Same `measure: null`
@@ -304,7 +177,7 @@ variants:
       possessive_category: animate_possessive_determiner
 
   - id: arithmetic/affine-times-as-much-elided
-    template: elided-mass-measure
+    template: elision/elided-measure-comparison
     description: >
       mining candidate affine-nominal-relations: "Ben has 250 dollars less than twice as much as Ana" — the ELIDED-ITEM sibling
       of arithmetic/ affine-times-as-much (no noun between 'much' and 'as'), exactly the additive-elision pairing arithmetic/times-as-much-elided
@@ -329,7 +202,7 @@ variants:
         satisfies: {n: [quantifies]}
 
   - id: arithmetic/times-as-much-elided-standard
-    template: elided-mass-standard
+    template: elision/elided-standard-comparison
     description: >
       mining candidate elided-comparative-standards: "He gave $8 to Meg and thrice as much to Bianca" — times-as-much's STANDARD-elided
       sibling, exactly mirroring arithmetic/times-as-many-elided-standard one field over ('much'/mass-noun `item` in place
@@ -339,7 +212,7 @@ variants:
       for an unrelated reason). `who, type: name`: unwidened, matching times-as-much's own (not-yet-widened) slot type.
 
   - id: arithmetic/fraction-as-much-elided-standard
-    template: elided-mass-standard
+    template: elision/elided-standard-comparison
     description: >
       mining candidate elided-comparative-standards: fraction-as-much's STANDARD-elided sibling, exactly mirroring arithmetic/times-as-much-
       elided-standard one field over (FRACTION ratio in place of the multiplier) — see arithmetic/times-as-many-elided-standard's
@@ -354,7 +227,7 @@ variants:
         value: f
         guards: []
         consumes: [f]
-      verb_guards: []
+      frame_guards: []
       pp_guards: []
 
   - id: arithmetic/times-as-much-possessive-standard

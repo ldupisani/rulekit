@@ -1,0 +1,167 @@
+format: rulekit/templates@1
+templates:
+  # The standard is explicit. Recover only the measure from its evidence.
+  elided-measure-comparison:
+    kind: premise
+    description: Compare with a named or referential standard without repeating the item.
+    parameters:
+      subject: &name {slot: who, type: name}
+      verb_forms: [earned, spent]
+      ratio:
+        token: {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
+        value: k
+        guards: &multiplierGuard [{slot_not_category: {slot: k, cat: predeterminer_multiplier}}]
+        consumes: []
+      offset: &noOffset {tokens: [], value: 0.0, consumes: [], satisfies: {}}
+      comparative: &mass {lit: much}
+      possessive_category: possessive_determiner
+      omit_apposition: true
+      standard: {slot: std, type: name}
+      apposition_guards: []
+      verb_guards: &massGuards [{slot_not_category: {slot: verb, cat: literal_containment_verb}}]
+      roles:
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who, std]}
+            allow_proper_name: [who, std]
+      excluded_verb: container_capacity_placement_verb
+      standard_guards: []
+      pair_guards: []
+      subject_label: null
+      standard_label: null
+    rule:
+      phase: read
+      match:
+        sentence:
+          - &subject {parameter: subject}
+          - &action {slot: verb, cat: quantity_comparison_verb, finite_form: true,
+                     generation_forms: {parameter: verb_forms}}
+          - &offset {parameter: offset.tokens}
+          - &ratio {parameter: ratio.token}
+          - {lit: as}
+          - &comparative {parameter: comparative}
+          - {lit: as}
+          - opt:
+              - slot: appos_det
+                cat: {parameter: possessive_category}
+              - {slot: appos_role, cat: animate}
+            generation_omit: {parameter: omit_apposition}
+          - {parameter: standard}
+      where:
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+        - {parameter: apposition_guards}
+        - &agreement {number_compatible: [who, verb]}
+        - &verbGuards {parameter: verb_guards}
+        - &ratioGuards {parameter: ratio.guards}
+        - &roles {parameter: roles}
+        - &objectGuard {slot_not_category: {slot: verb, cat: non_quantity_object_verb}}
+        - slot_not_category:
+            slot: verb
+            cat: {parameter: excluded_verb}
+        - &holderGuard {slot_not_category: {slot: who, cat: non_quantity_holder}}
+        - {parameter: standard_guards}
+        - distinct: [who, std]
+        - {parameter: pair_guards}
+      satisfies: &offsetRoles {parameter: offset.satisfies}
+      emits:
+        - fact: relation
+          subject: "{who}"
+          standard: "{std}"
+          measure: null
+          factor: &factor {parameter: ratio.value}
+          offset: &delta {parameter: offset.value}
+          verb: "{verb}"
+          subject_label: &label {parameter: subject_label, omit_if_null: true}
+          standard_label: {parameter: standard_label, omit_if_null: true}
+      consumes: &operands
+        - {parameter: offset.consumes}
+        - {parameter: ratio.consumes}
+
+  # An overt standard must fail the unbound guard, even if the explicit
+  # comparison cannot read the rest of the clause.
+  elided-standard-comparison:
+    kind: premise
+    description: Recover the unique prior holder of the stated measure.
+    parameters:
+      extra_generation_profiles: []
+      subject: *name
+      verb_forms: [drank, bought]
+      ratio:
+        token: {slot: k, type: nonunit_multiplier}
+        value: k
+        guards: *multiplierGuard
+        consumes: []
+      offset: *noOffset
+      comparative: *mass
+      item: {slot: item, cat: mass_quantity_noun}
+      omit_pp: true
+      standard_modifier:
+        - generation_omit: true
+          opt:
+            - {slot: appos_det, cat: possessive_determiner}
+            - {slot: appos_role, cat: animate}
+      standard_type: name
+      apposition_guards: [{bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}}]
+      verb_guards: *massGuards
+      roles:
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who], theme: [item]}
+            allow_proper_name: [who]
+        - verb_role_compatible: {verb: verb, roles: [item], verb_cat: transfer_out, excluded_role_cat: remnant}
+      frame_guards: [{slot_not_category: {slot: verb, cat: frame_prepositional_verb}}]
+      placement_guards: [{slot_not_category: {slot: verb, cat: container_capacity_placement_verb}}]
+      item_guards: [{slot_not_category: {slot: pp_prep, cat: quantity_remainder_preposition}}]
+      pp_guards: [{slot_not_category: {slot: pp_prep, cat: quantity_surface_preposition}}]
+      time_guards: [{bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}}]
+      subject_label: null
+    rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      phase: read
+      match:
+        sentence:
+          - *subject
+          - *action
+          - *offset
+          - *ratio
+          - {lit: as}
+          - *comparative
+          - {parameter: item}
+          - opt:
+              - {slot: pp_prep, cat: preposition}
+              - opt:
+                  - {slot: pp_det, cat: possessive_determiner}
+              - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object,
+                 determinerless_category: named_calendar_period}
+            generation_omit: {parameter: omit_pp}
+          - opt:
+              - {lit: as}
+              - {parameter: standard_modifier}
+              - slot: std_seen
+                type: {parameter: standard_type}
+      where:
+        - {parameter: apposition_guards}
+        - *agreement
+        - *verbGuards
+        - *ratioGuards
+        - *roles
+        - *objectGuard
+        - {parameter: frame_guards}
+        - {parameter: placement_guards}
+        - *holderGuard
+        - {parameter: item_guards}
+        - {parameter: pp_guards}
+        - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
+        - unbound: [std_seen]
+        - {parameter: time_guards}
+      satisfies: *offsetRoles
+      emits:
+        - fact: relation
+          subject: "{who}"
+          standard: $elided:standard$
+          measure: "{item}"
+          factor: *factor
+          offset: *delta
+          verb: "{verb}"
+          subject_label: *label
+      consumes: *operands

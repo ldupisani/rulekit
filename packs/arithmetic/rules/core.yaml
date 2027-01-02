@@ -1,5 +1,8 @@
 format: rulekit/rules@1
 template_imports:
+  elision: templates/elided-comparisons.yaml
+  capacity: templates/capacity.yaml
+  rates: templates/rate-spans.yaml
   ages: templates/age-ratios.yaml
   measures: templates/measured-properties.yaml
   poss_std: templates/possessive-standards.yaml
@@ -1146,55 +1149,6 @@ rules:
         offset: 0.0
         verb: "{verb}"
 
-  - id: arithmetic/times-as-old-as
-    phase: read
-    description: >
-      "Zhang is twice as old as Li" — the EQUATIVE sibling of arithmetic/
-      times-comparative-age-relation ('N times OLDER THAN Y'): English
-      states this ratio equatively far more often than comparatively.
-      Same implicit-'old' anchor (no stated noun — 'old' is the literal
-      itself), same emitted Relation shape (measure `year`, `factor: k`,
-      `offset: 0`) and same `distinct: [who, std]` self-reference guard,
-      so the existing saturate.py relation fixpoint, arithmetic/anchored-
-      relation-postfix and ask/how-old-is resolve it with ZERO further
-      change. Decline-safety: `absent: {cat: temporal_marker}` blocks the
-      rule the instant the SAME sentence also carries a trailing temporal
-      qualifier ("Diana is twice as old as Grace IS TODAY") — that clause
-      pairs the relation with an offset-anchored premise elsewhere in the
-      document ("Grace turned 3 a year ago") that this rule cannot read;
-      committing the plain 'twice as old as Grace' ratio over the RAW
-      pre-offset anchor is a confident-wrong (dev-train d22b0162e42c),
-      so the whole item stays declined rather than resolving on a partial
-      reading, mirroring temporal-offset-age-future/past's own `absent:
-      relational_marker`/`multiplier_marker` clause-boundary gates.
-    match:
-      sentence:
-        - {slot: who, type: name}
-        - {slot: verb, cat: copula}
-        - {slot: k, type: nonunit_multiplier}
-        - {lit: as}
-        - {lit: old}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: name}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - distinct: [who, std]
-      - absent: {cat: temporal_marker}
-    emits:
-      - fact: relation
-        temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-
   - id: arithmetic/temporal-offset-times-as-old-as-future-std-now
     phase: read
     description: >
@@ -1254,53 +1208,6 @@ rules:
         subject_offset: "n"
         standard_offset: 0.0
 
-  - id: arithmetic/times-as-old-as-possessive-standard
-    phase: read
-    description: >
-      mining candidate relation-standard-frames: "Jerica is twice Louis'
-      age" — the POSSESSIVE-NP sibling of arithmetic/times-as-old-as: the
-      standard is stated as an owned age noun ("Louis' age") instead of
-      the equative "as old as Y" frame, so there is no 'as'/'old'/'as'
-      literal skeleton to anchor on at all — the multiplier is immediately
-      followed by the possessive NP. `std, cat: age_noun, possessed: true`
-      (declared and membered in packs/core-english/categories/core.yaml —
-      the SAME single-word category
-      arithmetic/group-total-sum-of-age already gates on) matches the noun
-      only after condense.py's merge-possessive has folded an "OWNER 's"
-      prefix onto it. The category-qualified possessive premise rejects bare
-      `age`, which never supplies a relation standard. `standard:
-      "{std.owner}"` (not "{std}") is the whole
-      mechanism: `_slot_value`'s `owner` attribute (patterns.py, the same
-      lookup ask/how-many-entity-possessed already uses for `entity_
-      owner`) reads the possessive's OWNER off the merged noun's own
-      `owner` feature — "Louis' age" merges to a noun whose lemma is
-      'age' but whose `owner` is 'louis', so the Relation's standard is
-      the PERSON, never the measure word. Same hardcoded DATA measure
-      'year' arithmetic/stated-age and ask/how-old-is already commit to
-      everywhere (constitution rule 1: one pack-owned literal, not a
-      Python word list). PROVEN minimal pair on unmodified main: "Jerica
-      is twice as old as Louis..." commits 35.0 (the gold) while "Jerica
-      is twice Louis' age..." declines outright — this rule is what
-      closes that gap.
-    match:
-      sentence:
-        - {slot: who, type: name}
-        - {slot: verb, cat: copula}
-        - {slot: k, type: nonunit_multiplier}
-        - {slot: std, cat: age_noun, possessed: true, number: singular}
-    where:
-      - same_number: [who, verb, std]
-      - distinct_from_owner: {entity: who, possessed: std}
-    emits:
-      - fact: relation
-        temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std.owner}"
-        measure: year
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-
   - id: arithmetic/times-as-old-as-both-possessive
     phase: read
     description: >
@@ -1336,142 +1243,6 @@ rules:
         factor: "k"
         offset: 0.0
         verb: "{verb}"
-
-  - id: arithmetic/times-as-many-elided
-    phase: read
-    description: >
-      mining candidate elided-measure-relations: "Ben has twice as many as
-      Ann" — times-as-many with the plural ITEM noun elided entirely (no
-      noun between 'many' and 'as'; compare arithmetic/times-as-many's "N
-      times as many ITEM as Y"). Same `measure: null` UNRESOLVED-sentinel
-      emission and the same standard-anchored recovery in saturate.py's
-      `_relations_synth` as arithmetic/anchored-relation-elided — see its
-      comment. Requires 'as' immediately after 'many', so this can never
-      match text that states the item noun (the two rules' spans are
-      structurally disjoint). `who`/`std, type: entity`: same widening and
-      same self-reference guard as arithmetic/times-as-many.
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: k, type: nonunit_multiplier}
-        - {lit: as}
-        - {lit: many}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - bound_requires_category: {bound: appos_role, slot: who, cat: quantity_event_participant, allow_proper_name: true}
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
-      - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who, std]
-          allow_proper_name: [who, std]
-          allow_plural_class: [who, std]
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - slot_not_category: {slot: verb, cat: motion_comparison_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: std, cat: non_quantity_holder}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "{std}"
-        measure: null
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-
-  - id: arithmetic/times-as-many-elided-standard
-    phase: read
-    description: >
-      mining candidate elided-comparative-standards: "Boy A holds 7 fish.
-      Boy B has three times as many fish in his aquarium." — times-as-many
-      with the STANDARD clause elided entirely (no "as Y" after the item
-      noun at all; compare arithmetic/times-as-many-elided, which elides
-      the ITEM noun instead and still states "as Y"). The comparison
-      entity is not named anywhere in this sentence — it is the discourse
-      antecedent, the most recent OTHER holder of the SAME measure. Emits
-      the SAME Relation shape times-as-many does, with `standard` set to
-      the reserved `$elided:standard$` sentinel (never a guess) instead of
-      a slot-bound entity; saturate.py's `_relations_synth` recovers it
-      from the unique earlier same-measure Quantity, the same
-      unique-pool-in-play discipline the measure-elided siblings already
-      use for the mirror-image gap. The trailing `opt: [as, ..., std_seen]`
-      block mirrors times-as-many's own mandatory "as Y" continuation
-      structurally, but binds it to `std_seen` and then `where: unbound:
-      [std_seen]` REJECTS this whole match if it ever binds — the general
-      negative-lookahead mirror (schemas.py's own comment on `unbound`):
-      relying only on `patterns.subsumes` to drop this rule's redundant
-      shorter match whenever times-as-many's own fuller one wins is NOT
-      enough, because the fuller rule can itself decline for an unrelated
-      reason (its `distinct: [item, std]` self-reference guard rejects a
-      same-lemma-different-qualifier pair like "4 times as many purple
-      marbles as orange marbles" — a pre-existing, separate gap, not
-      qualifier-aware the way arithmetic/anchored-relation's `distinct_
-      measure` already is) — with no competing match to subsume, this
-      rule would otherwise be the ONLY survivor and misread the truncated
-      prefix as a genuinely elided standard, when a std was actually
-      right there in the text (dev-train look: 7fc8fb0445e6 caught this
-      as a DECL->WRONG before the `unbound` guard was added). Matching
-      `std_seen` into a slot and rejecting on it self-declines regardless
-      of whether the fuller rule accepts or rejects that same span — this
-      rule only ever survives when no "as Y" continuation is even
-      grammatically present to consume, i.e. exactly the elided case.
-      `who, type: entity`: same widening as arithmetic/times-as-many.
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: k, type: nonunit_multiplier}
-        - {lit: as}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - opt:
-            - {slot: pp_prep, cat: preposition}
-            - opt:
-                - {slot: pp_det, cat: possessive_determiner}
-            - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
-        - opt:
-            - {lit: as}
-            - opt:
-                - {slot: std_det_seen, cat: possessive_determiner}
-            - {slot: std_seen, type: entity}
-    where:
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who]
-          allow_proper_name: [who]
-          allow_plural_class: [who]
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
-      - unbound: [std_seen]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "$elided:standard$"
-        measure: "{item}"
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
 
   - id: arithmetic/times-as-many-possessive-kinship-standard
     phase: read
@@ -2829,125 +2600,6 @@ rules:
         verb: "{verb}"
         subject_label: "{who.label}"
         standard_label: "{std.label}"
-
-  - id: arithmetic/fraction-as-many-elided
-    phase: read
-    description: >
-      mining candidate elided-measure-relations: "Ben has half as many as
-      Ann" — fraction-as-many with the plural ITEM elided entirely (no
-      noun between 'many' and 'as'), mirroring times-as-many-elided with a
-      FRACTION ratio in place of the multiplier. Same `measure: null`
-      UNRESOLVED-sentinel emission and standard-anchored recovery as
-      arithmetic/anchored-relation-elided — see its comment. `who`/`std,
-      type: entity`: same widening as arithmetic/fraction-as-many.
-    match:
-      sentence:
-        - {slot: who, type: entity, referential: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: f, type: fraction, fraction_positive: true}
-        - {lit: as}
-        - {lit: many}
-        - {lit: as}
-        - opt:
-            - {slot: appos_det, cat: possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, referential: true}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - slot_not_category: {slot: verb, cat: motion_comparison_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: std, cat: non_quantity_holder}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-    consumes: [f]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "{std}"
-        measure: null
-        factor: "f"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-
-  - id: arithmetic/fraction-as-many-elided-standard
-    generation_profiles:
-      - {slots: {who: group_participant, item: writing_implement}}
-    phase: read
-    description: >
-      mining candidate elided-comparative-standards: "12 yellow ones, half
-      as many blue ones, and twice as many green ones as yellow ones" —
-      the middle conjunct's STANDARD is elided (the first conjunct's own
-      standard is coordinate, not cross-sentence; that same-sentence
-      antecedent shape is left for a future increment — see saturate.py's
-      `_ELIDED_STANDARD` comment) while its ITEM noun ('blue ones') is
-      still stated in full. fraction-as-many's STANDARD-elided sibling,
-      exactly mirroring arithmetic/times-as-many-elided-standard one field
-      over (FRACTION ratio in place of the multiplier) — see that rule's
-      comment for the full mechanism (the reserved `$elided:standard$`
-      sentinel, its saturate.py recovery via the unique earlier
-      same-measure Quantity, and the `where: unbound: [std_seen]`
-      self-decline guard on the trailing `opt` block, which rejects this
-      match outright whenever an "as Y" continuation is grammatically
-      present — even one the FULLER rule itself would go on to reject for
-      an unrelated reason). `who, type: entity`: same widening as
-      arithmetic/fraction-as-many.
-    match:
-      sentence:
-        - {slot: who, type: entity, referential: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold, received]}
-        - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
-        - {lit: as}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - generation_omit: true
-          opt:
-            - {slot: pp_prep, cat: preposition}
-            - opt:
-                - {slot: pp_det, cat: possessive_determiner}
-            - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
-        - opt:
-            - {lit: as}
-            - generation_omit: true
-              opt:
-                - {slot: appos_det, cat: animate_possessive_determiner}
-                - {slot: appos_role, cat: animate}
-            - {slot: std_seen, type: entity}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}
-      - number_compatible: [who, verb]
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who]
-            theme: [item]
-          allow_proper_name: [who]
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
-      - unbound: [std_seen]
-    consumes: [f]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "$elided:standard$"
-        measure: "{item}"
-        factor: "f"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-
-
-
 
   - id: arithmetic/anaphoric-multiplier-standard-much
     phase: read
@@ -5900,43 +5552,6 @@ rules:
         value: 0
         verb: "{verb}"
 
-  - id: arithmetic/distributive-container-capacity
-    phase: read
-    description: A count that fits in each member of a container class. No contents are asserted.
-    generation_profiles: &capacity_profiles
-      - slots: {holder: bulk_goods_container, item: small_container_item}
-    match:
-      sentence:
-        - {slot: each, cat: distributive_quantifier, at_start: true}
-        - {slot: holder, cat: bulk_goods_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
-        - &capacity_modal {slot: can, cat: stated_capacity_modal}
-        - &capacity_action {slot: verb, cat: container_capacity_verb, bare_form: true}
-        - &capacity_contents {slot: item, cat: containable_quantity_object, counted: true, bare: true, value_min: 1}
-        - {lit: ".", consume_skipped: true}
-    satisfies:
-      each: [collection]
-    consumes: [item]
-    emits:
-      - {fact: batch_evidence, kind: container-capacity, entity: "{holder}", entity_number: "{holder.number}",
-         marker: distributive, measure: "{item}", value: item, verb: "{verb}", position: "{item.span_start}"}
-
-  - id: arithmetic/definite-container-capacity
-    phase: read
-    description: The capacity of one identified container or of the identified group as a whole.
-    generation_profiles: *capacity_profiles
-    match:
-      sentence:
-        - {role: definite_article, at_start: true, consume_skipped: true}
-        - {slot: holder, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag, boxes, bags]}
-        - *capacity_modal
-        - *capacity_action
-        - *capacity_contents
-        - {lit: ".", consume_skipped: true}
-    consumes: [item]
-    emits:
-      - {fact: batch_evidence, kind: container-capacity, entity: "{holder}", entity_number: "{holder.number}",
-         marker: definite, measure: "{item}", value: item, verb: "{verb}", position: "{item.span_start}"}
-
   - id: arithmetic/negated-any-holding
     phase: read
     independent_clause: true
@@ -7762,68 +7377,6 @@ rules:
         verb: "{act}"
         position: "{item.span_start}"
 
-  - id: arithmetic/finite-motion-duration
-    phase: read
-    independent_clause: true
-    generation_profiles:
-      - slots: {who: person, amount: travel_duration_measure}
-    generation_quantities:
-      - {slot: amount, values: [2, 3, 5]}
-    description: >
-      "Tom traveled for 2 fortnights." / "Mary walked for 3 hours." — records
-      an explicit finite motion duration for elapsed-time queries and unit
-      conversion.
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: motion_participant, referential: true, at_start: true}
-        - {slot: act, cat: motion, finite_form: true}
-        - {lit: for}
-        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, act]
-    consumes: [act, amount]
-    bindings:
-      act: {subject: who}
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        temporal_perspective: "{act.surface}"
-        verb: "{act}"
-
-  - id: arithmetic/finite-structure-duration
-    phase: read
-    independent_clause: true
-    generation_profiles:
-      - slots: {amount: calendar_year_unit}
-    generation_quantities:
-      - {slot: amount, values: [2, 5, 10]}
-    description: >
-      "The temple stood for 2 millennia." / "The castle lasted for 3 centuries."
-      — records an enduring structure's elapsed duration for duration recall
-      and unit conversion.
-    match:
-      sentence:
-        - {slot: who, cat: enduring_structure_noun, uncounted: true, number: singular, referential: true, at_start: true}
-        - {slot: act, cat: endurance_state_verb, finite_form: true}
-        - {lit: for}
-        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, act]
-    consumes: [act, amount]
-    bindings:
-      act: {subject: who}
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        temporal_perspective: "{act.surface}"
-        verb: "{act}"
-
   - id: arithmetic/collective-partitive-acquisition-singular
     phase: read
     generation_profiles:
@@ -7974,36 +7527,6 @@ rules:
         collection: "{items}"
         attribute: "{attr}"
         value: items
-        verb: "{verb}"
-
-  - id: arithmetic/stated-power-consumption
-    phase: read
-    independent_clause: true
-    generation_quantities:
-      - {slot: amount, values: [2, 3, 5]}
-    description: >
-      "The motor uses 3 kilowatts of power." — records a device's measured
-      power draw without creating a substance qualifier so power unit asks can
-      convert cleanly between watts and kilowatts.
-    match:
-      sentence:
-        - {slot: who, cat: power_consuming_device, uncounted: true, number: singular, referential: true, at_start: true}
-        - {slot: verb, cat: power_consumption_verb, finite_form: true}
-        - {slot: amount, cat: power_unit, counted: true, bare: true, value_positive: true}
-        - {lit: of}
-        - {slot: dim, cat: power_dimension_noun, uncounted: true, number: singular, bare: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [who, verb]
-    consumes: [amount]
-    satisfies:
-      verb: [subject, dobj]
-    emits:
-      - fact: quantity
-        entity: "{who}"
-        measure: "{amount}"
-        value: amount
-        temporal_perspective: "{verb.surface}"
         verb: "{verb}"
 
   - id: arithmetic/stated-tax-rate
@@ -11155,63 +10678,6 @@ asks:
       consumer: unique-entity
       measure: "{item}"
 
-  - id: ask/how-many-containers-can-hold
-    generation:
-      scenario:
-        domains: {number: [2, 3, 4, 5], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
-        variants:
-          - [{unit: box, group: boxes}, {unit: bag, group: bags}]
-        question: {item: '@contents', modal: can, container: '@group', verb: hold}
-        steps:
-          - rule: arithmetic/holder-population-bare
-            slots: {cop: are, population: '@number @group'}
-          - rule: arithmetic/distributive-container-capacity
-            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
-      slot_categories: {item: small_container_item}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: item, cat: containable_quantity_object, number: plural, uncounted: true, bare: true}
-        - {slot: modal, cat: stated_capacity_modal}
-        - {role: definite_article, consume_skipped: true}
-        - {slot: container, cat: capacity_container, uncounted: true, bare: true, generation_forms: [box, bag]}
-        - {slot: verb, cat: container_capacity_verb, bare_form: true}
-        - {lit: '?', consume_skipped: true}
-    resolves:
-      consumer: container-capacity
-      entity: "{container}"
-      entity_number: "{container.number}"
-      measure: "{item}"
-
-  - id: ask/how-many-each-container-can-hold
-    generation:
-      scenario:
-        domains: {unit: [box, bag], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
-        question: {item: '@contents', modal: can, each: each, container: '@unit', verb: hold}
-        steps:
-          - rule: arithmetic/distributive-container-capacity
-            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
-      slot_categories: {item: small_container_item}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: item, cat: containable_quantity_object, number: plural, uncounted: true, bare: true}
-        - {slot: modal, cat: stated_capacity_modal}
-        - {slot: each, cat: partitive_distributive_quantifier}
-        - {slot: container, cat: capacity_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
-        - {slot: verb, cat: container_capacity_verb, bare_form: true}
-        - {lit: '?', consume_skipped: true}
-    satisfies:
-      each: [collection]
-    resolves:
-      consumer: container-capacity
-      per_container: "true"
-      entity: "{container}"
-      entity_number: "{container.number}"
-      measure: "{item}"
-
   - id: ask/how-many-unit-of-substance-entity
     generation:
       scenario:
@@ -12593,48 +12059,6 @@ asks:
       verb: "{aux}"
       evidence_temporal_perspective: "{aux.surface}"
       evidence_measure_category: age_measure
-
-  - id: ask/how-many-output-rate-span-one
-    # Project a measured production cadence across one named duration unit.
-    # The governing verb and output measure must satisfy the same declared
-    # role frame as the premise; rate-span performs the duration conversion.
-    # English permits both "write in a year" and the bare-span "write a
-    # year" in this rate-total question, so the structural preposition is
-    # optional without changing the query semantics.
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: item, cat: output_quantity_measure, generation_forms: [pages], number: plural}
-        - {slot: aux, type: auxiliary}
-        - {slot: who, type: entity, generation_names: person, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: output_quantity_verb, generation_forms: [write], bare_form: true}
-        - generation_include: true
-          opt:
-            - {lit: in}
-        - {role: indefinite_article, consume_skipped: true}
-        - {slot: span, cat: duration_measure, generation_forms: [day, week, year], number: singular}
-    where:
-      - number_compatible: [who, aux]
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who]
-            theme: [item]
-          allow_proper_name: [who]
-    resolves:
-      consumer: rate-span
-      entity: "{who}"
-      evidence_subject_number: "{who.number}"
-      evidence_entity_qualifier: "{who.qualifier}"
-      evidence_entity_owner: "{who.owner}"
-      evidence_measure_qualifier: "{item.qualifier}"
-      evidence_measure_owner: "{item.owner}"
-      evidence_verb: "{verb}"
-      measure: "{item}"
-      verb: "{verb}"
-      span_unit: "{span}"
-      span_value: "1"
 
   - id: ask/how-many-content-progress-perfect-singular
     # Singular present-perfect activity total: "How many pages has Aven
@@ -14079,6 +13503,61 @@ ask_variants:
         steps:
           - rule: arithmetic/finite-structure-duration
             slots: {who: 'the @struct', act: stood, amount: '@n millennia'}
+
+  - id: ask/how-many-output-rate-span-one
+    # Project a measured production cadence across one named duration unit.
+    # The governing verb and output measure must satisfy the same declared
+    # role frame as the premise; rate-span performs the duration conversion.
+    # English permits both "write in a year" and the bare-span "write a
+    # year" in this rate-total question, so the structural preposition is
+    # optional without changing the query semantics.
+    template: rates/forward-rate-span
+    arguments:
+      item: {slot: item, cat: output_quantity_measure, generation_forms: [pages], number: plural}
+      prefix: []
+      who: {slot: who, type: entity, generation_names: person, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
+      action: {slot: verb, cat: output_quantity_verb, generation_forms: [write], bare_form: true}
+      duration:
+        tokens:
+          - generation_include: true
+            opt: [{lit: in}]
+          - {role: indefinite_article, consume_skipped: true}
+          - {slot: span, cat: duration_measure, generation_forms: [day, week, year], number: singular}
+        value: "1"
+      guards: [{number_compatible: [who, aux]}]
+      generation: {}
+
+  - id: ask/how-many-containers-can-hold
+    template: capacity/capacity-question
+    generation:
+      scenario:
+        domains: {number: [2, 3, 4, 5], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
+        variants:
+          - [{unit: box, group: boxes}, {unit: bag, group: bags}]
+        question: {item: '@contents', modal: can, container: '@group', verb: hold}
+        steps:
+          - rule: arithmetic/holder-population-bare
+            slots: {cop: are, population: '@number @group'}
+          - rule: arithmetic/distributive-container-capacity
+            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
+      slot_categories: {item: small_container_item}
+
+  - id: ask/how-many-each-container-can-hold
+    template: capacity/capacity-question
+    arguments:
+      determiner: [{slot: each, cat: partitive_distributive_quantifier}]
+      holder: {slot: container, cat: capacity_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
+      roles: {each: [collection]}
+      per_container: "true"
+    generation:
+      scenario:
+        domains: {unit: [box, bag], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
+        question: {item: '@contents', modal: can, each: each, container: '@unit', verb: hold}
+        steps:
+          - rule: arithmetic/distributive-container-capacity
+            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
+      slot_categories: {item: small_container_item}
+
 variants:
   - id: arithmetic/temporal-offset-times-as-old-as-future
     template: ages/offset-age-ratio
@@ -14267,3 +13746,308 @@ variants:
         value: n * sign(dir)
         consumes: [n]
         satisfies: {n: [quantifies]}
+
+  - id: arithmetic/times-as-old-as
+    template: ages/age-ratio
+    description: >
+      "Zhang is twice as old as Li" — the EQUATIVE sibling of arithmetic/
+      times-comparative-age-relation ('N times OLDER THAN Y'): English
+      states this ratio equatively far more often than comparatively.
+      Same implicit-'old' anchor (no stated noun — 'old' is the literal
+      itself), same emitted Relation shape (measure `year`, `factor: k`,
+      `offset: 0`) and same `distinct: [who, std]` self-reference guard,
+      so the existing saturate.py relation fixpoint, arithmetic/anchored-
+      relation-postfix and ask/how-old-is resolve it with ZERO further
+      change. Decline-safety: `absent: {cat: temporal_marker}` blocks the
+      rule the instant the SAME sentence also carries a trailing temporal
+      qualifier ("Diana is twice as old as Grace IS TODAY") — that clause
+      pairs the relation with an offset-anchored premise elsewhere in the
+      document ("Grace turned 3 a year ago") that this rule cannot read;
+      committing the plain 'twice as old as Grace' ratio over the RAW
+      pre-offset anchor is a confident-wrong (dev-train d22b0162e42c),
+      so the whole item stays declined rather than resolving on a partial
+      reading, mirroring temporal-offset-age-future/past's own `absent:
+      relational_marker`/`multiplier_marker` clause-boundary gates.
+
+  - id: arithmetic/times-as-old-as-possessive-standard
+    template: ages/possessive-age-ratio
+    description: >
+      mining candidate relation-standard-frames: "Jerica is twice Louis'
+      age" — the POSSESSIVE-NP sibling of arithmetic/times-as-old-as: the
+      standard is stated as an owned age noun ("Louis' age") instead of
+      the equative "as old as Y" frame, so there is no 'as'/'old'/'as'
+      literal skeleton to anchor on at all — the multiplier is immediately
+      followed by the possessive NP. `std, cat: age_noun, possessed: true`
+      (declared and membered in packs/core-english/categories/core.yaml —
+      the SAME single-word category
+      arithmetic/group-total-sum-of-age already gates on) matches the noun
+      only after condense.py's merge-possessive has folded an "OWNER 's"
+      prefix onto it. The category-qualified possessive premise rejects bare
+      `age`, which never supplies a relation standard. `standard:
+      "{std.owner}"` (not "{std}") is the whole
+      mechanism: `_slot_value`'s `owner` attribute (patterns.py, the same
+      lookup ask/how-many-entity-possessed already uses for `entity_
+      owner`) reads the possessive's OWNER off the merged noun's own
+      `owner` feature — "Louis' age" merges to a noun whose lemma is
+      'age' but whose `owner` is 'louis', so the Relation's standard is
+      the PERSON, never the measure word. Same hardcoded DATA measure
+      'year' arithmetic/stated-age and ask/how-old-is already commit to
+      everywhere (constitution rule 1: one pack-owned literal, not a
+      Python word list). PROVEN minimal pair on unmodified main: "Jerica
+      is twice as old as Louis..." commits 35.0 (the gold) while "Jerica
+      is twice Louis' age..." declines outright — this rule is what
+      closes that gap.
+
+  - id: arithmetic/finite-motion-duration
+    template: measures/finite-measurement
+    description: >
+      "Tom traveled for 2 fortnights." / "Mary walked for 3 hours." — records
+      an explicit finite motion duration for elapsed-time queries and unit
+      conversion.
+    arguments:
+      subject: {slot: who, type: entity, common_noun_cat: motion_participant, referential: true, at_start: true}
+      action: {slot: act, cat: motion, lemma: "{act}", tense: "{act.surface}"}
+      before_amount: [{lit: for}]
+      unit: duration_measure
+      profiles: [{slots: {who: person, amount: travel_duration_measure}}]
+      values: [2, 3, 5]
+      independent: true
+      consumes: [act, amount]
+      bindings: {act: {subject: who}}
+
+  - id: arithmetic/finite-structure-duration
+    template: measures/finite-measurement
+    description: >
+      "The temple stood for 2 millennia." / "The castle lasted for 3 centuries."
+      — records an enduring structure's elapsed duration for duration recall
+      and unit conversion.
+    arguments:
+      subject: {slot: who, cat: enduring_structure_noun, uncounted: true, number: singular, referential: true, at_start: true}
+      action: {slot: act, cat: endurance_state_verb, lemma: "{act}", tense: "{act.surface}"}
+      before_amount: [{lit: for}]
+      unit: duration_measure
+      profiles: [{slots: {amount: calendar_year_unit}}]
+      values: [2, 5, 10]
+      independent: true
+      consumes: [act, amount]
+      bindings: {act: {subject: who}}
+
+  - id: arithmetic/stated-power-consumption
+    template: measures/finite-measurement
+    description: >
+      "The motor uses 3 kilowatts of power." — records a device's measured
+      power draw without creating a substance qualifier so power unit asks can
+      convert cleanly between watts and kilowatts.
+    arguments:
+      subject: {slot: who, cat: power_consuming_device, uncounted: true, number: singular, referential: true, at_start: true}
+      action: {slot: verb, cat: power_consumption_verb, lemma: "{verb}", tense: "{verb.surface}"}
+      unit: power_unit
+      after_amount:
+        - {lit: of}
+        - {slot: dim, cat: power_dimension_noun, uncounted: true, number: singular, bare: true}
+      profiles: []
+      values: [2, 3, 5]
+      independent: true
+      bindings: {}
+      roles: {verb: [subject, dobj]}
+
+  - id: arithmetic/definite-container-capacity
+    template: capacity/stated-capacity
+    description: The capacity of one identified container or of the identified group as a whole.
+
+  - id: arithmetic/distributive-container-capacity
+    template: capacity/stated-capacity
+    description: A count that fits in each member of a container class. No contents are asserted.
+    arguments:
+      scope:
+        determiner: {slot: each, cat: distributive_quantifier, at_start: true}
+        marker: distributive
+        roles: {each: [collection]}
+      holder: {slot: holder, cat: bulk_goods_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
+
+  - id: arithmetic/times-as-many-elided
+    template: elision/elided-measure-comparison
+    description: >
+      mining candidate elided-measure-relations: "Ben has twice as many as
+      Ann" — times-as-many with the plural ITEM noun elided entirely (no
+      noun between 'many' and 'as'; compare arithmetic/times-as-many's "N
+      times as many ITEM as Y"). Same `measure: null` UNRESOLVED-sentinel
+      emission and the same standard-anchored recovery in saturate.py's
+      `_relations_synth` as arithmetic/anchored-relation-elided — see its
+      comment. Requires 'as' immediately after 'many', so this can never
+      match text that states the item noun (the two rules' spans are
+      structurally disjoint). `who`/`std, type: entity`: same widening and
+      same self-reference guard as arithmetic/times-as-many.
+    arguments:
+      subject: &countHolder {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
+      verb_forms: null
+      comparative: &countComparative {lit: many}
+      ratio:
+        token: {slot: k, type: nonunit_multiplier}
+        value: k
+        guards: [{slot_not_category: {slot: k, cat: predeterminer_multiplier}}]
+        consumes: []
+      possessive_category: animate_possessive_determiner
+      omit_apposition: false
+      standard: {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
+      apposition_guards:
+        - bound_requires_category: {bound: appos_role, slot: who, cat: quantity_event_participant, allow_proper_name: true}
+      verb_guards: []
+      roles:
+        - &countActor {verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}}
+        - &countStandard {verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}}
+        - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who, std]}
+            allow_proper_name: [who, std]
+            allow_plural_class: [who, std]
+      excluded_verb: motion_comparison_verb
+      standard_guards: &countStdGuards [{slot_not_category: {slot: std, cat: non_quantity_holder}}]
+      pair_guards: &countPairGuards [{category_nonoverlap: [who, std]}]
+      subject_label: "{who.label}"
+      standard_label: "{std.label}"
+
+  - id: arithmetic/fraction-as-many-elided
+    template: elision/elided-measure-comparison
+    description: >
+      mining candidate elided-measure-relations: "Ben has half as many as
+      Ann" — fraction-as-many with the plural ITEM elided entirely (no
+      noun between 'many' and 'as'), mirroring times-as-many-elided with a
+      FRACTION ratio in place of the multiplier. Same `measure: null`
+      UNRESOLVED-sentinel emission and standard-anchored recovery as
+      arithmetic/anchored-relation-elided — see its comment. `who`/`std,
+      type: entity`: same widening as arithmetic/fraction-as-many.
+    arguments:
+      subject: &fractionHolder {slot: who, type: entity, referential: true}
+      verb_forms: null
+      comparative: *countComparative
+      ratio:
+        token: {slot: f, type: fraction, fraction_positive: true}
+        value: f
+        guards: []
+        consumes: [f]
+      omit_apposition: false
+      standard: {slot: std, type: entity, referential: true}
+      verb_guards: []
+      roles: [*countActor, *countStandard]
+      excluded_verb: motion_comparison_verb
+      standard_guards: *countStdGuards
+      pair_guards: *countPairGuards
+      subject_label: "{who.label}"
+      standard_label: "{std.label}"
+
+  - id: arithmetic/times-as-many-elided-standard
+    template: elision/elided-standard-comparison
+    description: >
+      mining candidate elided-comparative-standards: "Boy A holds 7 fish.
+      Boy B has three times as many fish in his aquarium." — times-as-many
+      with the STANDARD clause elided entirely (no "as Y" after the item
+      noun at all; compare arithmetic/times-as-many-elided, which elides
+      the ITEM noun instead and still states "as Y"). The comparison
+      entity is not named anywhere in this sentence — it is the discourse
+      antecedent, the most recent OTHER holder of the SAME measure. Emits
+      the SAME Relation shape times-as-many does, with `standard` set to
+      the reserved `$elided:standard$` sentinel (never a guess) instead of
+      a slot-bound entity; saturate.py's `_relations_synth` recovers it
+      from the unique earlier same-measure Quantity, the same
+      unique-pool-in-play discipline the measure-elided siblings already
+      use for the mirror-image gap. The trailing `opt: [as, ..., std_seen]`
+      block mirrors times-as-many's own mandatory "as Y" continuation
+      structurally, but binds it to `std_seen` and then `where: unbound:
+      [std_seen]` REJECTS this whole match if it ever binds — the general
+      negative-lookahead mirror (schemas.py's own comment on `unbound`):
+      relying only on `patterns.subsumes` to drop this rule's redundant
+      shorter match whenever times-as-many's own fuller one wins is NOT
+      enough, because the fuller rule can itself decline for an unrelated
+      reason (its `distinct: [item, std]` self-reference guard rejects a
+      same-lemma-different-qualifier pair like "4 times as many purple
+      marbles as orange marbles" — a pre-existing, separate gap, not
+      qualifier-aware the way arithmetic/anchored-relation's `distinct_
+      measure` already is) — with no competing match to subsume, this
+      rule would otherwise be the ONLY survivor and misread the truncated
+      prefix as a genuinely elided standard, when a std was actually
+      right there in the text (dev-train look: 7fc8fb0445e6 caught this
+      as a DECL->WRONG before the `unbound` guard was added). Matching
+      `std_seen` into a slot and rejecting on it self-declines regardless
+      of whether the fuller rule accepts or rejects that same span — this
+      rule only ever survives when no "as Y" continuation is even
+      grammatically present to consume, i.e. exactly the elided case.
+      `who, type: entity`: same widening as arithmetic/times-as-many.
+    arguments:
+      subject: *countHolder
+      verb_forms: null
+      comparative: *countComparative
+      item: &elidedCountItem {slot: item, type: plural}
+      omit_pp: false
+      standard_modifier:
+        - opt: [{slot: std_det_seen, cat: possessive_determiner}]
+      standard_type: entity
+      apposition_guards: []
+      verb_guards: []
+      roles:
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who]}
+            allow_proper_name: [who]
+            allow_plural_class: [who]
+        - *countActor
+      frame_guards: []
+      placement_guards: []
+      item_guards: &elidedCountGuards [{slot_not_category: {slot: item, cat: many_incompatible_noun}}]
+      pp_guards: []
+      time_guards: []
+      subject_label: "{who.label}"
+
+  - id: arithmetic/fraction-as-many-elided-standard
+    template: elision/elided-standard-comparison
+    description: >
+      mining candidate elided-comparative-standards: "12 yellow ones, half
+      as many blue ones, and twice as many green ones as yellow ones" —
+      the middle conjunct's STANDARD is elided (the first conjunct's own
+      standard is coordinate, not cross-sentence; that same-sentence
+      antecedent shape is left for a future increment — see saturate.py's
+      `_ELIDED_STANDARD` comment) while its ITEM noun ('blue ones') is
+      still stated in full. fraction-as-many's STANDARD-elided sibling,
+      exactly mirroring arithmetic/times-as-many-elided-standard one field
+      over (FRACTION ratio in place of the multiplier) — see that rule's
+      comment for the full mechanism (the reserved `$elided:standard$`
+      sentinel, its saturate.py recovery via the unique earlier
+      same-measure Quantity, and the `where: unbound: [std_seen]`
+      self-decline guard on the trailing `opt` block, which rejects this
+      match outright whenever an "as Y" continuation is grammatically
+      present — even one the FULLER rule itself would go on to reject for
+      an unrelated reason). `who, type: entity`: same widening as
+      arithmetic/fraction-as-many.
+    arguments:
+      extra_generation_profiles: [{slots: {who: group_participant, item: writing_implement}}]
+      subject: *fractionHolder
+      verb_forms: [bought, sold, received]
+      comparative: *countComparative
+      ratio:
+        token: {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
+        value: f
+        guards: []
+        consumes: [f]
+      item: *elidedCountItem
+      standard_modifier:
+        - generation_omit: true
+          opt:
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: animate}
+      standard_type: entity
+      verb_guards: []
+      roles:
+        - *countActor
+        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
+        - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who], theme: [item]}
+            allow_proper_name: [who]
+      frame_guards: []
+      placement_guards: []
+      item_guards: *elidedCountGuards
+      pp_guards: []
+      time_guards: []
+      subject_label: "{who.label}"

@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections import defaultdict
 from io import StringIO
 from pathlib import Path
+import re
 from typing import Any
 
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
 from ..data.project import Project
+from ..data.rule_templates import _exact_eq
 from ..data.schemas import AskRule, PatternRule, RulesDoc, TemplatesDoc
 from ..lint.templates import _suggest_alias, import_spec_for
 
@@ -36,7 +38,7 @@ def variant_fields(bodies: list[dict]) -> list[str]:
     missing = object()
     return sorted(
         key for key in set().union(*bodies)
-        if any(b.get(key, missing) != bodies[0].get(key, missing) for b in bodies[1:])
+        if any(not _exact_eq(b.get(key, missing), bodies[0].get(key, missing)) for b in bodies[1:])
     )
 
 
@@ -50,11 +52,58 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
     variants = [{"id": r.id, "template": name, "arguments": {}} for r in rules]
 
     def parameter(key, values):
+        # Output keys can be dotted or collide after flattening nested paths.
+        root = re.sub(r"[^a-zA-Z0-9_-]", "_", key)
+        key = root
+        suffix = 2
+        while key in params:
+            key = f"{root}_{suffix}"
+            suffix += 1
         params[key] = values[0]
         for variant, value in zip(variants, values, strict=True):
-            if value != values[0]:
+            if not _exact_eq(value, values[0]):
                 variant["arguments"][key] = value
         return {"parameter": key}
+
+    def output(key, values):
+        """Keep shared fields visible, including fields inside attribution maps."""
+        if all(_exact_eq(v, values[0]) for v in values[1:]):
+            return values[0]
+        if not all(isinstance(v, dict) for v in values):
+            return parameter(key, values)
+        keys = dict.fromkeys(k for v in values for k in v)
+        # Omission and an explicit null are distinct. If both occur for one
+        # field, keep its enclosing map intact instead of conflating them.
+        optional = {k for k in keys if any(k not in v for v in values)}
+        if any(k in v and v[k] is None for k in optional for v in values):
+            return parameter(key, values)
+        result = {}
+        for k in keys:
+            column = [v.get(k) for v in values]
+            field = f"{key}_{k}"
+            if k in optional:
+                result[k] = {**parameter(field, column), "omit_if_null": True}
+            else:
+                result[k] = output(field, column)
+        return result
+
+    def emissions(lists):
+        # Align facts by kind in authored order. Keep a varying run as a
+        # single splice so insertions cannot shift the remaining payloads.
+        limit = min(map(len, lists))
+        head = tail = 0
+        while head < limit and len({seq[head]["fact"] for seq in lists}) == 1:
+            head += 1
+        while tail < limit - head and len({seq[-1 - tail]["fact"] for seq in lists}) == 1:
+            tail += 1
+        if not head and not tail:
+            return parameter("emits", lists)
+        result = [output(f"emit_{i + 1}", [seq[i] for seq in lists]) for i in range(head)]
+        if any(len(seq) > head + tail for seq in lists):
+            result.append(parameter("extra_emits", [seq[head:len(seq) - tail] for seq in lists]))
+        for i in range(tail, 0, -1):
+            result.append(output(f"emit_last_{i}", [seq[-i] for seq in lists]))
+        return result
 
     body = dict(bodies[0])
     for key in differing:
@@ -66,7 +115,12 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
             )[key]
             for r, b in zip(rules, bodies, strict=True)
         ]
-        body[key] = parameter(key, values)
+        if key == "emits":
+            body[key] = emissions(values)
+        elif key == "resolves" and len({v.get("consumer") for v in values}) == 1:
+            body[key] = output(key, values)
+        else:
+            body[key] = parameter(key, values)
 
     if "match" in differing:
         matches = [b["match"] for b in bodies]

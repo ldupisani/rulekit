@@ -29,17 +29,6 @@ template_imports:
 
 rules:
   # ---- universals with agreeing singular and plural subjects ----
-  - id: logic/universal-copular-all-are
-    phase: read
-    match:
-      sentence:
-        - {lit: all, at_start: true}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genOccupations {parts: [{cat: noun, number: plural, forms: [teacher, doctor, artist]}]}}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: {parts: [{forms: [workers, employees, friendly, smart, happy]}]}}
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{pred.singular}", polarity: true}
-
   # Stage 9i: the indefinite-generic copular universal — "A carp is a
   # fish" / "An osprey is a bird" reads as ∀ carp → fish, the generic
   # frame (indefinite article on BOTH sides, bare singular nouns, positive
@@ -79,17 +68,6 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{pred}", polarity: false}
 
-  - id: logic/universal-copular-all-is
-    phase: read
-    match:
-      sentence:
-        - {lit: all, at_start: true}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genMass {parts: [{forms: [sugar, salt]}]}}
-        - {lit: is}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: &genShade {parts: [{forms: [white]}]}}
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{pred}", polarity: true}
-
   - id: logic/universal-copular-every-is
     phase: read
     match:
@@ -106,7 +84,7 @@ rules:
     match:
       sentence:
         - {lit: no, at_start: true}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
+        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genOccupations {parts: [{cat: noun, number: plural, forms: [teacher, doctor, artist]}]}}
         - {lit: are}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: {parts: [{forms: [friendly, smart, happy, workers, employees]}]}}
     emits:
@@ -2682,6 +2660,20 @@ variants:
   # and missing-boundary siblings remain unread.
   - id: logic/existential-some-intransitive
     template: quantified/some-predication
+
+  - id: logic/universal-copular-all-are
+    template: quantified/universal-all-copular
+    arguments:
+      class_examples: *genOccupations
+
+  - id: logic/universal-copular-all-is
+    template: quantified/universal-all-copular
+    arguments:
+      class_examples: &genMass {parts: [{forms: [sugar, salt]}]}
+      copula: is
+      complement: {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: &genShade {parts: [{forms: [white]}]}}
+      cls_key: "{cls}"
+      pred_key: "{pred}"
 
 asks:
   # ---- asks: the FOLIO wrapper + an embedded declarative -------------------

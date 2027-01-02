@@ -36,3 +36,50 @@ templates:
         measure: "{unit}"
         verb: "{verb}"
         evidence_temporal_perspective: "{aux.surface}"
+
+  finite-measurement:
+    kind: premise
+    description: Record the subject's positive measured quantity at the time of the finite verb.
+    parameters:
+      subject: {slot: who, cat: data_storage_holder, uncounted: true, number: singular, referential: true, at_start: true}
+      action: {slot: verb, cat: data_storage_state_verb, lemma: "{verb}", tense: "{verb.surface}"}
+      before_amount: []
+      unit: data_storage_unit
+      forms: null
+      after_amount: []
+      profiles: [{slots: {who: data_storage_device, verb: data_storage_state_verb, amount: data_storage_unit}}]
+      values: [2, 4, 8]
+      independent: false
+      consumes: [amount]
+      bindings: {verb: {subject: who, dobj: amount}}
+      roles: {}
+    rule:
+      phase: read
+      independent_clause: {parameter: independent}
+      generation_profiles: {parameter: profiles}
+      generation_quantities: [{slot: amount, values: {parameter: values}}]
+      match:
+        sentence:
+          - {parameter: subject}
+          - finite_form: true
+            slot: {parameter: action.slot}
+            cat: {parameter: action.cat}
+          - {parameter: before_amount}
+          - {slot: amount, counted: true, bare: true, value_positive: true,
+             cat: {parameter: unit}, generation_forms: {parameter: forms}}
+          - {parameter: after_amount}
+          - {lit: ".", consume_skipped: true}
+      where:
+        - number_compatible:
+            - who
+            - {parameter: action.slot}
+      consumes: {parameter: consumes}
+      bindings: {parameter: bindings}
+      satisfies: {parameter: roles}
+      emits:
+        - fact: quantity
+          entity: "{who}"
+          measure: "{amount}"
+          value: amount
+          verb: {parameter: action.lemma}
+          temporal_perspective: {parameter: action.tense}
