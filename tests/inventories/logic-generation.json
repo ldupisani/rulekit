@@ -115,6 +115,7 @@
   "ask/logic-universal-no-is": ["verdict", 1],
   "ask/logic-universal-usual-property": ["verdict", 1],
   "ask/logic-verbal-obj-class-does-not": ["verdict", 2],
+  "ask/recurring-weekday-activity": ["verdict", 1],
   "logic/activity-all-frequency": ["Quantified", 1],
   "logic/activity-all-frequency-weekday": ["Quantified", 1],
   "logic/activity-all-recurring": ["Quantified", 1],

@@ -27,3 +27,36 @@ rules:
       - {fact: batch_evidence, kind: reference-allocation, entity: '{scope}', verb: '{event}',
          measure: '{items}', value: items, per_member: basis, year: year,
          attribute: population, position: '{items.span_start}'}
+asks:
+  - id: ask/dated-allocation-basis
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: items, cat: counted_distribution_item, number: plural, uncounted: true, bare: true}
+        - {lit: does}
+        - {slot: who, type: name}
+        - {slot: event, cat: allocation_receipt, bare_form: true}
+        - {lit: for}
+        - {lit: every}
+        - {slot: basis, cat: population_count_basis, counted: true, bare: true, value_positive: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {event: [subject, dobj]}
+    resolves: {consumer: uniform-measure, operation: allocation-basis, entity: '{who}', measure: '{items}',
+               verb: '{event}', basis: '{basis.value}'}
+
+  - id: ask/dated-population
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: members, cat: population_count_basis, uncounted: true, bare: true, number: plural}
+        - {slot: aux, cat: past_factual_auxiliary}
+        - {slot: who, type: name}
+        - {slot: action, cat: plain_have_state, bare_form: true}
+        - {lit: in}
+        - {slot: year, type: number, standalone: true, integer: true, value_min: 1000, value_max: 9999}
+        - {lit: '?', consume_skipped: true}
+    generation: {slot_sources: {year: reference_year}}
+    satisfies: {year: [quantifies], action: [subject, dobj]}
+    resolves: {consumer: reference-lookup, entity: '{who}', attribute: population, year: '{year.value}'}

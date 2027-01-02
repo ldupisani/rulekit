@@ -466,3 +466,11 @@ asks:
     <<: *context
     slot_categories: {item: fruit, verb: retention_head}
     prefer_omit_slots: [place]
+
+- id: ask/where-joint-result-separated
+  match:
+    question: [*where, *aux, *roster, *head, *items, *goal, *sourceDay, *sourcePeriod, *sourcePart, *end]
+  where: *time
+  satisfies: *whereRoles
+  resolves: {<<: *eventQuery, field: place, verb: '{verb} {goal}'}
+  generation: {slot_categories: {item: fruit}, prefer_omit_slots: [source_period, source_part, source_day]}

@@ -163,6 +163,24 @@ def logic_verdict(ctx: ConsumerContext):
     # atoms and answer through the back door (caught by
     # test_article_compatibility, not by any corpus). No reductio for a
     # definite-description question.
+    if q_defcom and requested and ctx.query.get("direct_verb"):
+        # Flat predicate keys lose articles. Recover the definite complement
+        # from the same structured relation, never through reductio.
+        from ..model import VerbalRelation
+        from ..temporal import asserted_in_perspective
+        matches = [r for r in ctx.store.by_kind(VerbalRelation)
+                   if r.entity == entity and r.verb == ctx.query["direct_verb"] and r.prep
+                   and not r.provenance.modal and r.provenance.sentence >= 0
+                   and f"{r.prep} {r.obj}" == ctx.query["direct_obj"] and requested == {r.obj}
+                   and asserted_in_perspective(r, ctx.store, period, ctx.reg)]
+        if len(matches) == 1 and not ctx.store.collisions:
+            row, = matches
+            reading = ctx.premises[row.provenance.sentence]
+            if row.obj in definite_tails(tuple(reading.units), reading, ctx.reg):
+                claim = SemanticNode("VerbalQuery", (("entity", entity), ("pred", pred)))
+                return Answer("verdict", "yes" if row.polarity == pol else "no",
+                              "the source identifies the same definite complement",
+                              AnswerProof(claim, (ProofStep("verbal-entailment", claim, (row,)),)))
     if q_defcom or refused_role:
         return Answer("verdict", "undetermined", "no logic fact decides it")
     # Direct verbal yes/no ask ("Does Mary live in Rome?", "Does Mary work in Rome?"):

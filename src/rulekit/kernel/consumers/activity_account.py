@@ -20,6 +20,14 @@ from ..evaluate import evaluate
 from ..resource_equations import resource_residual
 from ..source_coverage import covered_temporal_annotation
 
+def continuation_assumption(row):
+    return AnswerAssumption(
+        "additional-activity-duration",
+        "Treat the continuation as additional time spent on the activity.",
+        (row.provenance.sentence,),
+    )
+
+
 KINDS = {
     "activity-account-context",
     "activity-account-duration",
@@ -170,13 +178,7 @@ def consume(ctx):
         amounts.append(amount)
         operands.append((row, [row.value]))
         if row.marker == "additional-duration":
-            assumptions.append(
-                AnswerAssumption(
-                    "additional-activity-duration",
-                    "The continuation duration is additional work time, not a comparison with the previous session.",
-                    (row.provenance.sentence,),
-                )
-            )
+            assumptions.append(continuation_assumption(row))
     budget = convert_exact_duration(
         1, window.unit, rate.per, ctx.reg, ctx.log, source="account-reporting-window"
     )

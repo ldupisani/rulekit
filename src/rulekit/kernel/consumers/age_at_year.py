@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 
 from . import ConsumerContext, consumer
+from ..model import AgeAtYear
 
 
 def _calendar_year(raw, ctx: ConsumerContext, *, source: str) -> float | None:
@@ -52,7 +53,6 @@ def _project_entity(
 
     from ..answer import Answer
     from ..evaluate import evaluate
-    from ..model import AgeAtYear
 
     candidates = [
         fact
@@ -125,7 +125,8 @@ def _project_entity(
     return value, sources_text
 
 
-@consumer("age-at-year")
+@consumer("age-at-year", applicable_query=lambda s, q, reg:
+          not (q.get("entity") and q.get("target_marker")) or bool(s.by_kind(AgeAtYear)))
 def age_at_year(ctx: ConsumerContext):
     from ..answer import Answer
 

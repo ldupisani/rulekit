@@ -10,11 +10,46 @@ from ..totals import _sign
 from ..reference_identity import reference_from_unit
 
 
-@consumer("stated-activity", time_scoped=True)
+def _paused_duration(ctx):
+    from .activity_account import continuation_assumption
+    from ..composition_evidence import closed_evidence
+    from ..evidence_selection import Selection
+    from ..evaluate import evaluate
+    from ..learn import _lemma
+    from ..temporal import PAST, logic_perspective
+
+    q = ctx.query
+    rows = sorted(ctx.store.by_kind(ActivityAccountEvidence), key=lambda r: r.position)
+    if len(rows) != 2 or not closed_evidence(ctx, rows, [(r, [r.value]) for r in rows]):
+        return decline("the question requires two linked activity intervals")
+    first, second = rows
+    event = first.provenance.attribution
+    heads = [u for u in ctx.premises[first.provenance.sentence].units
+             if u.sense() == "verb" and _lemma(u) == q["verb"]]
+    if (not event or event.event_kind != "following-pause" or event.actor != first.entity_ref
+            or second.marker != "additional-duration" or first.provenance.sentence != second.provenance.sentence
+            or q.get("pause") and event.subject != ctx.query_reference("pause")
+            or any(r.entity_ref != ctx.query_reference() or r.measure != q["measure"] or r.verb != q["verb"]
+                   or r.kind != "activity-account-duration" for r in rows)
+            or len(heads) != 2 or any(logic_perspective(u.surface, ctx.reg, singular=True) != PAST for u in heads)):
+        return decline("the activity and the pause must identify the same completed intervals")
+    total = q["role"] == "duration-total"
+    value = evaluate("first + second" if total else "second",
+                     dict(first=first.value, second=second.value), ctx.log, source=q["role"])
+    return Selection(second, (second,), (first,)).project(
+        ctx, q["role"], value, "Sum working time across the pause" if total else "Time after the pause",
+        unit=second.measure, assumptions=(continuation_assumption(second),))
+
+
+@consumer("stated-activity", time_scoped=True, applicable_query=lambda s, q, reg:
+          q.get("role") not in {"continuation", "duration-total"} or any(
+              r.marker == "additional-duration" for r in s.by_kind(ActivityAccountEvidence)))
 def activity(ctx):
     q = ctx.query
     if unscoped(ctx):
         return decline("the activity interval has an unsupported restriction")
+    if q["role"] in {"continuation", "duration-total"}:
+        return _paused_duration(ctx)
     period = period_scope(ctx.query_reference("period"), ctx.reg)
     pause = ctx.query_reference("pause")
 
@@ -71,13 +106,17 @@ def attributes(ctx):
     return stated(ctx, rows[0], labels, "named attributes", supporting=rows[1:])
 
 
-@consumer("stated-pace", time_scoped=True)
-def pace(ctx):
+def select_pace(ctx, modal):
     q = ctx.query
-    row = select(ctx, (r for r in ctx.store.by_kind(JourneyPace)
+    return select(ctx, (r for r in ctx.store.by_kind(JourneyPace)
                        if r.mode == q["verb"] and (a := r.provenance.attribution)
                        and a.actor == ctx.query_reference() and a.event_kind == "modal-pace"
-                       and a.predicate == q["modal"]), "modal-pace")
+                       and a.predicate == modal), "modal-pace")
+
+
+@consumer("stated-pace", time_scoped=True)
+def pace(ctx):
+    row = select_pace(ctx, ctx.query["modal"])
     if unscoped(ctx) or not row:
         return decline("a speed quote needs the stated modality, traveller and mode")
     for quote in ctx.store.by_kind(JourneyPace):
@@ -85,6 +124,44 @@ def pace(ctx):
         if a and a.event_kind == "modal-pace" and a.actor and a.actor.resolved:
             ctx.log.consumed_journey_keys.add(quote.key())
     return stated(ctx, row, row.value, "modal-pace", unit=f"{row.measure}/{row.per}")
+
+
+def _nested_share(ctx, rows):
+    """Select the child and its stated denominator for recall or calculation."""
+    from ..composition_evidence import closed_evidence
+    from ..evidence_selection import Selection
+    from ..evaluate import evaluate
+
+    q = ctx.query
+    child = select(ctx, (r for r in rows if r.kind == q["role"] and r.measure == q["measure"]),
+                   "nested-attribute")
+    if not child:
+        return decline("one nested attribute share is required")
+    parent = select(ctx, (r for r in rows if r.kind == "subset-parent-share"
+                          and r.provenance.sentence == child.provenance.sentence
+                          and r.measure == child.measure and r.position < child.position), "subset-parent")
+    if (not parent or not child.container_ref or child.container_ref.qualifiers != (parent.attribute,)
+            or not 0 < parent.value <= 1 or not 0 < child.value <= 1):
+        return decline("the parent must identify the denominator of the nested share")
+    requested = q["parent"], q["marker"]
+    actual = parent.attribute, child.marker
+    intersection = q.get("result") == "intersection"
+    if not (requested == actual or intersection and requested == actual[::-1]):
+        return decline("the attributes must match the requested subset")
+    selected = Selection(child, (child,), (parent,))
+    if not q.get("result"):
+        ctx.log.consumed_batch_keys.update(r.key() for r in (parent, child))
+        return stated(ctx, child, child.value, child.kind, supporting=selected.supporting)
+    if not closed_evidence(ctx, [parent, child], [(parent, [parent.value]), (child, [child.value])]):
+        return decline("the two shares must explain the whole partition")
+    if intersection:
+        value = evaluate("outer * inner", dict(outer=parent.value, inner=child.value),
+                         ctx.log, source="intersection-share")
+        detail = "Parent fraction times the conditional fraction"
+    else:
+        value = evaluate("100 * fraction", dict(fraction=child.value), ctx.log, source="conditional-share")
+        detail = "Percentage within the named subset"
+    return selected.project(ctx, q["result"], value, detail)
 
 
 def _matches(ctx, row):
@@ -140,20 +217,45 @@ def observation(ctx):
     if unscoped(ctx):
         return decline("the observation needs a fully scoped question")
     rows = list(ctx.store.by_kind(BatchEvidence))
+    if ctx.query["role"] == "subset-nested-attribute-share":
+        return _nested_share(ctx, rows)
     row = select(ctx, (r for r in rows if _matches(ctx, r)), ctx.query["role"])
     if not row:
         return decline("the requested observation is missing or ambiguous")
     support = ()
     value, unit = row.value, row.measure
-    if row.kind == "subset-nested-attribute-share":
-        # The denominator is the named subset, never the whole population.
-        parent = select(ctx, (r for r in rows if r.kind == "subset-parent-share"
-                              and r.provenance.sentence == row.provenance.sentence
-                              and r.measure == row.measure and r.position < row.position
-                              and r.attribute == ctx.query["parent"]), "subset-parent")
-        if not parent:
-            return decline("the stated share must be relative to the requested subset")
-        support, unit = (parent,), ""
+    if row.kind == "subset-parent-share":
+        from ..temporal import normalize_perspective
+        source = ctx.premises[row.provenance.sentence]
+        be = next((u for u in source.units if u.span[0] >= row.position
+                   and ctx.reg.unit_in_category(u, "copula")), None)
+        if (not be or normalize_perspective(be.surface, ctx.reg)
+                != normalize_perspective(ctx.match.slots["be"].surface, ctx.reg)):
+            return decline("the population share has a different time")
+        if not 0 < value <= 1:
+            return decline("a population fraction needs a valid share")
+        # A nested observation never supplies the whole-population share.
+        # It can bound an independently stated share of the same attribute.
+        support = []
+        for child in rows:
+            if (child.kind != "subset-nested-attribute-share" or child.measure != row.measure
+                    or not child.container_ref):
+                continue
+            parent = select(ctx, (r for r in rows if r.kind == row.kind and r.measure == child.measure
+                                  and r.provenance.sentence == child.provenance.sentence
+                                  and child.container_ref.qualifiers == (r.attribute,)), "subset-parent")
+            if not parent:
+                continue
+            if parent is row:
+                support.append(child)
+            elif child.marker == row.attribute:
+                from ..evaluate import evaluate
+                overlap = evaluate("parent * conditional", dict(parent=parent.value, conditional=child.value),
+                                   ctx.log, source="subset-intersection")
+                if not overlap <= value <= overlap + (1 - parent.value):
+                    return decline("the population share conflicts with the nested observation")
+                support.extend((parent, child))
+        unit = ""
     elif row.kind == "measured-calibration":
         value, unit = row.per_member, row.container
     elif row.kind in {"contribution-fraction", "joint-relative"}:
@@ -233,6 +335,23 @@ def cohort(ctx):
                              (0, 1) if q.get("counterpart") else (0,))), "cohort-members")
     if not group:
         return decline("no stated membership for this cohort")
+    if q.get("role") == "total":
+        from ..evidence_selection import Selection
+        from ..evaluate import evaluate
+        from ..temporal import finite_source_agrees
+        other = select(ctx, (r for r in ctx.store.by_kind(Quantity)
+                             if r.entity_ref.head == pair.entity and len(r.entity_ref.qualifiers) == 1
+                             and ctx.reg.word_in_category(r.entity_ref.qualifiers[0], "contrastive_counterpart")
+                             and r.measure == pair.measure and r.verb == group.verb
+                             and r.provenance.sentence - pair.provenance.sentence in (0, 1)), "counterpart")
+        if (not other or len(ctx.store.facts) != 3
+                or any(not finite_source_agrees(ctx, r, ctx.match.slots["aux"].surface)
+                       for r in (group, other))):
+            return decline("both groups need explicit membership counts")
+        value = evaluate("first + second", dict(first=group.value, second=other.value), ctx.log,
+                         source="cohort-total")
+        return Selection(pair, (group, other), (pair,)).project(
+            ctx, "cohort-total", value, "Sum the two contrasted memberships", unit=pair.measure)
     ctx.log.consumed_batch_keys.add(pair.key())
     return stated(ctx, group, group.value, "cohort-members", unit=pair.measure, supporting=(pair,))
 

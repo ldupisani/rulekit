@@ -93,6 +93,10 @@ def _input(ctx, row):
         ):
             raise ValueError("expected one unqualified unit quote")
         consume_unit_quotes([row], ctx.log)
+        # A native unit price is a one-item lot. A generic bill declaration
+        # lacks this guarantee and must never be used as a unit price.
+        if ctx.query["operation"] == "scale" and ctx.query.get("action") == "lot":
+            return "lot", {"price": fields["price"], "item": row.item, "count": "1", "unit_quote": True}
         return capture.kind, {"price": fields["price"], "item": row.item}
     if isinstance(row, BatchEvidence) and row.kind == "rectangle-area":
         from .stated import owns_measurement

@@ -1646,7 +1646,7 @@ def _liability_candidates(reading, unit, document):
             ) or e.measure and e.measure != opening.measure for e in (*prior, use))):
         return {}
     source = opening
-    draws = [e for e in prior if e.kind == "full-draw"]
+    draws = [e for e in prior if e.is_draw]
     if use.kind == "settlement":
         if len(prior) != 1 or opening.provenance.sentence != index - 1:
             return {}

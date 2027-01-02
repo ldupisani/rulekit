@@ -376,6 +376,7 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     indexed_path as _indexed_path,
     ordered_measurement as _ordered_measurement,
     quantity_projection as _quantity_projection,
+    activity_evidence as _activity_evidence,
     component_tally as _component_tally,
     inventory_remainder as _inventory_remainder,
     journey_duration as _journey_duration,

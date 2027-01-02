@@ -58,6 +58,8 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "Each kite costs 9 dollars. How much do 5 hats cost?",
+     "item-cost", "decline", None, "a counted price needs an explicit unit quote"),
     ("curated", "Tara had 6 cars. Tara had 4 books. She sold them all. How many cars does Tara have now?",
      "single-entity", "decline", None, "the complete pool has no established quantity for this holding"[:52]),
     ("curated", "A ticket costs 50 dollars. There is a 5 dollar surcharge. How much does the ticket cost "
@@ -325,6 +327,8 @@ GOLDEN = [
      'item-cost', 'decline', None, "0 price facts known for 'hat' — an item-cost ask nee"),
     ('gsm8k', 'How much does the scarf cost?',
      'item-cost', 'decline', None, "0 price facts known for 'scarf' — an item-cost ask n"),
+    ('curated', 'Nora orders 2 kilograms of metal for $4 per kilogram. How much did a metal cost?',
+     'item-cost', 'decline', None, 'a measured order needs the explicit unit of pricing'),
     ('curated', 'With 12 roses and 18 tulips in a garden, how many more tulips than roses does the park have?',
      'label-difference', 'decline', None, "the requested holder needs both measures"),
     ('curated', 'There are 6 roses and 10 tulips in a park. With 2 roses and 3 tulips in a garden, '

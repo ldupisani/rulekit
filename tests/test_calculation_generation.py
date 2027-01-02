@@ -911,6 +911,11 @@ def test_verified_choice_replays_only_on_the_reviewed_calculation(project, famil
     assert scenario["interpretation"] == scenario["answer"]["clarification"]["selected"] == option.id
     assert replay_ask_review(project, saved)["status"] == "current"
     assert not retest_saved_review(project, saved["id"])["validation_blockers"]
+    revised = replace(project, registry=replace(project.registry, fingerprint="revised"))
+    assert replay_ask_review(revised, saved)["status"] == "machine_reconfirmed"
+    assert not solve(text, revised.registry, interpretation=option.id).answer.committed
+    assert replay_ask_review(revised, dict(saved, registry_fingerprint="another"))["status"] == "regressed"
     scenario.update(text=changed, question=changed)
+    assert replay_ask_review(revised, saved)["status"] == "regressed"
     assert replay_ask_review(project, saved)["status"] == "regressed"
     assert not solve(text, project.registry).answer.committed

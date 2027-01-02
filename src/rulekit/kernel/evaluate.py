@@ -47,8 +47,8 @@ class LogEntry:
 @dataclass
 class ArithmeticLog:
     entries: list[LogEntry] = field(default_factory=list)
-    # A counted interval in the question must match the observed denominator.
-    period_operands: dict[tuple[int, int], float] = field(default_factory=dict)
+    # Numeric operands consumed directly from a specific (sentence, unit) mention.
+    source_operands: dict[tuple[int, int], float] = field(default_factory=dict)
     consumed_currency_price_keys: set[tuple] = field(default_factory=set)
     consumed_commercial_term_keys: set[tuple] = field(default_factory=set)
     consumed_component_keys: set[tuple] = field(default_factory=set)

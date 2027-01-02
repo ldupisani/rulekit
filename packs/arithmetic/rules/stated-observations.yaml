@@ -393,3 +393,106 @@ asks:
   satisfies: {be: [subject], greater: [standard]}
   disambiguates: [power, unit, greater, be, site, other]
   resolves: {consumer: stated-observation, role: owned-area-comparison, entity: '{site}', measure: '{unit}', container: '{other}', scale: '{scale.value}'}
+
+- id: ask/paired-cohort-total
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      domains: {first: [4, 6, 8], second: [5, 7, 9]}
+      question: {item: players, group: teams, aux: do, both: both, have: have, total: total}
+      steps:
+        - rule: arithmetic/one-contrasted-cohort-membership
+          slots: {group: one team, have: has, members: '@first players'}
+        - rule: arithmetic/counterpart-cohort-membership
+          slots: {group: the other team, have: has, members: '@second players'}
+  match:
+    question:
+    - *how
+    - *many
+    - *member
+    - {slot: aux, cat: present_do_support, generation_forms: [do]}
+    - {slot: both, cat: joint_pair_quantifier}
+    - {slot: group, cat: variable_size_collective, uncounted: true, number: plural, bare: true}
+    - *have
+    - {lit: in, consume_skipped: true}
+    - {slot: total, cat: prepositional_group_total_marker}
+    - *stop
+  where: [{number_compatible: [group, aux]}]
+  satisfies: {both: [collection], have: [subject, dobj]}
+  resolves: {consumer: stated-cohort, role: total, entity: '{group}', measure: '{item}', verb: '{have}'}
+
+- id: ask/combined-item-count
+  generation: {slot_categories: {first: fruit, second: writing_implement}}
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: first, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
+    - {slot: conjunction, cat: holder_list_conjunction}
+    - {slot: second, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
+    - {slot: aux, cat: present_do_support, generation_forms: [does]}
+    - {slot: owner, type: name}
+    - *have
+    - {lit: in, consume_skipped: true}
+    - {slot: total, cat: prepositional_group_total_marker}
+    - *stop
+  where: [{distinct: [first, second]}, {number_compatible: [owner, aux]}]
+  satisfies: {have: [subject, dobj]}
+  resolves: {consumer: combined-item-count, entity: '{owner}', first: '{first}', second: '{second}', verb: '{have}'}
+
+- id: ask/activity-after-pause
+  match:
+    question:
+    - *how
+    - *many
+    - *duration
+    - &past_activity {slot: aux, cat: past_factual_auxiliary}
+    - *who
+    - *activity
+    - {slot: after, cat: temporal_after_preposition, generation_forms: [after]}
+    - {role: definite_article, consume_skipped: true}
+    - {slot: pause, cat: activity_pause_noun, number: singular, uncounted: true, bare: true}
+    - *stop
+  where: *agree
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [actor]
+      domains: {first: [15, 20, 30], second: [5, 8, 10]}
+      question: {item: minutes, aux: did, who: '@actor', action: write, after: after, pause: break}
+      steps:
+        - rule: arithmetic/paused-account-activity-intervals
+          slots: {who: '@actor', activity: wrote, first: '@first minutes', took: took, break: break,
+                  activity2: wrote, second: '@second minutes', more: longer}
+  satisfies: {action: [subject]}
+  resolves: {consumer: stated-activity, role: continuation, entity: '{who}', measure: '{item}',
+             verb: '{action}', pause: '{pause}'}
+
+- id: ask/total-activity-duration
+  match:
+    question:
+    - *how
+    - *many
+    - *duration
+    - *past_activity
+    - *who
+    - *activity
+    - {lit: in, consume_skipped: true}
+    - {slot: total, cat: prepositional_group_total_marker}
+    - *stop
+  where: *agree
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [actor]
+      domains: {first: [15, 20, 30], second: [5, 8, 10]}
+      question: {item: minutes, aux: did, who: '@actor', action: write, total: total}
+      steps:
+        - rule: arithmetic/paused-account-activity-intervals
+          slots: {who: '@actor', activity: wrote, first: '@first minutes', took: took, break: break,
+                  activity2: wrote, second: '@second minutes', more: longer}
+  satisfies: {action: [subject]}
+  resolves: {consumer: stated-activity, role: duration-total, entity: '{who}', measure: '{item}', verb: '{action}'}

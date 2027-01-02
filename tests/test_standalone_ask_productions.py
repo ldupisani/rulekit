@@ -13,16 +13,35 @@ from rulekit.kernel.engine import solve
 from rulekit.validation.generation_coverage import SEEDS, _question_read
 
 INDEPENDENT = (
+    "ask/class-quantity-difference",
+    "ask/combined-item-count",
+    "ask/credit-used",
+    "ask/dated-population",
+    "ask/distributed-giver-total",
+    "ask/located-role-holder",
+    "ask/located-role-verdict",
+    "ask/paid-material-rate",
+    "ask/population-attribute-fraction",
+    "ask/role-at-site",
+    "ask/verbal-site-actors",
     "ask/combined-ordinal-event-count",
     "ask/completed-extent-total",
+    "ask/conditional-attribute-percentage",
+    "ask/credit-limit",
     "ask/current-sales-value",
     "ask/cyclic-saving-average-tasks",
     "ask/cyclic-saving-average-tasks-funding-goal",
+    "ask/dated-allocation-basis",
+    "ask/distributed-giver-count",
+    "ask/distributive-class-quantity",
     "ask/equal-pooled-stock-imperative",
+    "ask/formula-per-specimen",
     "ask/how-many-active-one-period-span",
     "ask/how-many-active-per-period",
     "ask/how-many-combined-cardinal-pronoun",
     "ask/how-much-combined-cardinal-pronoun",
+    "ask/inclusive-threshold-percentage",
+    "ask/intersection-fraction",
     "ask/joint-event-count",
     "ask/located-inventory-remainder-imperative",
     "ask/measured-count-total-2-imperative",
@@ -31,21 +50,29 @@ INDEPENDENT = (
     "ask/measured-count-total-3-imperative-elliptical",
     "ask/measured-count-total-3-interrogative",
     "ask/measured-count-total-3-interrogative-elliptical",
+    "ask/measured-quote-unit-price",
     "ask/measured-remainder-how-long-relative",
     "ask/measured-remainder-is-dimension-relative",
+    "ask/measured-sample-size",
     "ask/opening-account-progress-current",
     "ask/opening-account-progress-deictic",
     "ask/opening-account-progress-relative",
     "ask/overlap-removal-total",
+    "ask/owned-chemical-mass",
     "ask/partitioned-item-expenditure",
+    "ask/payment-date-by-amount",
     "ask/population-total-periodic-amount",
     "ask/population-total-periodic-amount-rate",
     "ask/population-total-periodic-amount-rate-reference",
     "ask/population-total-periodic-amount-reference",
     "ask/projected-event-total",
+    "ask/ratio-member-fraction",
+    "ask/recurring-weekday-activity",
     "ask/relative-window-event-total",
+    "ask/remaining-goal-quantity",
     "ask/remaining-holder-measured-share",
     "ask/remaining-holder-measured-share-units",
+    "ask/role-site",
     "ask/stated-activity-duration-per-period",
     "ask/total-completed-content-extent",
     "ask/what-average-combined",
@@ -53,9 +80,20 @@ INDEPENDENT = (
     "ask/what-total-combined",
     "ask/what-total-combined-contracted",
     "ask/where-joint-event",
+    "ask/where-joint-result-separated",
 )
 # Quantities in source order. Compute independently of the solver and its proof.
 CONTEXT = {
+    "ask/total-repayments": lambda n: n[1],
+    "ask/paired-cohort-total": lambda n: n[-2] + n[-1],
+    "ask/specification-input-basis": lambda n: n[0],
+    "ask/activity-after-pause": lambda n: n[1],
+    "ask/total-activity-duration": lambda n: n[0] + n[1],
+    "ask/distributed-receipt-total": lambda n: n[0] * n[1],
+    "ask/indexed-population-size": lambda n: n[0],
+    "ask/scheduled-unit-pay": lambda n: n[0],
+    "ask/scheduled-work-duration": lambda n: n[1],
+    "ask/total-payments": lambda n: n[1],
     "ask/collection-member-count": lambda n: (n[0] + n[1] - n[2]) / 2,
     "ask/opening-account-stock-current": lambda n: n[3] + n[2] - n[0] * n[1],
     "ask/population-total-periodic-money": lambda n: n[0] * (n[1] + n[2]) / 2,
@@ -159,3 +197,16 @@ def test_standalone_production_cannot_supply_context_or_unsafe_text():
         AskGenerationDef(standalone={"question": {"who": "Dena? Cato"}})
     with pytest.raises(ValidationError, match="same roles"):
         AskGenerationDef(standalone={"variants": [[{"who": "Dena"}, {"actor": "Cato"}]], "question": {}})
+
+
+def test_dated_age_generation_requires_an_explicit_reference_year(project):
+    target = "ask/how-old-named-now"
+    with pytest.raises(GenerationError, match="reference_year"):
+        generate_ask_scenario(project, ask_id=target, scenario_mode="answerable", max_search_attempts=2)
+    for seed in SEEDS:
+        case = generate_ask_scenario(project, ask_id=target, scenario_mode="answerable", seed=seed,
+                                     reference_year=2026)
+        result, retained = _question_read(project, case)
+        assert retained and not result.deficiencies() and case.minimal
+        assert result.answer.committed and case.reference_year == 2026
+        assert not solve(case.text, project.registry).answer.committed

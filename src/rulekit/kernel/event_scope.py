@@ -277,7 +277,7 @@ def scaled_period_answer(ctx, row):
               != multiplier):
             return decline
         if count is not None:
-            ctx.log.period_operands[ctx.question.sentence_index, unit.uid] = float(count)
+            ctx.log.source_operands[ctx.question.sentence_index, unit.uid] = float(count)
     elif tail and (len(tail) != 1 or _lemma(tail[0]) != row.marker):
         return decline
     ctx.log.consumed_batch_keys.add(row.key())

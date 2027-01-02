@@ -100,20 +100,33 @@ def context(ctx):
     return choose_reference(ctx, matches)
 
 
-@consumer("stated-member-payment", time_scoped=True)
+@consumer("stated-member-payment", time_scoped=True, applicable_query=lambda s, q, reg:
+          not q.get("role") or any(r.kind == "account-product" for r in s.by_kind(BatchEvidence)))
 def member_payment(ctx):
-    if unscoped(ctx):
-        return decline("the per-member payment needs an unambiguous event")
-    actor, recipient = ctx.query_reference("actor"), ctx.query_reference("recipient")
-    rows = [r for r in ctx.store.by_kind(BatchEvidence)
-            if r.kind == "account-product" and (a := r.provenance.attribution)
-            and a.actor and a.recipient and a.subject and r.per_member > 0]
-    row = select(ctx, (r for r in rows if (a := r.provenance.attribution)
-                       and a.predicate == ctx.query["verb"] and a.actor == actor
-                       and a.recipient == recipient), "member-payment")
-    if not row:
-        return decline("one explicit payment must match both participants")
-    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    from ..evaluate import evaluate
+    from ..transfers_and_fills import select_member_payment
+
+    selected = select_member_payment(ctx)
+    if selected.failure:
+        return selected.decline()
+    row = selected.value
+    role = ctx.query.get("role")
+    if role == "actor":
+        from .event_attribution import _source_phrase
+        span = row.provenance.attribution.recipient_span
+        if not span:
+            return decline("the recipient must be named")
+        ctx.log.consumed_batch_keys.add(row.key())
+        value = _source_phrase(ctx.premises[row.provenance.sentence], span)
+        return stated(ctx, row, value, "payment-recipient")
+    if role in {"received", "given"}:
+        amount = evaluate("count * payment", dict(count=row.value, payment=row.per_member),
+                          ctx.log, source="distributed-receipt")
+        return selected.project(ctx, "distributed-receipt", amount,
+                                "Each giver made the stated payment", unit=row.measure)
+    ctx.log.consumed_batch_keys.add(row.key())
+    if role == "givers":
+        return stated(ctx, row, row.value, "giver-count", unit=row.provenance.attribution.actor.head)
     return stated(ctx, row, row.per_member, "member-payment", unit=row.measure)
 
 

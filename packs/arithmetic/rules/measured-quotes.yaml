@@ -1,5 +1,27 @@
 format: rulekit/rules@1
 rules:
+- id: arithmetic/measured-payment-rate
+  phase: read
+  generation_profiles:
+    - {slots: {item: solid_material_resource, unit: bulk_mass_unit}}
+    - {slots: {item: beverage, unit: liquid_volume_liter}}
+  match:
+    sentence:
+    - {slot: who, type: name, at_start: true}
+    - {slot: act, cat: payment_verb, finite_form: true, generation_forms: [paid]}
+    - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
+    - {lit: per}
+    - {slot: unit, cat: resource_measure_unit, uncounted: true, bare: true, number: singular}
+    - {lit: of}
+    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {lit: '.', consume_skipped: true}
+  where: [{number_compatible: [who, act]}]
+  consumes: [act, amount]
+  satisfies: {act: [subject, dobj]}
+  emits:
+  - {fact: batch_evidence, kind: measured-payment-rate, entity: '{who}', verb: '{act}',
+     value: amount, measure: '{amount}', position: '{amount.span_start}', container: '{item}', marker: '{unit}',
+     temporal_perspective: '{act.surface}', attribution: {predicate: act, actor: who, subject: item}}
 - id: arithmetic/measured-item-quote
   phase: read
   match:
@@ -224,3 +246,39 @@ asks:
   - all
   - cost
   - total
+
+- id: ask/measured-quote-unit-price
+  generation:
+    slot_categories: {unit: volume_measure, material: volume_partitive_substance}
+  match:
+    question:
+      - {lit: how, at_start: true}
+      - {lit: much}
+      - {slot: aux, cat: present_do_support, generation_forms: [does]}
+      - {role: indefinite_article, consume_skipped: true}
+      - {slot: unit, cat: resource_measure_unit, number: singular, uncounted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: verb, cat: price_verb, bare_form: true}
+      - {lit: '?', consume_skipped: true}
+  where: [{number_compatible: [unit, aux]}]
+  satisfies: {verb: [subject]}
+  resolves: {consumer: measured-quote-total, operation: basis, material: '{material}', unit: '{unit}'}
+
+- id: ask/paid-material-rate
+  generation: {slot_categories: {item: solid_material_resource, unit: bulk_mass_unit}}
+  match:
+    question:
+    - {lit: how, at_start: true}
+    - {lit: much}
+    - {slot: aux, cat: past_factual_auxiliary}
+    - {slot: who, type: name}
+    - {slot: action, cat: payment_verb, bare_form: true}
+    - {lit: per}
+    - {slot: unit, cat: resource_measure_unit, number: singular, uncounted: true, bare: true}
+    - {lit: of}
+    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  where: [{number_compatible: [who, aux]}]
+  satisfies: {action: [subject, dobj]}
+  resolves: {consumer: paid-material-rate, entity: '{who}', verb: '{action}', unit: '{unit}', item: '{item}'}

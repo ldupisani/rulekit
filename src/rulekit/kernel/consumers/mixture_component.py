@@ -77,6 +77,11 @@ def mixture_component(ctx: ConsumerContext):
                 "invalid mixture amount or fraction")
         samples = [e for e in evidence if e.kind == "sample"]
         shares = [e for e in evidence if e.kind == "share"]
+        size = ctx.query.get("result") == "sample"
+        if size:
+            require(len(shares) == 1 and len(evidence) == 2 and len(ctx.store.facts) == 2,
+                    "sample recall needs one unchanged measured mixture")
+            target_component = shares[0].component
         require(samples and len(samples) == len(shares), "each sample needs exactly one component share")
         def reference(row, role):
             return getattr(row, role + "_reference") or flat_reference(getattr(row, role))
@@ -250,6 +255,13 @@ def mixture_component(ctx: ConsumerContext):
             require(dimension(unit) == sample.dimension, "requested quantity has an incompatible dimension")
             factor = 1.0 if unit == sample.measure else ctx.reg.conversions.get((sample.measure, unit))
             require(factor is not None, "no compatible mixture unit conversion is declared")
+            if size:
+                from ..evidence_selection import Selection
+                require(sample.total is not None, "the amount of mixture is unknown")
+                value = calculate("total * factor", total=sample.total, factor=factor)
+                ctx.log.consumed_mixture_keys.update(r.key() for r in evidence)
+                return Selection(sample, tuple(samples), tuple(shares)).project(
+                    ctx, "sample-amount", value, "Measured sample in the requested unit", unit=unit)
             value = calculate("component * factor", component=sample.component, factor=factor)
             explanation = f"{sample.component:g} {sample.measure} × {factor:g} = {value:g} {unit}"
         require(math.isfinite(value), "mixture calculation is not finite")

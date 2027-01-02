@@ -45,6 +45,22 @@ def reference_lookup(ctx: ConsumerContext):
             "decline", None,
             f"no reference fact for the {attribute!r} of {entity!r}{when}",
         )
+    from ..model import BatchEvidence
+    policies = list(ctx.store.by_kind(BatchEvidence))
+    if ctx.query.get("consumer") == "reference-lookup" and any(p.kind == "reference-allocation" for p in policies):
+        from .class_measures import membership, unique, Incomplete, complete, step
+        from ..evidence_selection import Selection
+        from .stated import decline, unscoped
+        try:
+            policy = unique(policies, "population policy")
+            if unscoped(ctx) or (policy.attribute, policy.year) != (attribute, year):
+                return decline("the lookup needs the policy attribute and year")
+            evidence = (*membership(ctx.store, ctx.reg, entity, policy.entity), policy)
+            complete(ctx, [step("population-policy", evidence)])
+        except Incomplete as exc:
+            return decline(str(exc))
+        return Selection(policy, evidence).project(
+            ctx, "reference-population", value, f"Frozen {attribute} of {entity} in {year}")
     when = f" in {year}" if year is not None else ""
     return Answer(
         "number", float(value),

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from copy import copy
 from fractions import Fraction
 from dataclasses import dataclass, field, replace
 from functools import cached_property
@@ -640,8 +641,14 @@ class Registry:
 
     @property
     def choice_fingerprint(self) -> str:
-        """A removal control tests the same project and the same explicit choice."""
+        """Identity used to check an explicit choice, including removal controls."""
         return self.__dict__.get("_choice_fingerprint", self.fingerprint)
+
+    def for_choice_replay(self, fingerprint: str) -> "Registry":
+        """Replay a recorded choice against current rules under its original project identity."""
+        view = copy(self)
+        view.__dict__["_choice_fingerprint"] = fingerprint
+        return view
 
     def _filtered(self, scope: str, *, rules=None, asks=None) -> "Registry":
         # A view has its own cache identity. Never copy _disk_revision, computed

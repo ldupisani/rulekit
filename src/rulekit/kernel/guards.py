@@ -627,7 +627,7 @@ def _check_number(
                         and not unit.features.get("phrase_only")):
                     own_values[value] -= 1
                 elif (used_cost_mentions.get((reading.sentence_index, unit.uid)) != value
-                      and log.period_operands.get((reading.sentence_index, unit.uid)) != value):
+                      and log.source_operands.get((reading.sentence_index, unit.uid)) != value):
                     pending.append((unit, kind, value))
             for unit, kind, value in pending:
                 if own_values[value] > 0:

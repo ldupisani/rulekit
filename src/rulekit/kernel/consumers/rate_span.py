@@ -50,6 +50,10 @@ def rate_span(ctx: ConsumerContext):
     scope_error = unsupported_rate_scope(ctx.query, allow_population_owner=True)
     if scope_error:
         return Answer("decline", None, scope_error)
+    from .activity_evidence import special_span
+    projected = special_span(ctx)
+    if projected is not None:
+        return projected
     rates = matching_rates(ctx, measure)
     if len(rates) == 0 and "span_unit" not in ctx.query:
         from .single_entity import _resolve_flat_pay_adjustment

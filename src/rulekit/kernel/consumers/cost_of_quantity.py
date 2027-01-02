@@ -9,14 +9,14 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
-from ..pricing import resolve_unit_quotes, consume_unit_quotes
+from ..pricing import consume_unit_quotes
 
 
 @consumer("cost-of-quantity", time_scoped=True)
 def cost_of_quantity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
-    from ..model import Predication, Price, Quantity
+    from ..model import Predication, Quantity
     from ..source_coverage import uncovered_units
     from .stated import decline
 
@@ -29,18 +29,13 @@ def cost_of_quantity(ctx: ConsumerContext):
     # (the question's own count) times the item's agreed per-unit price.
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
     qty = evaluate(str(ctx.query["qty_value"]), {}, ctx.log, source="cost-of-quantity-qty")
-    prices = [p for p in ctx.store.by_kind(Price) if p.item == item]
-    price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
-    if price is None:
-        return Answer(
-            "decline", None,
-            f"{len(prices)} price facts known for {item!r} — a "
-            "cost-of-quantity ask needs exactly one",
-        )
-    target = ctx.query_reference("item")
-    if target and (not target.resolved or target.owner or target.label
-                   or target.qualifiers != ((price.qualifier,) if price.qualifier else ())):
-        return decline("the requested item description must match the unit price")
+    from .purchase_evidence import item_quote
+    selected = item_quote(ctx, item)
+    if selected is None:
+        return decline(f"0 price facts known for {item!r} — a cost-of-quantity ask needs exactly one")
+    if selected.failure:
+        return selected.decline()
+    price, prices = selected.value, selected.sources
     entity = ctx.query["entity"]
     # increment 10's invariant, reused verbatim: a buyer who
     # splits/shares the cost with someone else means the raw qty *

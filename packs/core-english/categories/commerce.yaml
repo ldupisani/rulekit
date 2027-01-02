@@ -227,6 +227,7 @@ categories:
     parent: noun
     includes: [counted_holding_item, stock_package, bulk_goods_container]
     notes: Animals, goods, or freight items tracked in a periodic depletion inventory.
+  capacity_container: {parent: noun, includes: [bulk_goods_container, fill_container_noun]}
   fill_container_noun:
     parent: noun
     includes: [sized_quantity_container, storage_fixture_container, labeled_cohort_source]

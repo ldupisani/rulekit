@@ -139,6 +139,28 @@ Consumers use the query, facts, registry and reading evidence. They may return
 a [scalar](glossary.md#scalar), a labelled numeric series, [witness](glossary.md#witness) statuses, a logical [verdict](glossary.md#verdict), a
 proof, or a decline. They do not parse problem-specific prose.
 
+When several questions depend on the same evidence, a domain selector can
+return a [`Selection[T]`](../src/rulekit/kernel/evidence_selection.py).
+It carries the selected value, the source occurrences and any supporting
+facts. A selector returns `None` when its domain is absent. Once the domain
+applies, ambiguous or incomplete evidence blocks that reading. The consumer
+chooses which value to report and builds the proof from the selected facts.
+For example, a relative order line needs the earlier line to establish its
+amount, while its quoted unit price comes from the line itself. The order
+selector checks the complete order in both cases.
+
+A dated audience can supply a recipient count even when the number of goods
+is unknown. When a transfer states both counts, its attribution keeps them
+separate. Similarly, the credit account records a ceiling, an actual draw
+and individual repayments. Only the draw establishes principal. A payment
+for a measured lot supplies an amount and a denominator. An order supplies
+a quote and leaves settlement open.
+
+A direct interval can supply an average from its two operands. Questions
+that leave the reporting interval implicit, treat an hour as paid work, or
+refer to a plan's intended output use the [assumption policy](assumptions.md).
+A dated age relative to the present requires the caller's reference year.
+
 ### 5. Guard the commitment
 
 A proposed answer passes structural and evidence-accounting guards. Numeric

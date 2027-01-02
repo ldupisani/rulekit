@@ -141,6 +141,11 @@ ordinary reading reproduces the declared result.
 | Time | `weekly-working-day-schedule` | Check which week the workdays cover and whether the same schedule repeats. Keep exceptional trips separate. |
 | Time | `four-week-month` | Convert a weekly rate to a monthly total using four weeks per month only when no calendar month is named. Offer confirmation under ordinary reading. |
 | Time | `activity-session-day-scope` | When an activity states a weekly visit frequency alongside a per-day duration, scope *"each day"* to the stated visit days under word-problem reading and prompt for visit-days vs. seven-day week under ordinary reading. |
+| Time | `described-activity-interval` | Bind an otherwise unbounded output or duration question to the single stated activity interval. A recurring cadence cannot establish a completed batch. |
+| Time | `additional-activity-duration` | Treat the continuation after a pause as additional working time. Exclude the pause from the total. |
+| Time | `paid-working-time` | Count the requested hours as paid work within the stated schedule. A pay rate alone cannot establish attendance. |
+| Plans | `planned-output` | Report the target of the adopted specification. Completion remains unknown. |
+| Time | `sustained-travel-pace` | For a distance someone can travel, confirm they can maintain the quoted pace for the full requested duration. A capability alone establishes no completed trip. |
 | Time | `constant-speed-at-stated-maximum` | When a maximum speed is stated and a question assumes constant speed without naming another speed, equate the constant speed to the stated maximum under word-problem reading and prompt under ordinary reading. |
 | Time | `distributive-occasion-dose` | When a single fractional or counted dose precedes two conjoined daily occasions (*"in the morning and before bed"*), apply the dose to each occasion under word-problem reading and offer per-occasion vs. combined readings under ordinary reading. |
 | Rates | `generic-vehicle-fuel-rate` | Apply a generic class fuel-consumption statement (*"A car uses..."*) to a specific owner's vehicle of the same class under word-problem reading and confirm under ordinary reading. |

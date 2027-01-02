@@ -38,17 +38,17 @@ def test_independent_clauses_preserve_both_sources(project):
         assert rule.id in targets, rule.id
         row = examples.get(rule.id)
         if row is None:
-            # An old reading may have been retired while the grammatical
-            # clause is still supported. Reuse only its surface as a stress
-            # test. Require separate proof of the new semantics from the
-            # current reader, without assigning it a human verdict.
-            row = retired[rule.id]
+            # Use the retired surface where available. A new clause without
+            # a review needs a direct proof and still has to compose.
+            row = retired.get(rule.id)
             recall = next(t for t in coverage.targets["direct"][rule.id]
                           if t.verification == "recall" and t.evidence == "proof")
             current = solve(f"{recall.premise} {recall.question}", project.registry)
             assert current.answer.committed and current.value == recall.expect
             assert any(f.provenance.source == rule.id for step in current.answer.proof.steps
                        for f in step.evidence)
+            if row is None:
+                row = dict(sentence=recall.premise, context_before=[], context_after=[])
         clause = row["sentence"].strip().rstrip(".;:,")
         before, after = row["context_before"], row["context_after"]
 

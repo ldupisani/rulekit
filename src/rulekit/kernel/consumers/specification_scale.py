@@ -25,6 +25,29 @@ def consume(ctx):
         by_kind[row.kind].append(row)
     if any(len(group) != 1 for group in by_kind.values()):
         return decline('each specification role must have one definition')
+    if ctx.query.get("role") == "basis":
+        from ..composition_evidence import closed_evidence
+        from ..evidence_selection import Selection
+        from ..temporal import finite_source_agrees
+        from ..learn import _lemma
+        if "reference" not in by_kind or set(by_kind) - {"reference", "application"}:
+            return decline("a single counted specification is required")
+        source, = by_kind["reference"]
+        q = ctx.query
+        basis = ctx.query_number("count")
+        verbs = [_lemma(u) for u in ctx.premises[source.provenance.sentence].units if u.sense() == "verb"]
+        if ((source.scope, source.measure, source.output_measure, source.output_value) !=
+                (q["scope"], q["input_item"], q["output_item"], basis)
+                or source.input_item != source.measure or source.output_item != source.output_measure
+                or verbs != [q["verb"]] or not finite_source_agrees(ctx, source, ctx.match.slots["aux"].surface)
+                or any(r.scope != source.scope or r.output_item != source.output_item for r in rows)
+                or not closed_evidence(ctx, rows, [(r, [r.value, r.output_value] if r is source
+                                                     else [r.output_value]) for r in rows], question_values=[basis])):
+            return decline("the specification must match the requested input and output basis")
+        ctx.log.consumed_component_keys.update(r.key() for r in rows)
+        value = evaluate("input", dict(input=source.value), ctx.log, source="specification-basis")
+        return Selection(source, (source,)).project(ctx, "specification-basis", value,
+                                                   "Input for the specified output count", unit=source.measure)
     expected = defaultdict(Counter)
     if set(by_kind) == {'reference', 'application'}:
         reference, target = by_kind['reference'][0], by_kind['application'][0]
@@ -97,3 +120,36 @@ def consume(ctx):
         return decline('the requested input unit is not convertible')
     ctx.log.consumed_component_keys.update(r.key() for r in rows)
     return Answer('number', value, 'Apply the stated input/output ratio to the explicitly adopted output demand.')
+
+
+def planned_output(ctx):
+    """Project the goal of an adopted specification without asserting completion."""
+    from ..answer import AnswerAssumption
+    from ..composition_evidence import closed_evidence
+    from ..evidence_selection import Selection
+    from ..learn import _lemma
+    from ..temporal import PRESENT, factual_perspective, logic_perspective
+    from .stated import decline, unscoped
+
+    rows = sorted(ctx.store.by_kind(SpecificationEvidence), key=lambda r: r.provenance.sentence)
+    if [r.kind for r in rows] != ["reference", "application"]:
+        return None
+    source, target = rows
+    aux = ctx.match.slots.get("aux")
+    if not aux or factual_perspective(aux.surface, ctx.reg) != PRESENT:
+        return None
+    actions = [u for u in ctx.premises[target.provenance.sentence].units if u.sense() == "verb"]
+    if (unscoped(ctx) or target.entity != ctx.query["entity"] or target.scope != source.scope
+            or source.output_item != target.output_item or target.output_measure != target.output_item
+            or target.output_item != ctx.query["measure"] or ctx.query.get("measure_qualifier")
+            or len(actions) != 2 or logic_perspective(actions[0].surface, ctx.reg) != PRESENT
+            or _lemma(actions[1]) != ctx.query["verb"] or source.output_measure != target.output_measure
+            or not closed_evidence(ctx, rows, [(source, [source.value, source.output_value]),
+                                               (target, [target.output_value])])):
+        return decline("the target must match the actor and purpose of the adopted plan")
+    assumption = AnswerAssumption("planned-output", "Report the intended output of the plan. Completion is unknown.",
+                                  (target.provenance.sentence,))
+    ctx.log.consumed_component_keys.update(r.key() for r in rows)
+    return Selection(target, (target,), (source,)).project(
+        ctx, "planned-output", target.output_value, assumption.description,
+        unit=target.output_measure, assumptions=(assumption,))

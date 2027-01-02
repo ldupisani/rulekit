@@ -46,19 +46,27 @@ variants:
     quantities: [{slot: span, min: 2, max: 12}]
 rules:
 - id: arithmetic/work-pay-and-schedule
+  generation_profiles:
+    - {slots: {who: paid_occupation, unit: rate_hour_unit, extent: rate_hour_unit, period: calendar_week_unit}}
+  generation_quantities:
+    - {slot: pay, min: 8, max: 40}
+    - {slot: extent, min: 10, max: 40}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: work, cat: crew_activity, finite_form: true}
     - {lit: for}
-    - {slot: pay, cat: currency_unit, counted: true, bare: true}
+    - {slot: pay, cat: currency_unit, counted: true, bare: true, generation_forms: [10 dollars, 15 dollars, 20 euros]}
     - opt: [{lit: per}]
+      generation_include: true
     - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
     - {lit: and}
     - {slot: extent, cat: duration_measure, counted: true, bare: true}
     - opt: [{lit: per}]
+      generation_include: true
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {lit: at}
       - {slot: owner, cat: possessive_determiner}
       - {slot: occupation, cat: employment_context, uncounted: true}
@@ -230,3 +238,51 @@ asks:
   resolves: {consumer: quantity-projection, mode: dimension, entity: '{who}', dimension: '{dimension}',
              span_unit: '{elapsed}', span_value: '{elapsed.value}'}
   satisfies: {be: [subject]}
+
+- id: ask/scheduled-work-duration
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario: &schedule
+      names: [actor]
+      domains: {pay: [10, 15, 20], hours: [12, 16, 24, 32]}
+      question: {unit: hours, period: week, aux: does, who: '@actor', work: work}
+      steps:
+        - rule: arithmetic/work-pay-and-schedule
+          slots: {who: '@actor', work: works, pay: '@pay dollars', unit: hour, extent: '@hours hours', period: week}
+          include: [per]
+  match:
+    question:
+      - {lit: how, at_start: true}
+      - {lit: many}
+      - {slot: unit, cat: duration_measure, uncounted: true, bare: true, number: plural}
+      - {slot: aux, cat: present_do_support, generation_forms: [does]}
+      - {slot: who, type: name}
+      - {slot: work, cat: crew_activity, bare_form: true}
+      - {role: distributive_rate, consume_skipped: true}
+      - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
+      - {lit: '?', consume_skipped: true}
+  where: [{number_compatible: [who, aux]}]
+  satisfies: {work: [subject, dobj]}
+  resolves: {consumer: schedule-basis, role: hours, entity: '{who}', verb: '{work}', unit: '{unit}', period: '{period}'}
+
+- id: ask/scheduled-unit-pay
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      <<: *schedule
+      question: {aux: does, who: '@actor', verb: earn, unit: hour}
+  match:
+    question:
+      - {lit: how, at_start: true}
+      - {lit: much}
+      - {slot: aux, cat: present_do_support, generation_forms: [does]}
+      - {slot: who, type: name}
+      - {slot: verb, cat: wage_verb, bare_form: true}
+      - {role: distributive_rate, consume_skipped: true}
+      - {slot: unit, cat: duration_measure, uncounted: true, bare: true, number: singular}
+      - {lit: '?', consume_skipped: true}
+  where: [{number_compatible: [who, aux]}]
+  satisfies: {verb: [subject]}
+  resolves: {consumer: schedule-basis, role: wage, entity: '{who}', unit: '{unit}'}

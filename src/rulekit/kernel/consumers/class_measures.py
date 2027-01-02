@@ -14,11 +14,14 @@ from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..composition_evidence import finish_batch_answer
 from ..dimensions import bind_count_to_dimension, canonical_units
 from ..evaluate import evaluate, EvaluationError
+from ..evidence_selection import Selection
 from ..membership import CLASS_OPENINGS, class_claims, current_memberships, current_source, role_evidence
 from ..model import BatchEvidence, Quantified, QuantifiedQuantity, Quantity, VerbalRelation
 from ..properties import Measurement, evaluate_property, PropertyError
 from ..temporal import PAST, PRESENT, logic_perspective
 from ..totals import _entity_total
+
+UNIFORM_DESCRIPTIONS = {"formula-content", "uniform-content", "uniform-mass"}
 
 
 class Incomplete(ValueError):
@@ -186,11 +189,114 @@ def holding_statistic(ctx):
         return Answer("decline", None, str(exc))
 
 
+@consumer("class-quantity", require_clean_store=True, require_no_assumptions=True,
+          applicable=lambda s: bool(s.by_kind(QuantifiedQuantity)))
+def class_quantity(ctx):
+    from .stated import stated, decline
+    rows = list(ctx.store.by_kind(QuantifiedQuantity))
+    if len(rows) != 1:
+        return decline("one unqualified quantity law is required")
+    row, = rows
+    if "base" in ctx.query:
+        from ..model import QuantifiedAdjustment, ClassRefinement
+        from ..patterns import _polarity_of
+        from .stated import select, unscoped
+        q = ctx.query
+        link = select(ctx, (r for r in ctx.store.by_kind(ClassRefinement)
+                            if (r.subclass, r.superclass) == (q["cls"], q["base"])), "refinement")
+        adjustment = select(ctx, ctx.store.by_kind(QuantifiedAdjustment), "class-adjustment")
+        if (not link or not adjustment or unscoped(ctx)
+                or (row.cls, row.measure, row.verb) != (q["base"], q["measure"], q["verb"])
+                or (adjustment.cls, adjustment.measure, adjustment.verb) != (q["cls"], row.measure, row.verb)
+                or adjustment.offset * _polarity_of(ctx.match.slots["delta"], ctx.reg) <= 0
+                or row.value + adjustment.offset < 0
+                or not all(current_source(r, ctx.reg) for r in (row, adjustment, link))):
+            return decline("the adjustment must refine the requested baseline in the requested direction")
+        return stated(ctx, adjustment, abs(adjustment.offset), "class-difference",
+                      unit=row.measure, supporting=(row, link))
+    if ((row.cls, row.measure, row.verb) != tuple(ctx.query[k] for k in ("cls", "measure", "verb"))
+            or not current_source(row, ctx.reg)):
+        return decline("the class, item and current predicate must agree")
+    try:
+        # A named member can instantiate the law. Its own inventory must
+        # never substitute for, or modify, the universal quantity.
+        steps = [step("class-quantity", [row])]
+        for entity in dict.fromkeys(q.entity for q in ctx.store.by_kind(Quantity)):
+            value, opening = current(ctx, entity, row.measure)
+            require(row in opening.evidence and value == row.value, "unrelated or adjusted holding")
+            steps.append(opening)
+        contents = list(ctx.store.by_kind(BatchEvidence))
+        if contents:
+            content = unique(contents, "uniform description")
+            require(content.entity == row.measure and content.kind in UNIFORM_DESCRIPTIONS
+                    and current_source(content, ctx.reg), "unrelated description")
+            steps.append(step("object-description", [content]))
+        complete(ctx, steps)
+    except Incomplete as exc:
+        return decline(str(exc))
+    ctx.log.consumed_batch_keys.update(c.key() for c in contents)
+    return stated(ctx, row, row.value, "class-quantity", unit=row.measure, supporting=tuple(contents))
+
+
+def specimen(ctx, content, steps):
+    """Count one explicitly uniform specimen or all specimens of an established holder."""
+    q = ctx.query
+    each = q["operation"] == "specimen"
+    require(content.measure == q["unit"] and content.attribute == q["formula"]
+            and (not each or content.entity == q["item"]), "different specimen, unit or substance")
+    if each:
+        if ctx.store.by_kind(Quantity):
+            owner = unique((r.entity for r in ctx.store.by_kind(Quantity)
+                            if r.measure == content.entity), "specimen owner")
+            _, opening = current(ctx, owner, content.entity)
+            steps.append(opening)
+        elif ctx.store.by_kind(QuantifiedQuantity):
+            law = unique(ctx.store.by_kind(QuantifiedQuantity), "class quantity")
+            require(law.measure == content.entity and current_source(law, ctx.reg)
+                    and not law.provenance.assumption, "unrelated class quantity")
+            steps.append(step("class-quantity", [law]))
+        value = content.value
+    else:
+        count, opening = current(ctx, q["entity"], content.entity)
+        steps.append(opening)
+        value = multiply(ctx, count, content.value)
+    steps.append(step("specimen-content", [content], value=value, unit=content.measure))
+    return value, content.measure
+
+
+def inherited_count(ctx):
+    """A uniform description is compatible with the count of its objects."""
+    from ..temporal import factual_perspective
+    q = ctx.query
+    aux = ctx.match.slots.get("aux") if ctx.match else None
+    contents = [r for r in ctx.store.by_kind(BatchEvidence) if r.entity == q["measure"]
+                and r.kind in UNIFORM_DESCRIPTIONS]
+    if not (contents and ctx.store.by_kind(QuantifiedQuantity) and aux
+            and ctx.reg.word_in_category(q.get("verb", ""), "plain_have_state")):
+        return None
+    try:
+        require(not q.get("measure_qualifier") and factual_perspective(aux.surface, ctx.reg) == PRESENT
+                and not any(r.provenance.assumption for r in ctx.store.facts), "restricted holding")
+        content = unique(contents, "uniform description")
+        count, opening = current(ctx, q["entity"], q["measure"])
+        complete(ctx, [opening, step("object-description", [content])])
+        return Selection(count, opening.evidence, (content,)).project(
+            ctx, "inherited-count", count, "Apply the class quantity to the established member",
+            unit=q["measure"], steps=(opening,))
+    except Incomplete as exc:
+        return Answer("decline", None, str(exc))
+
+
 def allocation(ctx, policy, entity, steps):
     from .reference_lookup import reference_lookup
     evidence = membership(ctx.store, ctx.reg, entity, policy.entity)
     require(all(v is not None and v > 0 and float(v).is_integer()
                 for v in (policy.year, policy.per_member, policy.value)), "invalid allocation basis")
+    if ctx.query.get("operation") == "allocation-basis":
+        require(ctx.query_number("basis") == policy.per_member, "the allocation basis differs")
+        steps.append(step("allocation-basis", [*evidence, policy], year=policy.year,
+                          basis=policy.per_member, value=policy.value))
+        return policy.value
     year = int(policy.year)
     result = reference_lookup(replace(ctx, query=dict(entity=entity, attribute=policy.attribute, year=year)))
     require(result.committed, result.reason)
@@ -303,7 +409,9 @@ def uniform_measure(ctx):
             not (r.provenance.assumption or r.provenance.modal) and r.value >= 0 for r in evidence
         ), "competing or conditional measurements")
         op = query.get("operation")
-        if op == "geometry":
+        if op in ("specimen", "specimen-mass"):
+            value, unit = specimen(ctx, rows["formula-content"], steps)
+        elif op == "geometry":
             value, unit = geometry(ctx, rows["paired-lengths"], steps)
         elif op == "measured":
             value, unit = measured(ctx, rows["uniform-mass"], steps)

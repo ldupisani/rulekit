@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -1552,6 +1553,16 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
     if not isinstance(scenario, dict):
         return {"status": "not_applicable", "detail": "not an ask review"}
     try:
+        # A verified calculation records a choice scoped to the pack revision.
+        # Replay that exact choice against today's question, prompt, options,
+        # proof and controls. Keep live solves and new review drafts independent.
+        origin = review.get("registry_fingerprint")
+        choice = scenario.get("interpretation")
+        recorded = (scenario.get("answer") or {}).get("clarification") or {}
+        if (choice and origin and origin != project.registry.fingerprint
+                and scenario.get("verification") and scenario.get("consumer") == "calculation"
+                and recorded.get("selected") == choice):
+            project = replace(project, registry=project.registry.for_choice_replay(origin))
         # Context-dependent asks must be replayed after the ordinary document
         # loop has rebuilt their discourse features. Analyzing the isolated
         # question drops a pronoun's referent group and can make a generic ask

@@ -165,6 +165,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "axis_measurable_holder",
         "budget_spend_target",
         "bulk_goods_container",
+        "capacity_container",
         "capacity_holder",
         "capacity_modal",
         "capacity_subject",

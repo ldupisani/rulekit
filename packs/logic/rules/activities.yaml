@@ -1278,3 +1278,27 @@ asks:
       pred: "{v} {p}"
       aspect: habitual
       polarity: "true"
+
+  - id: ask/recurring-weekday-activity
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-weekday, bindings: {subj: subj, v: v, p: p, period: period}}]
+    match:
+      question:
+        - {slot: aux, cat: present_do_support, at_start: true, generation_forms: [does]}
+        - *named
+        - *plural
+        - *object
+        - *on
+        - *weekday
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [subj, aux]}]
+    satisfies: {v: [subject]}
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"

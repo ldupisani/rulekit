@@ -149,11 +149,10 @@ def _savings(ctx, rows, actor, target, event):
             )
     expenditure = convert_units(price.value, price.measure, wage.measure, ctx.reg, ctx.log,
                                 source="work-savings-currency")
-    available_time = convert_exact_duration(1, wage.marker, wage.container, ctx.reg, ctx.log,
-                                            source="work-period-length")
-    if span is None or expenditure is None or available_time is None or wage.per_member > available_time:
+    from .activity_evidence import scheduled_earnings
+    earn_per_period = scheduled_earnings(ctx, wage)
+    if span is None or expenditure is None or earn_per_period is None:
         return Answer("decline", None, "the schedule and price need compatible periods and currency")
-    earn_per_period = apply_ratio(wage.value, 1, wage.per_member, ctx.log, source="scheduled-earnings")
     saved = apply_ratio(earn_per_period, 1, span, ctx.log, source="scheduled-savings")
     value = resource_residual([saved], [expenditure], ctx.log, source="projected-purchase-balance")
     if value is None or value < 0:

@@ -76,6 +76,23 @@ def factor(ctx):
 @consumer("stated-ratio", time_scoped=True)
 def ratio(ctx):
     q = ctx.query
+    if q.get("result") == "fraction":
+        from ..evidence_selection import Selection
+        from ..evaluate import evaluate
+        rows = list(ctx.store.by_kind(AllocationRatio))
+        if unscoped(ctx) or len(rows) != 1 or len(ctx.store.facts) != 1:
+            return decline("a member share needs one ownership ratio")
+        row, = rows
+        if (not row.holding or row.source or row.group_size != 2 or row.first == row.second
+                or q["entity"] not in (row.first, row.second) or q["item"] != row.resource
+                or ctx.match.slots["items"].features.get("qualifier")
+                or min(row.numerator, row.denominator) <= 0):
+            return decline("the named holder must belong to the complete ratio")
+        part = row.numerator if q["entity"] == row.first else row.denominator
+        value = evaluate("part / (a + b)", dict(part=part, a=row.numerator, b=row.denominator),
+                         ctx.log, source="ratio-fraction")
+        ctx.log.consumed_allocation_ratio_keys.add(row.key())
+        return Selection(row, (row,)).project(ctx, "ratio-fraction", value, "Member part over all parts")
     row = select(ctx, (r for r in ctx.store.by_kind(AllocationRatio)
                        if r.resource == q["item"] and r.group_size == 2
                        and not r.source and {r.first, r.second} == {q["first"], q["second"]}),
@@ -246,6 +263,12 @@ def _compared_rate(ctx):
 @consumer("stated-rate", time_scoped=True, applicable=lambda s: bool(s.by_kind(Rate)) or any(
     r.kind == "activity-duration" for r in s.by_kind(BatchEvidence)))
 def rate(ctx):
+    from .activity_evidence import interval_answer
+    average = interval_answer(ctx, average=True)
+    if average is not None:
+        return average
+    if ctx.match and ctx.match.slots.get("average"):
+        return decline("an average needs an observed output and duration")
     q = ctx.query
     if q.get("activity"):
         rows = [r for r in ctx.store.by_kind(BatchEvidence)

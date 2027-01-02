@@ -321,6 +321,29 @@ def single_entity(ctx: ConsumerContext):
     if ctx.query.get("attributed_speaker") or ctx.query.get("elapsed_action_duration") == "true":
         return _restricted_recall(ctx)
 
+    from .class_measures import inherited_count
+    inherited = inherited_count(ctx)
+    if inherited is not None:
+        return inherited
+
+    from .specification_scale import planned_output
+    planned = planned_output(ctx)
+    if planned is not None:
+        return planned
+
+    from .activity_evidence import interval_answer
+    completed = interval_answer(ctx, average=False)
+    if completed is not None:
+        return completed
+
+    from .purchase_evidence import purchase_count, purchased_contents
+    contents = purchased_contents(ctx)
+    if contents is not None:
+        return contents
+    purchased = purchase_count(ctx)
+    if purchased is not None:
+        return purchased
+
     measure = ctx.query["measure"]
     who = ctx.match.slots.get("who") if ctx.match else None
     if who and ctx.reg.unit_in_category(who, "standalone_possessive_pronoun"):

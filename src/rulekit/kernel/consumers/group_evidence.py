@@ -128,7 +128,25 @@ def group_amount(ctx, *, combined=False, series=False):
     elif combined:
         expression, rule = "amount", "joint-total"
     else:
-        return decline("a group total does not state a member's share")
+        from ..model import AllocationRatio
+        from ..evidence_selection import Selection
+        ratios = list(ctx.store.by_kind(AllocationRatio))
+        if (len(ratios) != 1 or len(ctx.store.facts) != 2 or not aux or tense != "present"
+                or not isinstance(row, GroupTotal) or scope.selected != "collective"):
+            return decline("a group total does not state a member's share")
+        ratio, = ratios
+        if (not ratio.holding or ratio.source or ratio.group_size != 2 or ratio.first == ratio.second
+                or {ratio.first, ratio.second} != set(scope.members) or ratio.resource != row.measure
+                or min(ratio.numerator, ratio.denominator) <= 0 or row.value < 0):
+            return decline("the joint amount and ratio need exactly the same resource and holders")
+        part = ratio.numerator if q["entity"] == ratio.first else ratio.denominator
+        share = evaluate("amount * part / (a + b)", dict(amount=row.value, part=part,
+                         a=ratio.numerator, b=ratio.denominator), ctx.log, source="ratio-allocation")
+        if not float(share).is_integer():
+            return decline("the ratio must allocate whole items")
+        ctx.log.consumed_allocation_ratio_keys.add(ratio.key())
+        return Selection(row, (row, ratio)).project(
+            ctx, "ratio-allocation", share, "Divide the joint holding in the stated ratio", unit=row.measure)
     value = evaluate(expression, dict(amount=row.value, count=scope.cardinality), ctx.log, source=rule)
     if rule == "equal-allocation" and not float(value).is_integer() and not any(
         ctx.reg.word_in_category(row.measure, category)

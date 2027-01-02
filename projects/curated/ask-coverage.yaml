@@ -5,6 +5,56 @@ format: rulekit/ask-coverage@1
 # Shared examples are replayed separately for each premise, including aliases.
 targets:
   direct:
+    arithmetic/observed-population-share:
+      - ask: ask/population-attribute-fraction
+        premise: "One fourth of apricots were yellow."
+        question: "What fraction of the apricots were yellow?"
+        expect: 0.25
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "What fraction of the apricots were red?", expect: null}
+          - {premise: "One half of apricots were yellow.", expect: 0.5}
+    arithmetic/dated-transfer-counts:
+      - ask: ask/stated-transfer-recipient-count
+        premise: "Dana sold 18 pencils to 6 students in July."
+        question: "How many students did Dana sell pencils to in July?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "How many students did Dana sell pencils to in June?", expect: null}
+          - {premise: "Dana sold 18 pencils to 9 students in July.", expect: 9}
+    arithmetic/dated-transfer-audience:
+      - ask: ask/stated-transfer-recipient-count
+        premise: "Dana sold pencils to 14 students in June."
+        question: "How many students did Dana sell pencils to in June?"
+        expect: 14
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "How many students did Dana sell pencils to in July?", expect: null}
+          - {premise: "Dana sold pencils to 11 students in June.", expect: 11}
+    arithmetic/measured-payment-rate:
+      - ask: ask/paid-material-rate
+        premise: "Lee paid $7 per kilogram of clay."
+        question: "How much did Lee pay per kilogram of clay?"
+        expect: 7
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "How much did Lee pay per kilogram of metal?", expect: null}
+          - {premise: "Lee paid $9 per kilogram of clay.", expect: 9}
+    arithmetic/account-amount-drawn:
+      - ask: ask/how-much-still-owe
+        premise: "Clara has a credit limit of $150. Clara used $85 of the credit limit. Clara repaid $25."
+        question: "How much does Clara still owe?"
+        expect: 60
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "Clara has a credit limit of $150. Clara used $60 of the credit limit. Clara repaid $25.", expect: 35}
+          - {premise: "Clara has a credit limit of $150. Clara used $200 of the credit limit. Clara repaid $25.", expect: null}
     physics/stated-motion-interval:
       - ask: ask/physics-quantity
         premise: "A car travels 56 meters in 7 seconds."
@@ -34,6 +84,12 @@ targets:
           - {question: "How many seconds does the train travel?", expect: null}
           - {premise: "A car travels 56 meters in 8 seconds.", expect: 8}
     arithmetic/group-collection-result:
+      - ask: ask/where-joint-result-separated
+        premise: "Mira and Leo collected shells together in Rome yesterday and took home 20 shells total in Paris today."
+        question: "Where did Mira and Leo take the shells home?"
+        expect: "paris"
+        verification: recall
+        evidence: proof
       - ask: ask/joint-event-count
         premise: "Mira and Leo collected shells together and took home 20 shells total."
         question: "How many shells did Mira and Leo take home in total?"
@@ -593,6 +649,12 @@ targets:
         expect: "school"
         evidence: "proof"
     arithmetic/account-stated-liability:
+      - ask: ask/total-payments
+        premise: "Aven owed 30 dollars. Aven paid 12 dollars of it on Tuesday and paid 6 dollars of it on Friday."
+        question: "How much did Aven pay in total?"
+        expect: 18
+        verification: projection
+        evidence: proof
       - ask: ask/how-much-still-owe
         premise: "Nora owes $120."
         question: "How much does Nora still owe?"
@@ -733,6 +795,12 @@ targets:
         question: "Is Mira a teacher?"
         expect: "yes"
     arithmetic/personal-role-at-definite-location-in-area:
+      - ask: ask/role-site
+        premise: "Mira is a teacher at the school in Chicago."
+        question: "Where is Mira a teacher?"
+        expect: "school in chicago"
+        verification: recall
+        evidence: proof
       - ask: ask/city-of-role-location
         premise: "Mira is a teacher at the school in Chicago."
         question: "In which city is the school where Mira is a teacher?"
@@ -1767,6 +1835,18 @@ targets:
         question: "How many driveways did the wife shovel?"
         expect: 1
     arithmetic/distributed-supplemental-receipt:
+      - ask: ask/distributed-giver-count
+        premise: "Three customers each gave Lee a $10 tip because of the extra work."
+        question: "How many customers gave Lee a tip?"
+        expect: 3
+        verification: recall
+        evidence: proof
+      - ask: ask/distributed-receipt-total
+        premise: "Three customers each gave Lee a $10 tip because of the extra work."
+        question: "How much did Lee receive in total?"
+        expect: 30
+        verification: projection
+        evidence: proof
       - ask: ask/stated-member-payment
         premise: "Three customers each gave Lee a $10 tip because of the extra work."
         question: "How much did each customer give Lee?"
@@ -2448,6 +2528,18 @@ targets:
           - {question: "How much did she earn at the park?", expect: null}
           - {question: "How much did she earn last week?", expect: null}
     arithmetic/extraposed-duration-rate:
+      - ask: ask/how-many-entity
+        premise: "It took Omar 5 hours to build 20 chairs."
+        question: "How many chairs did Omar build?"
+        expect: 20
+        verification: recall
+        evidence: proof
+      - ask: ask/stated-activity-rate
+        premise: "It took Omar 5 hours to build 20 chairs."
+        question: "How many chairs did Omar build per hour?"
+        expect: 4
+        verification: projection
+        evidence: proof
       - ask: ask/how-many-timeunit-take-span
         premise: "It took Omar 5 hours to build 20 chairs."
         question: "How many hours did it take Omar to build 20 chairs?"
@@ -3284,6 +3376,12 @@ targets:
         expect: 71
         verification: projection
     arithmetic/measured-mixture-relative-composition:
+      - ask: ask/measured-sample-size
+        premise: "Nora has 5 kilograms of alloy that is 12% tin by mass."
+        question: "How many kilograms of alloy does Nora have?"
+        expect: 5
+        verification: recall
+        evidence: proof
       - ask: ask/mixture-percentage
         premise: "Nora has 5 kilograms of alloy that is 12% tin by mass."
         question: "What percentage of the alloy is tin?"
@@ -4842,6 +4940,12 @@ targets:
         evidence: proof
         verification: projection
     chemistry/uniform-formula-content:
+      - ask: ask/formula-per-specimen
+        premise: "All chemists are technicians. All technicians have 2 samples. Mira is a chemist. Each sample contains 18.015 grams of H2O."
+        question: "How many grams of H2O does each sample contain?"
+        expect: 18.015
+        verification: recall
+        evidence: proof
       - ask: ask/owned-chemical-amount
         premise: "All chemists are technicians. All technicians have 2 samples. Mira is a chemist. Each sample contains 18.015 grams of H2O."
         question: "How many moles of H2O does Mira have?"
@@ -4849,6 +4953,12 @@ targets:
         evidence: proof
         verification: projection
     reference/dated-population-allocation:
+      - ask: ask/dated-allocation-basis
+        premise: "All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country."
+        question: "How many kits does France receive for every million people?"
+        expect: 1
+        verification: recall
+        evidence: proof
       - ask: ask/how-many-entity
         premise: "All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country."
         question: "How many kits does France receive?"
@@ -5047,11 +5157,35 @@ targets:
           - {question: "What is the discounted price of the shirt?", expect: null}
     arithmetic/measured-item-quote:
       - ask: ask/stated-acquired-measure
+        premise: "Nora orders 2 kilograms of metal for $4 per kilogram. She also orders three times that much clay at $2 per kilogram."
+        question: "How many kilograms of metal did Nora order?"
+        expect: 2
+        verification: recall
+        evidence: proof
+      - ask: ask/measured-quote-unit-price
+        premise: "Nora orders 2 kilograms of metal for $4 per kilogram."
+        question: "How much does a kilogram of metal cost?"
+        expect: 4
+        verification: recall
+        evidence: proof
+      - ask: ask/stated-acquired-measure
         premise: "Nora orders 2 kilograms of metal for $4 per kilogram."
         question: "How many kilograms of metal did Nora order?"
         expect: 2
         evidence: "proof"
     arithmetic/distributive-object-unit-price:
+      - ask: ask/how-much-each-item-cost
+        premise: "Each hat costs 12 dollars."
+        question: "How much does each hat cost?"
+        expect: 12
+        verification: recall
+        evidence: proof
+      - ask: ask/what-is-the-cost-of-quantity
+        premise: "Each hat costs 12 dollars."
+        question: "What is the cost of 3 hats?"
+        expect: 36
+        verification: projection
+        evidence: proof
       - ask: ask/how-much-item-cost
         premise: "Each hat costs 12 dollars."
         question: "How much does a hat cost?"
@@ -5069,6 +5203,12 @@ targets:
         expect: 12
         evidence: "proof"
     arithmetic/named-holders-proportional-pool:
+      - ask: ask/ratio-member-fraction
+        premise: "Mira and Nora have apples in the ratio 3:2."
+        question: "What fraction of their apples does Mira have?"
+        expect: 0.6
+        verification: projection
+        evidence: proof
       - ask: ask/stated-holder-ratio
         premise: "Mira and Nora have apples in the ratio 3:2."
         question: "What is the ratio of Mira's apples to Nora's apples?"
@@ -6066,6 +6206,18 @@ targets:
         variations:
           - {premise: "A warehouse has 20 crates. Two trucks enter the warehouse. Each truck ships 5 crates per day.", expect: null}
     arithmetic/container-capacity-purchase-modal:
+      - ask: ask/how-many-each-container-can-hold
+        premise: "Clara bought 4 crates that can hold 10 books each."
+        question: "How many books can each crate hold?"
+        expect: 10
+        verification: recall
+        evidence: proof
+      - ask: ask/how-many-containers-can-hold
+        premise: "Clara bought 4 crates that can hold 10 books each."
+        question: "How many books can the crates hold?"
+        expect: 40
+        verification: projection
+        evidence: proof
       - ask: ask/items-needed-to-fill-containers
         premise: "Owen bought 2 glass bottles that can hold 12 origami stars each. He then bought another 3 identical glass bottles."
         question: "How many stars must Owen make to fill all the glass bottles he bought?"
@@ -7261,6 +7413,18 @@ targets:
           - {question: "How much did Fia pay last week?", expect: null}
     logic-arithmetic/universal-all-have-quantity:
       - ask: ask/how-many-entity
+        premise: "All chemists are technicians. All technicians have 2 samples. Mira is a chemist. Each sample contains 18.015 grams of H2O."
+        question: "How many samples does Mira have?"
+        expect: 2
+        verification: projection
+        evidence: proof
+      - ask: ask/distributive-class-quantity
+        premise: "All teachers have 16 books."
+        question: "How many books does each teacher have?"
+        expect: 16
+        verification: recall
+        evidence: proof
+      - ask: ask/how-many-entity
         premise: "All teachers have 16 books. Mira is a teacher."
         question: "How many books does Mira have?"
         expect: 16
@@ -7598,6 +7762,12 @@ targets:
           - {question: "How many grams of honey does Mira need?", expect: null}
           - {premise: "Mira needs 11 grams of sugar, 8 cups of oil and twice as many cups of flour as kilograms of rice.", expect: 11}
     arithmetic/relative-measured-item-quote:
+      - ask: ask/stated-acquired-measure
+        premise: "Nora orders 2 kilograms of metal for $4 per kilogram. She also orders three times that much clay at $2 per kilogram."
+        question: "How many kilograms of clay did Nora order?"
+        expect: 6
+        verification: projection
+        evidence: proof
       - ask: ask/measured-quote-basket-total
         premise: "Nora orders 2 kilograms of metal for $4 per kilogram. She also orders three times that much clay at $2 per kilogram."
         question: "How much did everything cost?"
@@ -8233,6 +8403,12 @@ targets:
         verification: projection
     arithmetic/ability-account-rate: *arithmetic-account-activity-duration
     arithmetic/uniform-price-purchase-lot:
+      - ask: ask/how-many-entity
+        premise: "Aven bought 6 hats, all at the same price."
+        question: "How many hats did Aven buy?"
+        expect: 6
+        verification: recall
+        evidence: proof
       - ask: ask/how-much-each-item-cost
         premise: "For $90 Aven bought 3 books for $8 each and 2 balls for $15 each. Aven also bought 6 hats, all at the same price."
         question: "How much did each hat cost?"
@@ -8435,6 +8611,18 @@ targets:
           - {question: "What fraction of Iris's distance did Mira travel?", expect: null}
           - {question: "What fraction of Mira's distance did Nora travel?", expect: null}
     arithmetic/nested-attribute-shares:
+      - ask: ask/conditional-attribute-percentage
+        premise: "One third of apricots were oversized, and one fifth of oversized apricots were yellow."
+        question: "What percentage of the oversized apricots were yellow?"
+        expect: 20
+        verification: projection
+        evidence: proof
+      - ask: ask/intersection-fraction
+        premise: "One third of apricots were oversized, and one fifth of oversized apricots were yellow."
+        question: "What fraction of the apricots were oversized and yellow?"
+        expect: 0.06666666666666667
+        verification: projection
+        evidence: proof
       - ask: ask/stated-nested-share
         premise: "One third of apricots were oversized, and one fifth of oversized apricots were yellow."
         question: "What fraction of the oversized apricots were yellow?"
@@ -8466,6 +8654,17 @@ targets:
           - {question: "What fraction of the weight did the fox gain from pears?", expect: null}
           - {question: "What fraction of the weight did the bear gain from apples?", expect: null}
     arithmetic/assumed-travel-speed-mph:
+      - ask: ask/how-many-rate-span-modal
+        premise: "Mira can bike at 12 mph."
+        question: "How many miles can Mira bike in 2 hours?"
+        expect: 24
+        verification: projection
+        evidence: proof
+        assumptions: [sustained-travel-pace]
+        variations:
+          - {question: "How many miles did Mira bike in 2 hours?", expect: null}
+          - {question: "How many miles can Nora bike in 2 hours?", expect: null}
+          - {premise: "Mira can bike at 9 mph.", expect: 18}
       - ask: ask/stated-modal-pace
         premise: "Mira can bike at 12 mph."
         question: "How fast can Mira bike?"

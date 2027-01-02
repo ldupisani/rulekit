@@ -47,3 +47,34 @@ asks:
         - {lit: '?', consume_skipped: true}
     satisfies: {be: [subject]}
     resolves: {consumer: uniform-measure, operation: allocated, weight_unit: newton, unit: mole, entity: '{who}', property: '{property}', material: '{material}'}
+
+  - id: ask/formula-per-specimen
+    match:
+      question:
+        - &how {lit: how, at_start: true}
+        - &many {lit: many}
+        - {slot: unit, cat: chemical_measure, number: plural, bare: true, uncounted: true}
+        - &of {lit: of, slot: of, capture_role: preposition}
+        - &formula {slot: formula, type: formula}
+        - &does {lit: does}
+        - {slot: each, cat: partitive_distributive_quantifier}
+        - {slot: lot, cat: specimen_portion, uncounted: true, number: singular, bare: true}
+        - {slot: action, cat: present_containment, bare_form: true}
+        - &end {lit: '?', consume_skipped: true}
+    satisfies: {each: [collection], action: [subject, dobj], of: [object]}
+    resolves: {consumer: uniform-measure, operation: specimen, item: '{lot}', formula: '{formula.components}', unit: '{unit}'}
+
+  - id: ask/owned-chemical-mass
+    match:
+      question:
+        - *how
+        - *many
+        - {slot: unit, cat: molar_mass_base_unit, number: plural, bare: true, uncounted: true}
+        - *of
+        - *formula
+        - *does
+        - {slot: who, type: name}
+        - {lit: have}
+        - *end
+    satisfies: {of: [object]}
+    resolves: {consumer: uniform-measure, operation: specimen-mass, entity: '{who}', formula: '{formula.components}', unit: '{unit}'}

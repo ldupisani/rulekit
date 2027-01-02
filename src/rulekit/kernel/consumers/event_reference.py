@@ -203,18 +203,83 @@ def _motion(ctx):
     return choose_reference(ctx, answers)
 
 
+def _participants(ctx):
+    """Return a coordinated subject only when one assertion names the whole group."""
+    from ..temporal import logic_perspective
+    from ..learn import _lemma
+
+    q = ctx.query
+    tense = logic_perspective(q["tense"], ctx.reg)
+    rows = [r for r in ctx.store.by_kind(VerbalRelation)
+            if (r.verb, r.prep, r.obj) == (q["verb"], q["relation"], q["site"])
+            and asserted_in_perspective(r, ctx.store, tense, ctx.reg)]
+    if (not rows or ctx.store.collisions or any(not r.polarity or r.provenance.modal for r in rows)
+            or len({r.provenance.sentence for r in rows}) != 1):
+        return _decline("the activity needs one asserted set of participants")
+    from ..patterns import definite_tails
+    reading = ctx.premises[rows[0].provenance.sentence]
+    if q["site"] not in definite_tails(tuple(reading.units), reading, ctx.reg):
+        return _decline("the activity must identify the definite location")
+    if len(rows) == 1:
+        return choose_reference(ctx, [(rows[0].entity, rows)])
+    left, link, right = reading.units[:3]
+    if (len(rows) != 2 or not ctx.reg.unit_in_category(link, "holder_list_conjunction")
+            or {_lemma(left), _lemma(right)} != {r.entity for r in rows}):
+        return _decline("the participants must be the coordinated subject")
+    return choose_reference(ctx, [(" ".join(_lemma(u) for u in (left, link, right)), rows)])
+
+
+def _role_projection(ctx, tense):
+    from ..membership import asserted_memberships
+    q = ctx.query
+    results = []
+    for f in ctx.store.by_kind(Atom):
+        if (not f.role or f.indef_obj or f.provenance.modal
+                or not asserted_in_perspective(f, ctx.store, tense, ctx.reg)
+                or (f.site, f.site_relation) != (q["site"], q["relation"])
+                or q.get("area") and f.area != q["area"]
+                or q.get("actor") and f.entity != q["actor"]
+                or q.get("role") and f.role != q["role"]):
+            continue
+        if (not f.polarity or ctx.store.collisions
+                or any(not m.polarity for m in asserted_memberships(
+                    ctx.store, ctx.reg, f.entity, f.role, tense))):
+            return _decline("the role has conflicting evidence")
+        results.append((f.entity if q["mode"] == "role-holder" else f.role, (f,)))
+    answer = choose_reference(ctx, results)
+    if answer.committed and q["mode"] == "role-verdict":
+        return Answer("verdict", "yes", "The stated role matches the location", answer.proof)
+    return answer
+
+
 def _situated(ctx):
     q = ctx.query
     results = []
     tense = normalize_perspective(q["tense"], ctx.reg)
+    if "relation" in q:
+        return _role_projection(ctx, tense)
+    if q["mode"] == "role-site" and any(
+            not f.role and f.entity == q["actor"] and f.pred == q["role"]
+            and asserted_in_perspective(f, ctx.store, tense, ctx.reg)
+            for f in ctx.store.by_kind(Atom)):
+        return _decline("a separate role assertion has no resolved site")
     for f in ctx.store.facts:
         if f.provenance.assumption:
             continue
-        if q["mode"] == "role-area":
-            if not isinstance(f, Atom) or not f.polarity or (
-                    f.entity, f.role, f.site) != (q["actor"], q["role"], q["site"]):
+        if q["mode"] in {"role-area", "role-site"}:
+            if (not isinstance(f, Atom) or (f.entity, f.role) != (q["actor"], q["role"])
+                    or not asserted_in_perspective(f, ctx.store, tense, ctx.reg)):
                 continue
-            if not asserted_in_perspective(f, ctx.store, tense, ctx.reg):
+            if q["mode"] == "role-site":
+                if not f.polarity or not f.site or ctx.store.collisions:
+                    return _decline("the role needs one positive, located assertion")
+                # The pack supplies the complete location, including its area preposition.
+                site = str(f.pred).removeprefix(f"{f.role} {f.site_relation} ")
+                if site == f.pred:
+                    return _decline("the role location has no complete description")
+                results.append((site, (f,)))
+                continue
+            if not f.polarity or f.site != q["site"]:
                 continue
             if not ctx.reg.word_in_category(f.area, "named_city"):
                 return _decline("the role site has no identified city")
@@ -240,7 +305,9 @@ def consume(ctx):
     if any(u.uid not in ctx.match.consumed and u.sense() not in {"article", "punct"}
            for u in ctx.question.units):
         return _decline("the event question contains an unread restriction")
-    if ctx.query["mode"] in {"placement", "role-area"}:
+    if ctx.query["mode"] == "verbal-actors":
+        return _participants(ctx)
+    if ctx.query["mode"] in {"placement", "role-area", "role-site", "role-verdict", "role-holder", "site-role"}:
         return _situated(ctx)
     if ctx.query["mode"] == "schedule":
         return choose_reference(ctx, ((s.destination, (s,)) for s in ctx.store.by_kind(JourneySchedule)

@@ -10,6 +10,7 @@ from ..numeric_evidence import audit_numeric_mentions
 from ..reference_bindings import referenced_forms_agree
 from ..reference_identity import flat_reference
 from ..source_coverage import uncovered_document_units
+from ..temporal import finite_source_agrees
 
 
 @consumer('threshold-complement', applicable=lambda s: bool(s.by_kind(PopulationEvidence)))
@@ -20,6 +21,25 @@ def consume(ctx):
     rows = list(ctx.store.by_kind(PopulationEvidence))
     shares = [r for r in rows if r.kind == 'share']
     totals = [r for r in rows if r.kind == 'population']
+    if ctx.query.get("result") == "size":
+        from ..composition_evidence import closed_evidence
+        from ..evidence_selection import Selection
+        if len(totals) != 1 or len(shares) > 1 or len(rows) != len(totals) + len(shares):
+            return decline("one indexed collection must be identified")
+        total, = totals
+        identity = (total.entity, total.member, total.scope)
+        operands = [(r, [r.value] + ([r.boundary_value] if r.boundary_value is not None else []))
+                    for r in rows]
+        if (identity != tuple(ctx.query[k] for k in ("entity", "member", "scope"))
+                or not total.scope or not float(total.value).is_integer()
+                or not finite_source_agrees(ctx, total, ctx.match.slots["aux"].surface)
+                or not referenced_forms_agree((*ctx.premises, ctx.question), flat_reference(total.entity), ctx.reg)
+                or any(r.provenance.assumption or (r.entity, r.member, r.scope) != identity for r in rows)
+                or not closed_evidence(ctx, rows, operands)):
+            return decline("the owner, population and label must agree")
+        ctx.log.consumed_component_keys.update(r.key() for r in rows)
+        return Selection(total, (total,), tuple(shares)).project(
+            ctx, "population-size", total.value, "Population for the named collection", unit=total.member)
     # An unindexed population reuses ordinary ownership evidence. An indexed
     # share must still have an explicitly matching indexed total.
     if len(shares) == 1 and not shares[0].scope and not totals:
@@ -94,4 +114,12 @@ def consume(ctx):
     if not isclose(value, round(value), abs_tol=1e-8):
         return decline('the share does not describe whole population members')
     ctx.log.consumed_component_keys.update(r.key() for r in rows)
+    if ctx.query.get("result") == "percent":
+        from ..evidence_selection import Selection
+        if total.value <= 0:
+            return decline("a population percentage needs a nonempty denominator")
+        percent = evaluate("100 * count / total", {"count": value, "total": total.value},
+                           ctx.log, source="threshold-percentage")
+        return Selection(share, (share,), (total,)).project(
+            ctx, "threshold-percentage", percent, "Use the inclusive complement on the same population")
     return Answer('number', value, 'Count the stated strict threshold or its exact inclusive complement.')

@@ -76,6 +76,7 @@ categories:
     - organization
     - activity_site
     notes: A location associated with a stated personal role; no employment or organizational membership is implied.
+  personal_role_noun: {parent: noun}
   role_location_preposition:
     parent: preposition
   intentional_agent:
@@ -127,6 +128,7 @@ categories:
     notes: Activity destinations and venues that admit attendance or travel (excludes bare surface locations like 
       benches, roads, or shelves).
 members:
+  personal_role_noun: [role]
   enclosed_activity_location: [amusement park, cafe, chain, festival, pond, post office, sea, seashore, shop, work, 
       workplace]
   fixed_size_social_group: [couple, duo, trio]

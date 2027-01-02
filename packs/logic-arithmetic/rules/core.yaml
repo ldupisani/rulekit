@@ -133,8 +133,8 @@ rules:
       - attribute_compatible: {attribute: prep, noun: restriction}
     satisfies: {verb: [subject]}
     emits:
-      - {fact: verbal_relation, entity: "{left}", verb: "{verb}", prep: "{prep}", obj: "{restriction}", polarity: true}
-      - {fact: verbal_relation, entity: "{right}", verb: "{verb}", prep: "{prep}", obj: "{restriction}", polarity: true}
+      - {fact: verbal_relation, entity: "{left}", verb: "{verb}", prep: "{prep}", obj: "{restriction}", polarity: true, temporal_perspective: present}
+      - {fact: verbal_relation, entity: "{right}", verb: "{verb}", prep: "{prep}", obj: "{restriction}", polarity: true, temporal_perspective: present}
 
   # A question-scoped or asserted universal inability to terminate location.
   # The negative subject, impossibility modal, departure predicate, definite

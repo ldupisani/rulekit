@@ -390,6 +390,26 @@ rules:
       - number_compatible: [who, verb]
     emits:
       - {fact: account_entry, entity_number: '{who.number}', kind: liability, entity: '{who}', position: '{who.span_start}', measure: '{amount}', value: amount}
+  - id: arithmetic/account-amount-drawn
+    phase: read
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: liability_use_verb, finite_form: true, generation_forms: [used, spent]}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
+        - {lit: of}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: account, cat: liability_limit, number: singular, uncounted: true, bare: true,
+           generation_forms: [credit limit]}
+        - {lit: '.', consume_skipped: true}
+    where: [{number_compatible: [who, verb]}]
+    consumes: [amount, verb]
+    satisfies: {verb: [subject, dobj]}
+    emits:
+      - {fact: account_entry, kind: amount-drawn, entity: '{who}', entity_number: '{who.number}',
+         temporal_perspective: '{verb.surface}', account: '{account}', description: '{account.surface}',
+         value: amount, measure: '{amount}', position: '{who.span_start}'}
+
   - id: arithmetic/account-full-draw
     phase: read
     description: >

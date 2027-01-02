@@ -1,4 +1,76 @@
 format: rulekit/rules@1
+rules:
+  - id: arithmetic/dated-transfer-audience
+    phase: read
+    description: The audience count belongs to the dated transfer and leaves the quantity transferred open.
+    independent_clause: true
+    generation_profiles:
+      - {slots: {item: writing_implement, people: person}}
+    match:
+      sentence:
+        - &dated_who {slot: who, type: name, at_start: true}
+        - &dated_action {slot: action, cat: unit_recipient_transfer_verb, finite_form: true, generation_forms: [sold]}
+        - {slot: item, cat: transferable_quantity_object, number: plural, uncounted: true, bare: true}
+        - &dated_goal {slot: goal, cat: locative_goal_preposition}
+        - &dated_people {slot: people, cat: animate, counted: true, number: plural, bare: true, integer: true, value_min: 2}
+        - &dated_prep {slot: prep, cat: temporal_in_point_preposition}
+        - &dated_period {slot: period, cat: named_month}
+        - {lit: '.', consume_skipped: true}
+    where: &dated_roles
+      - number_compatible: [who, action]
+      - attribute_compatible: {attribute: prep, noun: period}
+      - verb_roles_compatible:
+          verb: action
+          roles: {actor: [who], theme: [item], recipient: [people]}
+          allow_proper_name: [who]
+    consumes: [action, people]
+    satisfies: &dated_obligations {action: [subject, dobj], goal: [object]}
+    emits:
+      - fact: batch_evidence
+        kind: transfer-audience
+        entity: '{who}'
+        measure: '{people}'
+        value: people
+        position: '{people.span_start}'
+        verb: '{action}'
+        temporal_perspective: '{action.surface}'
+        container: '{item}'
+        marker: '{period}'
+        attribution: {predicate: action, actor: who, subject: item, recipient: people, recipient_count: people}
+  - id: arithmetic/dated-transfer-counts
+    phase: read
+    description: A dated transfer can state separate numbers of goods and recipients.
+    independent_clause: true
+    generation_profiles:
+      - {slots: {item: writing_implement, people: person}}
+    generation_quantities:
+      - {slot: item, min: 12, max: 24}
+      - {slot: people, min: 2, max: 6}
+    match:
+      sentence:
+        - *dated_who
+        - *dated_action
+        - {slot: item, cat: transferable_quantity_object, counted: true, bare: true, integer: true, value_min: 1}
+        - *dated_goal
+        - *dated_people
+        - *dated_prep
+        - *dated_period
+        - {lit: '.', consume_skipped: true}
+    where: *dated_roles
+    consumes: [action, item, people]
+    satisfies: *dated_obligations
+    emits:
+      - fact: quantity
+        entity: '{who}'
+        measure: '{item}'
+        value: item
+        verb: '{action}'
+        time: '{period}'
+        temporal_perspective: '{action.surface}'
+        attribution: &dated_transfer {predicate: action, actor: who, subject: item, recipient: people,
+                                     recipient_count: people, event_kind: recipient-transfer}
+      - {fact: quantity, entity: '{people}', measure: '{item}', value: item, verb: receive,
+         time: '{period}', temporal_perspective: '{action.surface}', attribution: *dated_transfer}
 asks:
   - id: ask/stated-placement
     generation:

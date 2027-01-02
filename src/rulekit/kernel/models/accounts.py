@@ -802,6 +802,10 @@ class AccountEntry(Fact):
     attachment: str = ""
     entity_number: str = ""
 
+    @property
+    def is_draw(self) -> bool:
+        return self.kind in {"full-draw", "amount-drawn"}
+
     def key(self) -> tuple:
         return ("account-entry", self.provenance.sentence, self.position, self.kind)
 

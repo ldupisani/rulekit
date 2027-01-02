@@ -1,0 +1,165 @@
+format: rulekit/rules@1
+asks:
+  - id: ask/indexed-population-size
+    generation:
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [owner]
+        domains: {count: [12, 24, 36], batch: [2, 3, 4], item: [books, pencils]}
+        question: {aux: does, who: '@owner', have: have, members: '@item', cohort: 'Batch @batch'}
+        steps:
+          - rule: arithmetic/indexed-population-count
+            slots: {who: '@owner', have: has, members: '@count @item', cohort: 'Batch @batch'}
+    match:
+      question:
+        - &how {lit: how, at_start: true}
+        - &many {lit: many}
+        - {slot: members, cat: tangible_population_member, number: plural, uncounted: true, bare: true}
+        - &aux {slot: aux, cat: present_do_support, generation_forms: [does]}
+        - &who {slot: who, type: name}
+        - &have {slot: have, cat: plain_have_state, bare_form: true}
+        - {lit: in}
+        - {slot: cohort, cat: population_cohort, uncounted: true}
+        - &end {lit: '?', consume_skipped: true}
+    where: &agree [{number_compatible: [who, aux]}]
+    satisfies: &holding {have: [subject, dobj]}
+    resolves: {consumer: threshold-complement, result: size, entity: '{who}', member: '{members}',
+               scope: '{cohort}:{cohort.label}'}
+
+  - id: ask/inclusive-threshold-percentage
+    match:
+      question:
+        - &what {lit: what, at_start: true}
+        - &percent {slot: scale, cat: percent_word, uncounted: true}
+        - &of {lit: of, consume_skipped: true}
+        - opt: [{slot: owner, cat: possessive_determiner}]
+          generation_omit: true
+        - {slot: members, cat: population_member, uncounted: true, number: plural, generation_forms: [students]}
+        - {slot: get, cat: allocation_receipt_verb, finite_form: true, generation_forms: [received]}
+        - {slot: assessment, cat: ordered_assessment, uncounted: true, generation_forms: [grade],
+           generation_indefinite: true, generation_referential: true}
+        - *of
+        - {slot: label, type: scale_label}
+        - {lit: and}
+        - {slot: bound, cat: threshold_operator}
+        - *end
+    satisfies: {owner: [refers], bound: [object]}
+    resolves: {consumer: threshold-complement, result: percent, entity: '{members.owner_identity}',
+               assessment: '{assessment.qualified}', operator: '{bound}', inclusive: 'true',
+               member: '{members}', boundary_label: '{label.label}'}
+
+  - id: ask/conditional-attribute-percentage
+    match:
+      question:
+        - *what
+        - *percent
+        - *of
+        - &the {role: definite_article, consume_skipped: true}
+        - {slot: items, cat: inventory_item, uncounted: true, number: plural,
+           qualified: true, qualifier_cat: intrinsic_attribute, generation_qualifier_cat: size_attribute}
+        - &be {slot: be, cat: plural_copula}
+        - &detail {slot: detail, cat: intrinsic_attribute}
+        - *end
+    generation: {slot_categories: {items: fruit, detail: color_attribute}}
+    satisfies: {be: [subject]}
+    resolves: {consumer: stated-observation, role: subset-nested-attribute-share, result: percent, measure: '{items}', parent: '{items.qualifier}', marker: '{detail}'}
+
+  - id: ask/intersection-fraction
+    match:
+      question:
+        - *what
+        - &fraction {slot: scale, cat: fraction_word, uncounted: true}
+        - *of
+        - *the
+        - {slot: items, cat: inventory_item, uncounted: true, number: plural, bare: true}
+        - *be
+        - opt: [{slot: both, cat: joint_pair_quantifier}]
+        - {slot: first, cat: intrinsic_attribute}
+        - {lit: and}
+        - *detail
+        - *end
+    generation: {slot_categories: {items: fruit, detail: color_attribute}}
+    where:
+      - distinct: [first, detail]
+      - attribute_compatible: {attribute: first, noun: items}
+      - attribute_compatible: {attribute: detail, noun: items}
+      - distinct_attribute: {slots: [first, detail], attr: attribute_dimension}
+    satisfies: {be: [subject], both: [collection]}
+    resolves: {consumer: stated-observation, role: subset-nested-attribute-share, result: intersection, measure: '{items}', parent: '{first}', marker: '{detail}'}
+
+  - id: ask/ratio-member-fraction
+    match:
+      question:
+        - *what
+        - *fraction
+        - *of
+        - {slot: owner, cat: plural_possessive_determiner}
+        - {slot: items, cat: ownable_quantity_object, number: plural, uncounted: true}
+        - *aux
+        - *who
+        - *have
+        - *end
+    where: *agree
+    satisfies: {owner: [refers], have: [subject, dobj]}
+    resolves: {consumer: stated-ratio, result: fraction, entity: '{who}', item: '{items}'}
+
+  - id: ask/measured-sample-size
+    match:
+      question:
+        - *how
+        - *many
+        - {slot: unit, cat: mixture_measure, number: plural, uncounted: true, bare: true}
+        - *of
+        - {slot: source, cat: mixture_material, uncounted: true, bare: true}
+        - *aux
+        - *who
+        - *have
+        - *end
+    where: *agree
+    generation: {slot_categories: {unit: volume_unit, source: brine_mixture_material}}
+    satisfies: *holding
+    resolves: {consumer: mixture-component, result: sample, target_measure: '{unit}', source: '{source}', entity: '{who}'}
+
+  - id: ask/population-attribute-fraction
+    match:
+      question:
+        - *what
+        - *fraction
+        - *of
+        - *the
+        - {slot: items, cat: inventory_item, uncounted: true, number: plural, bare: true}
+        - *be
+        - *detail
+        - *end
+    generation: {slot_categories: {items: fruit, detail: color_attribute}}
+    where: [{attribute_compatible: {attribute: detail, noun: items}}]
+    satisfies: {be: [subject]}
+    resolves: {consumer: stated-observation, role: subset-parent-share, measure: '{items}', attribute: '{detail}'}
+
+  - id: ask/specification-input-basis
+    generation:
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        domains: {amount: [4, 6, 8], basis: [2, 3, 5]}
+        question: {input: pages, aux: does, spec: plan, action: use, output: '@basis books'}
+        steps:
+          - rule: arithmetic/specification-ratio-counted-per
+            slots: {spec: a plan, require: uses, input: '@amount pages', output: '@basis books'}
+    match:
+      question:
+        - *how
+        - *many
+        - {slot: input, cat: specification_resource, number: plural, bare: true, uncounted: true}
+        - *aux
+        - *the
+        - {slot: spec, cat: specification_noun, bare: true, uncounted: true, number: singular}
+        - {slot: action, cat: specification_requirement_verb, bare_form: true}
+        - {lit: per}
+        - {slot: output, cat: specification_resource, counted: true, bare: true, value_positive: true}
+        - *end
+    where: [{distinct: [input, output]}, {number_compatible: [spec, aux]}]
+    satisfies: {action: [subject, dobj]}
+    resolves: {consumer: specification-scale, role: basis, scope: '{spec}', input_item: '{input}',
+               output_item: '{output}', count: '{output.value}', verb: '{action}'}

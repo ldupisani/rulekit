@@ -110,12 +110,16 @@ asks:
         - {lit: many}
         - {slot: amount, type: plural, bare: true}
         - {slot: aux, type: auxiliary}
-        - {slot: actor, type: name}
+        - {slot: actor, type: entity, common_noun_cat: vehicle, referential: true, generation_names: person}
         - {slot: action, type: verb, bare_form: true}
         - {role: distributive_rate, consume_skipped: true}
         # Leave the output-specific projection eligible on equal span.
         # Any additional question material still fails the coverage check.
         - {slot: period, cat: duration_measure, number: singular, uncounted: true}
+        - opt:
+            - {lit: on, consume_skipped: true}
+            - {slot: average, cat: mean_aggregate}
+          generation_omit: true
     where: [{number_compatible: [actor, aux]}]
     resolves: {consumer: stated-rate, entity: '{actor}', verb: '{action}', measure: '{amount}', per: '{period}'}
 

@@ -36,6 +36,13 @@ def unit_price_from_total(ctx: ConsumerContext):
     # present — "cost of N ITEM") multiplies the recovered unit price;
     # a bare "each ITEM" ask (no stated quantity) leaves it at 1.
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
+    from .purchase_evidence import quoted_cost, uniform_lot_price
+    uniform = uniform_lot_price(ctx, item)
+    if uniform is not None:
+        return uniform
+    direct = quoted_cost(ctx, item)
+    if direct is not None:
+        return direct
     resolved = _unit_price_from_total(ctx.store, ctx.reg, item, ctx.log)
     if resolved is None:
         return Answer(

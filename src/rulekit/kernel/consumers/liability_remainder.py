@@ -5,16 +5,19 @@ from math import isfinite
 
 from . import ConsumerContext, consumer
 from .stated import decline, select, stated
-from ..temporal import supported_by_auxiliary
+from ..temporal import finite_source_agrees, supported_by_auxiliary
+from ..evidence_selection import Selection
+from ..evaluate import evaluate
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from ..learn import _lemma
 from ..model import AccountEntry
 from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_units
 
 
-def _dated_payment(ctx, payments, opening):
-    """Only an immediately controlled amount can share a finite payment head."""
+def _select_payments(ctx, payments, opening) -> Selection[tuple[AccountEntry, ...]]:
+    """Filter actual occurrences only after establishing the complete account."""
     q = ctx.query
     head = None
     candidates = []
@@ -22,31 +25,36 @@ def _dated_payment(ctx, payments, opening):
         if row.kind != "continued-repayment":
             head = row
         if (head is None or head.provenance.sentence != row.provenance.sentence
-                or not row.time or row.provenance.modal):
-            return decline("the dated payment lacks its own account anchor")
-        if row.time != q["day"]:
+                or (q["role"] != "subtotal" and not row.time) or row.provenance.modal):
+            return Selection.blocked("the payment lacks its own account or date anchor")
+        if q.get("day") and row.time != q["day"]:
+            continue
+        if "amount" in q and row.value != ctx.query_number("amount"):
             continue
         form = (head.provenance.temporal_perspective or "").casefold()
         if (ctx.reg.verb_lemmas.get(form, form) != q["verb"]
                 or not supported_by_auxiliary(head, q["evidence_temporal_perspective"], ctx.reg)
                 or q.get("unit") and q["unit"] != row.measure):
-            return decline("the requested payment has a different predicate, tense or unit")
+            return Selection.blocked("the requested payment has a different predicate, tense or unit")
         candidates.append(row)
-    row = select(ctx, candidates, "dated-payment")
-    if not row:
-        return decline("one dated payment must match the requested day")
+    if not candidates or (q["role"] != "subtotal" and not select(ctx, candidates, "dated-payment")):
+        return Selection.blocked("one dated payment must match the requested condition")
     support = [opening]
-    if not row.entity:
+    for row in candidates:
+        if row.entity:
+            continue
         index = payments.index(row)
-        while index and payments[index].provenance.sentence == payments[index-1].provenance.sentence:
+        while index and row.provenance.sentence == payments[index-1].provenance.sentence:
             index -= 1
-            support.append(payments[index])
+            if payments[index] not in candidates and payments[index] not in support:
+                support.append(payments[index])
             if payments[index].entity:
                 break
-    return stated(ctx, row, row.value, "dated-payment", unit=row.measure, supporting=support)
+    return Selection(tuple(candidates), tuple(candidates), tuple(support))
 
 
-@consumer("liability-remainder")
+@consumer("liability-remainder", applicable_query=lambda s, q, reg:
+          q.get("role") not in {"subtotal", "payment-date", "limit", "draw"} or bool(s.by_kind(AccountEntry)))
 def liability_remainder(ctx: ConsumerContext):
     entries = sorted(ctx.store.by_kind(AccountEntry),
                      key=lambda e: (e.provenance.sentence, int(e.position)))
@@ -119,23 +127,34 @@ def liability_remainder(ctx: ConsumerContext):
     if any(e.provenance.assumption for e in entries):
         return decline("liability entries must describe asserted amounts and payments")
     openings = [e for e in entries if e.kind in {"limit", "liability"}]
-    draws = [e for e in entries if e.kind == "full-draw"]
+    draws = [e for e in entries if e.is_draw]
     terms = [e for e in entries if e.kind == "settlement"]
     if len(openings) != 1 or len(terms) > 1:
         return decline("liability accounting needs one opening account and at most one deadline")
     opening = openings[0]
     if opening.entity != entity or opening.value is None:
         return decline("the opening liability must name its borrower and amount")
-    if any(e.kind == "limit" and e.description.casefold() != e.account or
+    if any(e.kind in {"limit", "amount-drawn"} and e.description.casefold() != e.account or
            e.kind == "full-draw" and e.description.casefold() != f"{e.qualifier} {e.account}"
            for e in entries):
         return decline("qualified credit accounts need an exact account identity")
     if entries[0] is not opening:
         return decline("repayments cannot precede the opening liability")
-    if opening.kind == "limit":
+    role = ctx.query.get("role")
+    if role == "limit" and (opening.kind != "limit" or opening.account != ctx.query["account"]
+                            or not finite_source_agrees(ctx, opening, ctx.match.slots["be"].surface)):
+        return decline("the credit limit must identify the requested account")
+    if role == "limit" and len(entries) == 1:
+        # A limit is independently stated even if there is no evidence of a draw.
+        debt = None
+    elif opening.kind == "limit":
         if len(draws) != 1 or entries.index(draws[0]) <= entries.index(opening):
             return decline("a credit limit needs explicit use before it becomes debt")
         debt = draws[0]
+        if (debt.provenance.modal
+                or debt.kind == "amount-drawn" and (
+                    debt.account != opening.account or debt.value is None or not 0 < debt.value <= opening.value)):
+            return decline("a draw must use the same credit account within its limit")
     else:
         if draws:
             return decline("a stated debt cannot be combined with another unscoped draw")
@@ -162,7 +181,7 @@ def liability_remainder(ctx: ConsumerContext):
             if not entry.entity:
                 allowed = {"repayment", "coordinated-repayment", "continued-repayment"}
                 if entry.kind == "coordinated-repayment":
-                    allowed.update({"full-draw", "liability"})
+                    allowed.update({"full-draw", "amount-drawn", "liability"})
                 if (previous is None or previous.kind not in allowed
                         or previous.provenance.sentence != entry.provenance.sentence):
                     return decline("an elided repayment needs a same-sentence account antecedent")
@@ -172,6 +191,8 @@ def liability_remainder(ctx: ConsumerContext):
     for entry in entries:
         if entry.value is not None:
             expected.setdefault(entry.provenance.sentence, Counter()).update([entry.value])
+    if role == "payment-date":
+        expected[ctx.question.sentence_index] = Counter([ctx.query_number("amount")])
     if audit_numeric_mentions((*ctx.premises, ctx.question), expected,
                               missing="missing", duplicate="duplicate"):
         return decline("every stated amount must belong to the liability equation")
@@ -194,17 +215,41 @@ def liability_remainder(ctx: ConsumerContext):
             return decline("the liability interval contains an unread event or condition")
     if uncovered_units(ctx.question, ctx.match.consumed):
         return decline("the liability question has an unread restriction")
-    result = resource_residual([opening.value], [p.value for p in payments],
+    if role == "limit":
+        ctx.log.consumed_account_entry_keys.update(e.key() for e in entries)
+        return stated(ctx, opening, opening.value, "credit-limit", unit=opening.measure)
+    principal = opening.value if debt.kind == "full-draw" else debt.value
+    result = resource_residual([principal], [p.value for p in payments],
                                ctx.log, source="liability-after-repayments")
     if not isfinite(result) or result < 0:
         return decline("repayments cannot exceed the stated liability")
     ctx.log.consumed_account_entry_keys.update(e.key() for e in entries)
-    if ctx.query.get("role") == "payment":
-        return _dated_payment(ctx, payments, opening)
+    if role == "draw":
+        # The full draw stores the account and period. Bind the question
+        # to its unique source predicate before reporting the principal.
+        predicates = [_lemma(u) for u in ctx.premises[debt.provenance.sentence].units
+                      if u.sense() == "verb"]
+        if (not draws or debt.account != opening.account or predicates != [ctx.query["verb"]]
+                or not finite_source_agrees(ctx, debt, ctx.query["evidence_temporal_perspective"])):
+            return decline("the requested use needs an actual draw on this account")
+        return stated(ctx, debt, principal, "credit-used", unit=opening.measure, supporting=(opening,))
+    if role in {"payment", "subtotal", "payment-date"}:
+        selected = _select_payments(ctx, payments, opening)
+        if selected.failure:
+            return selected.decline()
+        if role == "subtotal":
+            value = evaluate(" + ".join(str(r.value) for r in selected.value), {}, ctx.log,
+                             source="payment-subtotal")
+            return selected.project(ctx, "payment-subtotal", value, "Sum the actual payments once each",
+                                    unit=opening.measure)
+        row, = selected.value
+        if role == "payment-date":
+            return stated(ctx, row, row.time, "payment-date", supporting=selected.supporting)
+        return stated(ctx, row, row.value, "dated-payment", unit=row.measure, supporting=selected.supporting)
     target = SemanticNode("liability-remainder", (("entity", entity), ("measure", opening.measure)))
     proof = AnswerProof(target, (
         ProofStep("opening-liability", target, (opening, debt),
-                  "A limit becomes debt only through explicit full use; a stated debt is already owed."),
+                  "Use the stated debt or the amount explicitly drawn against the limit."),
         ProofStep("actual-repayments", target, tuple(payments),
                   "Subtract each source-local repayment once; dates and settlement terms remain evidence."),
         ProofStep("settlement-terms", target, tuple(terms),

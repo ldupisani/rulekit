@@ -28,6 +28,12 @@ def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)
 
+    if (ctx.query["role"] == "actor" and not ctx.query.get("actor_class")
+            and not ctx.query.get("holder") and ctx.reg.word_in_category(
+                ctx.query["predicate"], "income_receipt_verb")
+            and ctx.reg.word_in_category(ctx.query["subject"], "supplemental_receipt_noun")):
+        from .stated_context import member_payment
+        return member_payment(ctx)
     if ctx.query["role"] == "count":
         return _count_events(ctx)
     if (

@@ -79,3 +79,50 @@ def combined(ctx: ConsumerContext):
     # branch and 'average' below.
     combined = evaluate(" + ".join(str(t) for t in totals), {}, ctx.log, source="combined")
     return Answer("number", combined, f"Σ over {entities}", clarification=selection)
+
+
+@consumer("combined-item-count", time_scoped=True, require_clean_store=True, require_no_assumptions=True)
+def combined_items(ctx):
+    """Sum distinct item categories from the same present holding."""
+    from ..evidence_selection import Selection
+    from ..evaluate import evaluate
+    from ..model import Quantity, Relation
+    from ..temporal import PRESENT, finite_source_agrees, logic_perspective
+    from ..learn import _lemma
+    from .stated import decline, unscoped
+
+    q = ctx.query
+    categories = {q["first"], q["second"]}
+    rows = tuple(ctx.store.by_kind(Quantity))
+    links = tuple(ctx.store.by_kind(Relation))
+    if (unscoped(ctx) or len(categories) != 2 or len(rows) != 2 or len(links) > 1
+            or any(ctx.reg.word_in_category(a, b) for a in categories for b in categories if a != b)
+            or len(ctx.store.facts) != len(rows) + len(links) or {r.measure for r in rows} != categories
+            or any(r.entity_ref != ctx.query_reference() or r.measure_qualifier
+                   or r.verb != q["verb"] or r.value < 0 or not float(r.value).is_integer() for r in rows)):
+        return decline("two distinct item counts must belong to the same holding")
+    if links:
+        link, = links
+        heads = [u for u in ctx.premises[link.provenance.sentence].units
+                 if u.sense() == "verb" and _lemma(u) == link.verb]
+        if (not heads or any(logic_perspective(u.surface, ctx.reg) != PRESENT for u in heads)
+                or {link.measure, link.standard} != categories or link.subject != q["entity"]
+                or link.verb != q["verb"] or not any(r.provenance.source == "synth/relation" for r in rows)):
+            return decline("the item comparison must establish both counts")
+    else:
+        from ..composition_evidence import closed_evidence
+        from ..source_coverage import quantity_ledger_source_units
+        covered = {}
+        for reading in ctx.premises:
+            index = reading.sentence_index
+            local = [r for r in rows if r.provenance.sentence == index]
+            if not local:
+                return decline("every statement must identify one of the two holdings")
+            covered[index] = quantity_ledger_source_units(reading, local, ctx.reg, allow_stated_holding=True)
+        if (not all(covered.values()) or any(r.time or not finite_source_agrees(
+                ctx, r, ctx.match.slots["aux"].surface) for r in rows)
+                or not closed_evidence(ctx, rows, [(r, [r.value]) for r in rows], covered=covered)):
+            return decline("both counts must describe the same present holding")
+    value = evaluate("first + second", dict(first=rows[0].value, second=rows[1].value),
+                     ctx.log, source="combined-items")
+    return Selection(rows, rows, links).project(ctx, "combined-items", value, "Sum the two item counts")

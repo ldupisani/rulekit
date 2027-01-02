@@ -281,3 +281,21 @@ def purchase_purpose_roles(reading, reg):
     if len(sites) > 1:
         return None
     return actor_ref, item_ref, movement[0], reference_from_unit(sites[0]) if sites else None
+
+
+def interval_source_units(reading, row, actor, reg):
+    """Footprint of the fold's output and duration, including the scoped connector."""
+    from .reference_identity import reference_from_unit
+    units = [u for u in reading.units if u.sense() not in {"article", "punct"}]
+    if len(units) != 5:
+        return ()
+    subject, action, output, period, duration = units
+    event = row.provenance.attribution
+    if (not event or event.actor != actor or reference_from_unit(subject) != actor
+            or action.span[0] != event.position or event.predicate != row.verb
+            or not reg.unit_in_category(period, "temporal_interval_preposition")
+            or any(reference_from_unit(u).described or u.features.get("lemma") != head
+                   or u.features.get("value") != value for u, head, value in (
+                       (output, row.measure, row.numerator), (duration, row.per, row.denominator)))):
+        return ()
+    return tuple(u.uid for u in units)

@@ -6187,6 +6187,43 @@
   "capacity_attribute": [
     "full"
   ],
+  "capacity_container": [
+    "bag",
+    "barrel",
+    "basket",
+    "batch",
+    "beaker",
+    "bin",
+    "bottle",
+    "bowl",
+    "box",
+    "bucket",
+    "cabinet",
+    "can",
+    "canister",
+    "carton",
+    "container",
+    "crate",
+    "drawer",
+    "drum",
+    "flask",
+    "group",
+    "jar",
+    "jug",
+    "locker",
+    "lot",
+    "pack",
+    "package",
+    "packet",
+    "sack",
+    "shelf",
+    "silo",
+    "tank",
+    "tray",
+    "tub",
+    "vessel",
+    "vial"
+  ],
   "capacity_holder": [
     "aisle",
     "album",
@@ -50437,6 +50474,9 @@
   ],
   "personal_relative_subject_marker": [
     "who"
+  ],
+  "personal_role_noun": [
+    "role"
   ],
   "persongroup": [
     "couple",

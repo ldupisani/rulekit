@@ -90,3 +90,52 @@ asks:
         - *endq
     satisfies: {be: [subject]}
     resolves: {consumer: uniform-measure, operation: measured, weight_unit: newton, entity: '{lot.owner_identity}', measure: '{lot}', property: '{property}'}
+
+  - id: ask/distributive-class-quantity
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: items, type: plural, uncounted: true, bare: true}
+        - {lit: does}
+        - {slot: each, cat: partitive_distributive_quantifier}
+        - {slot: cls, cat: intentional_agent, number: singular, bare: true, uncounted: true}
+        - {slot: action, cat: plain_have_state, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    generation: {slot_categories: {cls: person, items: writing_implement}}
+    satisfies: {each: [collection], action: [subject, dobj]}
+    resolves: {consumer: class-quantity, cls: '{cls}', measure: '{items}', verb: '{action}'}
+
+  - id: ask/verbal-site-actors
+    match:
+      question:
+        - {lit: who, at_start: true}
+        - {slot: verb, cat: subject_role_predicate, finite_form: true, generation_forms: [teaches]}
+        - {slot: prep, cat: class_restriction_preposition}
+        - {role: definite_article, consume_skipped: true}
+        - {slot: site, cat: class_restriction_place, uncounted: true, bare: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{attribute_compatible: {attribute: prep, noun: site}}]
+    satisfies: {verb: [subject]}
+    resolves: {consumer: event-reference, field: actor, mode: verbal-actors, verb: '{verb}',
+               relation: '{prep}', site: '{site}', tense: '{verb.surface}'}
+
+  - id: ask/class-quantity-difference
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: delta, cat: count_quantity_delta}
+        - {slot: item, type: plural, uncounted: true, bare: true}
+        - {lit: does}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: cls, type: noun, number: singular, uncounted: true, generation_forms: [head teacher]}
+        - {slot: verb, cat: plain_have_state, bare_form: true}
+        - {lit: than}
+        - {role: indefinite_article, consume_skipped: true}
+        - {slot: base, type: noun, number: singular, uncounted: true, bare: true, generation_forms: [teacher]}
+        - {lit: '?', consume_skipped: true}
+    generation: {slot_categories: {item: writing_implement}}
+    satisfies: {verb: [subject, dobj]}
+    resolves: {consumer: class-quantity, cls: '{cls.qualified}', base: '{base}', measure: '{item}',
+               verb: '{verb}', direction: '{delta}'}

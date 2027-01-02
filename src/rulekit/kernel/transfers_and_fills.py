@@ -5,9 +5,12 @@ group + relative recipient transfer chains.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 from .answer import Answer, AnswerAssumption
-from .consumers.stated import decline
+from .composition_evidence import closed_evidence
+from .consumers.stated import decline, select, stated, unscoped
+from .evidence_selection import Selection
 from .evaluate import evaluate
 from .model import BatchEvidence, Quantity
 from .totals import _sign
@@ -24,43 +27,99 @@ def resolve_container_fill_requirement(ctx) -> Answer:
         str(goal.get("container_noun", "")), str(goal.get("container_noun", ""))
     )
 
-    batches = list(ctx.store.by_kind(BatchEvidence))
-    bases = [b for b in batches if b.kind == "container-capacity-lot" and b.entity == entity]
-    adds = [b for b in batches if b.kind == "container-additional-lot" and b.entity == entity]
+    lot = select_container_lot(ctx, asked_cont, asked_item, buyer=entity)
+    if lot is None:
+        return decline("a fill requirement needs a capacity-rated lot")
+    return capacity_answer(ctx, lot)
+
+
+@dataclass(frozen=True)
+class ContainerLot:
+    base: BatchEvidence
+    additions: tuple[BatchEvidence, ...]
+
+    def count(self, ctx):
+        return evaluate(" + ".join(str(b.value) for b in (self.base, *self.additions)),
+                        {}, ctx.log, source="container-total-count")
+
+
+def select_container_lot(ctx, container, content=None, *, buyer=None) -> Selection[ContainerLot] | None:
+    """Select the purchased group before choosing a count, maximum or fill goal."""
+    rows = tuple(r for r in ctx.store.by_kind(BatchEvidence)
+                 if r.kind in {"container-capacity-lot", "container-additional-lot"})
+    if not rows:
+        return None
+    bases = [r for r in rows if r.kind == "container-capacity-lot"]
     if len(bases) != 1:
-        return decline(f"container fill requirement needs one capacity-rated container lot for {entity!r}")
-    base = bases[0]
-    if base.measure != asked_item:
-        return decline(f"container capacity item {base.measure!r} differs from asked {asked_item!r}")
-    if base.container != asked_cont:
-        return decline(f"container {base.container!r} differs from asked {asked_cont!r}")
-    if base.value <= 0 or base.per_member <= 0:
-        return decline("container count and per-container capacity must be positive")
+        return Selection.blocked("a purchased group needs one capacity-rated lot")
+    base, = bases
+    adds = tuple(r for r in rows if r is not base)
+    if ((buyer and buyer != base.entity) or (content and content != base.measure)
+            or not base.entity_ref or not base.entity_ref.resolved
+            or base.per_member <= 0 or not float(base.per_member).is_integer()
+            or any(r.entity != base.entity or r.container != container or r.provenance.assumption
+                   or r.value <= 0 or not float(r.value).is_integer() for r in rows)):
+        return Selection.blocked("the container, buyer, count and content must identify one lot")
+    if any(add.provenance.sentence <= base.provenance.sentence for add in adds):
+        return Selection.blocked("an additional purchase needs an earlier container lot")
+    operands = [(base, [base.value, base.per_member]), *((r, [r.value]) for r in adds)]
+    if not closed_evidence(ctx, rows, operands):
+        return Selection.blocked("the purchased lot must explain every quantity and condition")
+    return Selection(ContainerLot(base, adds), (base,), adds)
 
-    total_containers = evaluate(str(base.value), {}, ctx.log, source="container-base-count")
-    for add in adds:
-        if add.container != base.container:
-            return decline(f"additional container {add.container!r} differs from base {base.container!r}")
-        if add.value <= 0:
-            return decline("additional container count must be positive")
-        # Strictly require an explicit pack-declared identity descriptor ('identical'/'equal')
-        # before inheriting per-container capacity onto an unrated second lot.
-        tokens = add.attribute.split() if add.attribute else []
-        if not any(ctx.reg.word_in_category(tok, "equal_partition_descriptor") for tok in tokens):
-            return decline("additional containers are not stated to be identical; capacity is unknown")
-        total_containers = evaluate(
-            f"{total_containers} + {add.value}", {}, ctx.log, source="container-total-count",
-        )
 
-    needed = evaluate(
-        f"{total_containers} * {base.per_member}", {}, ctx.log, source="container-fill-total",
-    )
-    ctx.log.consumed_batch_keys.update(b.key() for b in (base, *adds))
-    return Answer(
-        "number",
-        needed,
-        f"{needed:g} {asked_item}s to fill {total_containers:g} {asked_cont}s for {entity!r}",
-    )
+def capacity_answer(ctx, selection, *, each=False):
+    lot = selection.value
+    if lot is None:
+        return selection.decline()
+    # A count needs only the same container kind. Sharing the maximum also
+    # requires explicit equivalence with the rated containers.
+    if any(not any(ctx.reg.word_in_category(t, "equal_partition_descriptor")
+                   for t in (add.attribute or "").split()) for add in lot.additions):
+        return decline("additional containers are not stated to be identical; capacity is unknown")
+    if each:
+        ctx.log.consumed_batch_keys.update(r.key() for r in selection.sources + selection.supporting)
+        return stated(ctx, lot.base, lot.base.per_member, "container-capacity",
+                      unit=lot.base.measure, supporting=selection.supporting)
+    count = lot.count(ctx)
+    value = evaluate("count * capacity", {"count": count, "capacity": lot.base.per_member},
+                     ctx.log, source="container-fill-total")
+    return selection.project(ctx, "lot-capacity", value, "Container count times capacity per container",
+                              unit=lot.base.measure)
+
+
+def select_member_payment(ctx) -> Selection[BatchEvidence]:
+    """Bind a payment to its participants before choosing the count, amount or total."""
+    if unscoped(ctx):
+        return Selection.blocked("the per-member payment needs an unambiguous event")
+    role = ctx.query.get("role")
+    actor = ctx.query_reference("actor")
+    recipient = ctx.query_reference("recipient")
+
+    def matches(row):
+        event = row.provenance.attribution
+        if (row.kind != "account-product" or not event or not event.actor or not event.subject
+                or not event.recipient or not event.recipient.resolved or row.per_member <= 0
+                or not ctx.reg.word_in_category(event.predicate, "tender_verb")):
+            return False
+        if role == "actor":
+            from .temporal import PAST, logic_perspective
+            return (event.subject == ctx.query_reference("subject")
+                    and logic_perspective(ctx.match.slots["action"].surface, ctx.reg) == PAST)
+        if event.recipient != recipient:
+            return False
+        if role == "received":
+            return True
+        return (event.predicate == ctx.query["verb"] and event.actor == actor
+                and (role != "givers" or event.subject == ctx.query_reference("item")))
+
+    row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence) if matches(r)), "member-payment")
+    if not row:
+        return Selection.blocked("one explicit payment must match both participants")
+    if role and (row.attribute or row.value <= 0 or not float(row.value).is_integer()
+                 or not closed_evidence(ctx, [row], [(row, [row.value, row.per_member])])):
+        return Selection.blocked("one explicitly distributed transfer must explain the receipt")
+    return Selection(row, (row,))
 
 
 def resolve_distributive_transfer_remainder(
@@ -132,8 +191,8 @@ def resolve_distributive_transfer_remainder(
                 group_total = evaluate(
                     f"{per_val} * {rec_val}", {}, ctx.log, source="transfer-group-total",
                 )
-                ctx.log.period_operands[(sent_idx, per_unit.uid)] = per_val
-                ctx.log.period_operands[(sent_idx, recip_units[0].uid)] = rec_val
+                ctx.log.source_operands[(sent_idx, per_unit.uid)] = per_val
+                ctx.log.source_operands[(sent_idx, recip_units[0].uid)] = rec_val
     if group_total is None:
         group_total = evaluate(str(group_q.value), {}, ctx.log, source="transfer-group-total")
     recipient_amounts: dict[str, float] = {}

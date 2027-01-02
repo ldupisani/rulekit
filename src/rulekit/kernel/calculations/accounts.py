@@ -154,7 +154,7 @@ def scale(ctx, d):
     require(size > 0 and requested > 0 and amount >= 0)
     assumptions = (
         ()
-        if requested == size
+        if requested == size or d.get("unit_quote")
         else (("proportional-scaling", "Assume a constant unit rate for the specified batch."),)
     )
     return Computed(amount * requested / size, (("unit-rate", amount / size),), assumptions)

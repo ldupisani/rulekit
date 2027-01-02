@@ -10,8 +10,19 @@ from __future__ import annotations
 
 from . import ConsumerContext, consumer
 from ..patterns import is_singular_finite_form
+from ..model import Price
 from ..temporal import PRESENT, factual_perspective, finite_source_agrees
 from ..pricing import resolve_unit_quotes, consume_unit_quotes
+
+
+def _unit_request(ctx):
+    from ..learn import _lemma
+
+    noun = ctx.match.slots.get("item") if ctx.match else None
+    return noun is not None and noun.features.get("number") == "singular" and any(
+        u.span[1] + 1 == noun.span[0] and ctx.reg.word_in_category(_lemma(u), "indefinite_article")
+        for u in ctx.question.units
+    )
 
 
 @consumer("item-cost", time_scoped=True, batch_kinds=(
@@ -22,13 +33,26 @@ def item_cost(ctx: ConsumerContext):
     from ..denominated_cash_accounts import resolve_equal_spend_item_cost
     from ..evaluate import evaluate
     from ..learn import _lemma
-    from ..model import BatchEvidence, Price, Quantity
+    from ..model import BatchEvidence, Quantity
+
+    if any(b.kind == "measured-item-amount" for b in ctx.store.by_kind(BatchEvidence)):
+        from .measured_quote_total import order_line
+        if _unit_request(ctx):
+            return Answer("decline", None, "a measured order needs the explicit unit of pricing")
+        return order_line(ctx, "cost")
 
     equal_spend = resolve_equal_spend_item_cost(ctx)
     if equal_spend is not None:
         return equal_spend
 
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
+    subject = ctx.query_unit("item")
+    if subject and subject.features.get("value_kind") == "count":
+        from .purchase_evidence import quoted_cost
+        return quoted_cost(ctx, item, subject) or Answer(
+            "decline", None, "a counted price needs an explicit unit quote"
+        )
+
     owner = ctx.query.get("entity")
     basis = "valuation" if owner else None
     if owner:
@@ -431,10 +455,7 @@ def item_cost(ctx: ConsumerContext):
         str(noun.features["qualifier"]), "discount_state_adjective"
     ):
         return Answer("decline", None, "discounted item asks must apply a stated discount")
-    unit_request = noun is not None and noun.features.get("number") == "singular" and any(
-        u.span[1] + 1 == noun.span[0] and ctx.reg.word_in_category(_lemma(u), "indefinite_article")
-        for u in ctx.question.units
-    )
+    unit_request = _unit_request(ctx)
     quantities = [] if unit_request else [q for q in ctx.store.by_kind(Quantity) if q.measure == item]
     if not quantities:
         bare = evaluate(str(price.value), {}, ctx.log, source="item-cost")

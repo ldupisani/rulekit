@@ -79,16 +79,27 @@ def recipients(ctx):
     q = ctx.query
     if unscoped(ctx):
         return decline("a recipient count needs one supported transfer")
-    row = select(ctx, (r for r in ctx.store.by_kind(Quantity)
-                       if r.entity_ref == ctx.query_reference() and r.verb == q["verb"]
-                       and r.measure == q["item"] and r.time == q["period"]
-                       and (a := r.provenance.attribution) and a.recipient_count is not None
-                       # The question names the bare class. Counting that
-                       # group never requires guessing its possessor.
-                       and a.recipient and a.recipient.head == q["people"]),
-                 "recipient-count")
+    audiences = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "transfer-audience"]
+    matching = [r for r in audiences if r.entity_ref == ctx.query_reference() and r.verb == q["verb"]
+                and r.container == q["item"] and r.marker == q["period"] and r.measure == q["people"]
+                and supported_by_auxiliary(r, ctx.match.slots["aux"].surface, ctx.reg)]
+    # The question names the bare class. Counting that group never
+    # requires guessing its possessor or the number of goods per member.
+    matching.extend(r for r in ctx.store.by_kind(Quantity)
+                    if r.entity_ref == ctx.query_reference() and r.verb == q["verb"]
+                    and r.measure == q["item"] and r.time == q["period"]
+                    and (a := r.provenance.attribution) and a.recipient_count is not None
+                    and a.recipient and a.recipient.head == q["people"]
+                    and (not r.provenance.temporal_perspective
+                         or supported_by_auxiliary(r, ctx.match.slots["aux"].surface, ctx.reg)))
+    row = select(ctx, matching, "recipient-count")
     if not row or not float(row.provenance.attribution.recipient_count).is_integer():
         return decline("no unique counted audience for the requested transfer and period")
+    if audiences:
+        if any(a.entity_ref != ctx.query_reference() or a.container != q["item"] or a.verb != q["verb"]
+               or a.measure != q["people"] for a in audiences):
+            return decline("the recipient groups must describe the same transfer series")
+        ctx.log.consumed_batch_keys.update(a.key() for a in audiences)
     return stated(ctx, row, row.provenance.attribution.recipient_count, "recipient-count", unit=q["people"])
 
 
@@ -114,6 +125,9 @@ def has_measurement(store):
 
 @consumer("stated-measure", applicable=has_measurement, time_scoped=True)
 def measured(ctx):
+    if any(b.kind == "measured-item-relative" for b in ctx.store.by_kind(BatchEvidence)):
+        from .measured_quote_total import order_line
+        return order_line(ctx, "amount")
     if unscoped(ctx):
         return decline("the measured event has an unresolved restriction")
     actor = ctx.query_reference("actor")
@@ -309,6 +323,14 @@ def container_capacity(ctx):
     q = ctx.query
     if unscoped(ctx):
         return decline("capacity requires a complete, unambiguous scope")
+    if "requested_count" not in q and not q.get("verb"):
+        from ..transfers_and_fills import capacity_answer, select_container_lot
+        lot = select_container_lot(ctx, q["entity"], q["measure"])
+        if lot is not None:
+            each = q.get("per_container") == "true"
+            if not each and q["entity_number"] != "plural":
+                return decline("a purchased group does not identify one definite container")
+            return capacity_answer(ctx, lot, each=each)
     row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence)
                        if r.kind == "container-capacity" and r.entity_ref == ctx.query_reference()
                        and r.measure == q["measure"]), "container-capacity")

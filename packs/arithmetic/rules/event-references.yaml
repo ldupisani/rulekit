@@ -197,3 +197,66 @@ asks:
     - *end
   satisfies: {be: [subject], action: [subject]}
   resolves: {consumer: event-reference, field: place, mode: placement, measure: '{units}', verb: '{action}', tense: '{be.surface}'}
+
+- id: ask/role-site
+  match:
+    question:
+    - *where
+    - {slot: be, cat: singular_copula}
+    - *actor
+    - {role: variable_article, consume_skipped: true}
+    - {slot: role, cat: situated_role, uncounted: true, bare: true, number: singular}
+    - *end
+  satisfies: {be: [subject]}
+  resolves: {consumer: event-reference, field: place, mode: role-site, actor: '{actor}', role: '{role}', tense: '{be.surface}'}
+
+- id: ask/located-role-verdict
+  match:
+    question:
+    - {slot: be, cat: singular_copula, at_start: true}
+    - *actor
+    - &article {role: variable_article, consume_skipped: true}
+    - &occupation {slot: role, cat: situated_role, uncounted: true, bare: true, number: singular}
+    - &relation {slot: prep, cat: role_location_preposition}
+    - &definite_site {role: definite_article, consume_skipped: true}
+    - &site {slot: site, cat: role_location, uncounted: true, bare: true, number: singular}
+    - &region
+      opt:
+        - {lit: in}
+        - {slot: area, cat: named_city, uncounted: true, bare: true}
+      generation_include: true
+    - *end
+  satisfies: {be: [subject]}
+  resolves: {consumer: event-reference, field: text, mode: role-verdict, actor: '{actor}', role: '{role}',
+             site: '{site}', relation: '{prep}', area: '{area.optional}', tense: '{be.surface}'}
+
+- id: ask/located-role-holder
+  match:
+    question:
+    - {lit: who, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - *article
+    - *occupation
+    - *relation
+    - *definite_site
+    - *site
+    - *region
+    - *end
+  satisfies: {be: [subject]}
+  resolves: {consumer: event-reference, field: actor, mode: role-holder, role: '{role}', site: '{site}',
+             relation: '{prep}', area: '{area.optional}', tense: '{be.surface}'}
+
+- id: ask/role-at-site
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: position, cat: personal_role_noun, possessed: true, uncounted: true, number: singular}
+    - *relation
+    - *definite_site
+    - *site
+    - *region
+    - *end
+  satisfies: {be: [subject]}
+  resolves: {consumer: event-reference, field: text, mode: site-role, actor: '{position.owner}', site: '{site}',
+             relation: '{prep}', area: '{area.optional}', tense: '{be.surface}'}
