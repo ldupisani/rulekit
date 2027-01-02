@@ -117,6 +117,24 @@ firewall-checked atomic save endpoints (`PUT /api/doc` or
   `ask_variants:` scaffold whenever a shared template aligns closely — plus an
   `ask-coverage.yaml` stub. Declined verdicts in **Analyze** link directly here
   via **Diagnose & Fix in Author →**.
+- **Check Draft YAML (Standalone / Brand-New File Pre-Check):** paste or load
+  any unsaved `rulekit/rules@1` file, `rulekit/templates@1` library, or bare
+  rule/ask/template fragment (or click **Check Draft** from the YAML Editor
+  toolbar) to validate and check it purely in memory before touching any pack
+  file. Reports syntax/schema/category/ID/consumer/literal hygiene, exact
+  shared-template reuse snippets (`template_imports:` + `variants:` /
+  `ask_variants:`), fuzzy near-miss rules and templates (including 0-usage
+  shared templates via their validated default expansion) with expandable token
+  alignment tracks, and — for drafted `rulekit/templates@1` libraries — every
+  existing standalone rule across the target and dependent packs that the new
+  library would absorb (plus copyable multi-file migration YAML). Available via
+  `POST /api/author/check-draft`, read-only MCP `author_check_draft_yaml`, and
+  the CLI:
+
+```sh
+uv run rulekit --project projects/curated check-draft draft.yaml --pack arithmetic
+```
+
 - **Dry-Run Ripple & Scoped Canary:** shadow-compiles staged patches or the
   active unsaved **YAML Editor** buffer (**Dry-Run Ripple** button, cascading
   reloads automatically when a shared `rulekit/templates@1` library changes) to
@@ -144,6 +162,7 @@ uv run rulekit --project projects/curated pack check-promote packs/my-domain
 Implementation: [authoring backend](../src/rulekit/authoring/__init__.py) and
 [Author workspace UI](../src/rulekit/server/static/author.js).
 Tests: [shadow & ripple](../tests/test_authoring_shadow_and_ripple.py),
+[draft YAML check](../tests/test_authoring_draft_check.py),
 [word assist](../tests/test_authoring_word_assist.py),
 [passage triage](../tests/test_authoring_triage.py),
 [word card & overlays](../tests/test_authoring_card_and_overlay.py), and

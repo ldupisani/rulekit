@@ -296,51 +296,73 @@ class _SimilarityIndex:
             "ask": defaultdict(list),
         }
         self._pairs_cache: dict[RuleKind, list[dict[str, Any]]] = {}
+        self._template_entries_cache: dict[bool, list[dict[str, Any]]] = {}
         self._build()
 
+    def make_ephemeral_entry(
+        self,
+        rule: PatternRule | AskRule,
+        *,
+        kind: RuleKind | None = None,
+        source_path: str | None = "<draft>",
+        source_line: int | None = None,
+        template_key: tuple[Path, str] | None = None,
+    ) -> _RuleEntry | None:
+        """Normalize a standalone or unsaved rule/ask into a ``_RuleEntry`` without mutating the index."""
+        resolved_kind: RuleKind = kind or ("ask" if isinstance(rule, AskRule) else "premise")
+        seq = _primary_sequence(rule)
+        if seq is None:
+            return None
+        flat = _flatten_with_paths(seq)
+        norm = tuple(
+            _normalize_token(tok, path, is_opt, self.reg)
+            for tok, path, is_opt in flat
+            if not _is_punct_literal(tok)
+        )
+        if not norm:
+            return None
+        req = tuple(t for t in norm if not t.is_optional)
+        coarse_req = tuple(t.coarse for t in req)
+        sem_target, sem_label = _semantic_info(rule)
+        return _RuleEntry(
+            id=rule.id,
+            kind=resolved_kind,
+            rule=rule,
+            tokens=norm,
+            required_tokens=req,
+            coarse_req=coarse_req,
+            semantic_target=sem_target,
+            semantic_label=sem_label,
+            source_path=source_path,
+            source_line=source_line,
+            template_key=template_key,
+            description=(getattr(rule, "description", None) or "").strip(),
+        )
+
     def _build(self) -> None:
-        reg = self.reg
         sidx = self.project.source_index
         root = self.project.root.parent.parent if self.project.root.parent.name == "projects" else self.project.root
 
         def add_rule(rule: PatternRule | AskRule, kind: RuleKind) -> None:
-            seq = _primary_sequence(rule)
-            if seq is None:
-                return
-            flat = _flatten_with_paths(seq)
-            norm = tuple(
-                _normalize_token(tok, path, is_opt, reg)
-                for tok, path, is_opt in flat
-                if not _is_punct_literal(tok)
-            )
-            if not norm:
-                return
-            req = tuple(t for t in norm if not t.is_optional)
-            coarse_req = tuple(t.coarse for t in req)
-            sem_target, sem_label = _semantic_info(rule)
             ref = sidx.asks.get(rule.id) if kind == "ask" else sidx.rules.get(rule.id)
             tmpl_ref = sidx.rule_templates.get(rule.id)
             tmpl = (tmpl_ref.path.resolve(), tmpl_ref.label) if tmpl_ref else None
-            entry = _RuleEntry(
-                id=rule.id,
+            entry = self.make_ephemeral_entry(
+                rule,
                 kind=kind,
-                rule=rule,
-                tokens=norm,
-                required_tokens=req,
-                coarse_req=coarse_req,
-                semantic_target=sem_target,
-                semantic_label=sem_label,
                 source_path=_relative_or_str(ref.path, root) if ref else None,
                 source_line=ref.line if ref else None,
                 template_key=tmpl,
-                description=(getattr(rule, "description", None) or "").strip(),
             )
+            if entry is None:
+                return
             self.entries[rule.id] = entry
             if kind == "premise":
                 self.premises.append(entry)
             else:
                 self.asks.append(entry)
-            self._by_semantic[kind][sem_target].append(rule.id)
+            self._by_semantic[kind][entry.semantic_target].append(rule.id)
+            coarse_req = entry.coarse_req
             n = len(coarse_req)
             if n >= 3:
                 seen_grams: set[tuple[str, ...]] = set()
@@ -352,9 +374,9 @@ class _SimilarityIndex:
             elif n >= 1:
                 self._ngram_index[kind][coarse_req].append(rule.id)
 
-        for rule in reg.rules:
+        for rule in self.reg.rules:
             add_rule(rule, "premise")
-        for ask in reg.asks:
+        for ask in self.reg.asks:
             add_rule(ask, "ask")
 
     def _ancestors(self, cat: str) -> tuple[str, ...]:
@@ -627,6 +649,158 @@ class _SimilarityIndex:
             cands.update(sem_peers)
         cands.discard(entry.id)
         return cands
+
+    def find_similar_for_entry(
+        self,
+        entry: _RuleEntry,
+        *,
+        min_similarity: float = 0.65,
+        limit: int = 10,
+        include_cells: bool = True,
+        exclude_ids: set[str] | None = None,
+        standalone_only: bool = False,
+    ) -> tuple[list[dict[str, Any]], float]:
+        """Full-recall similarity search for an ephemeral/draft rule against this cached index.
+
+        Returns ``(neighbors, closest_similarity)`` where ``closest_similarity`` records
+        the best alignment score seen even if below ``min_similarity``.
+        """
+        pool = self.asks if entry.kind == "ask" else self.premises
+        excluded = exclude_ids or set()
+        ca = Counter(entry.coarse_req)
+        la = len(entry.required_tokens)
+
+        scored: list[tuple[float, _RuleEntry, dict[str, Any], SimilarityBucket]] = []
+        closest_sim = 0.0
+        for other in pool:
+            if other.id == entry.id or other.id in excluded:
+                continue
+            if standalone_only and other.template_key is not None:
+                continue
+            lb = len(other.required_tokens)
+            max_req = max(1, la, lb)
+            shared_coarse = sum((ca & Counter(other.coarse_req)).values())
+            # Generous pre-filter preserves recall even when 3-grams do not overlap
+            if shared_coarse / max_req < 0.30 and other.semantic_target != entry.semantic_target:
+                continue
+            aln = self.align_entries(entry, other, include_cells=False)
+            sim = aln["similarity"]
+            if sim > closest_sim:
+                closest_sim = sim
+            same_sem = aln["same_semantic"]
+            unequal = la != lb
+            c_max = max(aln["containment_a_in_b"], aln["containment_b_in_a"])
+            if sim >= min_similarity:
+                bucket: SimilarityBucket = "merge_template" if same_sem else "cross_domain_twin"
+            elif unequal and c_max >= 0.88 and sim >= max(0.55, min_similarity - 0.12):
+                bucket = "subsumption"
+            else:
+                continue
+            scored.append((sim, other, aln, bucket))
+
+        scored.sort(key=lambda item: (-item[0], not item[2]["same_semantic"], item[1].id))
+        neighbors: list[dict[str, Any]] = []
+        for _sim, other, aln, bucket in scored[: max(1, limit)]:
+            full_aln = self.align_entries(entry, other, include_cells=True) if include_cells else aln
+            contract_diffs = variant_fields([entry.contract, other.contract])
+            runtime_diffs, gen_diffs = _split_contract_differences(contract_diffs)
+            row: dict[str, Any] = {
+                "id": other.id,
+                "kind": other.kind,
+                "bucket": bucket,
+                "similarity": full_aln["similarity"],
+                "exact_similarity": full_aln["exact_similarity"],
+                "containment_a_in_b": full_aln["containment_a_in_b"],
+                "containment_b_in_a": full_aln["containment_b_in_a"],
+                "same_semantic": full_aln["same_semantic"],
+                "semantic": other.semantic_label,
+                "contract_differences": contract_diffs,
+                "runtime_contract_differences": runtime_diffs,
+                "generation_differences": gen_diffs,
+                "template_name": other.template_key[1] if other.template_key else None,
+                "template_file": str(other.template_key[0]) if other.template_key else None,
+                "file": other.source_path,
+                "line": other.source_line,
+                "source": _source_json(self.project, other.id, other.kind),
+                "description": other.description,
+                "lca_bridges": full_aln["lca_bridges"],
+                "lit_upgrades": full_aln["lit_upgrades"],
+                "abstraction_hint": full_aln["abstraction_hint"],
+            }
+            if include_cells:
+                row["cells"] = full_aln.get("cells", [])
+            neighbors.append(row)
+        return neighbors, round(closest_sim, 4)
+
+    def template_default_entries(self, *, include_local: bool = True) -> list[dict[str, Any]]:
+        """Cached default-expanded ``_RuleEntry`` records for shared (and optionally local) templates."""
+        cached = self._template_entries_cache.get(include_local)
+        if cached is not None:
+            return cached
+
+        from ..data.rule_templates import expand_rule_template
+        from ..data.schemas import TemplateVariant
+        from ..lint.templates import _normalized_template_sig
+
+        sidx = self.project.source_index
+        root = self.project.root.parent.parent if self.project.root.parent.name == "projects" else self.project.root
+        records: list[dict[str, Any]] = []
+
+        def add_tmpl(scope: Literal["shared", "local"], owner_pack, tpath: Path, tname: str, tmpl) -> None:
+            resolved = tpath.resolve()
+            dummy = TemplateVariant(id=f"_tmpl_default/{owner_pack.name}/{tname}", template=tname)
+            try:
+                expanded, _ = expand_rule_template(tmpl, dummy)
+                is_ask = (
+                    tmpl.kind == "ask"
+                    or (tmpl.kind is None and ("resolves" in expanded or "interpretations" in expanded))
+                )
+                model = AskRule if is_ask else PatternRule
+                rule_obj = model.model_validate(expanded)
+            except Exception:  # noqa: BLE001
+                return
+            kind: RuleKind = "ask" if is_ask else "premise"
+            src_ref = sidx.template_defs.get((str(resolved), tname))
+            entry = self.make_ephemeral_entry(
+                rule_obj,
+                kind=kind,
+                source_path=_relative_or_str(resolved, root),
+                source_line=src_ref.line if src_ref else 1,
+                template_key=(resolved, tname),
+            )
+            if entry is None:
+                return
+            records.append({
+                "scope": scope,
+                "pack": owner_pack.name,
+                "owner_pack": owner_pack,
+                "path": resolved,
+                "rel_path": resolved.relative_to(owner_pack.root.resolve()).as_posix(),
+                "display_file": _relative_or_str(resolved, root),
+                "name": tname,
+                "kind": kind,
+                "description": (tmpl.description or "").strip(),
+                "parameter_names": sorted(tmpl.parameters),
+                "signature": _normalized_template_sig(tmpl),
+                "source": src_ref.to_json() if src_ref else {
+                    "path": str(resolved), "line": 1, "column": 1, "kind": "template", "label": tname,
+                },
+                "entry": entry,
+                "template": tmpl,
+            })
+
+        for pack in self.project.packs:
+            for tpath in sorted(pack.templates):
+                for tname, tmpl in sorted(pack.templates[tpath].templates.items()):
+                    add_tmpl("shared", pack, tpath, tname, tmpl)
+            if include_local:
+                for doc_idx, doc in enumerate(pack.rules):
+                    doc_path = pack.rule_doc_paths[doc_idx] if doc_idx < len(pack.rule_doc_paths) else pack.root
+                    for tname, tmpl in sorted(doc.templates.items()):
+                        add_tmpl("local", pack, doc_path, tname, tmpl)
+
+        self._template_entries_cache[include_local] = records
+        return records
 
     def corpus_pairs(self, kind: RuleKind) -> list[dict[str, Any]]:
         """Precompute all candidate pairs with similarity >= 0.65 (cached per fingerprint)."""

@@ -496,6 +496,75 @@ def cmd_diff(args) -> int:
     return 0 if d.ship else 1
 
 
+def cmd_check_draft(args) -> int:
+    from .authoring.draft_check import check_draft_yaml
+
+    if args.file == "-":
+        yaml_text = sys.stdin.read()
+        draft_filename = "templates/draft.yaml"
+    else:
+        draft_path = Path(args.file)
+        if not draft_path.is_file():
+            print(f"error: draft file not found: {draft_path}", file=sys.stderr)
+            return 2
+        yaml_text = draft_path.read_text(encoding="utf-8")
+        draft_filename = draft_path.as_posix()
+
+    project, _reg = _registry(args)
+    result = check_draft_yaml(
+        project,
+        yaml_text,
+        target_pack=args.pack,
+        mode=args.mode,
+        min_similarity=args.min_similarity,
+        include_local_templates=not args.no_local_templates,
+        limit=args.limit,
+        draft_filename=draft_filename,
+    )
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0 if result.get("ok") and not result.get("summary", {}).get("errors") else 1
+
+    if not result.get("ok"):
+        print(f"error: {result.get('error', 'draft check failed')}", file=sys.stderr)
+        return 1
+
+    fmt = result["detected_format"]
+    wrapped = " (auto-wrapped fragment)" if result.get("wrapped_fragment") else ""
+    print(f"Draft check [{fmt}{wrapped}] against pack {args.pack!r} ({result['elapsed_ms']} ms)")
+    for chk in result.get("preflight", []):
+        mark = "OK" if chk["ok"] else "WARN"
+        print(f"  [{mark}] {chk['label']}")
+    for item in result.get("items", []):
+        print(f"\n- {item['id']} ({item['kind']}) -> {item['verdict_label']}")
+        for iss in item.get("issues", []):
+            print(f"    [{iss['level']}] {iss['code']}: {iss['message']}")
+        if item.get("exact_template_match"):
+            m = item["exact_template_match"]
+            print(f"    EXACT TEMPLATE REUSE: {m['template_ref']} ({m['display_file']}:{m['line']})")
+        if item.get("absorbed_standalone_rules"):
+            abs_rows = item["absorbed_standalone_rules"]
+            print(f"    ABSORBS {len(abs_rows)} STANDALONE RULE(S):")
+            for r in abs_rows:
+                print(f"      - {r['id']} ({r['file']}:{r['line']})")
+        for t in item.get("similar_templates", [])[:3]:
+            print(
+                f"    TEMPLATE {round(t['similarity'] * 100):3d}% [{t['scope']}] "
+                f"{t['name']} ({t['file']}:{t['line']})"
+            )
+        for r in item.get("similar_rules", [])[:3]:
+            print(
+                f"    RULE     {round(r['similarity'] * 100):3d}% [{r['bucket']}] "
+                f"{r['id']} ({r['file']}:{r['line']})"
+            )
+        for r in item.get("near_miss_rules", [])[:3]:
+            print(
+                f"    NEAR-MISS {round(r['similarity'] * 100):3d}% "
+                f"{r['id']} ({r['file']}:{r['line']})"
+            )
+    return 0 if not result.get("summary", {}).get("errors") else 1
+
+
 def cmd_pack(args) -> int:
     from .authoring.overlay import check_overlay_promotion, scaffold_overlay_pack
 
@@ -673,6 +742,19 @@ def main(argv: list[str] | None = None) -> int:
     p_promote.add_argument("pack_dir", help="path to the overlay pack directory")
     p_promote.add_argument("--json", action="store_true", help="output JSON")
     p_promote.set_defaults(fn=cmd_pack)
+
+    p_cd = sub.add_parser(
+        "check-draft",
+        help="validate a standalone or brand-new YAML draft against existing rules and templates in memory",
+    )
+    p_cd.add_argument("file", help="path to draft YAML file, or '-' to read from stdin")
+    p_cd.add_argument("--pack", required=True, help="target pack name (e.g. arithmetic, logic)")
+    p_cd.add_argument("--mode", choices=["auto", "rules", "templates"], default="auto")
+    p_cd.add_argument("--min-similarity", type=float, default=0.65)
+    p_cd.add_argument("--no-local-templates", action="store_true", help="check shared libraries only")
+    p_cd.add_argument("--limit", type=int, default=8)
+    p_cd.add_argument("--json", action="store_true", help="output JSON")
+    p_cd.set_defaults(fn=cmd_check_draft)
 
     args = parser.parse_args(argv)
     return args.fn(args)

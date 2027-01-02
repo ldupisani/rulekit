@@ -7,6 +7,7 @@ into isolated in-memory shadow projects before anything is written.
 
 from __future__ import annotations
 
+from .draft_check import check_draft_yaml
 from .overlay import check_overlay_promotion, preview_overlay_pack, scaffold_overlay_pack
 from .palette import classify_authoring_palette, list_authoring_palette
 from .pattern_drafts import draft_shared_template_migration
@@ -41,6 +42,7 @@ __all__ = [
     "build_symmetry_matrix",
     "build_word_card",
     "build_word_patch",
+    "check_draft_yaml",
     "check_overlay_promotion",
     "classify_authoring_palette",
     "compile_shadow_project",

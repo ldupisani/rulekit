@@ -5995,6 +5995,7 @@ function collectLocalPaletteItems(q) {
     { kind: "View", label: "Explore · Rule Patterns & Similarity", detail: "Clusters, alignment diffs, motifs, symmetry matrix & consolidation", action: () => { setView("explore"); window.RulekitExplore?.openPatterns("clusters", ""); } },
     { kind: "View", label: "Author · Add Word (“Behaves Like…”)", detail: "Suggest categories & preview shadow patch", action: () => window.RulekitAuthor?.openWordWizard() },
     { kind: "View", label: "Author · Passage Triage", detail: "Diagnose declined passages across 4 stages", action: () => window.RulekitAuthor?.openTriage() },
+    { kind: "View", label: "Author · Check Draft YAML", detail: "Check standalone or new YAML against existing rules & templates", action: () => window.RulekitAuthor?.openCheckDraft() },
     { kind: "View", label: "Author · Dry-Run Ripple", detail: "Shadow compile, readiness & scoped canary", action: () => { setView("author"); window.RulekitAuthor?.setTab("ripple"); } },
     { kind: "View", label: "Author · Word Card & Overlays", detail: "Cross-file Word Card, Palette & overlay scaffold", action: () => { setView("author"); window.RulekitAuthor?.setTab("card"); } },
     { kind: "View", label: "Generate · Premise Specimens", detail: "Synthesize and review premise rules", action: () => { setGenerateTab("premise"); setView("generate"); } },
@@ -6135,6 +6136,22 @@ document.querySelectorAll(".example-pill").forEach((btn) => {
     runTrace();
   };
 });
+if ($("editor-checkdraft-btn")) {
+  $("editor-checkdraft-btn").onclick = () => {
+    const text = $("editor")?.value || "";
+    if (!text.trim()) {
+      setStatus("YAML editor is empty", "err");
+      return;
+    }
+    const m = String(state.currentDoc || "").match(/packs\/([^/]+)\//);
+    window.RulekitAuthor?.openCheckDraft({
+      yamlText: text,
+      targetPack: m ? m[1] : "",
+      filename: state.currentDoc || "editor-draft.yaml",
+      autoRun: true,
+    });
+  };
+}
 if ($("editor-dryrun-btn")) {
   $("editor-dryrun-btn").onclick = () => {
     if (!state.currentDoc) {

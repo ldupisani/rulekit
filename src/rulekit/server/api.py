@@ -29,6 +29,7 @@ from ..authoring import (
     align_rules,
     build_symmetry_matrix,
     build_word_card,
+    check_draft_yaml,
     draft_shared_template_migration,
     draft_template_abstraction,
     find_consolidation_targets,
@@ -349,6 +350,18 @@ class AuthorTriageBody(BaseModel):
     expected_value: str | int | float | None = None
     expect_decline: bool = False
     reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class AuthorCheckDraftBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    yaml_text: str = Field(min_length=1, max_length=200_000)
+    target_pack: str = Field(min_length=1, max_length=128)
+    mode: Literal["auto", "rules", "templates"] = "auto"
+    min_similarity: float = Field(default=0.65, ge=0.30, le=0.99)
+    include_local_templates: bool = True
+    limit: int = Field(default=8, ge=1, le=30)
+    draft_filename: str = Field(default="templates/draft.yaml", max_length=256)
 
 
 class AuthorWordCardPreviewBody(BaseModel):
@@ -2573,6 +2586,38 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+
+    @read_route("/author/packs", explore_reads)
+    def author_packs():
+        packs_out = []
+        for p in state.project.packs:
+            root_res = p.root.resolve()
+            rule_files = [
+                {
+                    "path": str(rp),
+                    "rel": rp.relative_to(root_res).as_posix() if rp.is_relative_to(root_res) else rp.name,
+                }
+                for rp in p.rule_doc_paths
+            ]
+            packs_out.append({
+                "name": p.name,
+                "requires": list(p.manifest.requires),
+                "rule_files": rule_files,
+            })
+        return {"packs": packs_out}
+
+    @router.post("/author/check-draft")
+    def author_check_draft(body: AuthorCheckDraftBody):
+        return check_draft_yaml(
+            state.project,
+            body.yaml_text,
+            target_pack=body.target_pack,
+            mode=body.mode,
+            min_similarity=body.min_similarity,
+            include_local_templates=body.include_local_templates,
+            limit=body.limit,
+            draft_filename=body.draft_filename,
+        )
 
     @read_route("/author/palette", explore_reads)
     def author_palette(

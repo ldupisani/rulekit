@@ -36,7 +36,7 @@
     return data;
   }
 
-  const TABS = ["word", "triage", "ripple", "card"];
+  const TABS = ["word", "triage", "draft", "ripple", "card"];
   const authorState = {
     activeTab: "word",
     suggestPayload: null,
@@ -49,6 +49,11 @@
     cardPendingRemove: new Set(),
     paletteLoaded: false,
     paletteTimer: null,
+    draftPacks: [],
+    draftPacksLoaded: false,
+    draftPacksPromise: null,
+    draftFilename: "templates/draft.yaml",
+    lastDraftCheck: null,
   };
 
   function setAuthorStatus(text, kind = "") {
@@ -88,6 +93,9 @@
     }
     if (tab === "card" && !authorState.paletteLoaded) {
       loadPalette();
+    }
+    if (tab === "draft" && !authorState.draftPacksLoaded) {
+      loadDraftPacks();
     }
   }
 
@@ -1078,6 +1086,392 @@
     }
   }
 
+  /* ======================================================================== */
+  /* 2B. CHECK DRAFT YAML (STANDALONE / NEW FILE SIMILARITY & TEMPLATE REUSE) */
+  /* ======================================================================== */
+
+  async function loadDraftPacks(preferredPack = "") {
+    const sel = getEl("author-draft-pack");
+    if (!sel) return;
+    if (!authorState.draftPacksLoaded) {
+      if (!authorState.draftPacksPromise) {
+        authorState.draftPacksPromise = req("GET", "/api/author/packs")
+          .then((data) => {
+            authorState.draftPacks = data.packs || [];
+            authorState.draftPacksLoaded = true;
+            sel.replaceChildren();
+            for (const p of authorState.draftPacks) {
+              const opt = document.createElement("option");
+              opt.value = p.name;
+              const reqs = (p.requires || []).length ? ` (requires: ${p.requires.join(", ")})` : "";
+              opt.textContent = `${p.name}${reqs}`;
+              sel.append(opt);
+            }
+          })
+          .finally(() => {
+            authorState.draftPacksPromise = null;
+          });
+      }
+      try {
+        await authorState.draftPacksPromise;
+      } catch (err) {
+        setAuthorStatus(`Could not load pack list: ${err.message}`, "err");
+        return;
+      }
+    }
+    const target = preferredPack || sel.value;
+    if (target && authorState.draftPacks.some((p) => p.name === target)) {
+      sel.value = target;
+    } else if (authorState.draftPacks.some((p) => p.name === "arithmetic")) {
+      sel.value = "arithmetic";
+    } else if (authorState.draftPacks.length) {
+      sel.value = authorState.draftPacks[0].name;
+    }
+  }
+
+  function renderDraftAlignmentTrack(cells) {
+    const wrap = mk("div", "author-draft-align-wrap");
+    const strip = mk("div", "author-draft-align-strip");
+    for (const c of cells || []) {
+      const kind = c.kind || "exact";
+      const col = mk("div", `pat-align-col kind-${kind}`);
+      const boxA = mk("div", `pat-tok-box${c.a?.optional ? " optional" : ""}${!c.a ? " empty" : ""}`);
+      boxA.textContent = c.a ? (c.a.label || c.a.lit || c.a.cat || c.a.type || "?") : "—";
+      const mid = mk("div", `pat-align-bridge kind-${kind}`);
+      if (kind === "lca_bridge" && c.lca_category) {
+        mid.textContent = `LCA: ${c.lca_category}`;
+      } else if (kind === "lit_to_cat" && c.category) {
+        mid.textContent = `lit → ${c.category}`;
+      } else {
+        mid.textContent = kind.replaceAll("_", " ");
+      }
+      const boxB = mk("div", `pat-tok-box${c.b?.optional ? " optional" : ""}${!c.b ? " empty" : ""}`);
+      boxB.textContent = c.b ? (c.b.label || c.b.lit || c.b.cat || c.b.type || "?") : "—";
+      col.append(boxA, mid, boxB);
+      strip.append(col);
+    }
+    wrap.append(strip);
+    return wrap;
+  }
+
+  function renderDraftResults(res) {
+    const host = getEl("author-draft-results");
+    if (!host) return;
+    host.replaceChildren();
+    authorState.lastDraftCheck = res;
+
+    if (!res?.ok) {
+      const card = mk("div", "author-card author-card-err");
+      card.append(mk("div", "pane-title", "Draft validation failed"));
+      card.append(mk("p", "mono", res?.error || "Unknown error"));
+      for (const prob of res?.syntax_problems || []) {
+        card.append(
+          mk("div", "author-list-item mono", `Line ${prob.line || 1}:${prob.column || 1} — ${prob.message || "syntax error"}`)
+        );
+      }
+      host.append(card);
+      return;
+    }
+
+    const isTmplMode = res.detected_format === "rulekit/templates@1";
+    const s = res.summary || {};
+
+    // 1. Summary KPI strip
+    const kpiCard = mk("div", "author-card author-draft-kpi-strip");
+    const kpis = isTmplMode
+      ? [
+          ["Absorbed Standalone", s.absorbed_standalone_rules || 0, (s.absorbed_standalone_rules || 0) ? "warn" : "dim"],
+          ["Near-Miss Rules", s.near_miss_rules || 0, (s.near_miss_rules || 0) ? "accent" : "dim"],
+          ["Exact Dup Templates", s.exact_duplicate_templates || 0, (s.exact_duplicate_templates || 0) ? "err" : "ok"],
+          ["Pre-flight Errors", s.errors || 0, (s.errors || 0) ? "err" : "ok"],
+        ]
+      : [
+          ["Exact Template Reuse", s.exact_template_matches || 0, (s.exact_template_matches || 0) ? "warn" : "dim"],
+          ["Close Matches", s.close_matches || 0, (s.close_matches || 0) ? "accent" : "dim"],
+          ["Novel & Clean", s.novel || 0, (s.novel || 0) ? "ok" : "dim"],
+          ["Errors / Warnings", `${s.errors || 0} / ${s.warnings || 0}`, (s.errors || 0) ? "err" : ((s.warnings || 0) ? "warn" : "ok")],
+        ];
+    for (const [label, val, tone] of kpis) {
+      const box = mk("div", "author-draft-kpi");
+      box.append(mk("span", "dim", label), mk("strong", `mono author-tone-${tone}`, String(val)));
+      kpiCard.append(box);
+    }
+    host.append(kpiCard);
+
+    // 2. Pre-flight bar
+    const pre = mk("div", "author-card author-draft-preflight");
+    pre.append(
+      mk("span", "mono dim", `${res.detected_format}${res.wrapped_fragment ? " (auto-wrapped)" : ""} · ${res.elapsed_ms ?? 0} ms`)
+    );
+    for (const chk of res.preflight || []) {
+      pre.append(mk("span", `author-badge ${chk.ok ? "ok" : "warn"}`, `${chk.ok ? "✓" : "⚠"} ${chk.label}`));
+    }
+    host.append(pre);
+
+    // Local template duplicate issues inside a rules@1 draft
+    if ((res.local_template_issues || []).length) {
+      const lt = mk("div", "author-card");
+      lt.append(mk("div", "pane-title", "Local template issues"));
+      for (const iss of res.local_template_issues) {
+        lt.append(mk("div", "author-list-item mono", `[${iss.code}] ${iss.message}`));
+      }
+      host.append(lt);
+    }
+
+    // 3. Per-item result cards
+    for (const item of res.items || []) {
+      const card = mk("div", "author-card author-draft-item");
+      const head = mk("div", "author-card-head");
+      const left = mk("div", "author-draft-item-title");
+      left.append(
+        mk("strong", "mono", item.id),
+        mk("span", "author-badge dim mono", item.kind),
+      );
+      if (item.semantic) left.append(mk("span", "author-badge dim mono", item.semantic));
+      const vCls =
+        item.verdict === "error" ? "err" :
+        item.verdict === "exact_template_match" ? "warn" :
+        item.verdict === "close_match" ? "accent" : "ok";
+      head.append(left, mk("span", `author-badge ${vCls}`, item.verdict_label || item.verdict));
+      card.append(head);
+
+      // Hygiene issues
+      if ((item.issues || []).length) {
+        const issWrap = mk("div", "author-draft-sub");
+        for (const iss of item.issues) {
+          issWrap.append(
+            mk("div", `author-list-item mono author-tone-${iss.level === "error" ? "err" : "warn"}`, `[${iss.code}] ${iss.message}`)
+          );
+        }
+        card.append(issWrap);
+      }
+
+      // Exact shared template match (Mode A)
+      if (item.exact_template_match) {
+        const m = item.exact_template_match;
+        const box = mk("div", "author-draft-highlight");
+        const top = mk("div", "author-card-head");
+        const info = mk("div", "");
+        info.append(
+          mk("strong", "", "Reuse existing shared template: "),
+          mk("span", "mono", m.template_ref),
+          mk("span", "dim", ` (${m.usage_count || 0} variants across ${(m.using_files || []).length} file(s))`),
+        );
+        const actions = mk("div", "author-btn-row");
+        if (m.source) {
+          actions.append(btn("Open Library YAML", () => window.RulekitAuthorHost?.openSource?.(m.source)));
+        }
+        actions.append(btn("Copy Variant YAML", () => {
+          navigator.clipboard?.writeText(m.snippet || "");
+          setAuthorStatus(`Copied variant snippet for ${item.id}.`, "ok");
+        }, "primary"));
+        top.append(info, actions);
+        box.append(top, mk("pre", "author-code mono", m.snippet || ""));
+        card.append(box);
+      }
+
+      // Absorbed standalone rules (Mode B: templates@1)
+      if ((item.absorbed_standalone_rules || []).length) {
+        const sec = mk("div", "author-draft-sub");
+        const sh = mk("div", "author-card-head");
+        sh.append(
+          mk("strong", "", `Existing standalone rules absorbed (${item.absorbed_standalone_rules.length}) — migrate to avoid CI warnings`)
+        );
+        if (item.migration_yaml) {
+          sh.append(btn("Copy All Migration Variants", () => {
+            navigator.clipboard?.writeText(item.migration_yaml);
+            setAuthorStatus(`Copied migration variants for ${item.id}.`, "ok");
+          }, "primary"));
+        }
+        sec.append(sh);
+
+        const tblWrap = mk("div", "pat-table-wrap");
+        const tbl = mk("table", "pat-table");
+        const thead = mk("thead");
+        const htr = mk("tr");
+        htr.append(mk("th", "", "Rule / Ask ID"), mk("th", "", "File"), mk("th", "", "Minimal Overrides"));
+        thead.append(htr);
+        const tb = mk("tbody");
+        for (const r of item.absorbed_standalone_rules) {
+          const tr = mk("tr");
+          const tdId = mk("td", "mono", r.id);
+          const tdFile = mk("td", "mono");
+          if (r.source) {
+            tdFile.append(btn(`${r.file}:${r.line}`, () => window.RulekitAuthorHost?.openSource?.(r.source), "author-link-btn mono"));
+          } else {
+            tdFile.textContent = `${r.file}:${r.line}`;
+          }
+          const tdArgs = mk("td", "mono dim", (r.override_keys || []).join(", ") || "(defaults only)");
+          tr.append(tdId, tdFile, tdArgs);
+          tb.append(tr);
+        }
+        tbl.append(thead, tb);
+        tblWrap.append(tbl);
+        sec.append(tblWrap);
+        if (item.migration_yaml) {
+          const det = mk("details", "pat-details");
+          det.append(mk("summary", "", "Preview multi-file migration YAML"), mk("pre", "author-code mono", item.migration_yaml));
+          sec.append(det);
+        }
+        card.append(sec);
+      }
+
+      // Similar existing templates (Mode A & B)
+      if ((item.similar_templates || []).length) {
+        const sec = mk("div", "author-draft-sub");
+        sec.append(mk("strong", "", `Closest existing templates (${item.similar_templates.length})`));
+        for (const t of item.similar_templates) {
+          const row = mk("div", "author-draft-match-row");
+          const top = mk("div", "author-card-head");
+          const leftT = mk("div", "author-draft-item-title");
+          leftT.append(
+            mk("span", "author-badge dim mono", t.scope),
+            mk("strong", "mono", t.name),
+            mk("span", "dim mono", `${t.file}:${t.line}`),
+          );
+          const rightT = mk("div", "author-btn-row");
+          rightT.append(mk("strong", "mono author-tone-accent", `${Math.round((t.similarity || 0) * 100)}%`));
+          if (t.source) {
+            rightT.append(btn("Open YAML", () => window.RulekitAuthorHost?.openSource?.(t.source)));
+          }
+          const alnBox = mk("div", "hidden");
+          if ((t.cells || []).length) {
+            alnBox.append(renderDraftAlignmentTrack(t.cells));
+            const toggleBtn = btn("Align tokens", () => {
+              const hidden = alnBox.classList.toggle("hidden");
+              toggleBtn.textContent = hidden ? "Align tokens" : "Hide alignment";
+            });
+            rightT.append(toggleBtn);
+          }
+          top.append(leftT, rightT);
+          row.append(top);
+          if (t.hint) row.append(mk("div", "dim", t.hint));
+          if ((t.cells || []).length) row.append(alnBox);
+          sec.append(row);
+        }
+        card.append(sec);
+      }
+
+      // Similar existing rules (Mode A) or Near-miss standalone rules (Mode B)
+      const ruleList = isTmplMode ? (item.near_miss_rules || []) : (item.similar_rules || []);
+      const ruleListTitle = isTmplMode
+        ? `Near-miss standalone rules (${ruleList.length}) — potential extra generalizations`
+        : `Similar existing rules (${ruleList.length} ≥ ${Number(res.min_similarity || 0.65).toFixed(2)})`;
+      if (ruleList.length) {
+        const sec = mk("div", "author-draft-sub");
+        sec.append(mk("strong", "", ruleListTitle));
+        for (const r of ruleList) {
+          const row = mk("div", "author-draft-match-row");
+          const top = mk("div", "author-card-head");
+          const leftR = mk("div", "author-draft-item-title");
+          leftR.append(
+            mk("strong", "mono", r.id),
+            mk("span", "author-badge dim mono", r.bucket || "match"),
+          );
+          if (r.template_name) {
+            leftR.append(mk("span", "author-badge warn mono", `via ${r.template_name}`));
+          }
+          if (r.file) leftR.append(mk("span", "dim mono", `${r.file}:${r.line || 1}`));
+          const rightR = mk("div", "author-btn-row");
+          rightR.append(mk("strong", "mono author-tone-accent", `${Math.round((r.similarity || 0) * 100)}%`));
+          if (r.source) {
+            rightR.append(btn("Open YAML", () => window.RulekitAuthorHost?.openSource?.(r.source)));
+          }
+          const alnBox = mk("div", "hidden");
+          if ((r.cells || []).length) {
+            alnBox.append(renderDraftAlignmentTrack(r.cells));
+            const toggleBtn = btn("Align tokens", () => {
+              const hidden = alnBox.classList.toggle("hidden");
+              toggleBtn.textContent = hidden ? "Align tokens" : "Hide alignment";
+            });
+            rightR.append(toggleBtn);
+          }
+          top.append(leftR, rightR);
+          row.append(top);
+          const diffs = [
+            (r.runtime_contract_differences || []).length
+              ? `runtime diff: ${r.runtime_contract_differences.join(", ")}`
+              : "same runtime contract",
+            (r.generation_differences || []).length
+              ? `gen-only: ${r.generation_differences.join(", ")}`
+              : null,
+          ].filter(Boolean).join(" · ");
+          row.append(mk("div", "dim", `${r.abstraction_hint || ""} (${diffs})`));
+          if ((r.cells || []).length) row.append(alnBox);
+          sec.append(row);
+        }
+        card.append(sec);
+      } else if (!isTmplMode && item.verdict === "novel") {
+        const bestPct = Math.round((item.closest_rule_similarity || 0) * 100);
+        card.append(
+          mk("div", "dim", `No existing rules or templates meet the ${Number(res.min_similarity || 0.65).toFixed(2)} threshold (closest rule neighbor: ${bestPct}%).`)
+        );
+      }
+
+      host.append(card);
+    }
+
+    if (!(res.items || []).length) {
+      const empty = mk("div", "author-card");
+      empty.append(mk("p", "dim", "Draft parsed cleanly, but contains no rules, asks, or templates."));
+      host.append(empty);
+    }
+  }
+
+  async function runCheckDraft(ev) {
+    if (ev) ev.preventDefault();
+    const yamlText = getEl("author-draft-yaml")?.value || "";
+    const targetPack = getEl("author-draft-pack")?.value || "";
+    const mode = getEl("author-draft-mode")?.value || "auto";
+    const minSim = Number(getEl("author-draft-sim")?.value || 65) / 100;
+    const includeLocal = Boolean(getEl("author-draft-local")?.checked);
+    if (!yamlText.trim()) {
+      setAuthorStatus("Paste or load a YAML draft first.", "err");
+      return;
+    }
+    if (!targetPack) {
+      await loadDraftPacks();
+    }
+    const packName = getEl("author-draft-pack")?.value || "arithmetic";
+    setAuthorStatus(`Checking draft YAML against pack '${packName}'…`, "dim");
+    try {
+      const res = await req("POST", "/api/author/check-draft", {
+        yaml_text: yamlText,
+        target_pack: packName,
+        mode,
+        min_similarity: minSim,
+        include_local_templates: includeLocal,
+        draft_filename: authorState.draftFilename || "templates/draft.yaml",
+      });
+      renderDraftResults(res);
+      if (!res.ok) {
+        setAuthorStatus(res.error || "Draft check failed.", "err");
+      } else {
+        setAuthorStatus(
+          `Checked ${(res.items || []).length} item(s) in ${res.elapsed_ms ?? 0} ms (read-only, zero disk writes).`,
+          (res.summary?.errors || 0) ? "err" : "ok"
+        );
+      }
+    } catch (err) {
+      setAuthorStatus(`Draft check error: ${err.message}`, "err");
+    }
+  }
+
+  async function openCheckDraft({ yamlText = "", targetPack = "", filename = "", autoRun = false } = {}) {
+    ensureAuthorWorkspace("draft");
+    await loadDraftPacks(targetPack);
+    if (yamlText && getEl("author-draft-yaml")) {
+      getEl("author-draft-yaml").value = yamlText;
+    }
+    if (filename) {
+      authorState.draftFilename = filename;
+      if (getEl("author-draft-filename")) getEl("author-draft-filename").textContent = shortPath(filename) || filename;
+    }
+    if (autoRun && (yamlText || getEl("author-draft-yaml")?.value?.trim())) {
+      await runCheckDraft();
+    }
+  }
+
   function openWordCard(word = "") {
     ensureAuthorWorkspace("card");
     if (word) loadWordCard(word);
@@ -1089,8 +1483,12 @@
 
   function reload() {
     authorState.paletteLoaded = false;
+    authorState.draftPacksLoaded = false;
     if (authorState.activeTab === "card" && !getEl("author")?.classList.contains("hidden")) {
       loadPalette();
+    }
+    if (authorState.activeTab === "draft" && !getEl("author")?.classList.contains("hidden")) {
+      loadDraftPacks();
     }
   }
 
@@ -1149,6 +1547,54 @@
     const applyRipBtn = getEl("author-ripple-apply-btn");
     if (applyRipBtn) applyRipBtn.onclick = applyStagedOverrides;
 
+    const df = getEl("author-draft-form");
+    if (df) df.onsubmit = runCheckDraft;
+    const dSim = getEl("author-draft-sim");
+    const dSimVal = getEl("author-draft-sim-val");
+    if (dSim && dSimVal) {
+      dSim.oninput = () => { dSimVal.textContent = (Number(dSim.value) / 100).toFixed(2); };
+    }
+    const dFile = getEl("author-draft-file");
+    if (dFile) {
+      dFile.onchange = () => {
+        const file = dFile.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          authorState.draftFilename = file.name;
+          if (getEl("author-draft-filename")) getEl("author-draft-filename").textContent = file.name;
+          if (getEl("author-draft-yaml")) getEl("author-draft-yaml").value = String(reader.result || "");
+        };
+        reader.readAsText(file);
+      };
+    }
+    const dFromEd = getEl("author-draft-from-editor-btn");
+    if (dFromEd) {
+      dFromEd.onclick = () => {
+        const draft = window.RulekitAuthorHost?.getEditorDraft?.();
+        if (!draft?.content) {
+          setAuthorStatus("Open a pack YAML document in the YAML Editor first.", "err");
+          return;
+        }
+        const m = String(draft.path || "").match(/packs\/([^/]+)\//);
+        openCheckDraft({
+          yamlText: draft.content,
+          targetPack: m ? m[1] : "",
+          filename: draft.path || "editor-draft.yaml",
+          autoRun: true,
+        });
+      };
+    }
+    const dYaml = getEl("author-draft-yaml");
+    if (dYaml) {
+      dYaml.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          e.preventDefault();
+          runCheckDraft();
+        }
+      });
+    }
+
     const cf = getEl("author-card-form");
     if (cf) cf.onsubmit = (e) => { e.preventDefault(); loadWordCard(); };
 
@@ -1175,12 +1621,14 @@
     setTab,
     openWordWizard,
     openTriage,
+    openCheckDraft,
     openWordCard,
+    runCheckDraft,
     runDryRunOverrides,
     applyStagedOverrides,
     loadPalette,
     reload,
     state: authorState,
-    _helpers: { shortPath, parseCsv, renderRippleResults, renderTriageResults, renderWordCard },
+    _helpers: { shortPath, parseCsv, renderRippleResults, renderTriageResults, renderDraftResults, renderWordCard },
   };
 })();

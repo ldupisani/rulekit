@@ -80,6 +80,7 @@
       <a class="editor-help" href="/help/getting-started" target="_blank" rel="noopener">Getting started ↗</a>
       <a class="editor-help" href="/help/glossary" target="_blank" rel="noopener">Glossary ↗</a>
       <a class="editor-help" href="/help/yaml-reference" target="_blank" rel="noopener">YAML reference ↗</a>
+      <button type="button" id="editor-checkdraft-btn" title="Check unsaved YAML buffer against existing rules and templates in memory">Check Draft</button>
       <button type="button" id="editor-dryrun-btn" title="Shadow-compile unsaved YAML buffer and run pre-save ripple &amp; canary checks">Dry-Run Ripple</button>
       <button type="button" id="save-btn">Save + validate</button>
       <button type="button" id="save-retest-btn" disabled>Save + retest pinned</button>
@@ -169,6 +170,7 @@
         <div class="author-subtabs" role="tablist" aria-label="Authoring workflows">
           <button type="button" id="author-tab-word" class="on" role="tab" aria-selected="true" aria-controls="author-panel-word">Add Word</button>
           <button type="button" id="author-tab-triage" role="tab" aria-selected="false" aria-controls="author-panel-triage">Passage Triage</button>
+          <button type="button" id="author-tab-draft" role="tab" aria-selected="false" aria-controls="author-panel-draft">Check Draft</button>
           <button type="button" id="author-tab-ripple" role="tab" aria-selected="false" aria-controls="author-panel-ripple">Dry-Run Ripple</button>
           <button type="button" id="author-tab-card" role="tab" aria-selected="false" aria-controls="author-panel-card">Word Card &amp; Overlays</button>
         </div>
@@ -255,7 +257,65 @@
         </div>
       </div>
 
-      <!-- Sub-panel 3: Pre-Save Dry-Run Ripple & Scoped Canary -->
+      <!-- Sub-panel 3: Check Standalone / New YAML Draft -->
+      <div id="author-panel-draft" class="author-panel hidden" role="tabpanel" aria-labelledby="author-tab-draft">
+        <div class="author-split">
+          <form id="author-draft-form" class="author-card author-form">
+            <div class="author-card-head">
+              <div class="pane-title" style="margin: 0;">1. Paste or load draft YAML</div>
+              <div class="author-btn-row">
+                <label class="author-file-btn">
+                  Load .yaml…
+                  <input id="author-draft-file" type="file" accept=".yaml,.yml" class="hidden">
+                </label>
+                <button type="button" id="author-draft-from-editor-btn">Use Active Editor</button>
+              </div>
+            </div>
+            <div class="author-draft-controls">
+              <label>
+                <span class="author-field-label">Target pack</span>
+                <select id="author-draft-pack"></select>
+              </label>
+              <label>
+                <span class="author-field-label">Document mode</span>
+                <select id="author-draft-mode">
+                  <option value="auto" selected>Auto-detect (rules, templates, or fragment)</option>
+                  <option value="rules">rulekit/rules@1 (rules / asks)</option>
+                  <option value="templates">rulekit/templates@1 (shared library)</option>
+                </select>
+              </label>
+            </div>
+            <div class="author-draft-sliders">
+              <label class="author-inline-check">
+                <span>Min similarity</span>
+                <input id="author-draft-sim" type="range" min="50" max="95" step="5" value="65">
+                <span id="author-draft-sim-val" class="mono">0.65</span>
+              </label>
+              <label class="author-inline-check">
+                <input id="author-draft-local" type="checkbox" checked>
+                <span>Include local templates</span>
+              </label>
+            </div>
+            <label>
+              <span class="author-field-label">Draft YAML (<span id="author-draft-filename" class="mono">unsaved-draft.yaml</span>)</span>
+              <textarea id="author-draft-yaml" class="mono author-draft-textarea" rows="16" spellcheck="false"
+                        placeholder="Paste a rulekit/rules@1 document, a rulekit/templates@1 library, or a bare rules:/asks:/templates: snippet…"></textarea>
+            </label>
+            <div class="author-btn-row">
+              <button type="submit" id="author-draft-run-btn" class="primary">Check Draft</button>
+              <span class="dim">Read-only · zero disk writes · Cmd/Ctrl+Enter</span>
+            </div>
+          </form>
+
+          <div id="author-draft-results" class="author-stack">
+            <div class="author-card">
+              <p class="dim">Paste or load any standalone <code>rulekit/rules@1</code> or <code>rulekit/templates@1</code> YAML file (or bare rule/ask fragment) to check pre-flight validity, exact shared-template reuse snippets, fuzzy near-miss rules &amp; templates, and existing standalone rules absorbed by a new shared library.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel 4: Pre-Save Dry-Run Ripple & Scoped Canary -->
       <div id="author-panel-ripple" class="author-panel hidden" role="tabpanel" aria-labelledby="author-tab-ripple">
         <div class="author-card author-ripple-toolbar">
           <div class="author-btn-row">

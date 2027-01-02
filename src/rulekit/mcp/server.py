@@ -29,6 +29,7 @@ from ..authoring import (
     align_rules,
     build_symmetry_matrix,
     build_word_card,
+    check_draft_yaml,
     draft_shared_template_migration,
     draft_template_abstraction,
     find_consolidation_targets,
@@ -770,6 +771,26 @@ class _AuthorDraftSharedTemplateInput(BaseModel):
     template_name: str | None = Field(default=None, max_length=128)
 
 
+class _AuthorCheckDraftInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    yaml_text: str = Field(
+        min_length=1,
+        max_length=200_000,
+        description="Draft rulekit/rules@1, rulekit/templates@1, or bare rule/ask/template YAML snippet.",
+    )
+    target_pack: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Name of the pack where the draft would live (e.g. 'arithmetic', 'logic').",
+    )
+    mode: Literal["auto", "rules", "templates"] = "auto"
+    min_similarity: float = Field(default=0.65, ge=0.30, le=0.99)
+    include_local_templates: bool = True
+    limit: int = Field(default=8, ge=1, le=30)
+    draft_filename: str = Field(default="templates/draft.yaml", max_length=256)
+
+
 def _explore_blueprint_handler(wb: GenerationWorkbench, body: _ExploreBlueprintInput) -> dict[str, Any]:
     idx = wb.explore_index()
     bp = build_rule_blueprint(
@@ -1364,6 +1385,29 @@ TOOLS: tuple[_ToolSpec, ...] = (
             b.rule_ids,
             library_rel_path=b.library_rel_path,
             template_name=b.template_name,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_check_draft_yaml",
+        description=(
+            "Validate and check a standalone or brand-new rulekit/rules@1 or rulekit/templates@1 "
+            "YAML draft (or bare rule/ask/template fragment) purely in memory before editing any pack. "
+            "Reports pre-flight hygiene, exact shared-template reuse snippets, fuzzy near-miss rules "
+            "and templates (including unused templates), and—for templates@1 drafts—existing standalone "
+            "rules absorbed by the new library. Strictly read-only."
+        ),
+        input_model=_AuthorCheckDraftInput,
+        handler=lambda wb, b: check_draft_yaml(
+            wb.project,
+            b.yaml_text,
+            target_pack=b.target_pack,
+            mode=b.mode,
+            min_similarity=b.min_similarity,
+            include_local_templates=b.include_local_templates,
+            limit=b.limit,
+            draft_filename=b.draft_filename,
         ),
         read_only=True,
         idempotent=True,

@@ -60,14 +60,17 @@ function collectText(node) {
 
 const ids = [
   "author", "author-status",
-  "author-tab-word", "author-tab-triage", "author-tab-ripple", "author-tab-card",
-  "author-panel-word", "author-panel-triage", "author-panel-ripple", "author-panel-card",
+  "author-tab-word", "author-tab-triage", "author-tab-draft", "author-tab-ripple", "author-tab-card",
+  "author-panel-word", "author-panel-triage", "author-panel-draft", "author-panel-ripple", "author-panel-card",
   "author-word-form", "author-word-input", "author-analogues-input", "author-plural-input",
   "author-sentence-input", "author-include-internal", "author-word-suggest-btn",
   "author-word-preview-btn", "author-word-apply-btn", "author-word-collision",
   "author-word-suggestions", "author-word-snippets",
   "author-triage-form", "author-triage-text", "author-triage-expected", "author-triage-decline",
   "author-triage-from-analyze-btn", "author-triage-results",
+  "author-draft-form", "author-draft-pack", "author-draft-mode", "author-draft-sim",
+  "author-draft-sim-val", "author-draft-local", "author-draft-file", "author-draft-filename",
+  "author-draft-from-editor-btn", "author-draft-yaml", "author-draft-run-btn", "author-draft-results",
   "author-ripple-from-editor-btn", "author-ripple-canary-limit", "author-ripple-apply-btn",
   "author-ripple-source", "author-ripple-results",
   "author-card-form", "author-card-word-input", "author-card-body",
@@ -79,6 +82,9 @@ const ids = [
 const byId = Object.fromEntries(ids.map((id) => [id, makeNode("div", id)]));
 byId["author-ripple-canary-limit"].value = "40";
 byId["author-palette-tier"].value = "entry";
+byId["author-draft-mode"].value = "auto";
+byId["author-draft-sim"].value = "65";
+byId["author-draft-local"].checked = true;
 const senseBoxes = ["noun", "verb", "adjective", "adverb"].map((v) => {
   const n = makeNode("input");
   n.value = v;
@@ -180,6 +186,57 @@ const responses = {
     cli_command: "uv run rulekit pack init warehouse-ops",
     project_yaml_snippet: "packs:\n  - core-english\n  - warehouse-ops\n",
     files: { "pack.yaml": "format: rulekit/pack@1\nname: warehouse-ops\n" },
+  },
+  "GET /api/author/packs": {
+    packs: [
+      { name: "core-english", requires: [], rule_files: [] },
+      { name: "arithmetic", requires: ["core-english"], rule_files: [{ path: "/repo/packs/arithmetic/rules/core.yaml", rel: "rules/core.yaml" }] },
+      { name: "logic", requires: ["core-english"], rule_files: [{ path: "/repo/packs/logic/rules/logic.yaml", rel: "rules/logic.yaml" }] },
+    ],
+  },
+  "POST /api/author/check-draft": {
+    ok: true,
+    elapsed_ms: 28.4,
+    target_pack: "arithmetic",
+    detected_format: "rulekit/rules@1",
+    wrapped_fragment: true,
+    min_similarity: 0.65,
+    include_local_templates: true,
+    summary: { total_items: 1, exact_template_matches: 1, close_matches: 0, novel: 0, errors: 0, warnings: 0 },
+    preflight: [{ ok: true, label: "Auto-wrapped fragment as rulekit/rules@1" }],
+    items: [
+      {
+        id: "arithmetic/draft-rule-1",
+        kind: "premise",
+        semantic: "relation",
+        verdict: "exact_template_match",
+        verdict_label: "Exact Shared Template Match",
+        issues: [],
+        exact_template_match: {
+          template_ref: "poss_std/possessive-standard-relation",
+          usage_count: 4,
+          using_files: ["arithmetic/rules/core.yaml", "arithmetic/rules/as-much.yaml"],
+          snippet: "template_imports:\n  poss_std: templates/possessive-standards.yaml\n",
+          source: { path: "/repo/packs/arithmetic/templates/possessive-standards.yaml", line: 6 },
+        },
+        similar_templates: [],
+        similar_rules: [
+          {
+            id: "arithmetic/times-as-many-possessive-standard",
+            bucket: "merge_template",
+            similarity: 0.94,
+            file: "packs/arithmetic/rules/core.yaml",
+            line: 14250,
+            template_name: "possessive-standard-relation",
+            runtime_contract_differences: [],
+            generation_differences: [],
+            abstraction_hint: "Differs in 1 slot.",
+            cells: [{ kind: "exact", a: { label: "who:name" }, b: { label: "who:name" } }],
+          },
+        ],
+        closest_rule_similarity: 0.94,
+      },
+    ],
   },
 };
 
@@ -293,10 +350,54 @@ async function test() {
   await byId["author-overlay-form"].onsubmit({ preventDefault() {} });
   assert.ok(collectText(byId["author-overlay-preview"]).includes("rulekit pack init warehouse-ops"));
 
+  // 3B. Check Draft YAML (rules@1 exact template match + templates@1 absorbed standalone rules)
+  await author.openCheckDraft({ yamlText: "phase: read\nrules: []", targetPack: "arithmetic", filename: "draft.yaml", autoRun: true });
+  assert.equal(author.state.activeTab, "draft");
+  assert.equal(byId["author-draft-pack"].value, "arithmetic");
+  const draftTxt = collectText(byId["author-draft-results"]);
+  assert.ok(draftTxt.includes("Exact Shared Template Match"));
+  assert.ok(draftTxt.includes("poss_std/possessive-standard-relation"));
+  assert.ok(draftTxt.includes("arithmetic/times-as-many-possessive-standard"));
+
+  responses["POST /api/author/check-draft"] = {
+    ok: true,
+    elapsed_ms: 41.2,
+    target_pack: "logic",
+    detected_format: "rulekit/templates@1",
+    wrapped_fragment: false,
+    min_similarity: 0.65,
+    summary: { total_items: 1, absorbed_standalone_rules: 2, near_miss_rules: 1, exact_duplicate_templates: 0, errors: 0 },
+    preflight: [{ ok: true, label: "TemplatesDoc schema & typed defaults valid" }],
+    items: [
+      {
+        id: "impersonal-universal-no-ask",
+        kind: "template (ask)",
+        semantic: "universal-verdict",
+        verdict: "exact_template_match",
+        verdict_label: "Absorbs 2 Standalone Ask(s)",
+        issues: [],
+        absorbed_standalone_rules: [
+          { id: "ask/logic-universal-no-has", file: "packs/logic/rules/logic.yaml", line: 3025, override_keys: ["subject_class"] },
+          { id: "ask/logic-activity-no-past", file: "packs/logic/rules/activities.yaml", line: 828, override_keys: ["verb"] },
+        ],
+        migration_yaml: "template_imports:\n  truth: templates/truth-wrapper.yaml\n",
+        similar_templates: [],
+        near_miss_rules: [],
+      },
+    ],
+  };
+  await byId["author-draft-form"].onsubmit({ preventDefault() {} });
+  const tmplDraftTxt = collectText(byId["author-draft-results"]);
+  assert.ok(tmplDraftTxt.includes("Absorbs 2 Standalone Ask(s)"));
+  assert.ok(tmplDraftTxt.includes("ask/logic-universal-no-has"));
+  assert.ok(tmplDraftTxt.includes("Copy All Migration Variants"));
+
   // 4. Keyboard arrow navigation on tablist
   author.setTab("word");
   tablist.dispatch("keydown", { key: "ArrowRight" });
   assert.equal(author.state.activeTab, "triage");
+  tablist.dispatch("keydown", { key: "ArrowRight" });
+  assert.equal(author.state.activeTab, "draft");
 }
 
 test().catch((err) => {
