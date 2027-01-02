@@ -890,6 +890,14 @@ targets:
         question: "How much does the hat cost?"
         expect: 12
     arithmetic/transfer-ditransitive:
+      - ask: ask/transfer-count-from-source
+        premise: "Mira gave Nora 5 books. Lee gave Nora 4 books."
+        question: "How many books did Nora receive from Mira?"
+        expect: 5
+        verification: projection
+        variations:
+          - {question: "How many books did Nora receive from Lee?", expect: 4}
+          - {question: "How many books did Nora receive from Dana?", expect: null}
       - ask: ask/transfer-count-to-recipient
         premise: "Mira gave Nora 5 books."
         question: "How many books did Mira give to Nora?"
@@ -905,6 +913,14 @@ targets:
         variations:
           - {premise: "Mira gave Nora 5 books. Mira gave 5 books to Tova.", expect: null}
     arithmetic/transfer-prepositional:
+      - ask: ask/transfer-count-from-source
+        premise: "Dana gave 7 pencils to Lee. Nora gave 2 pencils to Lee."
+        question: "How many pencils did Lee receive from Dana?"
+        expect: 7
+        verification: projection
+        variations:
+          - {question: "How many pencils did Lee receive from Nora?", expect: 2}
+          - {question: "How many pencils did Lee receive from Mira?", expect: null}
       - ask: ask/transfer-count-to-recipient
         premise: "Mira gave 5 books to Nora."
         question: "How many books did Mira give to Nora?"
@@ -920,6 +936,14 @@ targets:
         variations:
           - {premise: "Mira gave 5 books to Nora. Mira gave 5 books to Tova.", expect: null}
     arithmetic/transfer-from-source:
+      - ask: ask/transfer-count-from-source
+        premise: "Nora received 5 books from Mira. Nora received 4 books from Lee."
+        question: "How many books did Nora get from Mira?"
+        expect: 5
+        verification: projection
+        variations:
+          - {question: "How many books did Nora receive from Lee?", expect: 4}
+          - {question: "How many books did Nora receive from Dana?", expect: null}
       - ask: ask/how-many-entity
         premise: "Mira had 9 books. Nora took 4 books from Mira."
         question: "How many books does Mira have left?"
@@ -6544,6 +6568,14 @@ targets:
         expect: 10
         verification: projection
     arithmetic/bare-fraction-are-class:
+      - ask: ask/partition-class-difference
+        premise: "A library has 150 visitors. 40% are men. The rest are women."
+        question: "How many fewer men are there than women?"
+        expect: 30
+        verification: projection
+        variations:
+          - {question: "How many more women are there than men?", expect: 30}
+          - {question: "How many fewer women are there than men?", expect: null}
       - ask: ask/how-many-of-them-are-class
         premise: "Nora owns a shop. Half of their sales are laptops, one-third are netbooks, and the rest are desktops."
         question: "If Nora's shop was able to sell a total of 60 computers, how many of them are desktops?"
@@ -8699,6 +8731,15 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/partition-rest-membership:
+      - ask: ask/partition-class-difference
+        premise: "A library has 80 visitors. 25% are boys. The rest are girls."
+        question: "How many fewer boys are there than girls?"
+        expect: 40
+        verification: projection
+        variations:
+          - {premise: "A library has 80 visitors. 25% are boys.", expect: null}
+          - {question: "How many more girls are there than boys?", expect: 40}
     arithmetic/collection-exclusion:
       - ask: ask/how-many-entity
         premise: "Mira had 6 sheep. She sold all but 2 sheep."
@@ -9702,7 +9743,6 @@ unverified:
     - arithmetic/partition-attribute-fraction
     - arithmetic/partition-membership-fraction
     - arithmetic/partition-rest-attribute
-    - arithmetic/partition-rest-membership
     - arithmetic/goal-progress-fraction-needed
     - arithmetic/owned-active-period-duration
     - arithmetic/event-relative-increase-step

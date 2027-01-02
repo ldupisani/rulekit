@@ -46,14 +46,20 @@ class Restriction:
     period: ReportingPeriod | None = None
     temporal: TemporalScope | None = None
 
+    def person(self, row: EventEvidence) -> ReferenceIdentity | None:
+        if self.relation == "transfer_source":
+            return row.transfer_source
+        event = row.quantity.provenance.attribution
+        if event and event.predicate == row.quantity.verb:
+            return event.recipient
+        return None
+
     def test(self, row: EventEvidence, reg, frame=CalendarFrame()) -> bool | None:
         if self.dimension == deixis.PERSON:
-            event = row.quantity.provenance.attribution
-            if not event or event.predicate != row.quantity.verb or not event.recipient:
+            person = self.person(row)
+            if not person or not person.resolved:
                 return None
-            if not event.recipient.resolved:
-                return None
-            return event.recipient == self.participant
+            return person == self.participant
         if self.dimension == deixis.PLACE:
             event = row.quantity.provenance.attribution
             if event and event.site:
@@ -513,14 +519,19 @@ def _restrictions(question, match, reg, verb):
     units = question.units
     used = set()
     restrictions = []
-    recipient = match.slots.get("recipient")
-    if recipient is not None:
-        ref = reference_from_unit(recipient)
-        restrictions.append(Restriction(deixis.PERSON, "recipient", ref.head, participant=ref))
+    for role in ("recipient", "transfer_source"):
+        if (participant := match.slots.get(role)) is not None:
+            ref = reference_from_unit(participant)
+            restrictions.append(Restriction(deixis.PERSON, role, ref.head, participant=ref))
     for i, u in enumerate(units):
         if u.uid in taken or u.uid in used:
             continue
         word = _lemma(u)
+        # A prefix match must never turn a source-restricted receipt into
+        # the recipient's total. Only a bound source can claim this marker.
+        if (reg.word_in_category(verb, "allocation_receipt_verb")
+                and reg.unit_in_category(u, "from_source_preposition")):
+            return None
         if (1 < len(units) - i <= MAX_TEMPORAL_UNITS + 1 and not any(x.uid in taken for x in units[i:])
                 and (time := trailing_time(units[i:], reg))):
             if time.unresolved:
@@ -620,9 +631,7 @@ def _bind(restriction, rows, question, log):
         # deictic field, including the alternatives excluded by the reference.
         people = {}
         for row in rows:
-            event = row.quantity.provenance.attribution
-            if event and event.recipient and event.predicate == row.quantity.verb:
-                ref = event.recipient
+            if ref := restriction.person(row):
                 people.setdefault(ref, deixis.Referent(
                     dim, ref.binding_key(), payload=ref, sentence=row.quantity.provenance.sentence,
                 ))
@@ -682,9 +691,13 @@ def select_events(query, question, match, premises, store, reg, log):
     if restrictions is None:
         return EventScope((), "the event restriction has no unique supported relation")
     actor, item = query.get("entity"), query.get("measure")
+    # Bare receipt verbs can retain their own lemma. An unassigned receipt
+    # still competes with a named source on the same recipient and item.
+    by_source = any(r.relation == "transfer_source" for r in restrictions)
     rows = [r for r in quantity_events(premises, store)
-            if (r.quantity.entity, r.quantity.verb) == (actor, verb)
-            and (not item or r.quantity.measure.split("[", 1)[0] == item)]
+            if r.quantity.entity == actor and (not item or r.quantity.measure.split("[", 1)[0] == item)
+            and (r.quantity.verb == verb or by_source and reg.word_in_category(
+                r.quantity.verb, "allocation_receipt_verb"))]
     if not restrictions:
         if _overlapping_counts(rows, reg, question.calendar):
             return EventScope((), "the reported time windows may overlap")

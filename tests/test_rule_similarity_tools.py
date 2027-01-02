@@ -95,6 +95,8 @@ categories:
   change_verb: {parent: verb}
   inflow_verb: {parent: change_verb, polarity: 1, antonym: outflow_verb}
   outflow_verb: {parent: change_verb, polarity: -1, antonym: inflow_verb}
+  mixed_change: {parent: change_verb}
+  mixed_with_state: {parent: verb}
   state_verb: {parent: verb}
   item_noun: {parent: noun}
   fruit: {parent: item_noun}
@@ -106,6 +108,8 @@ categories:
 members:
   inflow_verb: [gain, earn]
   outflow_verb: [lose, spend]
+  mixed_change: [gain, lose]
+  mixed_with_state: [gain, lose, have]
   state_verb: [have, keep, hold]
   fruit: [apple, pear]
   vessel: [box, crate]
@@ -724,13 +728,30 @@ def test_evidence_changes_compare_whole_facts_and_multiplicity():
     assert evidence_changes([first, second], swapped) == ["fact associations"]
 
 
+def test_polarity_requires_a_pair_covering_the_whole_gate(tmp_path):
+    from rulekit.authoring.similarity import _SimilarityIndex, _bidirectional_gates
+
+    index = _SimilarityIndex(_build_similarity_fixture(tmp_path))
+    pair = ("inflow_verb", "outflow_verb")
+    gates = _bidirectional_gates(index, [pair])
+    assert gates["mixed_change"] == pair
+    assert "mixed_with_state" not in gates
+    assert "inflow_verb" not in gates
+
+
 def test_symmetry_includes_auxiliary_gates_and_polarity_query_by_ask_id():
     project = load_project(_CURATED_ROOT)
     rows = build_symmetry_matrix(project, axis="ask_axes", query="liability-remainder")["rows"]
     cells = next(r["cells"] for r in rows if r["row_label"] == "liability-remainder")
     for key, rid in [("past_tense", "ask/credit-used"), ("present_tense", "ask/credit-limit")]:
         assert any(r["id"] == rid and r["signals"] for r in cells[key]["rules"])
-    assert build_symmetry_matrix(project, axis="polarity", query="partition-class-difference")["rows"]
+    rows = build_symmetry_matrix(project, axis="polarity", query="partition-class-difference")["rows"]
+    row, = rows
+    assert row["covered_count"] == 2 and row["gap_count"] == 0
+    assert row["cells"]["positive"]["category"] == "more_dir"
+    assert row["cells"]["negative"]["category"] == "less_dir"
+    for pole in ("positive", "negative"):
+        assert any(r["id"] == "ask/partition-class-difference" for r in row["cells"][pole]["rules"])
 
 
 def test_consolidation_pages_and_declared_reach():

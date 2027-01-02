@@ -1655,6 +1655,7 @@ class AttributionSlots(StrictModel):
     predicate: str = Field(description="Slot name of the event verb or predicate.")
     actor: str | None = Field(default=None, description="Slot name of the event actor/agent.")
     recipient: str | None = Field(default=None, description="Slot name of the event recipient or target participant.")
+    transfer_source: str | None = Field(default=None, description="Source participant when the recipient is the actor.")
     site: tuple[str, str] | None = Field(default=None, description="Pair of [preposition_slot, location_slot] naming where the event occurred.")
     observation: tuple[str, str] | None = Field(default=None, description="Local [preposition, object] restricting only this quantity in time or place.")
     recipient_count: str | None = Field(default=None, description="Slot name supplying an explicit count for the recipient.")
@@ -2083,13 +2084,16 @@ class PatternRule(StrictModel):
                 raise ValueError("elapsed_anchors require timing attribution")
             if self.phase != "read" or "sentence" not in self.match or emission.options_from:
                 raise ValueError("attribution requires a sentence event emission")
-            slots = (roles.predicate, roles.actor, roles.recipient, roles.subject, roles.reason_tail, roles.reason_actor,
+            slots = (roles.predicate, roles.actor, roles.recipient, roles.transfer_source, roles.subject,
+                     roles.reason_tail, roles.reason_actor,
                      roles.reason_predicate, *(roles.reason or ()), *roles.reason_entities,
                      roles.period, roles.recipient_count, *(roles.site or ()), *(roles.observation or ()))
             if roles.observation and (roles.site or emission.fact != "quantity" or emission.each):
                 raise ValueError("a local observation requires a single quantity without a separate site")
             if roles.recipient_count and not roles.recipient:
                 raise ValueError("a counted recipient needs a recipient role")
+            if roles.transfer_source and (not roles.recipient or roles.actor != roles.recipient):
+                raise ValueError("an explicit transfer source requires a recipient acting as the subject")
             if any(name is not None and (name not in declared or declared[name].span) for name in slots):
                 raise ValueError("attribution must name declared single-unit slots")
             if (roles.reason_tail or roles.reason_actor or roles.reason_predicate or roles.reason_entities) and not roles.reason:

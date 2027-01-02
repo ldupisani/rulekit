@@ -112,7 +112,7 @@ rules:
         value: item
         verb: receive
         attribution: &source_transfer_event {predicate: verb, actor: recipient, subject: item, recipient: recipient,
-          event_kind: recipient-transfer}
+          transfer_source: source, event_kind: recipient-transfer}
       - fact: quantity
         entity: '{source}'
         measure: '{item}'
@@ -312,6 +312,31 @@ rules:
         attribution: {predicate: verb, actor: who, subject: item, recipient: victim}
 
 asks:
+  # The transfer template projects every incoming amount onto the same
+  # receipt verb. Keep its source as an event restriction before summing.
+  - id: ask/transfer-count-from-source
+    generation: {slot_categories: {item: transferable_quantity_object, transfer_source: person}}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, type: plural, uncounted: true}
+        - {slot: aux, cat: do_support_auxiliary}
+        - {slot: who, type: name}
+        - {slot: verb, cat: allocation_receipt_verb, bare_form: true}
+        - {slot: origin, cat: from_source_preposition}
+        - {slot: transfer_source, type: entity, common_noun_cat: animate, referential: true}
+    where:
+      - distinct: [who, transfer_source]
+      - number_compatible: [who, aux]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{item}"
+      measure_qualifier: "{item.qualifier}"
+      verb: receive
+      transfer_source: "{transfer_source}"
+
   - id: ask/transfer-count-to-recipient
     generation: {slot_categories: {item: transferable_quantity_object, recipient: person}}
     match:

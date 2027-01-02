@@ -104,7 +104,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     # Only forms carrying their own conditions are generatable without a preceding story.
     assert all(("ask_only" in f["supported_modes"]) == bool(f.get("local_source"))
                for f in mathematics.forms)
-    assert sum(item.supported for item in availability.values()) == 988
+    assert availability["ask/transfer-count-from-source"].supported
+    assert sum(item.supported for item in availability.values()) == 989
     assert "ask/how-many-data-units-does-device-hold" not in availability
     measurement = "ask/how-many-measure-units-does-entity-verb"
     assert availability[measurement].supported
@@ -147,7 +148,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "ask requires generated premise evidence; standalone realization is disabled",
     )
     assert {a.id for a in curated.registry.asks} == set(availability)
-    assert len(availability) == 1035
+    assert len(availability) == 1036
     assert {item.id for item in availability.values() if not item.supported} == {
         'ask/collection-member-count',
         'ask/opening-account-stock-current',

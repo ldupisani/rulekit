@@ -125,7 +125,7 @@ def test_phase5_defensive_consumer_guards(curated) -> None:
     reg = curated.registry
     dummy_res = solve("Tom has 5 apples. How many apples does Tom have?", reg)
     q_reading = dummy_res.question
-    ask_rule = dummy_res.matched_ask(reg)
+    ask_rule, _, _ = dummy_res.matched_ask(reg)
 
     def _run(consumer_name: str, facts, query):
         ctx = ConsumerContext(

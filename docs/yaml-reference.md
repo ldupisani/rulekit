@@ -917,7 +917,7 @@ cannot express on their own:
 Special emission metadata includes `temporal_perspective`,
 `distributive` (quantity/rate), and `container_count` (quantity).
 `attribution` attaches stated roles to the fact's [provenance](glossary.md#provenance). It names the
-`predicate` slot and can name `actor`, `subject` and `recipient` slots.
+`predicate` slot and can name `actor`, `subject`, `recipient` and `transfer_source` slots.
 
 `event_roles` associates participant slots with each [predicate](glossary.md#predicate) occurrence.
 For example, a transfer comparison can declare the following roles.
@@ -960,6 +960,11 @@ of a clause that contains its own subject.
 On a transfer, give both ledger entries the same [attribution](glossary.md#attribution). The recipient's
 reference and source span let the reader distinguish transfers to different
 people. A question naming a recipient requires evidence for that person.
+On an outgoing transfer, the actor supplies the source. When the recipient
+is the actor, bind `transfer_source` to the participant in the source phrase.
+For example, in “Nora received five books from Mira”, Nora is both actor
+and recipient, and Mira is the source. A receipt with an unresolved source
+cannot supply a source-specific total.
 `recipient_count` names the slot carrying the group's stated value and
 requires a `recipient`. Use `site: [preposition, place]` for an occurrence's
 location. The [adposition](glossary.md#adposition) must license a spatial location for the predicate

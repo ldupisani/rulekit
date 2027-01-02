@@ -15,6 +15,7 @@ from rulekit.generation import (
     list_rule_availability,
 )
 from rulekit.kernel.engine import solve
+from rulekit.kernel.model import BatchEvidence
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -22,6 +23,93 @@ REPO = Path(__file__).resolve().parents[1]
 @pytest.fixture(scope="module")
 def project():
     return load_project(REPO / "projects/curated")
+
+
+@pytest.mark.parametrize("rule", [
+    "arithmetic/bare-fraction-are-class",
+    "arithmetic/fraction-of-possessed-sales-are-class",
+])
+@pytest.mark.parametrize("seed", [17, 29, 43])
+def test_standalone_fraction_generation(project, rule, seed):
+    candidate = generate_candidate(project, rule_id=rule, seed=seed, generation_mode="strict")
+    assert candidate.target_status == "matched" and candidate.clean_reading, candidate.deficiencies
+    assert candidate.sentence.endswith(".") and "," not in candidate.sentence
+    result = solve(candidate.sentence, project.registry)
+    share, = result.store.by_kind(BatchEvidence)
+    assert share.provenance.source == rule and share.kind == "cohort-fraction-share"
+    assert 0 < share.value < 1 and not result.deficiencies()
+
+
+@pytest.mark.parametrize("text,value", [
+    ("One-third are netbooks.", 1 / 3),
+    ("Half were girls.", 0.5),
+    ("40% are men.", 0.4),
+    ("Half of their sales are laptops, one-third are netbooks, and the rest are desktops.", 1 / 3),
+])
+def test_bare_fraction_is_the_local_subject(project, text, value):
+    result = solve(text, project.registry)
+    share, = [b for b in result.store.by_kind(BatchEvidence)
+              if b.provenance.source == "arithmetic/bare-fraction-are-class"]
+    assert share.value == pytest.approx(value)
+    units = result.premises[0].units
+    index = max(i for i, u in enumerate(units) if u.sense() == "fraction")
+    subject, = [ob for ob in units[index + 1].obligations() if ob.need == "subject"]
+    assert subject.target is units[index]
+
+
+def test_fraction_subject_does_not_supply_a_missing_population(project):
+    text = "One-third are boys. The rest are girls. How many fewer boys are there than girls?"
+    assert not solve(text, project.registry).answer.committed
+    negative = solve("Half are not girls.", project.registry)
+    assert not any(b.kind == "cohort-fraction-share" for b in negative.store.by_kind(BatchEvidence))
+
+
+@pytest.mark.parametrize("story,smaller,larger,delta,form", [
+    ("A library has 150 visitors. 40% are men. The rest are women.", "men", "women", 30,
+     "{} are there than {}"),
+    ("A school has 80 students. 25% are boys. The rest are girls.", "boys", "girls", 40,
+     "{} than {} are there"),
+    ("A library has 60 men. A library has 90 women.", "men", "women", 30,
+     "{} are there than {}"),
+    ("Nora has 6 books. Nora has 10 pens.", "books", "pens", 4, "{} than {} does Nora have"),
+    ("Maren bought 8 packs of red balls and 5 packs of blue balls. Each pack contained 12 balls.",
+     "blue balls", "red balls", 36, "{} than {} did Maren buy"),
+])
+def test_label_differences_respect_the_requested_order(project, story, smaller, larger, delta, form):
+    for direction, first, second in (("more", larger, smaller), ("fewer", smaller, larger)):
+        stem = f"{story} How many {direction} "
+        assert solve(stem + form.format(first, second) + "?", project.registry).value == delta
+        assert not solve(stem + form.format(second, first) + "?", project.registry).answer.committed
+
+
+@pytest.mark.parametrize("story,expected", [
+    ("A library has 150 visitors. 50% are men. The rest are women.", 0),
+    ("A library has 100 visitors. 29% are men. The rest are women.", 42),
+    ("A library has 101 visitors. 40% are men. The rest are women.", None),
+    ("A library has 101 visitors. 50% are men. The rest are women.", None),
+    ("A library has 150 visitors. 40% are men.", None),
+    ("A library has 150 visitors. 40% are men. The rest are girls.", None),
+    ("A library has 150 visitors. 40% are men. 20% are men. The rest are women.", None),
+    ("A library has 150 visitors. 30% are men. 20% are women. The rest are women.", None),
+    ("A library has 150 visitors. A school has 80 students. 40% are men. The rest are women.", None),
+])
+def test_class_comparison_requires_unique_whole_counts(project, story, expected):
+    for question in ("How many fewer men are there than women?", "How many more women are there than men?"):
+        result = solve(f"{story} {question}", project.registry)
+        assert result.value == expected, result.answer.reason
+        assert result.answer.committed == (expected is not None)
+
+
+def test_count_comparison_excludes_mass_comparatives(project):
+    text = "A library has 150 visitors. 40% are men. The rest are women. How many less men are there than women?"
+    assert not solve(text, project.registry).answer.committed
+
+
+def test_held_comparison_requires_the_stated_population(project):
+    stem = "A library has 150 visitors. 40% are men. The rest are women. How many fewer men than women "
+    assert solve(stem + "does the library have?", project.registry).value == 30
+    assert not solve(stem + "does Dana have?", project.registry).answer.committed
+    assert not solve(stem + "did the library sell?", project.registry).answer.committed
 
 
 @pytest.mark.parametrize(

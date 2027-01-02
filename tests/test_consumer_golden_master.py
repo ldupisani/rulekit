@@ -331,6 +331,10 @@ GOLDEN = [
      'item-cost', 'decline', None, 'a measured order needs the explicit unit of pricing'),
     ('curated', 'With 12 roses and 18 tulips in a garden, how many more tulips than roses does the park have?',
      'label-difference', 'decline', None, "the requested holder needs both measures"),
+    ('curated', 'Nora has 6 pens. How many more pens than pens are there?',
+     'label-difference', 'decline', None, 'a directed comparison needs two distinct labels and '),
+    ('curated', 'Nora has 6 books. Nora has 10 pens. How many fewer pens than books does Nora have?',
+     'label-difference', 'decline', None, 'the measured totals contradict the comparative direc'),
     ('curated', 'There are 6 roses and 10 tulips in a park. With 2 roses and 3 tulips in a garden, '
      'how many more tulips than roses does the park have?',
      'label-difference', 'decline', None, "the question-local inventory needs both measures on "),
@@ -848,7 +852,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 438  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 446  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

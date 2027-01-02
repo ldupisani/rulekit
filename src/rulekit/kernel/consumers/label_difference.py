@@ -5,12 +5,29 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
+def directed_difference(ctx: ConsumerContext, a: tuple[str, float], b: tuple[str, float], *, source: str):
+    """Order two resolved (label, amount) pairs by the question's polarity."""
+    from ..answer import Answer
+    from ..evaluate import evaluate
+    from ..totals import _sign
+
+    # The result is still the distance between these two labels. Direction
+    # constrains which observed ordering can support that distance.
+    sign = _sign(ctx.query.get("evidence_direction", ""), ctx.reg, strict=True)
+    if not sign or a[0] == b[0]:
+        return Answer("decline", None, "a directed comparison needs two distinct labels and a direction")
+    (left, high), (right, low) = (a, b) if sign > 0 else (b, a)
+    if high < low:
+        return Answer("decline", None, "the measured totals contradict the comparative direction")
+    diff = evaluate(f"{high} - {low}", {}, ctx.log, source=source)
+    return Answer("number", diff, f"{left!r} ({high:g}) minus {right!r} ({low:g})")
+
+
 @consumer("label-difference", time_scoped=True, batch_kinds=(
     "qualified-pack-lot", "cohort-fraction-share", "cohort-total-count",
 ))
 def label_difference(ctx: ConsumerContext):
     from ..answer import Answer
-    from ..evaluate import evaluate
     from ..model import Quantity
     from ..ratio_and_class_partitions import resolve_partition_class_difference
     from ..tiered_capacities_fleets import resolve_qualified_pack_difference
@@ -81,8 +98,4 @@ def label_difference(ctx: ConsumerContext):
         return Answer(
             "decline", None, f"missing a total for {measure_a!r} or {measure_b!r}"
         )
-    return Answer(
-        "number",
-        evaluate(f"abs({ta} - {tb})", {}, ctx.log, source="label-difference"),
-        f"|{measure_a} - {measure_b}| on {holder!r}",
-    )
+    return directed_difference(ctx, (measure_a, ta), (measure_b, tb), source="label-difference")

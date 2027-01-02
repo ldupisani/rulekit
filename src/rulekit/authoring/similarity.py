@@ -1283,6 +1283,40 @@ def _tense_signals(entry: _RuleEntry, idx: _SimilarityIndex) -> dict[str, list[s
     return signals
 
 
+def _bidirectional_gates(idx: _SimilarityIndex, pairs: list[tuple[str, str]]) -> dict[str, tuple[str, str]]:
+    """Recognize a single gate that explicitly admits members of both poles.
+
+    Require the narrowest same-sense pair covering the entire gate. A broad
+    category that happens to include two opposites cannot certify symmetry.
+    """
+    reg = idx.reg
+    matches = defaultdict(list)
+    for pos, neg in pairs:
+        if not (reg.category_polarity.get(pos, 0) > 0 > reg.category_polarity.get(neg, 0)):
+            continue
+        positive, negative = idx._members(pos), idx._members(neg)
+        both = positive | negative
+        pos_only, neg_only = positive - negative, negative - positive
+        for cat, members in reg.category_members.items():
+            if len(members) < 2 or pos_only.isdisjoint(members) or neg_only.isdisjoint(members):
+                continue
+            if (reg.root_sense(pos) == reg.root_sense(cat) == reg.root_sense(neg)
+                    and idx._members(cat) <= both):
+                matches[cat].append((pos, neg))
+    # A comparison can also belong to a broader scale. Keep a pair only
+    # if both its sides refine every alternative in the same direction.
+    gates = {}
+    for cat, pairs_for_gate in matches.items():
+        narrowest = [
+            (pos, neg) for pos, neg in pairs_for_gate
+            if all(idx._members(pos) <= idx._members(p) and idx._members(neg) <= idx._members(n)
+                   for p, n in pairs_for_gate)
+        ]
+        if len(narrowest) == 1:
+            gates[cat] = narrowest[0]
+    return gates
+
+
 def build_symmetry_matrix(
     project: Project,
     *,
@@ -1382,16 +1416,17 @@ def build_symmetry_matrix(
             else:
                 antonym_pairs.append((c1, c2))
 
-        pair_by_cat: dict[str, tuple[tuple[str, str], str]] = {}
+        mixed = _bidirectional_gates(idx, antonym_pairs)
+        pair_by_cat: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {}
         for pos_c, neg_c in antonym_pairs:
-            pair_by_cat[pos_c] = ((pos_c, neg_c), "positive")
-            pair_by_cat[neg_c] = ((pos_c, neg_c), "negative")
+            pair_by_cat[pos_c] = ((pos_c, neg_c), ("positive",))
+            pair_by_cat[neg_c] = ((pos_c, neg_c), ("negative",))
 
         row_cells: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
         row_meta: dict[str, tuple[str, str]] = {}
         for entry in (*idx.premises, *idx.asks):
             matched_pair: tuple[str, str] | None = None
-            pole: str | None = None
+            poles: tuple[str, ...] = ()
             abstract_tokens: list[str] = []
             for nt in entry.required_tokens:
                 if nt.kind == "cat" and nt.token.cat:
@@ -1400,22 +1435,26 @@ def build_symmetry_matrix(
                         if anc in pair_by_cat:
                             found = pair_by_cat[anc]
                             break
+                    if found is None and nt.token.cat in mixed:
+                        found = mixed[nt.token.cat], ("positive", "negative")
                     if found is not None and matched_pair is None:
-                        matched_pair, pole = found
+                        matched_pair, poles = found
                         abstract_tokens.append(f"<{matched_pair[0]}/{matched_pair[1]}>")
                         continue
                 abstract_tokens.append(nt.coarse)
-            if matched_pair is None or pole is None:
+            if matched_pair is None:
                 continue
             row_key = f"[{entry.kind}] " + " ".join(abstract_tokens)
             row_meta[row_key] = matched_pair
-            row_cells[row_key][pole].append({
+            record = {
                 "id": entry.id,
                 "kind": entry.kind,
                 "semantic": entry.semantic_label,
                 "file": entry.source_path,
                 "source": _source_json(project, entry.id, entry.kind),
-            })
+            }
+            for pole in poles:
+                row_cells[row_key][pole].append(record)
 
         columns = ["positive", "negative"]
         rows = []

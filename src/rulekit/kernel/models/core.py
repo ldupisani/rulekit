@@ -261,11 +261,12 @@ class EventAttribution:
     period: ReferenceIdentity | None = None
     recipient_count: float | None = None
     possible_actors: tuple[ReferenceIdentity, ...] | None = None
+    transfer_source: ReferenceIdentity | None = None
 
     def to_dict(self):
         return {key: _jsonable(value) for key, value in vars(self).items()
                 if key not in ("possible_actors", "elapsed_time", "event_kind", "recipient", "recipient_span",
-                               "site", "site_preposition", "period", "recipient_count") or value is not None}
+                               "site", "site_preposition", "period", "recipient_count", "transfer_source") or value is not None}
 
 
 @dataclass(frozen=True)

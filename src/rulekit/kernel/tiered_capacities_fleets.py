@@ -6,6 +6,7 @@ differences, superclass container fleets, and ordinal priced containers.
 from __future__ import annotations
 
 from .answer import Answer
+from .consumers.label_difference import directed_difference
 from .consumers.stated import decline
 from .evaluate import evaluate
 from .model import BatchEvidence, Quantity
@@ -226,11 +227,10 @@ def resolve_qualified_pack_difference(ctx) -> Answer | None:
     per = per_qs[0]
     ta = evaluate(f"{lot_a[0].value} * {per.value}", {}, ctx.log, source=f"qualified-pack-{qual_a}")
     tb = evaluate(f"{lot_b[0].value} * {per.value}", {}, ctx.log, source=f"qualified-pack-{qual_b}")
-    if ta < tb:
-        return decline(f"{qual_a!r} lot count ({ta:g}) is smaller than {qual_b!r} ({tb:g})")
-    diff = evaluate(f"{ta} - {tb}", {}, ctx.log, source="qualified-pack-difference")
-    ctx.log.consumed_batch_keys.update(b.key() for b in (lot_a[0], lot_b[0]))
-    return Answer("number", diff, f"{qual_a} minus {qual_b} {measure_a!r} across {pkg!r}s")
+    answer = directed_difference(ctx, (qual_a, ta), (qual_b, tb), source="qualified-pack-difference")
+    if answer.committed:
+        ctx.log.consumed_batch_keys.update(b.key() for b in (lot_a[0], lot_b[0]))
+    return answer
 
 
 def resolve_superclass_container_fleet_total(ctx) -> Answer:

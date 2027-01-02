@@ -3733,23 +3733,31 @@ def _event_attribution(roles, slots, reading, reg) -> EventAttribution | None:
         reason_span = first.span[0], max(unit.span[1] for unit in end_units)
     else:
         reason_span = None
-    actor_indefinite = actor is not None and actor.sense() == "noun" and any(
-        unit.span[1] == actor.span[0] - 1 and reg.word_in_category(_lemma_of(unit), "indefinite_article")
-        for unit in reading.units
-    )
+
+    def indefinite(participant):
+        return participant is not None and participant.sense() == "noun" and any(
+            unit.span[1] == participant.span[0] - 1 and reg.word_in_category(_lemma_of(unit), "indefinite_article")
+            for unit in reading.units
+        )
+
+    source = slots.get(roles.transfer_source)
+    source_ref = reference_from_unit(source) if source is not None else None
+    if indefinite(source):
+        source_ref = replace(source_ref, resolved=False)
     return EventAttribution(
         predicate=_lemma_of(predicate),
         event_kind=roles.event_kind,
         position=predicate.span[0],
         actor=reference_from_unit(actor) if actor is not None else None,
         recipient=reference_from_unit(recipient) if recipient is not None else None,
+        transfer_source=source_ref,
         recipient_count=count.features.get("value") if count else None,
         site=reference_from_unit(site) if site else None,
         site_preposition=_lemma_of(prep) if site else None,
         period=reference_from_unit(period) if period else None,
         actor_span=actor.span if actor is not None else None,
         recipient_span=recipient.span if recipient is not None else None,
-        actor_indefinite=actor_indefinite,
+        actor_indefinite=indefinite(actor),
         subject=reference_from_unit(subject) if subject is not None else None,
         elapsed_time=(elapsed_time(slots[roles.elapsed_time], reg, roles.elapsed_anchors)
                       if roles.elapsed_time in slots else None),

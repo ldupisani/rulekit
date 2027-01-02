@@ -6,9 +6,11 @@ labeled-group ('class A/B/C') cohort partitions.
 from __future__ import annotations
 
 from .answer import Answer
+from .consumers.label_difference import directed_difference
 from .consumers.stated import decline
 from .evaluate import evaluate
 from .model import BatchEvidence, PartitionQuantity, Quantity, RatioQuantity, Relation
+from .quantity_account import IncompleteAccount, whole_count
 
 
 def _single_cohort_total(ctx) -> tuple[float, list[BatchEvidence]] | None:
@@ -17,6 +19,11 @@ def _single_cohort_total(ctx) -> tuple[float, list[BatchEvidence]] | None:
     batches = list(ctx.store.by_kind(BatchEvidence))
     fleets = [b for b in batches if b.kind == "fleet-count"]
     caps = [b for b in batches if b.kind == "fleet-unit-capacity"]
+    totals = [b for b in batches if b.kind == "cohort-total-count"]
+    holder = ctx.query.get("holder")
+    if holder and (fleets or caps or totals or not ctx.reg.word_in_category(ctx.query.get("verb", ""), "state")):
+        # An anonymous capacity or sales total cannot establish a named holding.
+        return None
     if fleets or caps:
         if len(fleets) != 1:
             return None
@@ -41,7 +48,6 @@ def _single_cohort_total(ctx) -> tuple[float, list[BatchEvidence]] | None:
                 return total, [f]
         return None
 
-    totals = [b for b in batches if b.kind == "cohort-total-count"]
     if totals:
         if len(totals) != 1:
             return None
@@ -54,7 +60,7 @@ def _single_cohort_total(ctx) -> tuple[float, list[BatchEvidence]] | None:
         if ctx.reg.word_in_category(q.verb, "state")
         and q.value > 0
     ]
-    if len(pop_qs) == 1:
+    if len(pop_qs) == 1 and (not holder or pop_qs[0].entity == holder):
         val = evaluate(str(pop_qs[0].value), {}, ctx.log, source="population-total")
         return val, []
     return None
@@ -122,6 +128,8 @@ def _solve_fraction_partition(ctx) -> tuple[dict[str, float], list[BatchEvidence
     used_pqs: list[PartitionQuantity] = []
     if len(rests) == 1:
         rest_attr = rests[0].attribute
+        if rest_attr in counts:
+            return None
         used_sum = (
             next(iter(counts.values()))
             if len(counts) == 1
@@ -152,12 +160,17 @@ def resolve_partition_class_difference(ctx) -> Answer | None:
     counts, used_batches, used_pqs = solved
     if a_cls not in counts or b_cls not in counts:
         return decline(f"partition classes {a_cls!r} and {b_cls!r} are not both resolved")
-    if counts[a_cls] < counts[b_cls]:
-        return decline(f"{a_cls!r} count is smaller than {b_cls!r} count")
-    diff = evaluate(f"{counts[a_cls]} - {counts[b_cls]}", {}, ctx.log, source="partition-class-difference")
-    ctx.log.consumed_batch_keys.update(b.key() for b in used_batches)
-    ctx.log.consumed_partition_keys.update(p.key() for p in used_pqs)
-    return Answer("number", diff, f"{a_cls!r} ({counts[a_cls]:g}) minus {b_cls!r} ({counts[b_cls]:g})")
+    try:
+        counts = {cls: whole_count(n, "partition classes require whole counts") for cls, n in counts.items()}
+    except IncompleteAccount as exc:
+        return decline(str(exc))
+    answer = directed_difference(
+        ctx, (a_cls, counts[a_cls]), (b_cls, counts[b_cls]), source="partition-class-difference",
+    )
+    if answer.committed:
+        ctx.log.consumed_batch_keys.update(b.key() for b in used_batches)
+        ctx.log.consumed_partition_keys.update(p.key() for p in used_pqs)
+    return answer
 
 
 def resolve_cohort_class_count(ctx) -> Answer:

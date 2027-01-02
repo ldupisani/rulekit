@@ -129,6 +129,8 @@ rules:
   # are netbooks,") are matched by `arithmetic/bare-fraction-are-class` below.
   - id: arithmetic/fraction-of-possessed-sales-are-class
     phase: read
+    generation_profiles:
+      - slots: {cls: commercial_product}
     description: >
       Fractional share of possessed sales naming a product class
       ("half of their sales are laptops,").
@@ -141,6 +143,7 @@ rules:
         - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
         - {slot: cls, cat: partition_member_class, uncounted: true, number: plural}
         - opt: [{lit: ",", consume_skipped: true}]
+          generation_omit: true
         - opt: [{lit: ".", consume_skipped: true}]
           generation_include: true
     where:
@@ -167,10 +170,13 @@ rules:
         - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
         - {slot: cls, cat: partition_member_class, uncounted: true, number: plural}
         - opt: [{lit: ",", consume_skipped: true}]
+          generation_omit: true
         - opt: [{lit: ".", consume_skipped: true}]
           generation_include: true
     where:
       - absent: {cat: negation}
+    # The fraction itself supplies the local subject, even after a preceding class.
+    bindings: {cop: {subject: frac}}
     consumes: [frac]
     emits:
       - fact: batch_evidence
@@ -423,13 +429,13 @@ asks:
       consumer: complement-class-count
       measure: "{cls}"
 
-  # Clean grammatical partition class difference ("How many more children are there than adults?").
+  # Class comparison with the second label after the existential clause.
   - id: ask/partition-class-difference
     match:
       question:
         - {lit: how, at_start: true}
         - {lit: many}
-        - {slot: more_tok, cat: quantity_more_dir}
+        - {slot: dir, cat: count_quantity_delta}
         - {slot: a_cls, cat: partition_member_class, uncounted: true, number: plural}
         - {slot: cop, cat: plural_copula, finite_form: true, generation_forms: [are, were]}
         - {role: existential_subject, consume_skipped: true}
@@ -440,6 +446,7 @@ asks:
       - distinct: [a_cls, b_cls]
     resolves:
       consumer: label-difference
+      evidence_direction: "{dir}"
       a: "{a_cls}"
       b: "{b_cls}"
 

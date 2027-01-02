@@ -10956,6 +10956,7 @@ asks:
       - slot_not_category: {slot: b, cat: many_incompatible_noun}
     resolves:
       consumer: label-difference
+      evidence_direction: "{dir}"
       a: "{a}"
       b: "{b}"
 
@@ -10982,6 +10983,7 @@ asks:
       - slot_not_category: {slot: b, cat: many_incompatible_noun}
     resolves:
       consumer: label-difference
+      evidence_direction: "{dir}"
       a: "{a}"
       b: "{b}"
       holder: "{who}"

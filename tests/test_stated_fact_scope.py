@@ -27,6 +27,76 @@ def test_recipient_is_a_participant(registry):
     assert not solve(text.replace("the student?", "the teacher?"), registry).answer.committed
 
 
+def test_unresolved_receipt_source_never_returns_the_total(registry):
+    story = "Mira gave Nora 5 books. Lee gave Nora 4 books. "
+    assert solve(story + "How many books did Nora receive?", registry).value == 9
+    for source in ("Dana", "Nora", "Mira and Dana"):
+        question = f"How many books did Nora receive from {source}?"
+        assert not solve(story + question, registry).answer.committed
+    assert not solve("Nora received 8 books. How many books did Nora receive from Mira?", registry).answer.committed
+
+
+@pytest.mark.parametrize("story", [
+    "Mira gave Nora 5 books. Nora received 4 books.",  # the second receipt could be from Mira
+    "Mira gave Nora 5 books. Nora got 4 books.",
+    "Mira gave Nora 5 pens. Lee gave Nora 4 books.",
+    "Mira gave Dana 5 books. Lee gave Nora 4 books.",
+    "Mira lost 5 books. Nora received 5 books.",  # matching values cannot link distinct predicates
+])
+def test_receipt_requires_grounded_source_on_the_requested_event(registry, story):
+    assert not solve(story + " How many books did Nora receive from Mira?", registry).answer.committed
+
+
+def test_source_selects_all_and_only_incoming_occurrences(registry):
+    scene = ("Mira gave Nora 5 books. Mira gave Nora 5 books. Mira sold 3 books to Nora. "
+             "Lee gave Nora 4 books. Mira gave Dana 2 books. Nora gave Mira 6 books. Mira gave Nora 7 pens. ")
+    received = solve(scene + "How many books did Nora get from Mira?", registry)
+    assert received.value == 13
+    resolution = next(o for o in received.log.journal.observations if o.source == "ask/reference-person")
+    assert resolution.winner == "mira" and len(resolution.candidates) == 2
+    assert sorted((d.outcome, d.row.quantity.value) for d in received.log.event_scope.decisions) == [
+        ("excluded", 4), ("included", 3), ("included", 5), ("included", 5),
+    ]
+    assert solve(scene + "How many books did Nora receive?", registry).value == 17
+    assert solve(scene + "How many books did Mira give to Nora?", registry).value == 10
+    assert solve(scene + "How many books did Mira sell to Nora?", registry).value == 3
+    assert not solve(scene + "How many books did Nora receive from Mira yesterday?", registry).answer.committed
+    assert not solve(scene + "How many red books did Nora receive from Mira?", registry).answer.committed
+
+
+def test_inbound_source_is_local_to_one_transfer(registry):
+    scene = "Nora received 4 books from Mira. Nora received 4 books from Lee. "
+    assert solve(scene + "How many books did Nora receive from Lee?", registry).value == 4
+    assert not solve(scene + "How many books did Nora receive from Dana?", registry).answer.committed
+
+
+@pytest.mark.parametrize("clause", ["{} gave Nora {} books.", "Nora received {1} books from {0}."])
+def test_source_keeps_the_participant_identity(registry, clause):
+    question = " How many books did Nora receive from "
+    scene = clause.format("Mira's teacher", 5) + " " + clause.format("Lee's teacher", 4)
+    assert solve(scene + question + "Mira's teacher?", registry).value == 5
+    assert not solve(scene + question + "the teacher?", registry).answer.committed
+    anonymous = clause.format("a teacher", 5)
+    anonymous = anonymous[0].upper() + anonymous[1:]
+    assert not solve(f"{anonymous} {anonymous}" + question + "the teacher?", registry).answer.committed
+
+
+@pytest.mark.parametrize("story,item,who,amounts", [
+    ("Mira gave Nora 5 books. Lee gave Nora 4 books.", "books", "Nora", {"Mira": 5, "Lee": 4}),
+    ("Dana gave 7 pencils to Lee. Nora gave 2 pencils to Lee.", "pencils", "Lee", {"Dana": 7, "Nora": 2}),
+    ("Nora received 5 books from Mira. Nora received 4 books from Lee.", "books", "Nora", {"Mira": 5, "Lee": 4}),
+])
+def test_source_restricts_receipt_occurrences(registry, story, item, who, amounts):
+    text = f"{story} How many {item} did {who} receive"
+    assert solve(text + "?", registry).value == sum(amounts.values())
+    for source, amount in amounts.items():
+        result = solve(f"{text} from {source}?", registry, retain_ask=True)
+        assert result.matched_ask(registry)[0].id == "ask/transfer-count-from-source"
+        assert result.value == amount, result.answer.reason
+        assert [d.row.quantity.value for d in result.log.event_scope.decisions if d.outcome == "included"] == [amount]
+        assert not solve(f"{text} from {source}?", registry.without_ask("ask/transfer-count-from-source")).answer.committed
+
+
 @pytest.mark.parametrize("count,price", [(3, 2), (4, 2), (3, 5)])
 def test_unit_quote_does_not_scale_with_lot(registry, count, price):
     p = f"Nora buys {count} books for ${price} each. "

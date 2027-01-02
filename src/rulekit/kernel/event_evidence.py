@@ -63,6 +63,19 @@ class EventEvidence:
             return {event.site}
         return {ReferenceIdentity(r.obj) for r in self.relations if r.role == role and r.polarity}
 
+    @property
+    def transfer_source(self) -> ReferenceIdentity | None:
+        """Only the incoming projection of this occurrence can identify its source."""
+        q = self.quantity
+        event = q.provenance.attribution
+        if (not self.event or not event or event.event_kind != "recipient-transfer"
+                or not event.actor or not event.recipient or event.recipient != q.entity_ref
+                or not event.recipient.resolved or q.provenance.assumption or q.provenance.modal):
+            return None
+        if event.actor == event.recipient:
+            return event.transfer_source
+        return event.actor if not event.actor_indefinite else None
+
 
 def quantity_events(readings: Iterable[Reading], store: FactStore) -> list[EventEvidence]:
     """Keep one row per amount, even for equal amounts in distinct conjuncts.

@@ -152,8 +152,12 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
    consumer. Use `explore_rule_alignment` to inspect the match, differences
    outside the match and the extra forms a shared parent category would admit.
 2. Use `explore_symmetry_matrix` to find candidate gaps. A cell records a
-   structural cue, such as a tense-specific auxiliary. Check the actual
-   question and a negative control with `author_triage_passage`.
+   structural cue, such as a tense-specific auxiliary. A single category
+   can cover both polarities when it names members of both sides and one
+   antonym pair accounts for the whole category. If several pairs fit,
+   the matrix requires one that is narrower on both sides or equal on one
+   and narrower on the other. Check the actual question and a negative
+   control with `author_triage_passage`.
 3. Page through `explore_consolidation_targets` by passing `next_offset`
    as `offset` until it is null. A rare emitter may support several asks.
    `declared_asks` links examples to the rule as a whole. `potential_asks`
