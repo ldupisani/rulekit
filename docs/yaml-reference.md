@@ -1224,7 +1224,9 @@ variants:
 Place reusable cross-file templates in a standalone `rulekit/templates@1`
 document (conventionally under `packs/<pack>/templates/*.yaml`). Shared
 templates declare `kind: premise` or `kind: ask` and an optional
-`description`, and are validated standalone even when no variant uses them yet.
+`description`. Expanding a shared template with its parameter defaults must
+produce a valid `PatternRule` or `AskRule` even when no variant uses it yet.
+Each variant is validated again with its own arguments.
 Shared library files cannot import other template files (acyclic by
 construction).
 

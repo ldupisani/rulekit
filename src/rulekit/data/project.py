@@ -109,6 +109,11 @@ def _resolve_pack_path(name: str, project_root: Path) -> Path:
     raise FileNotFoundError(f"pack {name!r} not found from {project_root}")
 
 
+def project_pack_paths(root: Path, doc: ProjectDoc) -> list[Path]:
+    """Resolve only explicit roots so manifest edits can add or remove dependencies."""
+    return [_resolve_pack_path(name, root) for name in doc.packs]
+
+
 def load_project_doc(root: Path) -> ProjectDoc:
     """Validate the manifest without compiling its rule packs."""
     with (root / "project.yaml").open() as fh:
@@ -123,9 +128,16 @@ class ValidationSession:
         self.registries = {}
 
     def _load(self, path, *, dependency_packs=None):
-        if path not in self.packs:
-            self.packs[path] = load_pack(path, dependency_packs=dependency_packs)
-        return self.packs[path]
+        # Explicit project roots can bind the same import to different libraries.
+        # Their locations matter for source links even when their bytes match.
+        dependencies = tuple(
+            (name, pack.root, pack.fingerprint)
+            for name, pack in sorted((dependency_packs or {}).items())
+        )
+        key = (path, dependencies)
+        if key not in self.packs:
+            self.packs[key] = load_pack(path, dependency_packs=dependency_packs)
+        return self.packs[key]
 
     def project(self, root):
         return load_project(root, session=self)
@@ -149,7 +161,7 @@ def compile_project_registry(doc: ProjectDoc, packs: list[LoadedPack]) -> Regist
 def load_project(root: Path | str, *, session: ValidationSession | None = None) -> Project:
     root = Path(root).resolve()
     doc = load_project_doc(root)
-    pack_paths = [_resolve_pack_path(name, root) for name in doc.packs]
+    pack_paths = project_pack_paths(root, doc)
     packs = load_packs(pack_paths, loader=session._load if session else None)
     key = (tuple(pack.root for pack in packs), *(getattr(doc, field) for field in _READING_POLICIES))
     if session and key in session.registries:

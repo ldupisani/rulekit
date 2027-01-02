@@ -7,8 +7,8 @@ from pathlib import Path
 import time
 from typing import Any
 
-from ..data.packs import PackError, load_pack
-from ..data.project import Project, compile_project_registry
+from ..data.packs import LoadedPack, PackError, load_pack, load_packs
+from ..data.project import Project, compile_project_registry, project_pack_paths
 from ..data.registry import CompileError
 from ..data.sources import merge_pack_sources
 from ..server.yaml_syntax import yaml_problems
@@ -110,42 +110,27 @@ def compile_shadow_project(
             overridden_paths=overridden_labels,
         )
 
-    shadow_packs = []
-    shadow_by_name: dict[str, Any] = {}
-    mutated_template_packs: set[str] = set()
+    originals = {pack.root: pack for pack in project.packs}
+
+    def reuse_unchanged(root: Path, *, dependency_packs: dict[str, LoadedPack]) -> LoadedPack:
+        original = originals.get(root)
+        # An unchanged consumer still needs fresh expansions if a directly
+        # required library changed or the import now binds to another root.
+        if original is not None and all(
+            dep.root in originals
+            and originals[dep.root].name == dep.name
+            and originals[dep.root].template_hashes == dep.template_hashes
+            for dep in dependency_packs.values()
+        ):
+            return original
+        return load_pack(root, dependency_packs=dependency_packs)
+
     try:
-        for pack in project.packs:
-            pack_root = pack.root.resolve()
-            pack_overrides = {
-                p: data
-                for p, data in resolved_bytes.items()
-                if p.is_relative_to(pack_root)
-            }
-            upstream_templates_changed = any(
-                req in mutated_template_packs for req in pack.manifest.requires
-            )
-            if pack_overrides or upstream_templates_changed:
-                dep_map = {
-                    req: shadow_by_name[req]
-                    for req in pack.manifest.requires
-                    if req in shadow_by_name
-                }
-                loaded = load_pack(
-                    pack.root,
-                    overrides=pack_overrides or None,
-                    build_sources=True,
-                    dependency_packs=dep_map,
-                )
-                shadow_packs.append(loaded)
-                shadow_by_name[loaded.name] = loaded
-                if any(
-                    p in loaded.templates or p in pack.templates
-                    for p in pack_overrides
-                ):
-                    mutated_template_packs.add(loaded.name)
-            else:
-                shadow_packs.append(pack)
-                shadow_by_name[pack.name] = pack
+        shadow_packs = load_packs(
+            project_pack_paths(project.root, project.doc),
+            overrides=resolved_bytes,
+            loader=reuse_unchanged,
+        )
         shadow_reg = compile_project_registry(project.doc, shadow_packs)
         shadow_project = Project(
             root=project.root,

@@ -79,7 +79,7 @@ def test_shared_warnings_block_every_project_and_print_once(monkeypatch, tmp_pat
     from rulekit.lint import checks, overlap
     from rulekit.lint.overlap import Finding
 
-    project = SimpleNamespace(root=tmp_path, registry=object())
+    project = SimpleNamespace(root=tmp_path, registry=object(), packs=[])
     monkeypatch.setattr(packs, "COMPILE", ("left", "right"))
     monkeypatch.setattr(packs, "LINT", packs.COMPILE)
     monkeypatch.setattr(overlap, "lint_overlaps", lambda reg: [])

@@ -120,18 +120,17 @@ def expand_rule_template(
 
 
 def validate_template_definition(name: str, template: RuleTemplate) -> None:
-    """Validate template parameter syntax, unused parameters, and kind consistency."""
-    from types import SimpleNamespace
+    """Require each library entry to produce a typed rule with its defaults."""
+    from .schemas import AskRule, PatternRule, TemplateVariant
 
     validate_template_name(name)
-    dummy = SimpleNamespace(id=f"_template_check/{name}", template=name, arguments={}, description=None)
-    expanded, _, _ = expand_rule_template_with_owners(template, dummy)  # type: ignore[arg-type]
-    if template.kind == "premise":
-        if "resolves" in expanded or "interpretations" in expanded:
-            raise ValueError(f"premise template {name!r} cannot declare ask resolves/interpretations")
-    elif template.kind == "ask":
-        if "emits" in expanded:
-            raise ValueError(f"ask template {name!r} cannot declare premise emits")
+    variant = TemplateVariant(id=f"_template_check/{name}", template=name)
+    model = PatternRule if template.kind == "premise" else AskRule
+    try:
+        expanded, _ = expand_rule_template(template, variant)
+        model.model_validate(expanded)
+    except ValueError as exc:
+        raise ValueError(f"{template.kind} template {name!r} has invalid defaults: {exc}") from exc
 
 
 def _exact_eq(a: Any, b: Any) -> bool:

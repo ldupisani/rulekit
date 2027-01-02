@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from ..data.packs import load_pack, load_packs
+from ..data.packs import load_pack_manifest, load_packs
 from ..data.project import Project, compile_project_registry
 from ..data.sources import merge_pack_sources
 from ..generation.sample import GenerationError, generate_candidate
@@ -113,11 +113,12 @@ def check_overlay_promotion(
     and clean generation round-trips for every overlay premise rule.
     """
     overlay_root = Path(overlay_dir).resolve()
-    overlay_pack = load_pack(overlay_root)
+    overlay_name = load_pack_manifest(overlay_root).name
 
     # Combine base packs + overlay pack in dependency order
-    existing_roots = [p.root for p in base_project.packs if p.name != overlay_pack.name]
+    existing_roots = [p.root for p in base_project.packs if p.name != overlay_name]
     combined_packs = load_packs([*existing_roots, overlay_root])
+    overlay_pack = next(p for p in combined_packs if p.root == overlay_root)
     combined_reg = compile_project_registry(base_project.doc, combined_packs)
     combined_project = Project(
         root=base_project.root,

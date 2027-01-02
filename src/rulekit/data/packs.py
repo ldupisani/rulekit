@@ -6,15 +6,14 @@ key; the loader validates each against its pydantic model and returns a
 LoadedPack. Duplicate lexicon keys *within one pack* are a load error —
 the difg duplicate-key-shadowing bug class is unrepresentable.
 
-Shared rule templates (`format: rulekit/templates@1`) load in pass 1 before
-`rulekit/rules@1` documents in pass 2, and `load_packs` loads packs in
-topological `requires:` order so cross-file and cross-pack `template_imports:`
+Shared template libraries load before any documents that import them, and
+`load_packs` loads packs in topological `requires:` order so `template_imports:`
 are acyclic, fail-closed, cache-safe, and retain true per-node file provenance.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields
 import hashlib
 import inspect
@@ -91,7 +90,7 @@ class LoadedPack:
     rule_doc_paths: list[Path] = field(default_factory=list)
     templates: dict[Path, TemplatesDoc] = field(default_factory=dict)
     template_hashes: dict[Path, str] = field(default_factory=dict)
-    template_raws: dict[Path, Any] = field(default_factory=dict, compare=False, repr=False)
+    template_raws: dict[Path, dict | bytes] = field(default_factory=dict, compare=False, repr=False)
     synth: list[SynthDoc] = field(default_factory=list)
     requirements: list[RequirementsDoc] = field(default_factory=list)
     guards: list[GuardsDoc] = field(default_factory=list)
@@ -107,6 +106,14 @@ class LoadedPack:
     reference: list[ReferenceDoc] = field(default_factory=list)
     source_index: SourceIndex = field(default_factory=SourceIndex)
     fingerprint: str = ""
+
+    def template_nodes(self, path: Path) -> dict:
+        """Restore YAML positions only when a consumer needs a fresh source index."""
+        raw = self.template_raws[path]
+        if isinstance(raw, bytes):
+            raw = parse_pack_yaml(raw.decode("utf-8"))
+            self.template_raws[path] = raw
+        return raw["templates"]
 
 
 def _read_yaml(path: Path) -> dict:
@@ -136,18 +143,55 @@ def _read_manifest(root: Path, overrides: dict[Path, bytes] | None = None, *, bu
     return PackDoc.model_validate(_read_yaml(manifest_path)), raw_bytes
 
 
-def _peek_format(content: bytes) -> str | None:
-    """Quick top-level format scan used only to schedule rulekit/templates@1 in pass 1."""
-    for raw_line in content.splitlines():
-        if not raw_line or raw_line[0] in (32, 9):  # indented
+def load_pack_manifest(root: Path) -> PackDoc:
+    """Read a pack's identity without loading documents that need its dependencies."""
+    return _read_manifest(root)[0]
+
+
+@dataclass
+class _PackFile:
+    path: Path
+    content: bytes
+    content_hash: str
+    raw: dict
+    use_cache: bool
+    cached: Any
+
+    @property
+    def template_imports(self):
+        if self.raw.get("format") == "rulekit/rules@1":
+            return self.raw.get("template_imports")
+        return None
+
+
+def _pack_files(
+    root: Path, overrides: dict[Path, bytes], hasher, *, build_sources: bool,
+) -> Iterator[_PackFile]:
+    """Use parsed YAML to defer only importers, regardless of key spelling or file order."""
+    consumers = []
+    for path in sorted(root.rglob("*.yaml")):
+        if path == root / "pack.yaml":
             continue
-        line = raw_line.strip()
-        if not line or line.startswith(b"#"):
-            continue
-        if line.startswith(b"format:"):
-            val = line.split(b":", 1)[1].split(b"#", 1)[0].strip().strip(b"'\"")
-            return val.decode("utf-8", "ignore")
-    return None
+        resolved = path.resolve()
+        use_cache = resolved not in overrides
+        content = path.read_bytes() if use_cache else overrides[resolved]
+        hasher.update(content)
+        content_hash = hashlib.sha256(content).hexdigest()
+        cached = cache.get("yaml", (str(path), content_hash)) if use_cache else None
+        if cached is not None:
+            raw = cached[0]
+        elif build_sources:
+            raw = parse_pack_yaml(content.decode())
+        else:
+            raw = YAML(typ="safe").load(content.decode())
+        if not isinstance(raw, dict):
+            raise PackError(f"{path}: not a mapping document")
+        item = _PackFile(path, content, content_hash, raw, use_cache, cached)
+        if item.template_imports:
+            consumers.append(item)
+        else:
+            yield item
+    yield from consumers
 
 
 def _source_rows(index: SourceIndex, base_path: Path):
@@ -185,10 +229,9 @@ def _resolve_template_imports(
     doc_path: Path,
     pack: LoadedPack,
     dependency_packs: Mapping[str, LoadedPack],
-    need_raws: bool,
 ) -> tuple[
     dict[str, RuleTemplate],
-    dict[str, tuple[Path, RuleTemplate, Any, str]],
+    dict[str, tuple[LoadedPack, Path, str]],
     tuple[tuple[str, str, str], ...],
     list[tuple[str, str]],
 ]:
@@ -197,11 +240,11 @@ def _resolve_template_imports(
         return {}, {}, (), []
 
     imported_models: dict[str, RuleTemplate] = {}
-    imported_sources: dict[str, tuple[Path, RuleTemplate, Any, str]] = {}
+    imported_sources: dict[str, tuple[LoadedPack, Path, str]] = {}
     import_fingerprints: list[tuple[str, str, str]] = []
     external_hashes: list[tuple[str, str]] = []
 
-    for alias, spec in sorted(raw_imports.items()):
+    for alias, spec in raw_imports.items():
         if not isinstance(alias, str) or not isinstance(spec, str) or not spec.strip():
             # Let RulesDoc schema validation report exact field errors
             continue
@@ -239,71 +282,40 @@ def _resolve_template_imports(
             )
         tdoc = owner_pack.templates[target]
         thash = owner_pack.template_hashes[target]
-        raw_templates_map: Any = {}
-        if need_raws:
-            raw_doc = owner_pack.template_raws.get(target)
-            if raw_doc is None and target.exists():
-                raw_doc = parse_pack_yaml(target.read_bytes().decode("utf-8"))
-                owner_pack.template_raws[target] = raw_doc
-            if isinstance(raw_doc, dict):
-                raw_templates_map = raw_doc.get("templates", {})
-
         for tname, tmodel in tdoc.templates.items():
             full_key = f"{alias}/{tname}"
             imported_models[full_key] = tmodel
-            imported_sources[full_key] = (target, tmodel, raw_templates_map, tname)
+            imported_sources[full_key] = (owner_pack, target, tname)
+        # Cached source rows contain absolute paths. Public fingerprints
+        # identify the library by its portable, pack-qualified name instead.
         import_fingerprints.append((alias, str(target), thash))
         if is_external:
-            external_hashes.append((str(target), thash))
+            library = f"{owner_pack.name}:{target.relative_to(base_root).as_posix()}"
+            external_hashes.append((library, thash))
 
     return imported_models, imported_sources, tuple(import_fingerprints), external_hashes
 
 
 def _document(
-    path: Path,
-    content: bytes,
+    item: _PackFile,
     *,
-    build_sources: bool = True,
-    use_cache: bool = True,
-    pack: LoadedPack | None = None,
-    dependency_packs: Mapping[str, LoadedPack] | None = None,
-) -> tuple[Any, SourceIndex, Any, list[tuple[str, str]]]:
-    content_hash = hashlib.sha256(content).hexdigest()
-    has_imports_hint = b"template_imports:" in content
+    build_sources: bool,
+    pack: LoadedPack,
+    dependency_packs: Mapping[str, LoadedPack],
+) -> tuple[Any, SourceIndex, list[tuple[str, str]]]:
+    path, raw, cached = item.path, item.raw, item.cached
+    key: tuple = (str(path), item.content_hash)
     resolved_models: dict[str, RuleTemplate] = {}
-    resolved_sources: dict[str, tuple[Path, RuleTemplate, Any, str]] = {}
-    import_fingerprints: tuple[tuple[str, str, str], ...] = ()
+    resolved_sources: dict[str, tuple[LoadedPack, Path, str]] = {}
     external_hashes: list[tuple[str, str]] = []
-
-    pre_raw: Any = None
-    if has_imports_hint and pack is not None:
-        pre_raw = (
-            parse_pack_yaml(content.decode())
-            if build_sources
-            else YAML(typ="safe").load(content.decode())
+    if item.template_imports:
+        resolved_models, resolved_sources, import_fingerprints, external_hashes = _resolve_template_imports(
+            item.template_imports, doc_path=path, pack=pack, dependency_packs=dependency_packs,
         )
-        if not isinstance(pre_raw, dict):
-            raise PackError(f"{path}: not a mapping document")
-        if pre_raw.get("template_imports"):
-            (
-                resolved_models,
-                resolved_sources,
-                import_fingerprints,
-                external_hashes,
-            ) = _resolve_template_imports(
-                pre_raw.get("template_imports"),
-                doc_path=path,
-                pack=pack,
-                dependency_packs=dependency_packs or {},
-                need_raws=build_sources,
-            )
+        # Expansions and source rows are specific to the resolved libraries.
+        key = (*key, import_fingerprints)
+        cached = cache.get("yaml", key) if item.use_cache else None
 
-    key: Any = (
-        (str(path), content_hash, import_fingerprints)
-        if import_fingerprints
-        else (str(path), content_hash)
-    )
-    cached = cache.get("yaml", key) if use_cache else None
     if cached is not None:
         raw, expanded, rows = cached
         index = SourceIndex()
@@ -319,14 +331,6 @@ def _document(
                     actual_path, line, column, kind, label
                 )
     else:
-        if pre_raw is not None:
-            raw = pre_raw
-        elif build_sources:
-            raw = parse_pack_yaml(content.decode())
-        else:
-            raw = YAML(typ="safe").load(content.decode())
-        if not isinstance(raw, dict):
-            raise PackError(f"{path}: not a mapping document")
         expanded = {}
 
     fmt = raw.get("format")
@@ -345,13 +349,16 @@ def _document(
                 path,
                 raw,
                 doc,
-                imported_template_sources=resolved_sources or None,
+                imported_template_sources={
+                    ref: (target, resolved_models[ref], owner.template_nodes(target), name)
+                    for ref, (owner, target, name) in resolved_sources.items()
+                },
             )
-            if use_cache and cache.enabled() and _json_keys(raw) and _json_keys(expanded):
+            if item.use_cache and cache.enabled() and _json_keys(raw) and _json_keys(expanded):
                 cache.put("yaml", key, (raw, expanded, _source_rows(index, path)))
         else:
             index = SourceIndex()
-    return doc, index, raw, external_hashes
+    return doc, index, external_hashes
 
 
 def load_pack(
@@ -367,7 +374,6 @@ def load_pack(
         if overrides
         else {}
     )
-    manifest_path = root / "pack.yaml"
     manifest, manifest_bytes = _read_manifest(
         root, resolved_overrides, build_sources=build_sources
     )
@@ -377,56 +383,25 @@ def load_pack(
     hasher = hashlib.sha256()
     hasher.update(manifest_bytes)
 
-    pass1_files: list[tuple[Path, bool, bytes]] = []
-    pass2_files: list[tuple[Path, bool, bytes]] = []
-    for path in sorted(root.rglob("*.yaml")):
-        if path == manifest_path:
-            continue
-        resolved = path.resolve()
-        is_overridden = resolved in resolved_overrides
-        content = resolved_overrides[resolved] if is_overridden else path.read_bytes()
-        hasher.update(content)
-        if _peek_format(content) == "rulekit/templates@1":
-            pass1_files.append((path, is_overridden, content))
-        else:
-            pass2_files.append((path, is_overridden, content))
-
-    # Pass 1: shared template libraries (acyclic, self-contained)
-    for path, is_overridden, content in pass1_files:
-        resolved = path.resolve()
-        doc, index, raw, _ = _document(
-            path,
-            content,
-            build_sources=build_sources,
-            use_cache=not is_overridden,
-        )
-        if not isinstance(doc, TemplatesDoc):
-            raise PackError(f"{path}: expected rulekit/templates@1 document")
-        pack.templates[resolved] = doc
-        pack.template_hashes[resolved] = hashlib.sha256(content).hexdigest()
-        if build_sources:
-            pack.template_raws[resolved] = raw
-        pack.source_index.merge(index)
-
-    # Pass 2: rules, lexicon, categories, and all remaining documents
+    rules_by_path: dict[Path, RulesDoc] = {}
     external_import_hashes: set[tuple[str, str]] = set()
-    for path, is_overridden, content in pass2_files:
-        resolved = path.resolve()
-        doc, index, _raw, ext_hashes = _document(
-            path,
-            content,
-            build_sources=build_sources,
-            use_cache=not is_overridden,
-            pack=pack,
-            dependency_packs=deps,
+    for item in _pack_files(root, resolved_overrides, hasher, build_sources=build_sources):
+        path = item.path
+        doc, index, ext_hashes = _document(
+            item, build_sources=build_sources, pack=pack, dependency_packs=deps,
         )
         external_import_hashes.update(ext_hashes)
         pack.source_index.merge(index)
 
         if isinstance(doc, TemplatesDoc):
-            # Fallback if format: was not matched by _peek_format
+            resolved = path.resolve()
             pack.templates[resolved] = doc
-            pack.template_hashes[resolved] = hashlib.sha256(content).hexdigest()
+            pack.template_hashes[resolved] = item.content_hash
+            # Cached JSON lacks YAML positions. Keep the original bytes for
+            # lazy source indexing, including when the library is unsaved.
+            pack.template_raws[resolved] = (
+                item.raw if build_sources and item.cached is None else item.content
+            )
         elif isinstance(doc, LexiconDoc):
             for word, entry in doc.entries.items():
                 if word in pack.lexicon:
@@ -443,8 +418,7 @@ def load_pack(
         elif isinstance(doc, ObligationsDoc):
             pack.obligations.append(doc)
         elif isinstance(doc, RulesDoc):
-            pack.rules.append(doc)
-            pack.rule_doc_paths.append(resolved)
+            rules_by_path[path] = doc
         elif isinstance(doc, SynthDoc):
             pack.synth.append(doc)
         elif isinstance(doc, RequirementsDoc):
@@ -472,6 +446,11 @@ def load_pack(
         elif isinstance(doc, ReferenceDoc):
             pack.reference.append(doc)
 
+    # Deferring imports must never change runtime rule order or file ownership.
+    for path, doc in sorted(rules_by_path.items()):
+        pack.rules.append(doc)
+        pack.rule_doc_paths.append(path.resolve())
+
     for ext_path, ext_hash in sorted(external_import_hashes):
         hasher.update(f"ext-template:{ext_path}:{ext_hash}\n".encode("utf-8"))
 
@@ -482,16 +461,18 @@ def load_pack(
 def _call_pack_loader(load, root: Path, dep_map: dict[str, LoadedPack]) -> LoadedPack:
     try:
         sig = inspect.signature(load)
-        if "dependency_packs" in sig.parameters or any(
-            p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
-        ):
-            return load(root, dependency_packs=dep_map)
     except (TypeError, ValueError):
-        pass
+        return load(root)
+    if "dependency_packs" in sig.parameters or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+    ):
+        return load(root, dependency_packs=dep_map)
     return load(root)
 
 
-def load_packs(roots: list[Path], *, loader=None) -> list[LoadedPack]:
+def load_packs(
+    roots: list[Path], *, loader=None, overrides: dict[Path, bytes] | None = None,
+) -> list[LoadedPack]:
     """Load explicit packs and their sibling-declared dependencies in topological order.
 
     A manifest names dependencies by pack name. Repository packs live as
@@ -500,14 +481,17 @@ def load_packs(roots: list[Path], *, loader=None) -> list[LoadedPack]:
     win when a dependency is supplied from another location (for example a
     project-local pack); unresolved names are looked up beside the requiring
     pack. Cycles, missing packs, and two roots claiming one name fail closed.
+    Unsaved documents participate in both dependency resolution and loading.
+    Only unedited packs are eligible for reuse via the supplied loader.
     """
 
     load = loader or load_pack
+    edits = {p.resolve(): data for p, data in (overrides or {}).items()}
     explicit_manifests: list[tuple[Path, PackDoc]] = []
     available: dict[str, tuple[Path, PackDoc]] = {}
     for root in roots:
         resolved = root.resolve()
-        manifest, _ = _read_manifest(resolved)
+        manifest, _ = _read_manifest(resolved, edits)
         prior = available.get(manifest.name)
         if prior is not None and prior[0] != resolved:
             raise PackError(
@@ -544,7 +528,7 @@ def load_packs(roots: list[Path], *, loader=None) -> list[LoadedPack]:
                         f"pack {manifest.name!r} requires {required_name!r}, "
                         f"but {required_root} is not a pack"
                     )
-                req_manifest, _ = _read_manifest(required_root)
+                req_manifest, _ = _read_manifest(required_root, edits)
                 if req_manifest.name != required_name:
                     raise PackError(
                         f"pack {manifest.name!r} requires {required_name!r}, but "
@@ -564,7 +548,11 @@ def load_packs(roots: list[Path], *, loader=None) -> list[LoadedPack]:
     ordered: list[LoadedPack] = []
     for pack_root, manifest in ordered_specs:
         dep_map = {req: loaded[req] for req in manifest.requires}
-        pack = _call_pack_loader(load, pack_root, dep_map)
+        pack_edits = {p: data for p, data in edits.items() if p.is_relative_to(pack_root)}
+        if pack_edits:
+            pack = load_pack(pack_root, overrides=pack_edits, dependency_packs=dep_map)
+        else:
+            pack = _call_pack_loader(load, pack_root, dep_map)
         loaded[pack.name] = pack
         ordered.append(pack)
     return ordered

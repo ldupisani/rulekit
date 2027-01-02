@@ -6,6 +6,7 @@ template catalog, Triage scaffolding, migration drafting, API, and read-only MCP
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 
 import pytest
 from pydantic import ValidationError
@@ -19,8 +20,9 @@ from rulekit.authoring import (
     preview_dry_run_ripple,
     triage_passage,
 )
+from rulekit.authoring.overlay import check_overlay_promotion
 from rulekit.data.packs import PackError, load_packs
-from rulekit.data.project import Project, load_project
+from rulekit.data.project import Project, ValidationSession, load_project
 from rulekit.data.registry import compile_registry
 from rulekit.data.rule_templates import match_rule_against_template
 from rulekit.data.schemas import TemplatesDoc
@@ -238,6 +240,30 @@ def test_cross_file_and_cross_pack_template_imports_expand_and_group(tmp_path: P
     assert warnings == []
 
 
+@pytest.mark.parametrize("alternate_first", [False, True])
+def test_session_expands_consumers_against_each_projects_dependencies(tmp_path: Path, alternate_first):
+    original = _build_two_pack_template_project(tmp_path)
+    base = tmp_path / "packs/base"
+    alternate = shutil.copytree(base, tmp_path / "alternate/base")
+    library = alternate / "templates/shared.yaml"
+    library.write_text(library.read_text().replace("verb_cat: state_verb", "verb_cat: alt_state_verb"))
+    second = tmp_path / "alternate"
+    (second / "project.yaml").write_text(
+        "format: rulekit/project@1\nname: alternate\npacks: [./base, ../packs/ext]\n"
+    )
+    projects = [(original.root, base, "state_verb"), (second, alternate, "alt_state_verb")]
+    if alternate_first:
+        projects.reverse()
+
+    session = ValidationSession()
+    for root, owner, category in projects:
+        project = session.project(root)
+        rule = next(r for r in project.registry.rules if r.id == "ext/hold-vessel")
+        assert rule.match["sentence"][1].cat == category
+        assert project.source_index.rule_templates[rule.id].path == owner / "templates/shared.yaml"
+        assert session.project(root).packs[-1] is project.packs[-1]
+
+
 def test_multi_file_source_provenance_and_yaml_cache_roundtrip(tmp_path: Path, monkeypatch):
     cache_dir = tmp_path / "cache"
     monkeypatch.setenv("RULEKIT_CACHE_DIR", str(cache_dir))
@@ -274,6 +300,80 @@ def test_multi_file_source_provenance_and_yaml_cache_roundtrip(tmp_path: Path, m
     assert proj3.registry.fingerprint != proj1.registry.fingerprint
     ext_rule = next(r for r in proj3.registry.rules if r.id == "ext/hold-vessel")
     assert ext_rule.match["sentence"][1].cat == "alt_state_verb"
+
+
+def test_edited_consumers_keep_positions_from_cached_library(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("RULEKIT_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("RULEKIT_TEST_CACHE", "1")
+    cold = _build_two_pack_template_project(tmp_path)
+    warm = load_project(cold.root)
+    files = [tmp_path / "packs/base/rules/b.yaml", tmp_path / "packs/ext/rules/c.yaml"]
+    shadow = compile_shadow_project(warm, {str(p): "# edited\n" + p.read_text() for p in files})
+    assert shadow.ok, shadow.error
+    before = cold.source_index
+    after = shadow.project.source_index
+    for rid, token in [("base/hold-fruit-also", 1), ("ext/hold-vessel", 0), ("ask/ext-hold-vessel", 0)]:
+        assert before.rule_templates[rid].line > 1
+        assert before.rule_tokens[rid, token].line > 1
+        assert after.rule_templates[rid] == before.rule_templates[rid]
+        assert after.rule_tokens[rid, token] == before.rule_tokens[rid, token]
+    # The spliced argument belongs to the edited file and does move.
+    key = ("base/hold-fruit-also", 0)
+    assert after.rule_tokens[key].line == before.rule_tokens[key].line + 1
+
+
+def test_cross_pack_fingerprints_are_portable_and_track_library_edits(tmp_path: Path):
+    first = _build_two_pack_template_project(tmp_path / "first")
+    second = _build_two_pack_template_project(tmp_path / "second")
+    assert first.packs[-1].fingerprint == second.packs[-1].fingerprint
+    assert first.registry.fingerprint == second.registry.fingerprint
+    rid = "ext/hold-vessel"
+    assert first.source_index.rule_templates[rid].path != second.source_index.rule_templates[rid].path
+
+    library = second.source_index.rule_templates[rid].path
+    library.write_text(library.read_text().replace("verb_cat: state_verb", "verb_cat: alt_state_verb"))
+    edited = load_project(second.root)
+    assert edited.packs[-1].fingerprint != first.packs[-1].fingerprint
+    assert edited.registry.fingerprint != first.registry.fingerprint
+
+
+@pytest.mark.parametrize("key", ["format", "template_imports"])
+def test_quoted_yaml_keys_resolve_imports_on_cold_and_warm_loads(tmp_path: Path, monkeypatch, key):
+    monkeypatch.setenv("RULEKIT_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("RULEKIT_TEST_CACHE", "1")
+    original = _build_two_pack_template_project(tmp_path)
+    base = tmp_path / "packs/base"
+    # An importer sorted before a self-contained rule file must keep its place.
+    (base / "rules/z.yaml").write_text("format: rulekit/rules@1\nrules: []\n")
+    path = base / ("templates/shared.yaml" if key == "format" else "rules/a.yaml")
+    path.write_text(path.read_text().replace(f"{key}:", f'"{key}":'))
+
+    for _ in range(2):
+        loaded = load_project(original.root)
+        assert [p.name for p in loaded.packs[0].rule_doc_paths] == ["a.yaml", "b.yaml", "z.yaml"]
+        assert loaded.registry.rules == original.registry.rules
+        assert loaded.registry.asks == original.registry.asks
+        assert loaded.source_index.rule_templates == original.source_index.rule_templates
+
+
+@pytest.mark.parametrize("kind", ["premise", "ask"])
+@pytest.mark.parametrize("invalid_body", [True, False], ids=["unknown-field", "invalid-default"])
+def test_unused_templates_validate_typed_default_expansion(kind, invalid_body):
+    if invalid_body:
+        template = {"kind": kind, "rule": {"garbage": 1}}
+    else:
+        sequence = "sentence" if kind == "premise" else "question"
+        template = {
+            "kind": kind,
+            "parameters": {"token": {"invalid_token_field": True}},
+            "rule": {"match": {sequence: [{"parameter": "token"}]}},
+        }
+    with pytest.raises(ValidationError, match=f"{kind} template 'orphan'") as exc:
+        TemplatesDoc.model_validate({
+            "format": "rulekit/templates@1",
+            "templates": {"orphan": template},
+        })
+    assert ("garbage" if invalid_body else "invalid_token_field") in str(exc.value)
 
 
 def test_cross_file_template_fail_closed_errors(tmp_path: Path):
@@ -390,6 +490,52 @@ def test_shadow_compile_cascades_template_edits_to_dependent_packs(tmp_path: Pat
     assert ext_rule.match["sentence"][1].cat == "alt_state_verb"
     # Disk untouched
     assert shared_path.read_text(encoding="utf-8") == orig
+
+
+@pytest.mark.parametrize("explicit_base", [False, True])
+def test_shadow_resolves_edited_requires_before_imports(tmp_path: Path, explicit_base):
+    original = _build_two_pack_template_project(tmp_path)
+    ext = tmp_path / "packs/ext"
+    manifest = ext / "pack.yaml"
+    consumer = ext / "rules/c.yaml"
+    edits = {str(path): path.read_text() for path in (manifest, consumer)}
+    manifest.write_text("format: rulekit/pack@1\nname: ext\n")
+    consumer.write_text("format: rulekit/rules@1\nrules: []\n")
+    if explicit_base:
+        # The dependency originally follows its consumer in project order.
+        with (original.root / "project.yaml").open("a") as stream:
+            stream.write("  - ../packs/base\n")
+    before = load_project(original.root)
+    assert before.packs[0].name == "ext"
+    shadow = compile_shadow_project(before, edits)
+    assert shadow.ok, shadow.error
+    assert [p.name for p in shadow.project.packs] == ["base", "ext"]
+    assert shadow.project.registry.fingerprint == original.registry.fingerprint
+    assert shadow.project.source_index.rule_templates == original.source_index.rule_templates
+    assert not before.packs[0].manifest.requires
+    assert "requires" not in manifest.read_text()
+    assert "template_imports" not in consumer.read_text()
+
+
+def test_shadow_rejects_dependency_cycle_in_manifest_edit(tmp_path: Path):
+    project = _build_two_pack_template_project(tmp_path)
+    manifest = tmp_path / "packs/base/pack.yaml"
+    shadow = compile_shadow_project(project, {str(manifest): manifest.read_text() + "requires: [ext]\n"})
+    assert not shadow.ok
+    assert "dependency cycle" in shadow.error
+
+
+def test_overlay_promotion_loads_imports_from_base_project(tmp_path: Path):
+    project = _build_two_pack_template_project(tmp_path)
+    (project.root / "project.yaml").write_text(
+        "format: rulekit/project@1\nname: base-only\npacks: [../packs/base]\n"
+    )
+    base_project = load_project(project.root)
+    overlay = shutil.move(tmp_path / "packs/ext", tmp_path / "overlay")
+    result = check_overlay_promotion(overlay, base_project)
+    assert result["pack_name"] == "ext"
+    assert result["summary"]["premises"] == result["summary"]["asks"] == 1
+    assert result["generation"][0]["rule_id"] == "ext/hold-vessel"
 
 
 def test_exact_unification_lint_gates_and_ripple_reuse_check(tmp_path: Path):
