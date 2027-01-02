@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  truth: templates/truth-wrapper.yaml
 # Each construction shares its head, complement and scope guards across
 # questions and premises. The finite head anchors time. Calendar restrictions
 # qualify the activity, never the class. Keep the complete complement.
@@ -821,20 +823,6 @@ asks:
       pred: "{v} {p}"
       polarity: "true"
 
-  - id: ask/logic-activity-no-past
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pastClass, *pastPlural, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-no-past, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: past
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "false"
-
   - id: ask/logic-activity-some-singular
     match:
       question: [*wrapper, *expletive, *truth, *that, *someAsk, *singularClass, *present, *object]
@@ -848,20 +836,6 @@ asks:
       cls: "{cls}"
       pred: "{v} {p}"
       polarity: "true"
-
-  - id: ask/logic-activity-no-singular
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *noAsk, *singularClass, *present, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-no-singular, bindings: {cls: cls, v: v, p: p}}]
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{v} {p}"
-      polarity: "false"
 
   - id: ask/logic-activity-every
     match:
@@ -1302,3 +1276,27 @@ asks:
       aspect: habitual
       recurrence: "on {period}"
       polarity: "true"
+
+ask_variants:
+  - id: ask/logic-activity-no-past
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: *pastClass
+      verb: *pastPlural
+      complement: *object
+      temporal_perspective: past
+      pred_key: "{v} {p}"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-past, bindings: {cls: cls, v: v, p: p}}]
+
+  - id: ask/logic-activity-no-singular
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: *singularClass
+      verb: *present
+      complement: *object
+      pred_key: "{v} {p}"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-singular, bindings: {cls: cls, v: v, p: p}}]

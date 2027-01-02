@@ -20,6 +20,7 @@ from ..kernel.patterns import _FACT_CLASSES, match_ask
 from ..lint.blast_radius import blast_radius
 from ..lint.checks import _literal_checks, lint_checks
 from ..lint.overlap import Finding, _sentence_seq, _specificity_key, rules_overlap
+from ..lint.templates import find_matching_shared_template, lint_templates
 from .evidence_usage import fact_reachability_index, same_expected
 from .shadow import compile_shadow_project
 from .similarity import find_similar_rules
@@ -245,13 +246,16 @@ def _check_word_conflicts(shadow: Registry, words: list[str]) -> list[dict[str, 
 
 
 def _rule_readiness_checks(
-    shadow: Registry,
+    shadow_project: Project,
     rule_ids: list[str],
     ask_ids: list[str],
 ) -> list[dict[str, Any]]:
+    shadow = shadow_project.registry
     reach = fact_reachability_index(shadow)
     rules_by_id = {r.id: r for r in shadow.rules}
     asks_by_id = {a.id: a for a in shadow.asks}
+    tmpl_index = shadow_project.source_index.rule_templates
+    has_shared_libs = any(p.templates for p in shadow_project.packs)
     lit_findings = _literal_checks(shadow)
     lit_by_rule: dict[str, list[str]] = defaultdict(list)
     for f in lit_findings:
@@ -426,6 +430,41 @@ def _rule_readiness_checks(
                 "message": "Guard/context rule emits no standalone facts.",
             })
 
+        # 6. Shared template reuse check (standalone rule vs shared library templates)
+        if rid in tmpl_index:
+            tref = tmpl_index[rid]
+            checks.append({
+                "id": "template_reuse",
+                "status": "pass",
+                "label": "Shared template reuse",
+                "message": f"Instantiated from template {tref.label!r} ({tref.path.name}).",
+            })
+        elif has_shared_libs:
+            match = find_matching_shared_template(shadow_project, rule)
+            if match is not None:
+                checks.append({
+                    "id": "template_reuse",
+                    "status": "warn",
+                    "label": "Shared template reuse",
+                    "message": (
+                        f"Matches shared template {match['import_spec']}#{match['template_name']} — "
+                        "instantiate via template_imports + variants instead of duplicating."
+                    ),
+                    "suggested_yaml": match["snippet"],
+                    "template": {
+                        "import_spec": match["import_spec"],
+                        "template_name": match["template_name"],
+                        "pack": match["pack"],
+                    },
+                })
+            else:
+                checks.append({
+                    "id": "template_reuse",
+                    "status": "pass",
+                    "label": "Shared template reuse",
+                    "message": "No exact shared template duplicate detected.",
+                })
+
         reports.append({"id": rid, "kind": "premise", "checks": checks})
 
     for aid in ask_ids:
@@ -457,6 +496,39 @@ def _rule_readiness_checks(
                 "label": "Registered answer consumer",
                 "message": f"Routes cleanly to registered consumer(s): {', '.join(consumers)}.",
             })
+        if aid in tmpl_index:
+            tref = tmpl_index[aid]
+            checks.append({
+                "id": "template_reuse",
+                "status": "pass",
+                "label": "Shared template reuse",
+                "message": f"Instantiated from template {tref.label!r} ({tref.path.name}).",
+            })
+        elif has_shared_libs:
+            match = find_matching_shared_template(shadow_project, ask)
+            if match is not None:
+                checks.append({
+                    "id": "template_reuse",
+                    "status": "warn",
+                    "label": "Shared template reuse",
+                    "message": (
+                        f"Matches shared template {match['import_spec']}#{match['template_name']} — "
+                        "instantiate via template_imports + ask_variants instead of duplicating."
+                    ),
+                    "suggested_yaml": match["snippet"],
+                    "template": {
+                        "import_spec": match["import_spec"],
+                        "template_name": match["template_name"],
+                        "pack": match["pack"],
+                    },
+                })
+            else:
+                checks.append({
+                    "id": "template_reuse",
+                    "status": "pass",
+                    "label": "Shared template reuse",
+                    "message": "No exact shared template duplicate detected.",
+                })
         reports.append({"id": aid, "kind": "ask", "checks": checks})
 
     return reports
@@ -694,15 +766,19 @@ def preview_dry_run_ripple(
     )
     conflicts = _check_word_conflicts(shadow.registry, words_to_check)
 
-    # Delta lint findings (only NEW findings introduced vs base registry)
-    base_keys = _base_lint_keys(project.registry)
+    # Delta lint findings (only NEW findings introduced vs base registry & packs)
+    base_keys = _base_lint_keys(project.registry) | {
+        _finding_key(f) for f in lint_templates(project.packs) if f.level != "info"
+    }
     focus_overlap_ids = (
         set(diff["added_rules"])
         | set(diff["modified_rules"])
         | (affected_rules if len(affected_rules) <= 80 else set())
     )
     overlap_delta = _delta_overlap_findings(project.registry, shadow.registry, focus_overlap_ids)
-    shadow_checks = [f for f in lint_checks(shadow.registry) if f.level != "info"]
+    shadow_checks = [
+        f for f in (*lint_checks(shadow.registry), *lint_templates(shadow.packs)) if f.level != "info"
+    ]
     new_lint = [
         {"level": f.level, "code": f.code, "message": f.message}
         for f in overlap_delta
@@ -716,7 +792,7 @@ def preview_dry_run_ripple(
     changed_rule_ids = diff["added_rules"] + diff["modified_rules"]
     changed_ask_ids = diff["added_asks"] + diff["modified_asks"]
     readiness = _rule_readiness_checks(
-        shadow.registry,
+        shadow,
         changed_rule_ids,
         changed_ask_ids,
     )

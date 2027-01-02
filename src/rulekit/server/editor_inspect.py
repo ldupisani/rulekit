@@ -7,7 +7,7 @@ from typing import Any, Literal
 from ..data.project import Project
 from ..data.registry import CompileError, split_member_key
 
-InspectHint = Literal["auto", "category", "word", "rule"]
+InspectHint = Literal["auto", "category", "word", "rule", "template"]
 
 
 def _compact_text(text: str | None, limit: int = 240) -> str:
@@ -43,9 +43,31 @@ class EditorInspector:
         )
         self._rules_by_id = {rule.id: rule for rule in self.registry.rules}
         self._asks_by_id = {ask.id: ask for ask in self.registry.asks}
+        self._shared_templates: dict[str, dict[str, Any]] = {}
+        for pack in project.packs:
+            root_res = pack.root.resolve()
+            for tpath, tdoc in pack.templates.items():
+                rel = tpath.resolve().relative_to(root_res).as_posix()
+                for tname, tmpl in tdoc.templates.items():
+                    src = project.source_index.template_defs.get((str(tpath.resolve()), tname))
+                    info = {
+                        "kind": "template",
+                        "name": tname,
+                        "template_kind": tmpl.kind or "premise",
+                        "pack": pack.name,
+                        "rel_path": rel,
+                        "import_spec": rel,
+                        "cross_pack_spec": f"{pack.name}:{rel}",
+                        "parameters": sorted(tmpl.parameters),
+                        "description": _compact_text(tmpl.description, 320),
+                        "source": _source_json(src),
+                        "explore": {"mode": "patterns", "query": tname},
+                    }
+                    self._shared_templates.setdefault(tname, info)
         self._sorted_categories = tuple(sorted(self.registry.category_parents))
         self._sorted_words = tuple(sorted(self.registry.lexicon))
         self._sorted_rules = tuple(sorted((*self._rules_by_id, *self._asks_by_id)))
+        self._sorted_templates = tuple(sorted(self._shared_templates))
 
     def _inspect_category(self, token: str) -> dict[str, Any] | None:
         reg = self.registry
@@ -200,6 +222,13 @@ class EditorInspector:
             }
         return None
 
+    def _inspect_template(self, token: str) -> dict[str, Any] | None:
+        lookup = token.rsplit("/", 1)[-1] if "/" in token else token
+        info = self._shared_templates.get(lookup)
+        if info is None:
+            return None
+        return dict(info)
+
     def _suggestions(self, token: str, hint: InspectHint, limit: int = 5) -> list[dict[str, str]]:
         needle = token.casefold()
         if not needle:
@@ -211,9 +240,12 @@ class EditorInspector:
             pools = [("word", self._sorted_words)]
         elif hint == "rule":
             pools = [("rule", self._sorted_rules)]
+        elif hint == "template":
+            pools = [("template", self._sorted_templates)]
         else:
             pools = [
                 ("rule", self._sorted_rules),
+                ("template", self._sorted_templates),
                 ("category", self._sorted_categories),
                 ("word", self._sorted_words),
             ]
@@ -260,6 +292,9 @@ class EditorInspector:
             rule_match = self._inspect_rule(token)
             if rule_match is not None:
                 matches["rule"] = rule_match
+            tmpl_match = self._inspect_template(token)
+            if tmpl_match is not None:
+                matches["template"] = tmpl_match
         word_match = self._inspect_word(word_token, sub_sense)
         if word_match is not None:
             matches["word"] = word_match
@@ -274,16 +309,18 @@ class EditorInspector:
 
         if sub_sense is not None:
             order = ("word",)
+        elif hint == "template":
+            order = ("template", "rule", "category", "word")
         elif hint == "category":
-            order = ("category", "word", "rule")
+            order = ("category", "word", "rule", "template")
         elif hint == "word":
-            order = ("word", "category", "rule")
+            order = ("word", "category", "rule", "template")
         elif hint == "rule":
-            order = ("rule", "category", "word")
+            order = ("rule", "template", "category", "word")
         elif "/" in token:
-            order = ("rule", "category", "word")
+            order = ("rule", "template", "category", "word")
         else:
-            order = ("category", "word", "rule")
+            order = ("category", "template", "word", "rule")
 
         ordered = [matches[k] for k in order if k in matches]
         primary = ordered[0]

@@ -2690,18 +2690,48 @@ class AskRule(StrictModel):
         return self
 
 
-class RuleTemplate(StrictModel):
-    """Local, data-only defaults and a premise or ask body with parameters."""
+_IMPORT_ALIAS_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
+
+class RuleTemplate(StrictModel):
+    """Data-only defaults and a premise or ask body with parameters."""
+
+    kind: Literal["premise", "ask"] | None = Field(
+        default=None,
+        description="Target rule kind ('premise' or 'ask'). Required on shared rulekit/templates@1 library templates.",
+    )
+    description: str | None = Field(
+        default=None,
+        description="Optional author-facing summary of the reusable construction.",
+    )
     parameters: dict[str, object] = Field(default_factory=dict, description="Default parameter values referenced inside rule via {parameter: name}.")
     rule: dict[str, object] = Field(description="Parameterized PatternRule or AskRule body expanded by variants.")
 
 
+class TemplatesDoc(StrictModel):
+    """Reusable rule-template library imported by rulekit/rules@1 documents."""
+
+    format: Literal["rulekit/templates@1"] = Field(description="Document format discriminator for shared rule-template library files.")
+    templates: dict[str, RuleTemplate] = Field(min_length=1, description="Named reusable premise or ask templates exported by this library.")
+
+    @model_validator(mode="after")
+    def _validate_library_templates(self) -> "TemplatesDoc":
+        from .rule_templates import validate_template_definition
+
+        for name, tmpl in self.templates.items():
+            if tmpl.kind is None:
+                raise ValueError(
+                    f"shared template {name!r} in rulekit/templates@1 must declare kind ('premise' or 'ask')"
+                )
+            validate_template_definition(name, tmpl)
+        return self
+
+
 class TemplateVariant(StrictModel):
-    """A stable public identity instantiated from one local template."""
+    """A stable public identity instantiated from a local or imported template."""
 
     id: str = Field(description="Unique public rule or ask identifier for this template instantiation.")
-    template: str = Field(description="Name of a local template defined in this document's templates mapping.")
+    template: str = Field(description="Local template name or imported 'alias/name' reference.")
     arguments: dict[str, object] = Field(default_factory=dict, description="Parameter overrides passed into the referenced template.")
 
 
@@ -2722,17 +2752,35 @@ class RulesDoc(StrictModel):
     """Pack rules document declaring premise rules, ask rules, templates, and variants."""
 
     format: Literal["rulekit/rules@1"] = Field(description="Document format discriminator for pack rules files.")
+    template_imports: dict[str, str] = Field(
+        default_factory=dict,
+        description="Named aliases importing shared rulekit/templates@1 libraries (e.g. frames: templates/frames.yaml or arith: arithmetic:templates/frames.yaml).",
+    )
     rules: list[PatternRule] = Field(default_factory=list, description="Premise pattern rules matching statements and emitting facts.")
     asks: list[AskRule] = Field(default_factory=list, description="Ask rules matching questions and resolving to answer consumers.")
     templates: dict[str, RuleTemplate] = Field(default_factory=dict, description="Local parameterized rule templates expanded by variants and ask_variants.")
-    variants: list[RuleVariant] = Field(default_factory=list, description="Premise rule instances expanded from local templates.")
-    ask_variants: list[AskVariant] = Field(default_factory=list, description="Ask rule instances expanded from local templates.")
+    variants: list[RuleVariant] = Field(default_factory=list, description="Premise rule instances expanded from local or imported templates.")
+    ask_variants: list[AskVariant] = Field(default_factory=list, description="Ask rule instances expanded from local or imported templates.")
     _expanded_variants: list[PatternRule] = PrivateAttr(default_factory=list)
     _expanded_ask_variants: list[AskRule] = PrivateAttr(default_factory=list)
 
     @model_validator(mode="after")
     def _expand_variants(self, info: ValidationInfo):
-        from .rule_templates import expand_rule_template
+        from .rule_templates import expand_rule_template, validate_template_name
+
+        for tname in self.templates:
+            validate_template_name(tname)
+        for alias, target in self.template_imports.items():
+            if not _IMPORT_ALIAS_RE.match(alias):
+                raise ValueError(
+                    f"invalid template_imports alias {alias!r} (must match [a-z][a-z0-9_-]*)"
+                )
+            if not target or not target.strip():
+                raise ValueError(f"template_imports alias {alias!r} must name a template file")
+
+        ctx = info.context or {}
+        imported_templates: dict[str, RuleTemplate] = ctx.get("imported_templates") or {}
+        used_aliases: set[str] = set()
 
         ids: set[str] = set()
         for rule in [*self.rules, *self.asks]:
@@ -2740,21 +2788,49 @@ class RulesDoc(StrictModel):
                 raise ValueError(f"rule id {rule.id!r} defined twice")
             ids.add(rule.id)
 
-        def expand(variants, model):
+        def resolve_template(variant: TemplateVariant, expected_kind: Literal["premise", "ask"]) -> RuleTemplate:
+            ref = variant.template
+            if "/" in ref:
+                alias, _, tname = ref.partition("/")
+                if not alias or not tname or "/" in tname:
+                    raise ValueError(
+                        f"rule {variant.id!r}: invalid imported template reference {ref!r} (expected 'alias/name')"
+                    )
+                if alias not in self.template_imports:
+                    raise ValueError(
+                        f"rule {variant.id!r}: unknown template_imports alias {alias!r} in {ref!r}"
+                    )
+                tmpl = imported_templates.get(ref)
+                if tmpl is None:
+                    raise ValueError(
+                        f"rule {variant.id!r}: template {tname!r} not found in imported library {self.template_imports[alias]!r}"
+                    )
+                used_aliases.add(alias)
+            else:
+                if ref not in self.templates:
+                    raise ValueError(f"rule {variant.id!r}: unknown template {ref!r}")
+                tmpl = self.templates[ref]
+            if tmpl.kind is not None and tmpl.kind != expected_kind:
+                raise ValueError(
+                    f"rule {variant.id!r}: template {ref!r} has kind {tmpl.kind!r}, cannot be used in "
+                    f"{'ask_variants' if expected_kind == 'ask' else 'variants'}"
+                )
+            return tmpl
+
+        def expand(variants, model, expected_kind: Literal["premise", "ask"]):
             expanded = []
             for variant in variants:
-                if variant.template not in self.templates:
-                    raise ValueError(f"rule {variant.id!r}: unknown template {variant.template!r}")
+                tmpl = resolve_template(variant, expected_kind)
                 if variant.id in ids:
                     raise ValueError(f"rule id {variant.id!r} defined twice")
                 try:
                     # The loader can reuse expansion for this exact YAML document.
                     # Always run the typed validators, including on cache hits.
-                    expansions = (info.context or {}).get("expanded_rules")
+                    expansions = ctx.get("expanded_rules")
                     if expansions is not None and variant.id in expansions:
                         raw = expansions[variant.id]
                     else:
-                        raw, _ = expand_rule_template(self.templates[variant.template], variant)
+                        raw, _ = expand_rule_template(tmpl, variant)
                         if expansions is not None:
                             expansions[variant.id] = raw
                     if isinstance(variant, AskVariant) and variant.generation:
@@ -2772,8 +2848,11 @@ class RulesDoc(StrictModel):
                 ids.add(variant.id)
             return expanded
 
-        self._expanded_variants = expand(self.variants, PatternRule)
-        self._expanded_ask_variants = expand(self.ask_variants, AskRule)
+        self._expanded_variants = expand(self.variants, PatternRule, "premise")
+        self._expanded_ask_variants = expand(self.ask_variants, AskRule, "ask")
+        unused_aliases = sorted(set(self.template_imports) - used_aliases)
+        if unused_aliases:
+            raise ValueError(f"unused template_imports alias(es): {unused_aliases}")
         return self
 
     @property
@@ -3532,6 +3611,7 @@ KIND_MODELS: dict[str, type[BaseModel]] = {
     "rulekit/numbers@1": NumbersDoc,
     "rulekit/obligations@1": ObligationsDoc,
     "rulekit/rules@1": RulesDoc,
+    "rulekit/templates@1": TemplatesDoc,
     "rulekit/synth@1": SynthDoc,
     "rulekit/requirements@1": RequirementsDoc,
     "rulekit/guards@1": GuardsDoc,

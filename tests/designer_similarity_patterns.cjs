@@ -185,10 +185,9 @@ const mockRoutes = {
         bucket: "merge_template",
         size: 2,
         avg_similarity: 0.92,
-        cross_file: false,
-        files: ["packs/simtest/rules/core.yaml"],
-        semantics: ["quantity"],
         shared_skeleton: "NAME VERB NOUN(cnt)",
+        cross_file: true,
+        files: ["packs/simtest/rules/core.yaml", "packs/simtest/rules/domain_b.yaml"],
         top_hint: "Antonym verb categories under change_verb.",
         top_pair: { rule_a: "sim/inflow-change", rule_b: "sim/outflow-change", similarity: 0.92 },
         members: [
@@ -218,6 +217,42 @@ const mockRoutes = {
           positive: { status: "covered", count: 1, category: "inflow_verb", rules: [{ id: "sim/one-sided-inflow", semantic: "quantity", file: "core.yaml" }], hint: "Covers 'inflow_verb'." },
           negative: { status: "gap", count: 0, category: "outflow_verb", rules: [], hint: "One-sided construction missing 'outflow_verb'." },
         },
+      },
+    ],
+  },
+  "POST /api/explore/patterns/draft-shared-template": {
+    kind: "premise",
+    template_name: "inflow-change-shared",
+    target_pack: "simtest",
+    library_path: "simtest/templates/inflow-change-shared.yaml",
+    rule_ids: ["sim/inflow-change", "sim/outflow-change"],
+    schema_valid: true,
+    expansion_matches: true,
+    variant_fields: ["match"],
+    notes: ["Verified lossless cross-file expansion."],
+    yaml: "format: rulekit/templates@1\ntemplates:\n  inflow-change-shared: {}\n",
+  },
+  "GET /api/explore/templates": {
+    shared_template_count: 1,
+    local_template_count: 2,
+    total: 1,
+    templates: [
+      {
+        scope: "shared",
+        pack: "simtest",
+        rel_path: "templates/shared.yaml",
+        import_spec_same_pack: "templates/shared.yaml",
+        import_spec_cross_pack: "simtest:templates/shared.yaml",
+        suggested_alias: "shared",
+        name: "holding-frame",
+        kind: "premise",
+        description: "Reusable holding frame.",
+        parameter_names: ["verb_cat", "item_cat"],
+        usage_count: 3,
+        using_file_count: 2,
+        sample_variants: [{ id: "sim/inflow-change", kind: "premise", file: "simtest/rules/core.yaml" }],
+        skeleton: "NAME VERB NOUN(cnt)",
+        source: { path: "/repo/packs/simtest/templates/shared.yaml", line: 3 },
       },
     ],
   },
@@ -359,6 +394,27 @@ async function main() {
   });
   assert.match(collectText(wsHost), /1 cluster · 3 similar pairs/);
   assert.match(collectText(wsHost), /NAME VERB NOUN\(cnt\)/);
+
+  // Cross-file cluster exposes Draft Shared Library button
+  const sharedLibBtn = findAll(wsHost, (n) => n.tagName === "BUTTON" && n.textContent === "Draft Shared Library")[0];
+  assert.ok(sharedLibBtn);
+  sharedLibBtn.onclick();
+  await new Promise((r) => setImmediate(r));
+  assert.match(exportedModal.content, /simtest\/templates\/inflow-change-shared\.yaml/);
+
+  // Switch to Templates catalog tab
+  const tmplTab = findAll(wsHost, (n) => n.id === "pat-tab-templates")[0];
+  assert.ok(tmplTab);
+  tmplTab.onclick();
+  await new Promise((r) => setImmediate(r));
+  const tmplTxt = collectText(wsHost);
+  assert.match(tmplTxt, /holding-frame/);
+  assert.match(tmplTxt, /3 variants · 2 files/);
+  const impBtn = findAll(wsHost, (n) => n.tagName === "BUTTON" && n.textContent === "Import Snippet")[0];
+  assert.ok(impBtn);
+  impBtn.onclick();
+  assert.match(exportedModal.content, /template_imports:/);
+  assert.match(exportedModal.content, /shared\/holding-frame/);
 
   // Switch to Motifs & Drift tab
   const motifsTab = findAll(wsHost, (n) => n.id === "pat-tab-motifs")[0];

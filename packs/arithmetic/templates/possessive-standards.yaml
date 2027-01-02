@@ -1,0 +1,38 @@
+format: rulekit/templates@1
+# Shared premise template for possessive-standard multiplicative and affine
+# comparisons across count (`core.yaml`) and mass (`as-much.yaml`) rule files
+# ("Carmela has twice Cecil's marbles", "Ben has 50 less than twice Ana's money").
+templates:
+  possessive-standard-relation:
+    kind: premise
+    description: >
+      Possessive-NP standard multiplicative or affine relation
+      ("X has [N more/less than] K Y's ITEM"), shared by count and mass
+      possessive-standard rules.
+    parameters:
+      offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
+      standard: {slot: std, cat: mass_quantity_noun, possessed: true, number: singular}
+      extra_guards: []
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {slot: who, type: name}
+          - {slot: verb, cat: possession_state}
+          - {parameter: offset.tokens}
+          - {slot: k, type: nonunit_multiplier}
+          - {parameter: standard}
+      where:
+        - {number_compatible: [who, verb]}
+        - {parameter: extra_guards}
+        - distinct_from_owner: {entity: who, possessed: std}
+      satisfies: {parameter: offset.satisfies}
+      emits:
+        - fact: relation
+          subject: '{who}'
+          standard: '{std.owner}'
+          measure: '{std}'
+          factor: k
+          offset: {parameter: offset.value}
+          verb: '{verb}'
+      consumes: {parameter: offset.consumes}

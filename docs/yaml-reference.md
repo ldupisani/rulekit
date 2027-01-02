@@ -1186,7 +1186,9 @@ so a valid prefix cannot hide a different or nonsensical question.
 ## Templates and variants
 
 Templates reduce repeated grammatical structure without moving vocabulary
-into Python. They are local to one `rulekit/rules@1` document.
+into Python. A template can live locally inside one `rulekit/rules@1` file or
+in a shared `rulekit/templates@1` library imported across rule files and
+dependent packs.
 
 ```yaml
 format: rulekit/rules@1
@@ -1217,16 +1219,83 @@ variants:
       opening: [{lit: also, at_start: true}]
 ```
 
+### Shared template libraries (`rulekit/templates@1`)
+
+Place reusable cross-file templates in a standalone `rulekit/templates@1`
+document (conventionally under `packs/<pack>/templates/*.yaml`). Shared
+templates declare `kind: premise` or `kind: ask` and an optional
+`description`, and are validated standalone even when no variant uses them yet.
+Shared library files cannot import other template files (acyclic by
+construction).
+
+```yaml
+format: rulekit/templates@1
+templates:
+  possessive-standard-relation:
+    kind: premise
+    description: >
+      Possessive-NP standard multiplicative or affine relation.
+    parameters:
+      offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
+      standard: {slot: std, cat: mass_quantity_noun, possessed: true, number: singular}
+      extra_guards: []
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {slot: who, type: name}
+          - {slot: verb, cat: possession_state}
+          - {parameter: offset.tokens}
+          - {slot: k, type: nonunit_multiplier}
+          - {parameter: standard}
+      where:
+        - {number_compatible: [who, verb]}
+        - {parameter: extra_guards}
+        - distinct_from_owner: {entity: who, possessed: std}
+      satisfies: {parameter: offset.satisfies}
+      emits:
+        - {fact: relation, subject: '{who}', standard: '{std.owner}', measure: '{std}', factor: k, offset: {parameter: offset.value}, verb: '{verb}'}
+      consumes: {parameter: offset.consumes}
+```
+
+Import a shared library into any `rulekit/rules@1` file via `template_imports`
+and reference its templates as `alias/name`:
+
+```yaml
+template_imports:
+  poss_std: templates/possessive-standards.yaml          # same-pack relative path
+  # arith_std: arithmetic:templates/possessive-standards.yaml  # direct `requires:` pack
+variants:
+  - id: arithmetic/times-as-many-possessive-standard
+    template: poss_std/possessive-standard-relation
+    arguments:
+      standard: {slot: std, cat: noun, possessed: true, number: plural}
+      extra_guards:
+        - slot_not_category: {slot: std, cat: mass_quantity_noun}
+```
+
+Cross-pack imports (`pack_name:relative/path.yaml`) are restricted to direct
+`requires:` dependencies declared in `pack.yaml`. Path traversal (`..`),
+unused `template_imports` aliases, local template names containing `/`,
+`premise`/`ask` kind mismatches, unknown/unused parameters, invalid expanded
+rules, and duplicate ids fail validation.
+
 A reference `{parameter: name}` replaces a whole YAML value; a list-valued
 parameter used in a list is spliced. Dotted paths select values from a mapping.
 Arguments are literal YAML, not executable expressions or recursive template
-references. Unknown/unused parameters, invalid expanded rules, and duplicate
-ids fail validation. A template cannot own an id: variants own public ids.
+references. A template cannot own an id: variants own public ids.
 
 Use `ask_variants` for ask bodies with `match.question` and `resolves`
-or interpretations. Premise variants may override their description. Runtime
-sees ordinary expanded rules; source navigation retains the authored template
-and variant.
+or interpretations. Premise variants may override their description; ask
+variants may supply `generation` directly on the variant. Runtime sees
+ordinary expanded rules; multi-file source navigation retains the authored
+library file, template definition, and variant file separately (including
+hover / Go-To-Library in the Designer YAML editor).
+
+`rulekit lint` enforces shared template hygiene with
+`template-duplicate-definition`, `standalone-matches-shared-template` (exact
+structural unification with a zero-false-positive round-trip proof),
+`template-unused-shared` (warnings), and `template-single-use-local` (info).
 
 ## Generation contracts
 

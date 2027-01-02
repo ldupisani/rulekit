@@ -108,19 +108,26 @@ firewall-checked atomic save endpoints (`PUT /api/doc` or
 - **Passage Triage (“Why Did This Decline?”):** analyzes any passage across
   four ordered layers — **1. Lexicon**, **2. Categories & Frames**, **3. Premise
   Rules**, and **4. Ask & Consumer** — recommending category extensions before
-  new rules. It shows similar rules, potential readers and declared examples.
-  Enter an **Expected answer** or check **Expect a decline** to compare the
-  live outcome. Inspect words outside the selected ask match, since a consumer
-  may handle them separately. A missing reader can also produce a starter
-  YAML scaffold and an `ask-coverage.yaml` stub. Declined verdicts in
-  **Analyze** link directly here via **Diagnose & Fix in Author →**.
+  new rules. It shows similar rules, closest shared templates
+  (`template_imports:` reuse candidates), potential readers and declared
+  examples. Enter an **Expected answer** or check **Expect a decline** to
+  compare the live outcome. Inspect words outside the selected ask match, since
+  a consumer may handle them separately. A missing reader produces a starter
+  YAML scaffold — defaulting to a `template_imports:` + `variants:` /
+  `ask_variants:` scaffold whenever a shared template aligns closely — plus an
+  `ask-coverage.yaml` stub. Declined verdicts in **Analyze** link directly here
+  via **Diagnose & Fix in Author →**.
 - **Dry-Run Ripple & Scoped Canary:** shadow-compiles staged patches or the
-  active unsaved **YAML Editor** buffer (**Dry-Run Ripple** button) to report
-  structural diffs, [blast radius](glossary.md#blast-radius), disjoint/polarity
-  conflicts, newly introduced overlap and lint findings, a 5-point rule
-  readiness checklist (including dead-fact reachability), locked-word sanity
-  [specimens](glossary.md#specimen), and a scoped canary replay of affected
-  `ask-coverage.yaml` probes and saved reviews before anything touches disk.
+  active unsaved **YAML Editor** buffer (**Dry-Run Ripple** button, cascading
+  reloads automatically when a shared `rulekit/templates@1` library changes) to
+  report structural diffs, [blast radius](glossary.md#blast-radius),
+  disjoint/polarity conflicts, newly introduced overlap and template lint
+  findings, a 6-point rule readiness checklist (including dead-fact reachability
+  and **Check #6 `template_reuse`** with a ready-to-copy YAML conversion
+  preview whenever a standalone rule matches an existing shared template),
+  locked-word sanity [specimens](glossary.md#specimen), and a scoped canary
+  replay of affected `ask-coverage.yaml` probes and saved reviews before
+  anything touches disk.
 - **Word Card, Curated Authoring Palette & Overlay Packs:** aggregates a word's
   lexicon entry, [morphology](glossary.md#morphology-and-inflection), quarantine
   status, direct categories grouped by source YAML file, inherited ancestors,
@@ -172,11 +179,21 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
    `changed` means a comparison found a difference. `inconclusive` means a
    baseline or comparison was unavailable. `preserved` applies only to the
    examples checked. Confirm downstream questions before retiring a rule.
-5. Preview two to eight rules of the same kind with
-   `author_draft_rule_template`. Check both `schema_valid` and
-   `expansion_matches`. The second check reloads the exported YAML and
-   compares each expanded variant with its original definition. Test
-   generation and answers again in the destination pack.
+5. Browse existing reusable libraries in **Explore → Patterns → Templates**
+   (`explore_template_catalog`) before writing a new standalone rule; copy a
+   ready-to-use `template_imports:` snippet or jump straight to the defining
+   `rulekit/templates@1` file (hovering `alias/name` in the YAML editor also
+   resolves the library source and parameters).
+6. Preview two to eight rules of the same kind with
+   `author_draft_rule_template` (single file) or
+   `author_draft_shared_template` / **Draft Shared Library** (cross-file
+   `rulekit/templates@1` library + per-file `template_imports:`/`variants:`
+   migration patches). Check both `schema_valid` and `expansion_matches`. The
+   second check reloads the exported YAML and compares each expanded variant
+   with its original definition. Test generation and answers again in the
+   destination pack, and run `rulekit lint --fail-on-warning` to verify zero
+   `standalone-matches-shared-template`, `template-duplicate-definition`, or
+   `template-unused-shared` findings.
 
 For passage controls, pass either `expected_value` or `expect_decline: true`.
 Without an expectation, `expected_match` is null. A committed answer can

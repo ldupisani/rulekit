@@ -11,6 +11,7 @@ from ..kernel.engine import solve
 from ..kernel.source_coverage import uncovered_units
 from .evidence_usage import declared_asks, fact_reachability_index, same_expected
 from .similarity import align_reading_to_rules
+from .template_catalog import draft_variant_scaffold_from_template, suggest_shared_templates_for_reading
 from .word_assist import build_word_patch, suggest_word_placement
 
 _CAT_RE = re.compile(r"(?:∉|not in category|category)\s+[`'\"]([a-z][a-z0-9_]+)[`'\"]", re.I)
@@ -244,6 +245,7 @@ def triage_passage(
         })
 
     # --- Determine primary diagnosis & build guided scaffold ---
+    closest_shared_templates: list[dict[str, Any]] = []
     if expect_decline and expected_match:
         diagnosis_stage = "expected_decline"
         headline = "The reader declined as expected."
@@ -310,12 +312,24 @@ def triage_passage(
         diagnosis_stage = "premise_rule"
         target_r = unmatched_premises[0]
         closest_templates = _find_closest_templates(project, target_r, is_question=False)
-        headline = f"Premise rule gap on S{target_r.sentence_index + 1}: no rule matched"
-        recommendation = (
-            "No existing premise rule matched this sentence structure. Prefer adding a variant to "
-            "one of the closest rules/templates below rather than authoring from scratch."
+        closest_shared_templates = suggest_shared_templates_for_reading(
+            project, target_r, is_question=False, limit=3
         )
-        scaffold = _draft_rule_scaffold(target_r, closest_templates, is_question=False)
+        headline = f"Premise rule gap on S{target_r.sentence_index + 1}: no rule matched"
+        if closest_shared_templates and closest_shared_templates[0]["similarity"] >= 55:
+            top_sh = closest_shared_templates[0]
+            recommendation = (
+                f"No existing premise rule matched. Prefer instantiating shared template "
+                f"{top_sh['pack']}:{top_sh['rel_path']}#{top_sh['name']} ({top_sh['similarity']}% aligned) "
+                "via template_imports + variants instead of writing a standalone rule."
+            )
+            scaffold = draft_variant_scaffold_from_template(top_sh, is_question=False)
+        else:
+            recommendation = (
+                "No existing premise rule matched this sentence structure. Prefer adding a variant to "
+                "one of the closest rules/templates below rather than authoring from scratch."
+            )
+            scaffold = _draft_rule_scaffold(target_r, closest_templates, is_question=False)
     else:
         diagnosis_stage = "ask_or_consumer"
         q_reading = result.question
@@ -324,16 +338,30 @@ def triage_passage(
             if q_reading is not None and not matched_ask_id
             else []
         )
+        closest_shared_templates = (
+            suggest_shared_templates_for_reading(project, q_reading, is_question=True, limit=3)
+            if q_reading is not None and not matched_ask_id
+            else []
+        )
         if not matched_ask_id and q_reading is not None:
             headline = (
                 "The premises emitted facts. No ask rule matched the question."
                 if emitted_facts else "No ask rule matched the question."
             )
-            recommendation = (
-                "Premises succeeded. Add an ask variant or alternate_form matching the question "
-                "phrasing and pair it with a synthetic ask-coverage.yaml entry."
-            )
-            scaffold = _draft_rule_scaffold(q_reading, closest_templates, is_question=True)
+            if closest_shared_templates and closest_shared_templates[0]["similarity"] >= 55:
+                top_sh = closest_shared_templates[0]
+                recommendation = (
+                    f"Premises succeeded. Prefer instantiating shared ask template "
+                    f"{top_sh['pack']}:{top_sh['rel_path']}#{top_sh['name']} ({top_sh['similarity']}% aligned) "
+                    "via template_imports + ask_variants and pair it with ask-coverage.yaml."
+                )
+                scaffold = draft_variant_scaffold_from_template(top_sh, is_question=True)
+            else:
+                recommendation = (
+                    "Premises succeeded. Add an ask variant or alternate_form matching the question "
+                    "phrasing and pair it with a synthetic ask-coverage.yaml entry."
+                )
+                scaffold = _draft_rule_scaffold(q_reading, closest_templates, is_question=True)
             if matched_premise_ids:
                 scaffold += "\n" + _draft_ask_coverage_stub(
                     matched_premise_ids[0], "ask/draft-question", clean_text, expected_value
@@ -421,6 +449,7 @@ def triage_passage(
         "category_fix_candidates": category_fix_candidates[:5],
         "near_misses": near_misses[:5],
         "closest_templates": closest_templates,
+        "closest_shared_templates": closest_shared_templates,
         "scaffold": scaffold,
     }
 

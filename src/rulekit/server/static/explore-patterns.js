@@ -62,7 +62,7 @@
   async function req(method, url, body) {
     if (typeof window.api === "function") {
       const payload = await window.api(method, url, body);
-      if (payload && payload.detail && !payload.ok && !payload.rule_id && !payload.clusters && !payload.cells && !payload.rows && !payload.motifs && !payload.targets && !payload.yaml) {
+      if (payload && payload.detail && !payload.ok && !payload.rule_id && !payload.clusters && !payload.cells && !payload.rows && !payload.motifs && !payload.targets && !payload.templates && !payload.yaml) {
         const msg = typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail);
         throw new Error(msg);
       }
@@ -149,6 +149,46 @@
       );
     } catch (err) {
       openExport(callbacks, "Draft YAML Template — Error", String(err.message || err), "");
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = prevLabel;
+      }
+    }
+  }
+
+  async function draftSharedTemplateModal(ruleIds, callbacks, triggerBtn = null) {
+    const unique = [...new Set(ruleIds.filter(Boolean))].slice(0, 8);
+    if (unique.length < 2) return;
+    const prevLabel = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Drafting library…";
+    }
+    try {
+      const data = await req("POST", "/api/explore/patterns/draft-shared-template", { rule_ids: unique });
+      const headerLines = [
+        `# Target library: ${data.library_path} (${data.kind})`,
+        `# Schema validation: ${data.schema_valid ? "PASS (TemplatesDoc + RulesDoc)" : "FAIL — " + (data.validation_error || "invalid")}`,
+        `# Expanded definitions: ${data.expansion_matches ? "MATCH" : "UNVERIFIED"}`,
+        `# Variant fields: ${(data.variant_fields || []).join(", ") || "none"}`,
+        ...(data.notes || []).map((n) => `# Note: ${n}`),
+        `# Source rules: ${(data.rule_ids || unique).join(", ")}`,
+        "",
+      ];
+      if (!data.expansion_matches) {
+        const diff = Object.entries(data.expansion_differences || {}).map(([id, fields]) => `${id} differs in ${fields.join(", ")}`);
+        openExport(callbacks, "Shared library draft failed verification", headerLines.concat(diff).join("\n"), "");
+        return;
+      }
+      openExport(
+        callbacks,
+        `Draft Shared Library — ${data.library_path} (${unique.length} rules)`,
+        headerLines.join("\n") + (data.yaml || ""),
+        `${data.template_name || "shared-template"}.yaml`,
+      );
+    } catch (err) {
+      openExport(callbacks, "Draft Shared Library — Error", String(err.message || err), "");
     } finally {
       if (triggerBtn) {
         triggerBtn.disabled = false;
@@ -674,6 +714,7 @@
     { id: "motifs", label: "Motifs & Drift", desc: "Recurring sub-patterns, literal-vs-category drift & long conditional asks" },
     { id: "symmetry", label: "Capability Matrix", desc: "Structural cues for dimensions, polarity and ask forms. Test possible gaps with passage triage." },
     { id: "consolidation", label: "Fact Consolidation", desc: "Bespoke batch_evidence rules matching canonical or sibling grammars" },
+    { id: "templates", label: "Templates", desc: "Reusable rulekit/templates@1 library catalog — import via template_imports instead of duplicating" },
   ];
 
   let lastPatternTab = "clusters";
@@ -706,6 +747,9 @@
       // Consolidation controls
       conMinSim: 0.75,
       conOffset: 0,
+      // Templates catalog controls
+      tmplKind: "all",
+      tmplIncludeLocal: false,
       alignCache: new Map(),
       reqId: 0,
     };
@@ -885,6 +929,12 @@
               draftTemplateModal(memberIds.slice(0, 8), callbacks, draftBtn);
             }, "pat-mini-btn primary");
             acts.append(draftBtn);
+            if (cl.cross_file) {
+              const sharedBtn = btn("Draft Shared Library", () => {
+                draftSharedTemplateModal(memberIds.slice(0, 8), callbacks, sharedBtn);
+              }, "pat-mini-btn");
+              acts.append(sharedBtn);
+            }
           }
           head.append(meta, acts);
           card.append(head);
@@ -1380,11 +1430,116 @@
       }
     }
 
+    /* ---- Tab 5: Shared Template Catalog ---- */
+    async function renderTemplatesTab(reqId) {
+      panelHost.replaceChildren();
+      const toolbar = mk("div", "pat-toolbar");
+
+      const kindSel = document.createElement("select");
+      kindSel.setAttribute("aria-label", "Template kind");
+      for (const [v, l] of [["all", "Premises & Asks"], ["premise", "Premise templates"], ["ask", "Ask templates"]]) {
+        const o = document.createElement("option");
+        o.value = v; o.textContent = l;
+        if (wsState.tmplKind === v) o.selected = true;
+        kindSel.append(o);
+      }
+      kindSel.onchange = () => { wsState.tmplKind = kindSel.value; loadActiveTab(); };
+
+      const localLbl = mk("label", "pat-inline-check");
+      const localCb = document.createElement("input");
+      localCb.type = "checkbox";
+      localCb.checked = wsState.tmplIncludeLocal;
+      localCb.onchange = () => { wsState.tmplIncludeLocal = localCb.checked; loadActiveTab(); };
+      localLbl.append(localCb, mk("span", "", "Include file-local templates"));
+
+      toolbar.append(kindSel, localLbl);
+      const body = mk("div", "pat-stack");
+      body.append(mk("div", "dim pat-loading", "Loading reusable template catalog…"));
+      panelHost.append(toolbar, body);
+
+      try {
+        const params = new URLSearchParams({
+          kind: wsState.tmplKind,
+          include_local: String(wsState.tmplIncludeLocal),
+          q: wsState.query,
+          limit: "100",
+        });
+        const data = await req("GET", "/api/explore/templates?" + params);
+        if (reqId !== wsState.reqId) return;
+        body.replaceChildren();
+
+        const summary = mk("div", "pat-summary-bar");
+        summary.append(
+          mk("span", "mono", `Shared library templates: ${data.shared_template_count || 0} · Local templates: ${data.local_template_count || 0}`),
+          mk("span", "pat-pill accent mono", `${data.total || 0} shown`),
+        );
+        body.append(summary);
+
+        if (!(data.templates || []).length) {
+          body.append(mk("div", "dim pat-empty", "No shared templates match the current filter. Use Draft Shared Library on a cross-file cluster to extract one, or check 'Include file-local templates'."));
+          return;
+        }
+
+        for (const t of data.templates) {
+          const card = mk("article", "pat-cluster-card");
+          const head = mk("div", "pat-card-head");
+          const left = mk("div", "pat-row-wrap");
+          left.append(
+            mk("span", `pat-pill ${t.scope === "shared" ? "green" : ""}`, t.scope === "shared" ? "shared library" : "local"),
+            mk("span", "pat-pill accent", t.kind),
+            mk("b", "mono", t.name),
+            mk("span", "pat-mini-tag mono", `${t.usage_count} variant${t.usage_count === 1 ? "" : "s"} · ${t.using_file_count} file${t.using_file_count === 1 ? "" : "s"}`),
+            mk("span", "dim mono", `${t.pack}/${t.rel_path}`),
+          );
+          const right = mk("div", "pat-row-wrap");
+          if (t.scope === "shared") {
+            const alias = t.suggested_alias || "shared";
+            const copySnippet = [
+              "template_imports:",
+              `  ${alias}: ${t.import_spec_same_pack}  # or ${t.import_spec_cross_pack} from another pack`,
+              `${t.kind === "ask" ? "ask_variants" : "variants"}:`,
+              `  - id: ${t.kind === "ask" ? "ask/new-variant" : "arithmetic/new-variant"}`,
+              `    template: ${alias}/${t.name}`,
+              ...(t.parameter_names?.length ? ["    arguments:", ...t.parameter_names.map((p) => `      ${p}: ...`)] : []),
+            ].join("\n") + "\n";
+            right.append(btn("Import Snippet", () => {
+              openExport(callbacks, `Import Snippet — ${t.name}`, copySnippet, "");
+            }, "pat-mini-btn primary"));
+          }
+          if (t.source) right.append(btn("Library YAML", () => openSource(callbacks, t.source), "pat-mini-btn"));
+          head.append(left, right);
+          card.append(head);
+
+          if (t.description) card.append(mk("div", "pat-hint-line", t.description));
+          if (t.skeleton) card.append(mk("code", "pat-skeleton", t.skeleton));
+          if (t.parameter_names?.length) {
+            const pRow = mk("div", "pat-row-wrap");
+            pRow.append(mk("span", "dim", "Parameters:"));
+            for (const p of t.parameter_names) pRow.append(mk("span", "pat-mini-tag mono", p));
+            card.append(pRow);
+          }
+          if (t.sample_variants?.length) {
+            const vRow = mk("div", "pat-row-wrap");
+            vRow.append(mk("span", "dim", "Variants:"));
+            for (const v of t.sample_variants) {
+              vRow.append(btn(v.id, () => openRule(callbacks, v.id, "visual"), "pat-inline-link mono"));
+            }
+            card.append(vRow);
+          }
+          body.append(card);
+        }
+      } catch (err) {
+        if (reqId !== wsState.reqId) return;
+        body.replaceChildren(mk("div", "pat-err", `Failed to load template catalog: ${err.message}`));
+      }
+    }
+
     async function loadActiveTab() {
       const reqId = ++wsState.reqId;
       if (wsState.tab === "clusters") return renderClustersTab(reqId);
       if (wsState.tab === "motifs") return renderMotifsTab(reqId);
       if (wsState.tab === "symmetry") return renderSymmetryTab(reqId);
+      if (wsState.tab === "templates") return renderTemplatesTab(reqId);
       return renderConsolidationTab(reqId);
     }
 
@@ -1397,5 +1552,6 @@
     mountPatternsWorkspace,
     renderAlignmentDiff,
     draftTemplateModal,
+    draftSharedTemplateModal,
   };
 })();

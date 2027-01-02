@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  truth: templates/truth-wrapper.yaml
 # The FOLIO campaign's extraction + ask layer. Design rules this file lives by:
 #
 # - PHRASE-KEYED: class/predicate slots are `span:` captures — the fact's key
@@ -3041,52 +3043,6 @@ asks:
       pred: "have {pred.singular}"
       polarity: "true"
 
-  - id: ask/logic-universal-no-has
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: 'no'}
-        - *possessionNoHasCls
-        - {lit: has}
-        - *possessionNoHasPred
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-no-has, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "have {pred}"
-      polarity: "false"
-
-  - id: ask/logic-universal-no-have
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: 'no'}
-        - *possessionNoHaveCls
-        - {lit: have}
-        - {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-no-have, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "have {pred.singular}"
-      polarity: "false"
-
   # An indefinite singular subject can introduce one witness or state a
   # class-wide property. The grammar does not choose between those readings.
   # This ask therefore carries both normalized queries and cannot dispatch a
@@ -3196,52 +3152,6 @@ asks:
       cls: "{cls}"
       pred: "{pred}"
       polarity: "true"
-
-  - id: ask/logic-universal-no-are
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: 'no'}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-no-are, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls.singular}"
-      pred: "{pred.singular}"
-      polarity: "false"
-
-  - id: ask/logic-universal-no-is
-    match:
-      question:
-        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-        - {lit: 'true'}
-        - {role: clause_link}
-        - {lit: 'no'}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupation}
-        - {lit: is}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
-    satisfies: *impersonalQuestion
-    generation:
-      evidence_plans:
-        - steps:
-            - {rule: logic/universal-no-is, bindings: {cls: cls, pred: pred}}
-    resolves:
-      consumer: universal-verdict
-      evidence_temporal_perspective: present
-      cls: "{cls}"
-      pred: "{pred}"
-      polarity: "false"
 
   # ---- Stage 8b: the VERBAL 'some' conclusion — "Is it true that Some CLS
   # <verb> P?" ("Some soccer team holds the Lithuanian Super Cup", gold True
@@ -3677,3 +3587,51 @@ ask_variants:
       evidence_plans:
         - steps:
             - {rule: logic/ground-copular-definite-description-reduced-passive, bindings: {subj: subj, cls: cls, v: v, rest: rest}}
+
+  - id: ask/logic-universal-no-has
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: *possessionNoHasCls
+      complement: *possessionNoHasPred
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-no-has, bindings: {cls: cls, pred: pred}}
+
+  - id: ask/logic-universal-no-have
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: *possessionNoHaveCls
+      verb: {lit: have}
+      complement: {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
+      cls_key: "{cls.singular}"
+      pred_key: "have {pred.singular}"
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-no-have, bindings: {cls: cls, pred: pred}}
+
+  - id: ask/logic-universal-no-are
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
+      verb: {lit: are}
+      complement: {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+      cls_key: "{cls.singular}"
+      pred_key: "{pred.singular}"
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-no-are, bindings: {cls: cls, pred: pred}}
+
+  - id: ask/logic-universal-no-is
+    template: truth/impersonal-universal-no-ask
+    arguments:
+      subject_class: {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupation}
+      verb: {lit: is}
+      complement: {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
+      pred_key: "{pred}"
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-no-is, bindings: {cls: cls, pred: pred}}

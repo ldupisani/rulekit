@@ -122,9 +122,9 @@ class ValidationSession:
         self.packs = {}
         self.registries = {}
 
-    def _load(self, path):
+    def _load(self, path, *, dependency_packs=None):
         if path not in self.packs:
-            self.packs[path] = load_pack(path)
+            self.packs[path] = load_pack(path, dependency_packs=dependency_packs)
         return self.packs[path]
 
     def project(self, root):

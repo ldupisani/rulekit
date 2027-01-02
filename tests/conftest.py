@@ -39,13 +39,28 @@ def _cached_load_pack(
     *,
     overrides: dict[Path, bytes] | None = None,
     build_sources: bool = True,
+    dependency_packs: dict[str, LoadedPack] | None = None,
 ) -> LoadedPack:
     """Parse each shared vocabulary/rule pack once, including transitive dependencies."""
     root = root.resolve()
-    if overrides is not None or not build_sources or not _CACHE_ENABLED or root not in _PACK_ROOTS:
-        return _load_pack(root, overrides=overrides, build_sources=build_sources)
+    deps_are_shared = not dependency_packs or all(
+        _shared_packs.get(dep.root) is dep for dep in dependency_packs.values()
+    )
+    if (
+        overrides is not None
+        or not build_sources
+        or not _CACHE_ENABLED
+        or root not in _PACK_ROOTS
+        or not deps_are_shared
+    ):
+        return _load_pack(
+            root,
+            overrides=overrides,
+            build_sources=build_sources,
+            dependency_packs=dependency_packs,
+        )
     if root not in _shared_packs:
-        _shared_packs[root] = _load_pack(root)
+        _shared_packs[root] = _load_pack(root, dependency_packs=dependency_packs)
     return _shared_packs[root]
 
 

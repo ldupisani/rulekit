@@ -29,12 +29,14 @@ from ..authoring import (
     align_rules,
     build_symmetry_matrix,
     build_word_card,
+    draft_shared_template_migration,
     draft_template_abstraction,
     find_consolidation_targets,
     find_rule_clusters,
     find_rule_motifs,
     find_similar_rules,
     list_authoring_palette,
+    list_template_catalog,
     preview_dry_run_ripple,
     preview_overlay_pack,
     preview_word_addition,
@@ -122,6 +124,7 @@ from ..kernel.model import PATTERN, Unit, _jsonable
 from ..kernel.patterns import match_ask, subsumes, trace_pattern_positions
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
+from ..lint.templates import lint_templates
 from .editor_inspect import EditorInspector, InspectHint
 from .read_worker import ReadWorker
 from .review_refresh import ReviewRefresh
@@ -379,6 +382,14 @@ class DraftTemplateBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rule_ids: list[str] = Field(min_length=2, max_length=8)
+
+
+class DraftSharedTemplateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_ids: list[str] = Field(min_length=2, max_length=8)
+    library_rel_path: str | None = Field(default=None, max_length=256)
+    template_name: str | None = Field(default=None, max_length=128)
 
 
 class ServerState:
@@ -1490,7 +1501,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 p.unlink(missing_ok=True)
             state.reload()
             return {"ok": False, "error": error, "lint": []}
-        findings = lint_overlaps(state.registry) + lint_checks(state.registry)
+        findings = lint_overlaps(state.registry) + lint_checks(state.registry) + lint_templates(state.project.packs)
         return {
             "ok": True,
             "error": None,
@@ -1769,6 +1780,37 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    @read_route("/explore/templates", explore_reads)
+    def explore_templates(
+        pack: str | None = Query(default=None, max_length=128),
+        kind: Literal["all", "premise", "ask"] = "all",
+        include_local: bool = False,
+        q: str = Query(default="", max_length=256),
+        limit: int = Query(default=80, ge=1, le=200),
+    ):
+        return list_template_catalog(
+            state.project,
+            pack=pack,
+            kind=kind,
+            include_local=include_local,
+            query=q,
+            limit=limit,
+        )
+
+    @router.post("/explore/patterns/draft-shared-template")
+    def explore_pattern_draft_shared_template(body: DraftSharedTemplateBody):
+        try:
+            return draft_shared_template_migration(
+                state.project,
+                body.rule_ids,
+                library_rel_path=body.library_rel_path,
+                template_name=body.template_name,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @read_route("/explore/graph", explore_reads)
     def explore_graph(
         root_kind: ExploreMode,
@@ -1950,7 +1992,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
 
     @router.get("/lint")
     def lint():
-        findings = lint_overlaps(state.registry) + lint_checks(state.registry)
+        findings = lint_overlaps(state.registry) + lint_checks(state.registry) + lint_templates(state.project.packs)
         return [
             {"level": f.level, "code": f.code, "message": f.message}
             for f in findings
@@ -2506,7 +2548,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                         path.unlink(missing_ok=True)
                 state.reload()
                 return {"ok": False, "error": error, "written": [], "lint": []}
-            findings = lint_checks(state.registry)
+            findings = lint_checks(state.registry) + lint_templates(state.project.packs)
             return {
                 "ok": True,
                 "error": None,

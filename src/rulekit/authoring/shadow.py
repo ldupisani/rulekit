@@ -111,6 +111,8 @@ def compile_shadow_project(
         )
 
     shadow_packs = []
+    shadow_by_name: dict[str, Any] = {}
+    mutated_template_packs: set[str] = set()
     try:
         for pack in project.packs:
             pack_root = pack.root.resolve()
@@ -119,10 +121,31 @@ def compile_shadow_project(
                 for p, data in resolved_bytes.items()
                 if p.is_relative_to(pack_root)
             }
-            if pack_overrides:
-                shadow_packs.append(load_pack(pack.root, overrides=pack_overrides, build_sources=False))
+            upstream_templates_changed = any(
+                req in mutated_template_packs for req in pack.manifest.requires
+            )
+            if pack_overrides or upstream_templates_changed:
+                dep_map = {
+                    req: shadow_by_name[req]
+                    for req in pack.manifest.requires
+                    if req in shadow_by_name
+                }
+                loaded = load_pack(
+                    pack.root,
+                    overrides=pack_overrides or None,
+                    build_sources=True,
+                    dependency_packs=dep_map,
+                )
+                shadow_packs.append(loaded)
+                shadow_by_name[loaded.name] = loaded
+                if any(
+                    p in loaded.templates or p in pack.templates
+                    for p in pack_overrides
+                ):
+                    mutated_template_packs.add(loaded.name)
             else:
                 shadow_packs.append(pack)
+                shadow_by_name[pack.name] = pack
         shadow_reg = compile_project_registry(project.doc, shadow_packs)
         shadow_project = Project(
             root=project.root,

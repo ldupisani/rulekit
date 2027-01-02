@@ -1448,6 +1448,38 @@
         primarySource: p.source,
       });
     }
+
+    if (p.kind === "template") {
+      const metaParts = [p.template_kind || "template", p.pack, p.import_spec].filter(Boolean);
+      actions.push(makeBtn("Catalog", () => jumpExplore("patterns", p.name), "editor-ctx-btn primary", "Open in Explore -> Patterns -> Templates"));
+      if (p.source) {
+        actions.push(makeBtn("Go to Library YAML", () => jumpDefinition(p.source), "editor-ctx-btn", `Jump to ${p.source.path.split("/").pop()}:${p.source.line} (F12)`));
+      }
+      if (p.parameters && p.parameters.length) {
+        details.push({
+          label: "Parameters",
+          chips: p.parameters.map((param) => ({ text: param })),
+        });
+      }
+      if (p.cross_pack_spec) {
+        details.push({
+          label: "Import",
+          chips: [{ text: p.import_spec }, { text: p.cross_pack_spec }],
+        });
+      }
+      appendFieldAndAlsoDetails(details, res.also, schema);
+      renderCard({
+        badge: "Shared Template",
+        badgeClass: "kind-rule",
+        title: p.name,
+        meta: metaParts.join(" · "),
+        summary: p.description || "Shared rulekit/templates@1 template.",
+        actions,
+        details,
+        primaryExplore: p.explore,
+        primarySource: p.source,
+      });
+    }
   }
 
   function appendFieldAndAlsoDetails(details, also, schema) {
@@ -1606,8 +1638,15 @@
       return;
     }
 
-    // 6. Local template reference (`template: as-many`)
+    // 6. Local or imported template reference (`template: as-many` or `template: shares/stated-event-share`)
     if (schema && schema.valueHint === "template" && ctx.token) {
+      if (ctx.token.includes("/")) {
+        const res = await inspectSymbol(ctx.token, "template");
+        if (res && res.found) {
+          renderSymbolResult(res, schema);
+          return;
+        }
+      }
       const tline = findTemplateLine(text, ctx.token);
       const actions = [];
       if (tline) actions.push(makeBtn(`Jump to template (Ln ${tline})`, () => jumpInFileLine(tline), "editor-ctx-btn primary"));
@@ -1616,8 +1655,12 @@
         badge: "Template",
         badgeClass: "kind-rule",
         title: ctx.token,
-        meta: tline ? `defined on line ${tline}` : "local template reference",
-        summary: tline ? `Local rule template in this file (line ${tline}).` : `Template '${ctx.token}' not found in this file's templates block.`,
+        meta: tline ? `defined on line ${tline}` : (ctx.token.includes("/") ? "imported template reference" : "local template reference"),
+        summary: tline
+          ? `Local rule template in this file (line ${tline}).`
+          : (ctx.token.includes("/")
+            ? `Imported template '${ctx.token}' — check template_imports alias and library file.`
+            : `Template '${ctx.token}' not found in this file's templates block.`),
         actions,
         details: [],
         inFileLine: tline,

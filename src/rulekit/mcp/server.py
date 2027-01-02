@@ -29,12 +29,14 @@ from ..authoring import (
     align_rules,
     build_symmetry_matrix,
     build_word_card,
+    draft_shared_template_migration,
     draft_template_abstraction,
     find_consolidation_targets,
     find_rule_clusters,
     find_rule_motifs,
     find_similar_rules,
     list_authoring_palette,
+    list_template_catalog,
     preview_dry_run_ripple,
     preview_overlay_pack,
     preview_word_addition,
@@ -750,6 +752,24 @@ class _AuthorPreviewOverlayInput(BaseModel):
     description: str | None = Field(default=None, max_length=500)
 
 
+class _ExploreTemplateCatalogInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pack: str | None = Field(default=None, max_length=128)
+    kind: Literal["all", "premise", "ask"] = "all"
+    include_local: bool = False
+    query: str = Field(default="", max_length=256)
+    limit: int = Field(default=80, ge=1, le=200)
+
+
+class _AuthorDraftSharedTemplateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_ids: list[str] = Field(min_length=2, max_length=8)
+    library_rel_path: str | None = Field(default=None, max_length=256)
+    template_name: str | None = Field(default=None, max_length=128)
+
+
 def _explore_blueprint_handler(wb: GenerationWorkbench, body: _ExploreBlueprintInput) -> dict[str, Any]:
     idx = wb.explore_index()
     bp = build_rule_blueprint(
@@ -1309,6 +1329,42 @@ TOOLS: tuple[_ToolSpec, ...] = (
         ),
         input_model=_AuthorDraftTemplateInput,
         handler=lambda wb, b: draft_template_abstraction(wb.project, b.rule_ids),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_template_catalog",
+        description=(
+            "Browse reusable rulekit/templates@1 library templates (and optionally local templates), "
+            "including parameters, import paths, skeletons, and live cross-file variant counts. "
+            "Consult before authoring a new standalone rule. Read-only."
+        ),
+        input_model=_ExploreTemplateCatalogInput,
+        handler=lambda wb, b: list_template_catalog(
+            wb.project,
+            pack=b.pack,
+            kind=b.kind,
+            include_local=b.include_local,
+            query=b.query,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_draft_shared_template",
+        description=(
+            "Draft a verified cross-file rulekit/templates@1 library and per-file template_imports "
+            "+ variants migration preview for 2..8 distinct rules or asks across files or packs. "
+            "Verifies expansion_matches round-trip against every original rule. Read-only."
+        ),
+        input_model=_AuthorDraftSharedTemplateInput,
+        handler=lambda wb, b: draft_shared_template_migration(
+            wb.project,
+            b.rule_ids,
+            library_rel_path=b.library_rel_path,
+            template_name=b.template_name,
+        ),
         read_only=True,
         idempotent=True,
     ),

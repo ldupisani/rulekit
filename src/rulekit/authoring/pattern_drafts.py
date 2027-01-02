@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from io import StringIO
+from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from ..data.schemas import AskRule, PatternRule, RulesDoc
+from ..data.project import Project
+from ..data.schemas import AskRule, PatternRule, RulesDoc, TemplatesDoc
+from ..lint.templates import _suggest_alias, import_spec_for
 
 
 def rule_body(rule: PatternRule | AskRule) -> dict:
@@ -141,4 +146,208 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
         "expansion_differences": mismatches,
         "variant_fields": differing,
         "yaml": text,
+    }
+
+
+
+def _pick_target_pack(project: Project, owner_packs: list[Any]):
+    """Choose the pack that should host a shared template library for ``owner_packs``."""
+    unique = []
+    seen = set()
+    for p in owner_packs:
+        if p is not None and p.name not in seen:
+            seen.add(p.name)
+            unique.append(p)
+    if len(unique) == 1:
+        return unique[0], None
+    # Multi-pack: pick a pack among unique that every other pack directly requires
+    for candidate in unique:
+        if all(
+            other is candidate or candidate.name in other.manifest.requires
+            for other in unique
+        ):
+            return candidate, None
+    # Otherwise pick a common directly-required base pack (e.g. core-english or arithmetic)
+    shared_reqs = set.intersection(*(set(p.manifest.requires) for p in unique)) if unique else set()
+    if shared_reqs:
+        # Prefer the most specific (latest in topological order) shared requirement
+        for p in reversed(project.packs):
+            if p.name in shared_reqs:
+                return p, None
+    names = ", ".join(p.name for p in unique)
+    return (
+        unique[0] if unique else project.packs[0],
+        f"Selected rules span packs ({names}) without a single shared direct `requires:` dependency; "
+        "add `requires:` in pack.yaml before importing across packs.",
+    )
+
+
+def draft_shared_template_migration(
+    project: Project,
+    rule_ids: list[str],
+    *,
+    library_rel_path: str | None = None,
+    template_name: str | None = None,
+) -> dict[str, Any]:
+    """Draft a verified ``rulekit/templates@1`` library + per-file ``template_imports`` migration preview."""
+    if not 2 <= len(rule_ids) <= 8 or len(set(rule_ids)) != len(rule_ids):
+        raise ValueError("Provide between 2 and 8 distinct rule IDs to draft a shared template library.")
+
+    rules_by_id: dict[str, PatternRule | AskRule] = {
+        **{r.id: r for r in project.registry.rules},
+        **{a.id: a for a in project.registry.asks},
+    }
+    rules: list[PatternRule | AskRule] = []
+    for rid in rule_ids:
+        if rid not in rules_by_id:
+            raise KeyError(f"Unknown rule or ask: {rid}")
+        rules.append(rules_by_id[rid])
+
+    is_ask = isinstance(rules[0], AskRule)
+    if any(isinstance(r, AskRule) != is_ask for r in rules):
+        raise ValueError("All selected rules must have the same kind (all premises or all asks).")
+    kind = "ask" if is_ask else "premise"
+
+    # Map each rule ID to its owning pack and source file path
+    owner_by_rid: dict[str, tuple[Any, Path]] = {}
+    for pack in project.packs:
+        for doc_idx, doc in enumerate(pack.rules):
+            doc_path = pack.rule_doc_paths[doc_idx] if doc_idx < len(pack.rule_doc_paths) else pack.root
+            for r in (*doc.compiled_rules, *doc.compiled_asks):
+                if r.id in rules_by_id and r.id not in owner_by_rid:
+                    owner_by_rid[r.id] = (pack, doc_path)
+
+    owner_packs = [owner_by_rid[r.id][0] for r in rules if r.id in owner_by_rid]
+    target_pack, pack_warning = _pick_target_pack(project, owner_packs)
+
+    tname = (template_name or "").strip() or (rule_ids[0].split("/", 1)[-1] + "-shared")
+    rel_lib = (library_rel_path or "").strip() or f"templates/{tname}.yaml"
+    if not rel_lib.endswith(".yaml"):
+        rel_lib += ".yaml"
+    lib_path = (target_pack.root.resolve() / rel_lib).resolve()
+
+    # Reuse lossless template_preview to derive exact parameters + body + variant arguments
+    base = template_preview(rules, tname)
+    yml = YAML(typ="safe")
+    yml.default_flow_style = None
+    yml.sort_base_mapping_type_on_output = False
+    yml.width = 110
+
+    parsed_base = yml.load(base["yaml"])
+    tmpl_entry = parsed_base["templates"][tname]
+    tmpl_entry["kind"] = kind
+    tmpl_entry["description"] = f"Shared {kind} template extracted from {len(rules)} rules."
+
+    lib_doc_dict = {
+        "format": "rulekit/templates@1",
+        "templates": {tname: tmpl_entry},
+    }
+    lib_buf = StringIO()
+    yml.dump(lib_doc_dict, lib_buf)
+    lib_yaml = lib_buf.getvalue()
+
+    # Validate library YAML via TemplatesDoc
+    lib_error: str | None = None
+    lib_doc: TemplatesDoc | None = None
+    try:
+        lib_doc = TemplatesDoc.model_validate(yml.load(lib_yaml))
+    except ValidationError as exc:
+        lib_error = str(exc)
+
+    # Group variant declarations by source file and verify round-trip expansion with imported_templates
+    var_key = "ask_variants" if is_ask else "variants"
+    base_variants = {v["id"]: v for v in parsed_base[var_key]}
+    grouped: dict[tuple[str, str], tuple[Any, list[dict[str, Any]]]] = defaultdict(lambda: (None, []))
+    for r in rules:
+        pack_obj, doc_path = owner_by_rid.get(r.id, (target_pack, target_pack.root / "rules.yaml"))
+        doc_rel = doc_path.resolve().relative_to(pack_obj.root.resolve()).as_posix() if doc_path.resolve().is_relative_to(pack_obj.root.resolve()) else str(doc_path)
+        key = (pack_obj.name, doc_rel)
+        _, lst = grouped[key]
+        grouped[key] = (pack_obj, lst)
+        lst.append(base_variants[r.id])
+
+    file_patches: list[dict[str, Any]] = []
+    mismatches: dict[str, list[str]] = {}
+    originals_by_id = {r.id: rule_body(r) for r in rules}
+    verify_error: str | None = lib_error
+
+    for (pack_name, doc_rel), (pack_obj, variants_list) in sorted(grouped.items()):
+        spec = import_spec_for(pack_obj, target_pack, lib_path)
+        alias = _suggest_alias(lib_path, target_pack, pack_obj)
+        rewritten_variants = [
+            {**v, "template": f"{alias}/{tname}"}
+            for v in variants_list
+        ]
+        patch_doc = {
+            "format": "rulekit/rules@1",
+            "template_imports": {alias: spec},
+            var_key: rewritten_variants,
+        }
+        pbuf = StringIO()
+        yml.dump(patch_doc, pbuf)
+        patch_yaml = pbuf.getvalue()
+
+        if lib_doc is not None:
+            try:
+                imported = {f"{alias}/{tname}": lib_doc.templates[tname]}
+                parsed_patch = RulesDoc.model_validate(
+                    yml.load(patch_yaml),
+                    context={"imported_templates": imported},
+                )
+                expanded = {
+                    r.id: rule_body(r)
+                    for r in (parsed_patch.compiled_asks if is_ask else parsed_patch.compiled_rules)
+                }
+                for v in rewritten_variants:
+                    rid = v["id"]
+                    diff = variant_fields([originals_by_id[rid], expanded[rid]])
+                    if diff:
+                        mismatches[rid] = diff
+            except ValidationError as exc:
+                verify_error = str(exc)
+
+        file_patches.append({
+            "pack": pack_name,
+            "file": f"{pack_name}/{doc_rel}",
+            "import_alias": alias,
+            "import_spec": spec,
+            "rule_ids": [v["id"] for v in rewritten_variants],
+            "yaml": patch_yaml,
+        })
+
+    notes: list[str] = []
+    if pack_warning:
+        notes.append(pack_warning)
+    if verify_error or mismatches:
+        notes.append("Do not apply this preview. Expanded rule definitions could not be verified.")
+    else:
+        notes.append(
+            f"Verified lossless cross-file expansion across {len(file_patches)} file(s) "
+            f"using {target_pack.name}:{rel_lib}#{tname}."
+        )
+
+    combined_blocks = [
+        f"# === 1. Shared library: {target_pack.name}/{rel_lib} ===",
+        lib_yaml.rstrip(),
+    ]
+    for idx_f, fp in enumerate(file_patches, 2):
+        combined_blocks.append("")
+        combined_blocks.append(f"# === {idx_f}. Consumer file: {fp['file']} ===")
+        combined_blocks.append(fp["yaml"].rstrip())
+
+    return {
+        "kind": kind,
+        "template_name": tname,
+        "target_pack": target_pack.name,
+        "library_path": f"{target_pack.name}/{rel_lib}",
+        "rule_ids": rule_ids,
+        "schema_valid": verify_error is None,
+        "validation_error": verify_error,
+        "expansion_matches": verify_error is None and not mismatches,
+        "expansion_differences": mismatches,
+        "variant_fields": base["variant_fields"],
+        "notes": notes,
+        "library_yaml": lib_yaml,
+        "file_patches": file_patches,
+        "yaml": "\n".join(combined_blocks) + "\n",
     }

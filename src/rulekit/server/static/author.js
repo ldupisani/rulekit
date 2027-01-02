@@ -399,6 +399,33 @@
       host.append(card);
     }
 
+    // Closest shared library templates (prefer importing via template_imports)
+    if (!isExpectedDecline && data.closest_shared_templates?.length) {
+      const card = mk("div", "author-card");
+      card.append(mk("div", "pane-title", "Closest shared templates (reuse via template_imports)"));
+      for (const st of data.closest_shared_templates) {
+        const row = mk("div", "author-palette-row");
+        const left = mk("div", "author-sugg-body");
+        const headRow = mk("div", "author-sugg-head");
+        headRow.append(
+          mk("b", "mono", `${st.pack}:${st.rel_path}#${st.name}`),
+          mk("span", "author-badge ok", `${st.similarity}% aligned`),
+          mk("span", "dim", `via ${st.sample_variant || st.kind}`),
+        );
+        left.append(headRow);
+        if (st.description) left.append(mk("div", "dim", st.description));
+        const right = mk("div", "author-btn-row");
+        if (st.source_file) {
+          right.append(btn("Open Library YAML", () => {
+            window.RulekitAuthorHost?.openSource?.({ path: st.source_file, line: st.source_line || 1 });
+          }));
+        }
+        row.append(left, right);
+        card.append(row);
+      }
+      host.append(card);
+    }
+
     // Closest existing rules/templates
     if (!isExpectedDecline && data.closest_templates?.length) {
       const card = mk("div", "author-card");
@@ -618,6 +645,17 @@
             mk("span", `author-badge ${cls}`, ck.status),
           );
           card.append(row);
+          if (ck.suggested_yaml) {
+            const det = mk("details", "pat-details");
+            det.append(mk("summary", "", "Convert to shared template variant (YAML preview)"));
+            const copyBtn = btn("Copy Variant YAML", async () => {
+              try { await navigator.clipboard.writeText(ck.suggested_yaml); } catch {}
+              copyBtn.textContent = "Copied ✓";
+              setTimeout(() => { copyBtn.textContent = "Copy Variant YAML"; }, 1200);
+            });
+            det.append(copyBtn, mk("pre", "author-code", ck.suggested_yaml));
+            card.append(det);
+          }
         }
       }
       host.append(card);

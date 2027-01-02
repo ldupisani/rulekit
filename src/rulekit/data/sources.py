@@ -18,6 +18,7 @@ from .schemas import (
     LexiconDoc,
     NumbersDoc,
     RulesDoc,
+    TemplatesDoc,
 )
 
 
@@ -48,6 +49,7 @@ class SourceIndex:
     rules: dict[str, SourceRef] = field(default_factory=dict)
     asks: dict[str, SourceRef] = field(default_factory=dict)
     rule_templates: dict[str, SourceRef] = field(default_factory=dict)
+    template_defs: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
     ask_forms: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
     ask_form_tokens: dict[tuple[str, str, tuple[int, ...]], SourceRef] = field(default_factory=dict)
     ask_form_where: dict[tuple[str, str, int], SourceRef] = field(default_factory=dict)
@@ -94,6 +96,7 @@ class SourceIndex:
             "rules",
             "asks",
             "rule_templates",
+            "template_defs",
             "ask_forms",
             "ask_form_tokens",
             "ask_form_where",
@@ -157,7 +160,14 @@ def _ref(
     )
 
 
-def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> None:
+def _index_rules(
+    index: SourceIndex,
+    path: Path,
+    raw: Any,
+    doc: RulesDoc,
+    *,
+    imported_template_sources: dict[str, tuple[Path, Any, Any, str]] | None = None,
+) -> None:
     def index_tokens(
         rule_id: str,
         raw_tokens: Any,
@@ -233,24 +243,41 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
 
     # Expanded rules keep their variant's public identity, while token and
     # predicate links open the actual shared template or argument declaration.
-    from .rule_templates import expand_rule_template
+    from .rule_templates import expand_rule_template_with_owners
     from .schemas import RuleTemplate, RuleVariant, AskVariant
+
+    resolved_imports = imported_template_sources or {}
 
     def index_variant(raw_variant, *, kind, variant_model, sequence):
         variant = variant_model.model_validate(raw_variant)
-        template = RuleTemplate.model_validate(raw["templates"][variant.template])
-        expanded, origins = expand_rule_template(template, variant)
+        if "/" in variant.template and variant.template in resolved_imports:
+            tmpl_path, tmpl_model, raw_templates_map, tmpl_name = resolved_imports[variant.template]
+            raw_templates = raw_templates_map or {}
+            template = (
+                RuleTemplate.model_validate(raw_templates[tmpl_name])
+                if tmpl_name in raw_templates
+                else tmpl_model
+            )
+        else:
+            tmpl_path = path
+            tmpl_name = variant.template
+            raw_templates = raw.get("templates", {})
+            template = RuleTemplate.model_validate(raw_templates[variant.template])
+
+        expanded, origins, owners = expand_rule_template_with_owners(template, variant)
         rule_id = variant.id
         declarations = index.asks if kind == "ask" else index.rules
         declarations[rule_id] = _ref(path, raw_variant, kind=kind, label=rule_id)
-        raw_templates = raw.get("templates", {})
         index.rule_templates[rule_id] = _ref(
-            path,
-            raw_templates if variant.template in raw_templates else raw_variant,
+            tmpl_path,
+            raw_templates if tmpl_name in raw_templates else raw_variant,
             kind="template",
-            label=variant.template,
-            key=variant.template if variant.template in raw_templates else None,
+            label=tmpl_name,
+            key=tmpl_name if tmpl_name in raw_templates else None,
         )
+
+        def node_path(origin_path):
+            return tmpl_path if owners.get(origin_path) == "template" else path
 
         def expanded_tokens(tokens, token_path=(), raw_path=None, form=None):
             if raw_path is None:
@@ -258,7 +285,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
             for number, token in enumerate(tokens):
                 current = (*token_path, number)
                 origin_path = (*raw_path, number)
-                ref = _ref(path, origins[origin_path], kind=f"{kind}-token",
+                ref = _ref(node_path(origin_path), origins[origin_path], kind=f"{kind}-token",
                            label=f"{rule_id} token " + ".".join(str(i + 1) for i in current))
                 if form is not None:
                     index.ask_form_tokens[(rule_id, form, current)] = ref
@@ -271,19 +298,21 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
 
         expanded_tokens(expanded.get("match", {}).get(sequence, []))
         for number, _ in enumerate(expanded.get("where", [])):
+            wp = ("where", number)
             index.rule_where[(rule_id, number)] = _ref(
-                path, origins[("where", number)], kind=f"{kind}-where",
+                node_path(wp), origins[wp], kind=f"{kind}-where",
                 label=f"{rule_id} where {number + 1}",
             )
         for name, form in expanded.get("alternate_forms", {}).items():
             origin = ("alternate_forms", name)
             index.ask_forms[(rule_id, name)] = _ref(
-                path, origins[origin], kind="ask", label=f"{rule_id} · {name}",
+                node_path(origin), origins[origin], kind="ask", label=f"{rule_id} · {name}",
             )
             expanded_tokens(form["question"], raw_path=(*origin, "question"), form=name)
             for number, _ in enumerate(form.get("where", [])):
+                awp = (*origin, "where", number)
                 index.ask_form_where[(rule_id, name, number)] = _ref(
-                    path, origins[(*origin, "where", number)], kind="ask-where",
+                    node_path(awp), origins[awp], kind="ask-where",
                     label=f"{rule_id} · {name} where {number + 1}",
                 )
 
@@ -530,12 +559,36 @@ def _index_contractions(
             )
 
 
-def index_document(path: Path, raw: Any, doc: Any) -> SourceIndex:
+def _index_templates(
+    index: SourceIndex, path: Path, raw: Any, doc: TemplatesDoc
+) -> None:
+    resolved = str(path.resolve())
+    raw_templates = raw.get("templates", {})
+    for name in doc.templates:
+        if name in raw_templates:
+            index.template_defs[(resolved, name)] = _ref(
+                path,
+                raw_templates,
+                kind="template",
+                label=name,
+                key=name,
+            )
+
+
+def index_document(
+    path: Path,
+    raw: Any,
+    doc: Any,
+    *,
+    imported_template_sources: dict[str, tuple[Path, Any, Any, str]] | None = None,
+) -> SourceIndex:
     """Build source metadata for the document families G2 links into."""
 
     index = SourceIndex()
     if isinstance(doc, RulesDoc):
-        _index_rules(index, path, raw, doc)
+        _index_rules(index, path, raw, doc, imported_template_sources=imported_template_sources)
+    elif isinstance(doc, TemplatesDoc):
+        _index_templates(index, path, raw, doc)
     elif isinstance(doc, LexiconDoc):
         _index_lexicon(index, path, raw, doc)
     elif isinstance(doc, CategoriesDoc):

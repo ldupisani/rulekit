@@ -46,8 +46,9 @@ batches autonomously. Keep implementation and validation proportionate to
 the supplied question's general capability.
 
 1. Trace the supplied question end to end and identify the missing general
-   capability. Reuse existing grammar, category relationships, facts, and
-   consumers; the constitution still forbids question-specific solvers.
+   capability. Reuse existing grammar, category relationships, shared
+   `rulekit/templates@1` libraries (`explore_template_catalog` / `template_imports:`),
+   facts, and consumers; the constitution still forbids question-specific solvers.
 2. Implement the reusable change and add invented analogues, paraphrases, and
    relevant ambiguity/decline boundaries. Keep benchmark prose out of tests.
 3. After implementation, review every new or changed rule for unnecessary

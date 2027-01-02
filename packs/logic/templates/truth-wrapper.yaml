@@ -1,0 +1,45 @@
+format: rulekit/templates@1
+# Shared ask template for impersonal truth-wrapper negative-universal questions
+# across `activities.yaml` and `logic.yaml`
+# ("Is it true that no CLS VERB COMPLEMENT?").
+templates:
+  impersonal-universal-no-ask:
+    kind: ask
+    description: >
+      Impersonal truth-wrapper negative-universal ask
+      ("Is it true that no CLS VERB COMPLEMENT?"), resolving via
+      `universal-verdict` with negative polarity.
+    parameters:
+      subject_class:
+        slot: cls
+        span: true
+        span_blocks: [negation]
+      verb:
+        lit: has
+      complement:
+        slot: pred
+        span: true
+        span_blocks: [negation]
+      temporal_perspective: present
+      cls_key: "{cls}"
+      pred_key: "have {pred}"
+    rule:
+      match:
+        question:
+          - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+          - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
+          - {lit: 'true'}
+          - {role: clause_link}
+          - {lit: 'no'}
+          - {parameter: subject_class}
+          - {parameter: verb}
+          - {parameter: complement}
+      satisfies:
+        wrapper: [subject]
+        expletive: [refers]
+      resolves:
+        consumer: universal-verdict
+        evidence_temporal_perspective: {parameter: temporal_perspective}
+        cls: {parameter: cls_key}
+        pred: {parameter: pred_key}
+        polarity: "false"

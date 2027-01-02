@@ -439,6 +439,7 @@ def lint_project(_project, *, category=None, verbose=False, fail_on_warning=Fals
     from .lint.blast_radius import blast_radius
     from .lint.checks import lint_checks
     from .lint.overlap import lint_overlaps
+    from .lint.templates import lint_templates
 
     reg = _project.registry
     if category:
@@ -447,7 +448,7 @@ def lint_project(_project, *, category=None, verbose=False, fail_on_warning=Fals
             return 2
         print(blast_radius(reg, category).summary())
         return 0
-    findings = lint_overlaps(reg) + lint_checks(reg)
+    findings = lint_overlaps(reg) + lint_checks(reg) + lint_templates(_project.packs)
     if (_project.root / "ask-coverage.yaml").is_file():
         from ruamel.yaml.error import YAMLError
         from .generation.ask_coverage import AskCoverage

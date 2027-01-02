@@ -1,5 +1,8 @@
 format: rulekit/rules@1
 
+template_imports:
+  poss_std: templates/possessive-standards.yaml
+
 # Mass comparisons retain four distinct endpoint contracts: explicit,
 # omitted measure, omitted standard, and possessive standard.
 # Ratio and signed-offset bundles share syntax with their fact values.
@@ -211,35 +214,6 @@ templates:
         - {parameter: offset.consumes}
         - {parameter: ratio.consumes}
 
-  possessive-mass-standard:
-    parameters:
-      offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
-      standard: {slot: std, cat: mass_quantity_noun, possessed: true, number: singular}
-      extra_guards: []
-    rule:
-      phase: read
-      match:
-        sentence:
-          - {slot: who, type: name}
-          - {slot: verb, cat: possession_state}
-          - {parameter: offset.tokens}
-          - {slot: k, type: nonunit_multiplier}
-          - {parameter: standard}
-      where:
-        - {number_compatible: [who, verb]}
-        - distinct_from_owner: {entity: who, possessed: std}
-        - {parameter: extra_guards}
-      satisfies: {parameter: offset.satisfies}
-      emits:
-        - fact: relation
-          subject: '{who}'
-          standard: '{std.owner}'
-          measure: '{std}'
-          factor: k
-          offset: {parameter: offset.value}
-          verb: '{verb}'
-      consumes: {parameter: offset.consumes}
-
 variants:
 
   - id: arithmetic/times-as-much
@@ -384,14 +358,14 @@ variants:
       pp_guards: []
 
   - id: arithmetic/times-as-much-possessive-standard
-    template: possessive-mass-standard
+    template: poss_std/possessive-standard-relation
     description: >
       "Carmela has twice Cecil's money" — the singular mass-noun sibling of times-as-many-possessive-standard. It requires
       a possession-state verb, non-unit multiplier, declared singular `mass_quantity_noun`, and a standard owner distinct
       from the subject. Count possessive standards remain the plural sibling's territory.
 
   - id: arithmetic/affine-times-as-much-possessive-standard
-    template: possessive-mass-standard
+    template: poss_std/possessive-standard-relation
     description: >
       "Ben has 50 less than twice Ana's money" — the singular mass-noun sibling of affine-times-as-many-possessive-standard.
       The two rules are disjoint on declared noun countability and morphology: this rule requires a possessed `mass_quantity_noun`
