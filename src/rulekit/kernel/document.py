@@ -1313,7 +1313,7 @@ def _prior_possessive_owner_candidates(
     return {owner: (target_sentence, target)}
 
 
-def _subject_group(
+def subject_group(
     readings: list[Reading],
     upto: int,
     reg: Registry,
@@ -1410,6 +1410,9 @@ def _subject_group(
     if len(members) == 1 and reg.word_in_category(members[0], "persongroup"):
         return tuple(members), (targets[members[0]],)
     return None
+
+
+_subject_group = subject_group
 
 
 def _anchor_unnamed_possessor(readings, reading, determiner) -> bool:

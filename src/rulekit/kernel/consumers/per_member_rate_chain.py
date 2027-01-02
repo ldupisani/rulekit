@@ -13,7 +13,7 @@ from ..rate_calculation import apply_rate, convert_duration, rate_operands
 from ..predicate_compatibility import predicates_compatible
 
 
-@consumer("per-member-rate-chain")
+@consumer("per-member-rate-chain", batch_kinds=(), fact_kinds=("Quantity", "Rate"))
 def per_member_rate_chain(ctx: ConsumerContext):
     def decline(reason):
         return Answer("decline", None, reason)

@@ -23,7 +23,7 @@ def _source_phrase(reading, span):
     return Unit(-1, words).written.strip()
 
 
-@consumer("event-attribution")
+@consumer("event-attribution", batch_kinds=(), fact_kinds=("Quantity", "VerbalRelation"))
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

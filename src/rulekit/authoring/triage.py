@@ -8,6 +8,8 @@ from typing import Any
 from ..data.project import Project
 from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..kernel.engine import solve
+from ..kernel.model import BatchEvidence
+from ..kernel.patterns import _FACT_CLASSES, is_batch_fact
 from ..kernel.source_coverage import uncovered_units
 from .evidence_usage import batch_routes, declared_asks, fact_reachability_index, same_expected
 from .similarity import align_reading_to_rules
@@ -217,6 +219,7 @@ def triage_passage(
             "type": type(f).__name__,
             "source": f.provenance.source,
             "kind": getattr(f, "kind", None),
+            "credited": isinstance(f, BatchEvidence) and f.key() in result.log.consumed_batch_keys,
         }
         for f in result.store.facts
     ]
@@ -227,21 +230,24 @@ def triage_passage(
     dead_emitted: list[str] = []
     for ef in emitted_facts:
         # Map class name back to YAML fact name
-        fname = next((k for k, cls in _FACT_CLASSES_MAP().items() if cls.__name__ == ef["type"]), ef["type"].lower())
-        if fname == "batch_evidence" and ef["kind"]:
+        fname = next((k for k, cls in _FACT_CLASSES.items() if cls.__name__ == ef["type"]), ef["type"].lower())
+        paths = routes.get(ef["kind"], []) if is_batch_fact(fname) else []
+        if is_batch_fact(fname) and ef["kind"]:
             asks_for = reach.get(f"batch:{ef['kind']}", [])
-            label = f"batch_evidence(kind={ef['kind']})"
+            label = f"{fname}(kind={ef['kind']})"
         else:
             asks_for = reach.get(fname, [])
             label = fname
         examples = declared.get(ef["source"], [])
-        if not asks_for and not examples and not coverage_error:
+        if not asks_for and not paths and not examples and not coverage_error:
             dead_emitted.append(label)
         fact_query_summary.append({
             "fact": label,
             "source": ef["source"],
             "querying_ask_count": len(asks_for),
-            "evidence_routes": routes.get(ef["kind"], []) if fname == "batch_evidence" else [],
+            "evidence_routes": paths,
+            "observed_asks": [matched_ask_id] if matched_ask_id and ef["credited"] else [],
+            "check_only": bool(paths) and not asks_for,
             "declared_asks": examples,
             "sample_asks": asks_for[:4],
         })
@@ -454,8 +460,3 @@ def triage_passage(
         "closest_shared_templates": closest_shared_templates,
         "scaffold": scaffold,
     }
-
-
-def _FACT_CLASSES_MAP():
-    from ..kernel.patterns import _FACT_CLASSES
-    return _FACT_CLASSES

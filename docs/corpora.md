@@ -54,7 +54,7 @@ and prices each day, recorded in the answer as
 This approval permits retaining $574 despite this item's raw `DECL→WRONG`
 transition. It does not reclassify the raw benchmark outcome as correct or
 authorize exceptions on protected TEST. The calculation uses the general
-[partition account](../src/rulekit/kernel/consumers/partitioned_account.py),
+[partition account](../src/rulekit/domains/arithmetic/quantities/partitioned_account.py),
 with invented repeated-price and scope boundaries in the
 [resource composition tests](../tests/test_resource_batch_compositions.py).
 No item-specific solver or judging override is applied.

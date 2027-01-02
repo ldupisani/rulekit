@@ -41,7 +41,7 @@ include rate chains, scheduled durations, successive process rates, resource
 balances, ordered batches, and mixture ledgers.
 
 Implementation: [rate calculations](../src/rulekit/kernel/rate_calculation.py),
-[duration consumers](../src/rulekit/kernel/consumers/composed_duration.py),
+[duration consumers](../src/rulekit/domains/arithmetic/rates/composed_duration.py),
 [resource accounting](../src/rulekit/kernel/resource_accounting.py), and
 [consumer registry](../src/rulekit/kernel/consumers/__init__.py).
 
@@ -92,7 +92,7 @@ accumulated stock cannot silently become a fraction of the latest acquisition.
 
 Implementation: [outcome rules](../packs/arithmetic/rules/batch-outcomes.yaml),
 [acquisition rules](../packs/arithmetic/rules/acquired-batches.yaml), and
-[batch consumer](../src/rulekit/kernel/consumers/batch_outcomes.py).
+[batch consumer](../src/rulekit/domains/arithmetic/quantities/batch_outcomes.py).
 Executable examples and boundaries: [ordered outcomes](../tests/test_batch_outcomes.py)
 and [acquisitions](../tests/test_acquired_batches.py).
 
@@ -122,7 +122,7 @@ does not assume equal contents for unknown holders. Ask applicability requires
 typed prefix evidence, so ordinary indexed holdings keep their existing route.
 
 Implementation: [holder rules](../packs/arithmetic/rules/holder-remainder.yaml)
-and [holder consumer](../src/rulekit/kernel/consumers/holder_remainder.py).
+and [holder consumer](../src/rulekit/domains/arithmetic/quantities/holder_remainder.py).
 Executable examples, including collective versus per-holder totals:
 [holder-remainder tests](../tests/test_holder_remainder.py).
 
@@ -287,7 +287,7 @@ Invented [paraphrases](glossary.md#paraphrase), nonfood analogues, and decline b
 [fractional resource references](../tests/test_fractional_resource_references.py).
 
 Implementation: [fractional use grammar](../packs/arithmetic/rules/fractional-resource-use.yaml)
-and [fractional resource composition](../src/rulekit/kernel/consumers/fractional_resource_remainder.py).
+and [fractional resource composition](../src/rulekit/domains/arithmetic/quantities/fractional_resource_remainder.py).
 
 ## Category inventory percentages
 
@@ -348,7 +348,7 @@ subtraction. Capability, negation and duration bounds do not establish an
 exact completed total.
 
 Implementation: [process grammar](../packs/arithmetic/rules/process-parts.yaml)
-and [duration remainder](../src/rulekit/kernel/consumers/process_part_remainder.py).
+and [duration remainder](../src/rulekit/domains/arithmetic/quantities/process_part_remainder.py).
 
 An explicit unchanged-pace continuation supports a separate duration
 [projection](glossary.md#recall-and-projection) from a timed first component. The partition must state equal
@@ -362,7 +362,7 @@ these conditions hold and is never stored as an observed general rate or
 completed whole duration.
 
 Implementation: [projection grammar](../packs/arithmetic/rules/uniform-processes.yaml)
-and [equal-part projection](../src/rulekit/kernel/consumers/uniform_partition_duration.py).
+and [equal-part projection](../src/rulekit/domains/arithmetic/rates/uniform_partition_duration.py).
 [Paraphrases](glossary.md#paraphrase), generated surfaces and ambiguity boundaries are covered in
 [projection tests](../tests/test_uniform_partition_duration.py).
 
@@ -386,7 +386,7 @@ without repeating its number. Calculation and determination activities preserve
 the same inquiry scope without asserting a computed result or another receipt.
 
 Implementation: [population rate grammar](../packs/arithmetic/rules/population-rates.yaml)
-and [weighted amounts](../src/rulekit/kernel/consumers/population_rate_total.py).
+and [weighted amounts](../src/rulekit/domains/arithmetic/rates/population_rate_total.py).
 
 Invented examples, [paraphrases](glossary.md#paraphrase) and ambiguity boundaries for these compositions
 live in [partitioned resource tests](../tests/test_partitioned_resource_questions.py).
@@ -413,7 +413,7 @@ live in
 [partitioned resource tests](../tests/test_partitioned_resource_questions.py).
 
 Implementation: [period grammar](../packs/arithmetic/rules/periodic-resource-balances.yaml)
-and [acquisition balance](../src/rulekit/kernel/consumers/periodic_resource_balance.py).
+and [acquisition balance](../src/rulekit/domains/arithmetic/rates/periodic_resource_balance.py).
 
 ## Reconstructing equal container contents
 
@@ -425,7 +425,7 @@ agree; discrete contents must divide into whole counts. Equal contents are
 required evidence and are never inferred merely from identical containers.
 
 Implementation: [distribution rules](../packs/arithmetic/rules/equal-content-distribution.yaml)
-and [uniform contents](../src/rulekit/kernel/consumers/uniform_content_distribution.py).
+and [uniform contents](../src/rulekit/domains/arithmetic/quantities/uniform_content_distribution.py).
 
 ## Allocation roles and equal shares
 
@@ -449,7 +449,7 @@ actors unresolved.
 
 Implementation: [recipient categories](../packs/core-english/categories/distribution.yaml),
 [allocation grammar](../packs/arithmetic/rules/resource-distribution.yaml), and
-[uniform distribution](../src/rulekit/kernel/consumers/uniform_content_distribution.py).
+[uniform distribution](../src/rulekit/domains/arithmetic/quantities/uniform_content_distribution.py).
 Executable examples and boundaries: [measured resources and allocations](../tests/test_measured_resources_and_allocations.py).
 
 ## Package quotes and expenditure comparisons
@@ -489,7 +489,7 @@ that reference. An exception separated from the loss by another event is not
 silently assigned back to the loss.
 
 Implementation: [resource remainder rules](../packs/arithmetic/rules/resource-remainders.yaml)
-and [stored resource loss](../src/rulekit/kernel/consumers/stored_resource_loss.py).
+and [stored resource loss](../src/rulekit/domains/arithmetic/rates/stored_resource_loss.py).
 Executable analogues, [paraphrases](glossary.md#paraphrase), and decline boundaries for these families:
 [resource composition tests](../tests/test_resource_composition_families.py) and
 [alternate phrasings](../tests/test_resource_alternate_phrasings.py).
@@ -510,7 +510,7 @@ An explicit [projection](glossary.md#recall-and-projection) [span](glossary.md#t
 Its work duration remains an ordinary `Quantity` for existing duration queries.
 
 Implementation: [scoped rate grammar](../packs/arithmetic/rules/scoped-rates.yaml)
-and [component totals](../src/rulekit/kernel/consumers/scoped_rate_total.py).
+and [component totals](../src/rulekit/domains/arithmetic/rates/scoped_rate_total.py).
 
 ## Attendance across separate schedules
 
@@ -531,7 +531,7 @@ because it precedes a question. Total markers retain their permitted
 prepositions, including “in total.”
 
 Implementation: [event schedules](../packs/arithmetic/rules/event-schedules.yaml)
-and [attendance duration](../src/rulekit/kernel/consumers/schedule_attendance.py).
+and [attendance duration](../src/rulekit/domains/arithmetic/rates/schedule_attendance.py).
 
 ## Measured residual holder shares
 
@@ -549,7 +549,7 @@ present. A zero residual fixes every remaining nonnegative amount at zero.
 Material varieties and compatible mass or volume conversions stay in the account.
 
 Implementation: [measured partitions](../packs/arithmetic/rules/measured-holder-partitions.yaml)
-and [uniform distributions](../src/rulekit/kernel/consumers/uniform_content_distribution.py).
+and [uniform distributions](../src/rulekit/domains/arithmetic/quantities/uniform_content_distribution.py).
 
 ## Recurring minimums and carried shortfalls
 
@@ -576,7 +576,7 @@ observation. If several periods match the condition, the question must select
 one. The result is the shortfall for that period, capped at zero.
 
 Implementation: [performance goals](../packs/arithmetic/rules/performance-goals.yaml)
-and [carried shortfalls](../src/rulekit/kernel/consumers/recurring_goal_shortfall.py).
+and [carried shortfalls](../src/rulekit/domains/arithmetic/rates/recurring_goal_shortfall.py).
 
 ## Closed source contributions
 
@@ -598,7 +598,7 @@ basis. A [possessive](glossary.md#possessive-and-possessor) quantity question mu
 dimension; malformed possessives do not supply that reference.
 
 Implementation: [source contribution grammar](../packs/arithmetic/rules/source-contributions.yaml)
-and [source conservation](../src/rulekit/kernel/consumers/source_contribution_remainder.py).
+and [source conservation](../src/rulekit/domains/arithmetic/quantities/source_contribution_remainder.py).
 
 Invented examples, [paraphrases](glossary.md#paraphrase), generation and ambiguity boundaries for these
 families live in [scoped composition tests](../tests/test_scoped_schedule_compositions.py)
@@ -625,7 +625,7 @@ be conflated. [Paraphrase tests](../tests/test_share_component_paraphrases.py)
 cover animals and manufactured objects, with those boundaries.
 
 Implementation: [account grammar](../packs/arithmetic/rules/weighted-accounts.yaml)
-and [weighted totals](../src/rulekit/kernel/consumers/weighted_account.py).
+and [weighted totals](../src/rulekit/domains/arithmetic/accounts/weighted_account.py).
 
 ## Projected installment balances
 
@@ -636,7 +636,7 @@ additional deposit, and complete payment periods. Conflicting buyers, extra
 charges, incompatible currencies or periods, and overpayment decline.
 
 Implementation: [installment grammar](../packs/arithmetic/rules/installment-accounts.yaml)
-and [projected settlement](../src/rulekit/kernel/consumers/installment_balance.py).
+and [projected settlement](../src/rulekit/domains/arithmetic/accounts/installment_balance.py).
 
 ## Named ratio shares and personal depletion
 
@@ -657,7 +657,7 @@ The ratio [consumer](glossary.md#consumer) participates in ask selection only wh
 exists, so these remainder surfaces also retain ordinary stock-account answers.
 
 Implementation: [share grammar](../packs/arithmetic/rules/named-share-balances.yaml)
-and [personal balances](../src/rulekit/kernel/consumers/ratio_holder_remainder.py).
+and [personal balances](../src/rulekit/domains/arithmetic/quantities/ratio_holder_remainder.py).
 
 ## Required rates over a final interval
 
@@ -673,7 +673,7 @@ named participant enumeration also retain the generator's span-realization
 boundary.
 
 Implementation: [progress grammar](../packs/arithmetic/rules/completion-rates.yaml)
-and [required-rate mean](../src/rulekit/kernel/consumers/mean_required_rate.py).
+and [required-rate mean](../src/rulekit/domains/arithmetic/rates/mean_required_rate.py).
 [Paraphrases](glossary.md#paraphrase), other contexts and decline boundaries for these families live in
 [composition tests](../tests/test_payment_progress_compositions.py).
 
@@ -726,8 +726,8 @@ A price quote alone leaves payment open. A sales cash account combines actual
 sales and supplemental receipts, then subtracts explicit deposits from
 cash on hand. Those deposits remain owned assets, so the result is not net worth.
 
-Implementation: [activity accounts](../src/rulekit/kernel/consumers/named_activity_cost.py)
-and [cash transfers](../src/rulekit/kernel/consumers/cash_transaction_balance.py).
+Implementation: [activity accounts](../src/rulekit/domains/arithmetic/pricing/named_activity_cost.py)
+and [cash transfers](../src/rulekit/domains/arithmetic/accounts/cash_transaction_balance.py).
 
 ## Relative inventories and measured partitions
 
@@ -747,8 +747,8 @@ the unit being measured. Known and relatively stated members must exhaust the
 initial ordinal prefix; an explicitly equal remaining group shares the residual.
 Population counts, measurement units and the requested remaining group must agree.
 
-Implementation: [relative inventories](../src/rulekit/kernel/consumers/relative_item_total.py)
-and [participant outcomes](../src/rulekit/kernel/consumers/participant_outcome_remainder.py).
+Implementation: [relative inventories](../src/rulekit/domains/arithmetic/accounts/relative_item_total.py)
+and [participant outcomes](../src/rulekit/domains/arithmetic/quantities/participant_outcome_remainder.py).
 
 ## Capacity, projections and counted distributions
 
@@ -758,7 +758,7 @@ Question-local conditions carry the ask, span, role, status and resolved
 references. They stay within the question. No intermediate result or
 hypothetical action becomes an observed fact in the story.
 
-* [Adjusted work rates](../src/rulekit/kernel/consumers/adjusted_unit_rate.py)
+* [Adjusted work rates](../src/rulekit/domains/arithmetic/rates/adjusted_unit_rate.py)
   combine both earnings and duration for one worker and work period. For
   example, earning 40 in five hours and adding 16 for two additional hours
   leaves the rate at eight. The proof still has to account for both changes.
@@ -770,7 +770,7 @@ hypothetical action becomes an observed fact in the story.
   applies once. Per-container counts apply to each member. An unmarked count
   across several containers records the uniformity assumption. Equal sharing
   applies only under the local policy.
-* [Earnings projections](../src/rulekit/kernel/consumers/quantity_projection.py)
+* [Earnings projections](../src/rulekit/domains/arithmetic/rates/quantity_projection.py)
   connect the work schedule, elapsed periods, retained earnings and quoted
   purchase to one buyer. An undated budget conversion cites its assumption.
   A holding and a price alone follow a separate balance contract.
@@ -798,9 +798,9 @@ individual packaged units use one unit per listed recipient. The answer reports
 this roster and serving interpretation. An explicit serving quantity overrides
 it. Other missing serving requirements request clarification; insufficient stock declines.
 
-Implementation: [container state](../src/rulekit/kernel/consumers/container_content_state.py),
-[measurement projection](../src/rulekit/kernel/consumers/projected_measured_state.py),
-and [unit distribution](../src/rulekit/kernel/consumers/unit_distribution.py).
+Implementation: [container state](../src/rulekit/domains/arithmetic/accounts/container_content_state.py),
+[measurement projection](../src/rulekit/domains/arithmetic/rates/projected_measured_state.py),
+and [unit distribution](../src/rulekit/domains/arithmetic/quantities/unit_distribution.py).
 [Paraphrases](glossary.md#paraphrase) and ambiguity boundaries live in
 [composition regressions](../tests/test_composed_quantity_accounts.py).
 
@@ -829,7 +829,7 @@ Patterns requiring a previously resolved [possessor](glossary.md#possessive-and-
 for standalone generation until their antecedent context can be realized.
 
 Implementation: [affine constraints](../src/rulekit/kernel/affine_graph.py),
-[scoped comparisons](../src/rulekit/kernel/consumers/scoped_comparison.py),
+[scoped comparisons](../src/rulekit/domains/arithmetic/quantities/scoped_comparison.py),
 and [reference projections](../src/rulekit/kernel/reference_bindings.py).
 
 ## Dependent stocks and reporting periods
@@ -854,7 +854,7 @@ repeat a relationship over additional unstated periods. Existing commercial
 basket counts can supply the same observed event count through a checked local
 view. Their original evidence and accounting identity remain intact.
 
-Implementation: [dependent quantity totals](../src/rulekit/kernel/consumers/dependent_quantity_total.py)
+Implementation: [dependent quantity totals](../src/rulekit/domains/arithmetic/quantities/dependent_quantity_total.py)
 and [source footprints](../src/rulekit/kernel/source_coverage.py).
 
 ## Included blocks, measured quotes and available capacity
@@ -877,9 +877,9 @@ units. [Ordinal](glossary.md#cardinal-and-ordinal) exclusions must fall within t
 explicit site owner. Available assignments also require explicit vacancy evidence; identical units alone do
 not establish vacancy. A request for a qualified subset needs its own evidence.
 
-Implementation: [threshold blocks](../src/rulekit/kernel/consumers/threshold_block_total.py),
-[measured values](../src/rulekit/kernel/consumers/measured_value_account.py),
-and [grouped availability](../src/rulekit/kernel/consumers/grouped_availability.py).
+Implementation: [threshold blocks](../src/rulekit/domains/arithmetic/pricing/threshold_block_total.py),
+[measured values](../src/rulekit/domains/arithmetic/accounts/measured_value_account.py),
+and [grouped availability](../src/rulekit/domains/arithmetic/quantities/grouped_availability.py).
 Invented analogues, [paraphrases](glossary.md#paraphrase) and refusal boundaries live in
 [scoped composition tests](../tests/test_scoped_quantity_compositions.py).
 
@@ -906,7 +906,7 @@ An equal-face-value coin exchange preserves the initial value before a stated
 subset is revalued. Ordinary coins retain face value, and both the exchange and
 subset must contain whole coins. The [exchange valuation reader](../packs/arithmetic/rules/exchange-valuations.yaml)
 accepts named and pronominal owners through the same possessed noun. Its
-[consumer](../src/rulekit/kernel/consumers/exchange_valuation.py) checks
+[consumer](../src/rulekit/domains/arithmetic/pricing/exchange_valuation.py) checks
 the owner, the whole holding, the order of the events and the currency.
 An explicit exchange can establish the holding directly. An intention
 requires a single earlier holding and a later discovery on return by the
@@ -921,14 +921,14 @@ section recovered from its exhaustive remaining list. Container, item, section,
 recipient and currency identities are checked before arithmetic; unrelated
 holdings, overlapping identities, incompatible units and unread changes decline.
 
-Implementation: [calendar resources](../src/rulekit/kernel/consumers/calendar_resource_total.py),
-[adjusted rates](../src/rulekit/kernel/consumers/adjusted_unit_rate.py),
+Implementation: [calendar resources](../src/rulekit/domains/arithmetic/rates/calendar_resource_total.py),
+[adjusted rates](../src/rulekit/domains/arithmetic/rates/adjusted_unit_rate.py),
 [output extents](../src/rulekit/kernel/consumers/composite_output_duration.py),
-[measured quotes](../src/rulekit/kernel/consumers/measured_quote_total.py),
-[calibrated resources](../src/rulekit/kernel/consumers/calibrated_resource_value.py),
-[exchange valuation](../src/rulekit/kernel/consumers/exchange_valuation.py),
-[recipient stock](../src/rulekit/kernel/consumers/recipient_stock_reconstruction.py),
-and [section stock](../src/rulekit/kernel/consumers/section_stock_reconstruction.py).
+[measured quotes](../src/rulekit/domains/arithmetic/pricing/measured_quote_total.py),
+[calibrated resources](../src/rulekit/domains/arithmetic/pricing/calibrated_resource_value.py),
+[exchange valuation](../src/rulekit/domains/arithmetic/pricing/exchange_valuation.py),
+[recipient stock](../src/rulekit/domains/arithmetic/accounts/recipient_stock_reconstruction.py),
+and [section stock](../src/rulekit/domains/arithmetic/accounts/section_stock_reconstruction.py).
 Invented examples and refusal boundaries live in the
 [quantity account tests](../tests/test_calendar_and_quantity_accounts.py).
 
@@ -1033,12 +1033,12 @@ declared calendar groups. Missing or duplicate days, dependency cycles and
 contradictory maximum-day claims decline. Approximate inputs produce a reported
 estimate.
 
-Implementation: [partitions](../src/rulekit/kernel/consumers/partitioned_account.py),
+Implementation: [partitions](../src/rulekit/domains/arithmetic/quantities/partitioned_account.py),
 [quantity ratios](../src/rulekit/kernel/quantity_ratios.py),
 [quantity plans](../src/rulekit/kernel/consumers/unit_plan.py),
-[scoped capacities](../src/rulekit/kernel/consumers/scoped_capacity_balance.py),
-[reporting accounts](../src/rulekit/kernel/consumers/activity_account.py), and
-[calendar quantities](../src/rulekit/kernel/calendar_amounts.py).
+[scoped capacities](../src/rulekit/domains/arithmetic/quantities/scoped_capacity_balance.py),
+[reporting accounts](../src/rulekit/domains/arithmetic/accounts/activity_account.py), and
+[calendar quantities](../src/rulekit/domains/arithmetic/rates/calendar_amounts.py).
 Invented examples, alternative wording and refusal boundaries live in
 [resource composition tests](../tests/test_resource_batch_compositions.py).
 

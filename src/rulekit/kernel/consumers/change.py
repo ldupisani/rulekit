@@ -14,7 +14,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("change", time_scoped=True)
+@consumer("change", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Discount", "Expenditure", "Predication", "Price", "Quantity"),
+)
 def change(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

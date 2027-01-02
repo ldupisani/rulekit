@@ -6,7 +6,10 @@ from ..evaluate import evaluate
 from . import ConsumerContext, consumer
 
 
-@consumer("list-statistic")
+@consumer("list-statistic",
+    batch_kinds=("value-list",),
+    fact_kinds=("Declaration",),
+)
 def list_statistic(ctx: ConsumerContext):
     from ..answer import Answer
 

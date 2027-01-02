@@ -16,6 +16,8 @@ from .recurrence import RecurringSchedule
     "periodic-activity-duration-rate",
     applicable=when_any_batch("periodic-session-schedule"),
     batch_kinds=("periodic-session-schedule",),
+    fact_kinds=(),
+    applicable_kinds=("periodic-session-schedule",),
 )
 def resolve_periodic_activity_duration_rate(ctx) -> Answer:
     """Total activity duration over a requested period from frequency × session duration."""
@@ -62,6 +64,7 @@ def resolve_periodic_activity_duration_rate(ctx) -> Answer:
         "practice-schedule-constraint",
         "target-age-deadline",
     ),
+    fact_kinds=(),
 )
 def resolve_required_daily_hours_under_schedule(ctx) -> Answer:
     """Required daily hours to meet a total mastery goal across an age span and weekly/vacation schedule."""
@@ -137,6 +140,7 @@ def resolve_required_daily_hours_under_schedule(ctx) -> Answer:
         "quota-target-in-duration",
         "quota-target-obligation",
     ),
+    fact_kinds=(),
 )
 def resolve_required_remaining_rate(ctx) -> Answer:
     """Required per-period rate to complete remaining quota."""
@@ -242,6 +246,8 @@ def resolve_required_remaining_rate(ctx) -> Answer:
     "weekly-venue-duration",
     applicable=when_any_batch("venue-visit-frequency"),
     batch_kinds=("session-day-duration", "session-day-fractional-addon", "venue-visit-frequency"),
+    fact_kinds=(),
+    applicable_kinds=("venue-visit-frequency",),
 )
 def resolve_weekly_venue_duration(ctx) -> Answer:
     """Weekly venue duration from visit frequency × (base session + fractional add-on)."""
@@ -362,7 +368,7 @@ def resolve_weekly_venue_duration(ctx) -> Answer:
     )
 
 
-@consumer("sets-reps-total", batch_kinds=("planned-sets-reps", "set-rep-adjustment"))
+@consumer("sets-reps-total", batch_kinds=("planned-sets-reps", "set-rep-adjustment"), fact_kinds=())
 def resolve_sets_reps_total(ctx) -> Answer:
     """Counted sets × reps per set +/- single-set adjustment."""
     asked_reps = ctx.query["measure"]

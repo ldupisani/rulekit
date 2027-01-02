@@ -5,7 +5,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("partition-percentage", time_scoped=True)
+@consumer("partition-percentage", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("PartitionQuantity", "Quantity"),
+)
 def partition_percentage(ctx: ConsumerContext):
     """Return ``100 * subset / total`` for one exact partition fact.
 
@@ -88,7 +91,7 @@ def partition_percentage(ctx: ConsumerContext):
     )
 
 
-@consumer("enumerated-category-percentage")
+@consumer("enumerated-category-percentage", batch_kinds=(), fact_kinds=("Quantity",))
 def enumerated_category_percentage(ctx):
     """A document-local inventory or explicit total, without closing its taxonomy."""
     from collections import Counter, defaultdict

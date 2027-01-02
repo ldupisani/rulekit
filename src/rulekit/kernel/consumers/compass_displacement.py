@@ -13,7 +13,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("compass-displacement", time_scoped=True, batch_kinds=("compass-leg",))
+@consumer("compass-displacement", time_scoped=True, batch_kinds=("compass-leg",), fact_kinds=())
 def compass_displacement(ctx: ConsumerContext):
     from ..answer import Answer
     from ..dimensions import conversion_factor

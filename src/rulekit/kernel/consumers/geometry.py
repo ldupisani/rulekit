@@ -135,7 +135,10 @@ def _from_measurement(ctx, shape, quantity):
     return _property_answer(ctx, shape, quantity, inputs, row.measure, source=row)
 
 
-@consumer("geometry")
+@consumer("geometry",
+    batch_kinds=("circle-measure", "rectangle-area", "regular-polygon-side", "right-triangle-legs"),
+    fact_kinds=("Predication", "Quantity", "VerbalRelation"),
+)
 def geometry(ctx: ConsumerContext):
     shape, quantity = ctx.query.get("shape"), ctx.query.get("quantity")
     if ctx.query.get("from_premises") == "true":

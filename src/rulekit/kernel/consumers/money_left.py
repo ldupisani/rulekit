@@ -16,6 +16,8 @@ from . import ConsumerContext, consumer
 @consumer(
     "money-left",
     time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Predication", "Quantity", "Relation", "ResourceAllocation", "ResourceBalance"),
 )
 def money_left(ctx: ConsumerContext):
     from ..answer import Answer

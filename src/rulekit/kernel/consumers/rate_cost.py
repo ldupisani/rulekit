@@ -11,7 +11,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("rate-cost")
+@consumer("rate-cost", batch_kinds=(), fact_kinds=())
 def rate_cost(ctx: ConsumerContext):
     from ..answer import Answer
 

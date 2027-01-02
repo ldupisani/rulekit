@@ -15,7 +15,10 @@ from ..models.logic import predicate_fields, predicate_key, predicate_supports, 
 from . import ConsumerContext, consumer
 
 
-@consumer("existential-verdict", time_scoped=True)
+@consumer("existential-verdict", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "Existential", "GroupClaim", "Quantified"),
+)
 def existential_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 

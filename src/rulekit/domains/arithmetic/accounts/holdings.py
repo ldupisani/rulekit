@@ -146,6 +146,7 @@ def resolve_denominated_cash_difference(ctx, a: str, b: str, measure: str) -> An
         "measure-unit-price",
         "purchase-change-remaining",
     ),
+    fact_kinds=("Quantity",),
 )
 def resolve_cash_change_consumption_rate(ctx) -> Answer:
     """Derive average periodic consumption from (cash - change) / unit_price / duration."""

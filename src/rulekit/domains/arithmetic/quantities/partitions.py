@@ -77,6 +77,7 @@ def _is_binary_complement(reg, cls_a: str, cls_b: str) -> bool:
 @consumer(
     "complement-class-count",
     batch_kinds=("cohort-subset-count", "cohort-total-count", "fleet-count", "fleet-unit-capacity"),
+    fact_kinds=("Quantity",),
 )
 def resolve_complement_class_count(ctx) -> Answer:
     """Fleet or population total minus one named binary complement class."""
@@ -214,6 +215,7 @@ def resolve_partition_class_difference(ctx) -> Answer | None:
         "fleet-unit-capacity",
         "promotion-seller",
     ),
+    fact_kinds=("PartitionQuantity", "Quantity"),
 )
 def resolve_cohort_class_count(ctx) -> Answer:
     """Count of one named or remainder class in a fractionally partitioned total."""
@@ -238,6 +240,7 @@ def resolve_cohort_class_count(ctx) -> Answer:
         "ratio-part",
         "subgroup-shared-pool",
     ),
+    fact_kinds=("Quantity", "RatioQuantity"),
 )
 def resolve_ratio_subgroup_share(ctx) -> Answer:
     """Equal currency share per member of a ratio-defined subgroup."""
@@ -304,6 +307,11 @@ def resolve_ratio_subgroup_share(ctx) -> Answer:
         "labeled-group-cohort",
         "labeled-group-offset",
         "labeled-group-percent",
+        "labeled-group-rest",
+    ),
+    fact_kinds=("Relation",),
+    applicable_kinds=(
+        "labeled-group-cohort", "labeled-group-offset", "labeled-group-percent",
         "labeled-group-rest",
     ),
 )

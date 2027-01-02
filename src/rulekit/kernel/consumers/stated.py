@@ -36,7 +36,10 @@ def scoped_measurements(ctx, kind, *, entity=None):
     return rows
 
 
-@consumer("stated-recipients", time_scoped=True)
+@consumer("stated-recipients", time_scoped=True,
+    batch_kinds=("transfer-audience",),
+    fact_kinds=("Quantity",),
+)
 def recipients(ctx):
     q = ctx.query
     if unscoped(ctx):
@@ -85,11 +88,19 @@ def has_measurement(store):
     return any(_measurement(row) for row in store.facts)
 
 
-@consumer("stated-measure", applicable=has_measurement, time_scoped=True)
+@consumer("stated-measure", applicable=has_measurement, time_scoped=True,
+    batch_kinds=("content-opening-amount", "measured-item-amount"),
+    fact_kinds=(
+        "MeasuredComponent", "MeasuredContentChange", "Predication", "Quantity",
+        "RegionEvidence", "VerbalRelation",
+    ),
+    guard_kinds=("measured-item-relative",),
+    applicable_kinds=("content-opening-amount", "measured-item-amount"),
+)
 def measured(ctx):
     if any(b.kind == "measured-item-relative" for b in ctx.store.by_kind(BatchEvidence)):
-        from .measured_quote_total import order_line
-        return order_line(ctx, "amount")
+        from . import project_from
+        return project_from("stated-measure", ctx, "amount", role="order-line")
     if unscoped(ctx):
         return decline("the measured event has an unresolved restriction")
     actor = ctx.query_reference("actor")
@@ -126,7 +137,7 @@ def measured(ctx):
         )
     ):
         from dataclasses import replace
-        from .container_content_state import consume as container_state_consume
+        from . import project_from
 
         sub_query = dict(ctx.query)
         sub_query.pop("actor", None)
@@ -138,7 +149,7 @@ def measured(ctx):
             new_slots = {k: v for k, v in sub_match.slots.items() if k != "actor"}
             new_slots["container"] = sub_match.slots["actor"]
             sub_match = replace(sub_match, slots=new_slots)
-        return container_state_consume(replace(ctx, query=sub_query, match=sub_match))
+        return project_from("stated-measure", replace(ctx, query=sub_query, match=sub_match), role="contents")
     from ..model import Predication, VerbalRelation
 
     counted_change_sentences = (
@@ -227,7 +238,7 @@ def measured(ctx):
     return stated(ctx, row, row.value, "measurement", unit=unit, factor=factor)
 
 
-@consumer("stated-goal", time_scoped=True)
+@consumer("stated-goal", time_scoped=True, batch_kinds=(), fact_kinds=("Goal",))
 def goal(ctx):
     q = ctx.query
     if unscoped(ctx):
@@ -245,7 +256,10 @@ def goal(ctx):
     return stated(ctx, row, row.value, "goal", unit=row.measure)
 
 
-@consumer("stated-budget", time_scoped=True)
+@consumer("stated-budget", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Predication", "Quantity", "ResourceAllocation", "ResourceBalance", "VerbalRelation"),
+)
 def budget(ctx):
     q = ctx.query
     if unscoped(ctx) or not q.get("entity"):
@@ -274,7 +288,9 @@ def budget(ctx):
     return stated(ctx, row, row.value, "budget", unit=row.measure)
 
 
-@consumer("container-capacity", time_scoped=True, batch_kinds=("container-capacity",))
+@consumer("container-capacity", time_scoped=True, batch_kinds=("container-capacity",),
+    fact_kinds=("GroupTotal", "Quantity"),
+)
 def container_capacity(ctx):
     """Read the maximum for the identified individual or whole population."""
     from ..model import GroupTotal

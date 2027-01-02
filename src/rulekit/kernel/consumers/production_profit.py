@@ -22,7 +22,7 @@ def compatible_products(reg, items):
     return len(families) == 1
 
 
-@consumer("production-profit")
+@consumer("production-profit", batch_kinds=(), fact_kinds=("CommercialTerm", "Rate"))
 def consume(ctx):
     from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 

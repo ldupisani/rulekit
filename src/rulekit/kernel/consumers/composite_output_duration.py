@@ -15,7 +15,7 @@ from ..rate_calculation import apply_rate, rate_operands, convert_duration
 from ..evaluate import evaluate
 
 
-@consumer("composite-output-duration")
+@consumer("composite-output-duration", batch_kinds=(), fact_kinds=("Rate",))
 def consume(ctx):
     rates = ctx.store.by_kind(Rate)
     if (

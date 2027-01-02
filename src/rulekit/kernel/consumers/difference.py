@@ -14,7 +14,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("difference", time_scoped=True)
+@consumer("difference", time_scoped=True,
+    batch_kinds=("joint-relative", "joint-share", "joint-total"),
+    fact_kinds=("FractionQuantity", "Predication", "Quantity", "QuantityEventContext", "Relation"),
+)
 def difference(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

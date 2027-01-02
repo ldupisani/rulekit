@@ -12,7 +12,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("temperature-convert")
+@consumer("temperature-convert",
+    batch_kinds=("stated-temperature",),
+    fact_kinds=(),
+)
 def temperature_convert(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

@@ -20,7 +20,7 @@ from ..data.packs import LoadedPack, PackError, _resolve_template_imports, parse
 from ..data.project import Project
 from ..data.rule_templates import expand_rule_template, match_rule_against_template
 from ..data.schemas import AskRule, PatternRule, RulesDoc, TemplateVariant, TemplatesDoc
-from ..kernel.patterns import SKIPPABLE_SENSES
+from ..kernel.patterns import SKIPPABLE_SENSES, is_batch_fact
 from ..lint.blast_radius import _rule_gates
 from ..lint.checks import _all_tokens, _known_kernel_batch_kinds
 from ..lint.templates import (
@@ -228,14 +228,14 @@ def _rule_hygiene_issues(
     else:
         known_batch = _known_kernel_batch_kinds()
         for emit in rule.emits:
-            if emit.fact != "batch_evidence":
+            if not is_batch_fact(emit.fact):
                 continue
             bkind = emit.fields.get("kind")
             if isinstance(bkind, str) and bkind and not bkind.startswith("{") and bkind not in known_batch:
                 issues.append({
                     "level": "error",
                     "code": "batch-evidence-unknown-kind",
-                    "message": f"batch_evidence kind {bkind!r} is not recognized by any consumer.",
+                    "message": f"{emit.fact} kind {bkind!r} is not recognized by any consumer.",
                 })
 
     return issues

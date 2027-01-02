@@ -5,7 +5,7 @@ from ..models.logic import Atom, Generic, predicate_fields, predicate_key
 from . import ConsumerContext, consumer
 
 
-@consumer("generic-verdict", time_scoped=True)
+@consumer("generic-verdict", time_scoped=True, batch_kinds=(), fact_kinds=("Atom", "Generic"))
 def generic_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
     from ..patterns import SKIPPABLE_SENSES

@@ -11,7 +11,10 @@ from ..rate_calculation import apply_ratio, convert_units
 from ..source_coverage import uncovered_document_units
 
 
-@consumer('specification-scale', applicable=lambda s: bool(s.by_kind(SpecificationEvidence)))
+@consumer('specification-scale', applicable=lambda s: bool(s.by_kind(SpecificationEvidence)),
+    batch_kinds=(),
+    fact_kinds=("SpecificationEvidence",),
+)
 def consume(ctx):
     def decline(reason):
         return Answer('decline', None, reason)

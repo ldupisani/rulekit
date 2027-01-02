@@ -14,7 +14,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("logic-disjunction-verdict", time_scoped=True)
+@consumer("logic-disjunction-verdict", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "Disjunction"),
+)
 def logic_disjunction_verdict(ctx: ConsumerContext):
     from ..answer import Answer
 

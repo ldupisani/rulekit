@@ -16,12 +16,12 @@ from ..generation.sample import GenerationError, generate_candidate
 from ..kernel import answer as _answer_mod  # noqa: F401 - ensures consumers are registered
 from ..kernel.consumers import CONSUMER_CONTRACTS
 from ..kernel.engine import solve
-from ..kernel.patterns import _FACT_CLASSES, match_ask
+from ..kernel.patterns import _FACT_CLASSES, is_batch_fact, match_ask
 from ..lint.blast_radius import blast_radius
 from ..lint.checks import _literal_checks, lint_checks
 from ..lint.overlap import Finding, _sentence_seq, _specificity_key, rules_overlap
 from ..lint.templates import find_matching_shared_template, lint_templates
-from .evidence_usage import fact_reachability_index, same_expected
+from .evidence_usage import batch_routes, fact_reachability_index, same_expected
 from .shadow import compile_shadow_project
 from .similarity import find_similar_rules
 
@@ -252,6 +252,7 @@ def _rule_readiness_checks(
 ) -> list[dict[str, Any]]:
     shadow = shadow_project.registry
     reach = fact_reachability_index(shadow)
+    routes = batch_routes(shadow)
     rules_by_id = {r.id: r for r in shadow.rules}
     asks_by_id = {a.id: a for a in shadow.asks}
     tmpl_index = shadow_project.source_index.rule_templates
@@ -389,16 +390,19 @@ def _rule_readiness_checks(
         # 5. Fact -> Ask -> Consumer reachability (dead-fact check)
         dead_facts: list[str] = []
         queried_asks: set[str] = set()
+        check_only = []
         for emit in rule.emits:
             fname = emit.fact
             if fname not in _FACT_CLASSES:
                 dead_facts.append(fname)
                 continue
             bkind = emit.fields.get("kind") if isinstance(emit.fields, dict) else None
-            if fname == "batch_evidence" and isinstance(bkind, str):
+            if is_batch_fact(fname) and isinstance(bkind, str):
                 asks_for = reach.get(f"batch:{bkind}", [])
-                if not asks_for:
-                    dead_facts.append(f"batch_evidence(kind={bkind})")
+                if not asks_for and routes.get(bkind):
+                    check_only.append(bkind)
+                elif not asks_for:
+                    dead_facts.append(f"{fname}(kind={bkind})")
                 else:
                     queried_asks.update(asks_for)
             else:
@@ -421,6 +425,7 @@ def _rule_readiness_checks(
                 "label": "Fact → Ask → Consumer reachability",
                 "message": f"Consumer contracts suggest {len(queried_asks)} possible ask rule(s).",
                 "sample_asks": sorted(queried_asks)[:5],
+                "check_only": check_only,
             })
         else:
             checks.append({

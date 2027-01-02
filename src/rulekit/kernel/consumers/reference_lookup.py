@@ -23,7 +23,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("reference-lookup")
+@consumer("reference-lookup",
+    batch_kinds=("reference-allocation",),
+    fact_kinds=("Quantified", "VerbalRelation"),
+)
 def reference_lookup(ctx: ConsumerContext):
     from ..answer import Answer
 

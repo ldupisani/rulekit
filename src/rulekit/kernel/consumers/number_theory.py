@@ -10,7 +10,7 @@ import math
 from . import ConsumerContext, consumer
 
 
-@consumer("number-theory")
+@consumer("number-theory", batch_kinds=(), fact_kinds=())
 def number_theory(ctx: ConsumerContext):
     from ..answer import Answer
 

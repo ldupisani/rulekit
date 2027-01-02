@@ -14,7 +14,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("combined-elided-measure", time_scoped=True)
+@consumer("combined-elided-measure", time_scoped=True, batch_kinds=(), fact_kinds=("Quantity",))
 def combined_elided_measure(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

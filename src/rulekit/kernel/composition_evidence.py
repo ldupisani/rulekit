@@ -122,11 +122,14 @@ def closed_batch_rows(ctx, numeric_fields, *, annotations=(), **audit_options):
     A field list may be a function of the row when a grammar distinguishes
     an explicit number from an implicit unit count.
     """
+    from .evidence_contract import record_batch_read
+
     rows = sorted(ctx.store.by_kind(BatchEvidence), key=lambda row: row.source_position)
     operands = []
     for row in rows:
         if row.kind not in numeric_fields:
             return None
+        record_batch_read(row.kind)
         fields = numeric_fields[row.kind]
         if callable(fields):
             fields = fields(row)

@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from math import isfinite
 
 from . import consumer
+from ..ordinals import ordinal_index
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..model import IndexedPathEvidence
 from ..numeric_evidence import audit_numeric_mentions
@@ -11,16 +12,10 @@ from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_document_units
 
 
-def ordinal_index(value, reg):
-    """Numeric ordinal tokens and declared lexical ordinals share one index."""
-    try:
-        index = float(value)
-    except (TypeError, ValueError):
-        index = reg.attrs.get(value, {}).get("ordinal_index")
-    return int(index) if isinstance(index, (int, float)) and isfinite(index) and index > 0 and index == int(index) else None
-
-
-@consumer("indexed-path", applicable=lambda store: any(store.by_kind(IndexedPathEvidence)))
+@consumer("indexed-path", applicable=lambda store: any(store.by_kind(IndexedPathEvidence)),
+    batch_kinds=(),
+    fact_kinds=("IndexedPathEvidence",),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

@@ -16,6 +16,7 @@ from .recurrence import RecurringSchedule
 @consumer(
     "periodic-depletion-remainder",
     batch_kinds=("depletion-agent-cohort", "per-agent-species-loss", "periodic-species-loss"),
+    fact_kinds=("Quantity",),
 )
 def resolve_periodic_depletion_remainder(ctx) -> Answer:
     """Subtract periodic species losses (direct or multiplied by agent count) over a horizon."""
@@ -139,7 +140,12 @@ def resolve_periodic_depletion_remainder(ctx) -> Answer:
     )
 
 
-@consumer("initial-population-from-rates", batch_kinds=("population-after-duration", "population-rate-delta"))
+@consumer("initial-population-from-rates",
+    batch_kinds=(
+        "population-after-duration", "population-rate-delta",
+    ),
+    fact_kinds=(),
+)
 def resolve_initial_population_from_rates(ctx) -> Answer:
     """Invert periodic birth/death net flow from a future count back to initial stock."""
     asked_item = singular_form(ctx.reg, ctx.query["measure"])

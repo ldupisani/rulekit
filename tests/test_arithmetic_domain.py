@@ -92,13 +92,14 @@ def test_declared_routes_cover_observed_projections(project):
 
 def test_declined_projection_is_terminal(monkeypatch):
     from rulekit.kernel.consumers import CONSUMER_CONTRACTS, Projection, project_from
+    from rulekit.kernel.evidence_contract import Evidence
     from rulekit.kernel.evidence_selection import Selection
 
     blocked = Selection.blocked("ambiguous")
     projections = (
-        Projection("account", lambda ctx: None, ()),
-        Projection("account", lambda ctx: blocked, ()),
-        Projection("account", lambda ctx: pytest.fail("unexpected fallback"), ()),
+        Projection("account", lambda ctx: None, Evidence((), ())),
+        Projection("account", lambda ctx: blocked, Evidence((), ())),
+        Projection("account", lambda ctx: pytest.fail("unexpected fallback"), Evidence((), ())),
     )
     contract = replace(CONSUMER_CONTRACTS["single-entity"], projections=projections)
     monkeypatch.setitem(CONSUMER_CONTRACTS, contract.name, contract)
@@ -114,7 +115,7 @@ def test_delegated_guards_and_kind_reads_are_visible():
     for contract in CONSUMER_CONTRACTS.values():
         for projection in contract.projections:
             actual = inspect_handler(projection.handler)
-            assert actual.batch_kinds <= set(contract.batch_kinds), projection.handler
+            assert actual.batch_kinds <= set(projection.evidence.kinds(include_checks=True)), projection.handler
 
 
 def test_shared_conversion_policy_distinguishes_exact_and_cadence(project):
@@ -308,6 +309,7 @@ def test_patterns_distinguishes_dedicated_delegated_and_history_reads(project):
     assert "unit-call-duration" not in routes
     result = triage_passage(project, TRANSFER + "How many marbles did Nora give?", expected_value=28)
     evidence = [row for row in result["emitted_facts"] if row["evidence_routes"]]
+    assert any(row["observed_asks"] == [result["matched_ask"]] for row in evidence)
     assert any(
         route["role"] == "account" and route["handler"].endswith(".transfer_amount")
         for row in evidence
@@ -323,8 +325,8 @@ def test_another_projection_cannot_mask_an_undeclared_read(project, monkeypatch)
     coin = next(p for p in contract.projections if "coin-count-offset" in p.batch_kinds)
     changed = replace(
         contract,
-        direct_batch_kinds=(*contract.direct_batch_kinds, "coin-count-offset"),
-        projections=tuple(replace(p, batch_kinds=()) if p == coin else p for p in contract.projections),
+        evidence=replace(contract.evidence, primary=(*contract.direct_batch_kinds, "coin-count-offset")),
+        projections=tuple(replace(p, evidence=replace(p.evidence, primary=())) if p == coin else p for p in contract.projections),
     )
     monkeypatch.setitem(CONSUMER_CONTRACTS, contract.name, changed)
     errors = [

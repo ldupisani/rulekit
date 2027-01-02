@@ -19,6 +19,8 @@ from ..source_coverage import uncovered_document_units
     applicable=lambda s: any(
         b.kind == "nested-total" for b in s.by_kind(BatchEvidence)
     ),
+    fact_kinds=(),
+    applicable_kinds=("nested-total",),
 )
 def consume(ctx):
     def decline(reason):

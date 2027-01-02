@@ -10,7 +10,10 @@ from .stated import decline, unscoped
 
 @consumer("collection-event", applicable=lambda store: any(
     f.provenance.retention_scope for f in store.by_kind(GroupClaim)
-))
+),
+    batch_kinds=(),
+    fact_kinds=("AllocationRatio", "Atom", "GroupClaim", "GroupTotal", "Predication", "Quantity", "Relation"),
+)
 def collection_event(ctx):
     """Restrict before any general quantity fold or document-wide time filter."""
     return group_amount(ctx, combined="holders" in ctx.query) or decline("no matching group event")
@@ -57,8 +60,8 @@ def group_amount(ctx, *, combined=False, series=False):
         return None
     if any(isinstance(row, GroupTotal) and row.restricted for row in rows):
         return decline("the group amount has an unresolved restriction")
-    from .portion_remainder import has_shared_lot
-    if has_shared_lot(ctx.store):
+    from . import projection_applies
+    if projection_applies("single-entity", "shared-lot", ctx.store):
         return None
     if (any(row.provenance.retention_scope for row in rows)
             or (any(isinstance(r, GroupTotal) and ctx.reg.word_in_category(r.verb, "joint_collection_action")
@@ -206,7 +209,7 @@ def member_echo(ctx, entity, pred):
     return None
 
 
-@consumer("group-verdict", time_scoped=True)
+@consumer("group-verdict", time_scoped=True, batch_kinds=(), fact_kinds=("Atom", "GroupClaim"))
 def group_verdict(ctx):
     """Only the same roster can repeat the assertion. No unique subgroup is implied."""
     from ..patterns import field_definite_common, _unit_in_category

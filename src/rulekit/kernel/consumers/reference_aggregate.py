@@ -21,7 +21,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("reference-aggregate")
+@consumer("reference-aggregate", batch_kinds=(), fact_kinds=())
 def reference_aggregate(ctx: ConsumerContext):
     from ...reference import db
     from ..answer import Answer

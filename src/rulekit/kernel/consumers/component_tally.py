@@ -16,6 +16,8 @@ from ..affine_graph import dependency_graph, AffineError
     contract_decline_reason=(
         "the tally must identify each distinct measured component of one participant exactly once"
     ),
+    batch_kinds=(),
+    fact_kinds=("MeasuredComponent",),
 )
 def consume(ctx):
     def decline(reason):

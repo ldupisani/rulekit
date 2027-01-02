@@ -15,7 +15,7 @@ from . import ConsumerContext, consumer
 from ..pricing import resolve_unit_quotes, consume_unit_quotes
 
 
-@consumer("capacity", time_scoped=True)
+@consumer("capacity", time_scoped=True, batch_kinds=(), fact_kinds=("Price", "Quantity"))
 def capacity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

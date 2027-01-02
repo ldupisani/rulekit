@@ -14,7 +14,10 @@ from ..numeric_evidence import audit_numeric_mentions
 from ..source_coverage import uncovered_document_units
 
 
-@consumer("relative-purchase-budget")
+@consumer("relative-purchase-budget",
+    batch_kinds=("shopping-collection-intent", "shopping-context", "shopping-intent"),
+    fact_kinds=("Expenditure",),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

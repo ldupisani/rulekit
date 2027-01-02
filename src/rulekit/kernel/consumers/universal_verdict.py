@@ -14,7 +14,10 @@ from ..models.logic import predicate_fields, predicate_key, predicate_supports, 
 from . import ConsumerContext, consumer
 
 
-@consumer("universal-verdict", time_scoped=True)
+@consumer("universal-verdict", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "GroupClaim", "Quantified"),
+)
 def universal_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 

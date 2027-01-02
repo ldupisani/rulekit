@@ -1,5 +1,6 @@
 """Select stated observations without projecting a balance, trip or rate."""
 from . import consumer
+from ..evidence_contract import Evidence
 from .stated import decline, select, stated, unscoped
 from ..model import (
     ActivityAccountEvidence, BatchEvidence, CollectionAttribute, InventoryScope,
@@ -11,7 +12,7 @@ from ..reference_identity import reference_from_unit
 
 
 def _paused_duration(ctx):
-    from .activity_account import continuation_assumption
+    from ..reporting_periods import continuation_assumption
     from ..composition_evidence import closed_evidence
     from ..evidence_selection import Selection
     from ..evaluate import evaluate
@@ -41,7 +42,12 @@ def _paused_duration(ctx):
         unit=second.measure, assumptions=(continuation_assumption(second),))
 
 
-@consumer("stated-activity", time_scoped=True, applicable_query=lambda s, q, reg:
+@consumer("stated-activity", time_scoped=True, batch_kinds=(), fact_kinds=(),
+          branch="role", cases=(
+              ("activity-account-closing", Evidence(("activity-account-closing",), ())),
+              *((role, Evidence(("activity-account-duration",), ()))
+                for role in ("activity-account-duration", "continuation", "duration-total")),
+          ), applicable_query=lambda s, q, reg:
           q.get("role") not in {"continuation", "duration-total"} or any(
               r.marker == "additional-duration" for r in s.by_kind(ActivityAccountEvidence)))
 def activity(ctx):
@@ -92,7 +98,7 @@ def activity(ctx):
     return stated(ctx, row, row.value, row.kind, unit=row.measure)
 
 
-@consumer("stated-attributes", time_scoped=True)
+@consumer("stated-attributes", time_scoped=True, batch_kinds=(), fact_kinds=("CollectionAttribute",))
 def attributes(ctx):
     """Plural recall lists only the named descriptions in one assertion."""
     q = ctx.query
@@ -114,7 +120,7 @@ def select_pace(ctx, modal):
                        and a.predicate == modal), "modal-pace")
 
 
-@consumer("stated-pace", time_scoped=True)
+@consumer("stated-pace", time_scoped=True, batch_kinds=(), fact_kinds=("JourneyPace",))
 def pace(ctx):
     row = select_pace(ctx, ctx.query["modal"])
     if unscoped(ctx) or not row:
@@ -212,7 +218,25 @@ def _matches(ctx, row):
 # These questions require their explicit restrictions even when no matching
 # fact was read. Filtering them out before selection lets a shorter event
 # question discard, for example, the input of a calibration.
-@consumer("stated-observation", time_scoped=True)
+# Only these three roles can consume a second kind as supporting evidence.
+_OBSERVATIONS = (
+    "completion-amount", "contribution-fraction", "contribution-target", "joint-relative",
+    "measured-calibration", "owned-area-comparison", "periodic-promotion", "removal-share",
+    "route-extent", "subset-nested-attribute-share", "subset-parent-share", "task-difference",
+    "unit-plan-link",
+)
+_OBSERVATION_SUPPORT = {
+    "periodic-promotion": ("promotion-seller",),
+    "subset-nested-attribute-share": ("subset-parent-share",),
+    "subset-parent-share": ("subset-nested-attribute-share",),
+}
+
+
+@consumer("stated-observation", time_scoped=True, batch_kinds=(), fact_kinds=(),
+          branch="role", cases=tuple(
+              (role, Evidence((role,), (), supporting=_OBSERVATION_SUPPORT.get(role, ())))
+              for role in _OBSERVATIONS
+          ))
 def observation(ctx):
     if unscoped(ctx):
         return decline("the observation needs a fully scoped question")
@@ -319,7 +343,11 @@ def inventory(ctx):
 
 
 @consumer("stated-cohort", time_scoped=True,
-          applicable=lambda s: any(r.kind == "cohort-pair" for r in s.by_kind(BatchEvidence)))
+          applicable=lambda s: any(r.kind == "cohort-pair" for r in s.by_kind(BatchEvidence)),
+    batch_kinds=("cohort-pair",),
+    fact_kinds=("Quantity",),
+    applicable_kinds=("cohort-pair",),
+)
 def cohort(ctx):
     q = ctx.query
     pair = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "cohort-pair"
@@ -356,7 +384,10 @@ def cohort(ctx):
     return stated(ctx, group, group.value, "cohort-members", unit=pair.measure, supporting=(pair,))
 
 
-@consumer("stated-resulting-weight", time_scoped=True)
+@consumer("stated-resulting-weight", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("MeasuredContentChange",),
+)
 def resulting_weight(ctx):
     q = ctx.query
     changes = list(ctx.store.by_kind(MeasuredContentChange))
@@ -370,7 +401,7 @@ def resulting_weight(ctx):
     return stated(ctx, row, row.value, "resulting-weight", unit=row.measure)
 
 
-@consumer("stated-stock-size", time_scoped=True)
+@consumer("stated-stock-size", time_scoped=True, batch_kinds=(), fact_kinds=("RegionEvidence",))
 def stock_size(ctx):
     axes = [r for r in ctx.store.by_kind(RegionEvidence) if r.stage == "opening"
             and r.material == ctx.query["material"] and r.shape == "rectangle"]

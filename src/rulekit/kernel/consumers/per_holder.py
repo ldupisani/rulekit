@@ -16,7 +16,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("per-holder", time_scoped=True)
+@consumer("per-holder", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("AllocationRatio", "Atom", "GroupClaim", "GroupTotal", "Predication", "Quantity", "Relation"),
+)
 def per_holder(ctx: ConsumerContext):
     from ..answer import Answer
     from ..totals import _combined_holder_totals

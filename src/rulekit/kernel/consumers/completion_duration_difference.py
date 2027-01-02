@@ -21,7 +21,7 @@ def _direction(word: str, ctx: ConsumerContext) -> int | None:
     return result
 
 
-@consumer("completion-duration-difference")
+@consumer("completion-duration-difference", batch_kinds=(), fact_kinds=("TaskCompletionDuration",))
 def completion_duration_difference(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

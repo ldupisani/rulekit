@@ -68,7 +68,10 @@ def _substance_conversion_factor(
     return substance_conversion_factor(ctx.reg, substance, source, target)
 
 
-@consumer("measurement-reading")
+@consumer("measurement-reading",
+    batch_kinds=(),
+    fact_kinds=("MeasuredContentChange", "Quantity", "SpatialPlacement"),
+)
 def measurement_reading(ctx: ConsumerContext):
     """Apply all changes to one container whose support is the instrument.
 
@@ -307,7 +310,10 @@ def measurement_reading(ctx: ConsumerContext):
     )
 
 
-@consumer("measurement-content-amount")
+@consumer("measurement-content-amount",
+    batch_kinds=(),
+    fact_kinds=("MeasuredContentChange", "Quantity", "SpatialPlacement"),
+)
 def measurement_content_amount(ctx: ConsumerContext):
     """Recover one content's contribution to a measured container.
 

@@ -85,6 +85,7 @@ def test_dispatch_consumer_enforces_declarative_contracts(monkeypatch):
 
     @consumer(
         name,
+        batch_kinds=(), fact_kinds=(),
         allowed_fact_kinds=(BatchEvidence,),
         require_clean_store=True,
         require_no_assumptions=True,

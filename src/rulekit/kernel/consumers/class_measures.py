@@ -138,7 +138,13 @@ def complete(ctx, steps):
                     for u in ctx.question.units), "unread question restriction")
 
 
-@consumer("holding-verdict")
+@consumer("holding-verdict",
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "Existential", "Membership", "PercentChange", "Predication", "Quantified",
+        "QuantifiedQuantity", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def holding_verdict(ctx):
     q = ctx.query
     entity, item = q["entity"], q["measure"]
@@ -171,7 +177,10 @@ def holding_verdict(ctx):
         return Answer("verdict", "undetermined", str(exc))
 
 
-@consumer("holding-statistic")
+@consumer("holding-statistic",
+    batch_kinds=(),
+    fact_kinds=("Quantified", "QuantifiedQuantity", "Quantity", "VerbalRelation"),
+)
 def holding_statistic(ctx):
     from .list_statistic import statistic
     holders = ctx.query["holders"]
@@ -190,7 +199,13 @@ def holding_statistic(ctx):
 
 
 @consumer("class-quantity", require_clean_store=True, require_no_assumptions=True,
-          applicable=lambda s: bool(s.by_kind(QuantifiedQuantity)))
+          applicable=lambda s: bool(s.by_kind(QuantifiedQuantity)),
+    batch_kinds=("formula-content", "uniform-content", "uniform-mass"),
+    fact_kinds=(
+        "ClassRefinement", "Quantified", "QuantifiedAdjustment", "QuantifiedQuantity",
+        "Quantity", "VerbalRelation",
+    ),
+)
 def class_quantity(ctx):
     from .stated import stated, decline
     rows = list(ctx.store.by_kind(QuantifiedQuantity))
@@ -398,7 +413,12 @@ def chemical(ctx, rows, steps, allocated):
 
 @consumer("uniform-measure", require_clean_store=True, batch_kinds=(
     "reference-allocation", "paired-lengths", "uniform-mass", "formula-content", "uniform-content",
-))
+),
+    fact_kinds=(
+        "Atom", "Existential", "Membership", "PercentChange", "Predication", "Quantified",
+        "QuantifiedQuantity", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def uniform_measure(ctx):
     query = ctx.query
     steps = []

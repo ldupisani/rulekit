@@ -16,7 +16,13 @@ from ..rate_query import unsupported_rate_modality
 from . import ConsumerContext, consumer
 
 
-@consumer("rate-span", time_scoped=True)
+@consumer("rate-span", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "ActivityDuration", "JourneyPace", "Quantity", "Rate", "RatePremium", "RateScope",
+        "RateThreshold", "RepeatedActivityDuration",
+    ),
+)
 def rate_span(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
@@ -56,9 +62,9 @@ def rate_span(ctx: ConsumerContext):
         return projected
     rates = matching_rates(ctx, measure)
     if len(rates) == 0 and "span_unit" not in ctx.query:
-        from .single_entity import _resolve_flat_pay_adjustment
-        adjusted = _resolve_flat_pay_adjustment(
-            ctx, entity, measure, ctx.query.get("evidence_verb", ""),
+        from . import project_from
+        adjusted = project_from(
+            "rate-span", ctx, entity, measure, ctx.query.get("evidence_verb", ""), role="pay",
         )
         if adjusted is not None:
             return adjusted
@@ -154,7 +160,7 @@ def rate_span(ctx: ConsumerContext):
             return Answer("decline", None, "the span has competing rate bridges")
         if (ctx.reg.word_in_category(measure, "duration_measure")
                 and ctx.reg.word_in_category(rate.verb, "timed_activity_verb")):
-            from .composed_duration import cadence_fits, complete_activity_schedule
+            from ..rate_calculation import cadence_fits, complete_activity_schedule
             from ..reporting_periods import duration_fits
 
             if (not bridges or not complete_activity_schedule(ctx, (rate, bridges[0]))

@@ -35,7 +35,7 @@ _DIMENSIONS = (
 _NUMERIC_KINDS = {"sample", "share", "add", "withdraw", "selective-remove"}
 
 
-@consumer("mixture-component")
+@consumer("mixture-component", batch_kinds=(), fact_kinds=("MixtureEvidence",))
 def mixture_component(ctx: ConsumerContext):
     from .stated_relations import direct_composition
     direct = direct_composition(ctx)

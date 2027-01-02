@@ -8,8 +8,11 @@ must answer or decline explicitly. Only absence permits another projection.
 
 from __future__ import annotations
 
+from collections.abc import Set
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Callable
+
+from ..evidence_contract import Evidence, invoke
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle at runtime, types only
     from ..facts import FactStore
@@ -24,7 +27,13 @@ class Projection:
 
     role: str
     handler: Callable
-    batch_kinds: tuple[str, ...]
+    evidence: Evidence
+    applicable: Callable | None = None
+    dispatch_target: str | None = None
+
+    @property
+    def batch_kinds(self):
+        return self.evidence.kinds()
 
 
 @dataclass(frozen=True)
@@ -32,9 +41,9 @@ class ConsumerContract:
     """Declarative dispatch & accounting metadata for a registered consumer."""
 
     name: str
+    evidence: Evidence
     time_scoped: bool = False
     internal: bool = False
-    direct_batch_kinds: tuple[str, ...] = ()
     allowed_fact_kinds: tuple[type, ...] | None = None
     account_descriptions: bool = False
     require_clean_store: bool = False
@@ -42,6 +51,10 @@ class ConsumerContract:
     require_full_coverage: bool = False
     contract_decline_reason: str | None = None
     projections: tuple[Projection, ...] = ()
+
+    @property
+    def direct_batch_kinds(self):
+        return self.evidence.kinds()
 
     @property
     def batch_kinds(self) -> tuple[str, ...]:
@@ -171,31 +184,71 @@ TIME_SCOPED: set[str] = set()
 INTERNAL_CONSUMERS: set[str] = set()
 # Declarative contract metadata keyed by consumer name.
 CONSUMER_CONTRACTS: dict[str, ConsumerContract] = {}
-# Explicitly declared BatchEvidence kind names owned by consumers (including dynamic prefixes).
-DECLARED_BATCH_KINDS: set[str] = set()
+
+
+class _DeclaredBatchKinds(Set):
+    """Read-only view of live contract declarations."""
+
+    @classmethod
+    def _from_iterable(cls, values):
+        return frozenset(values)
+
+    def __iter__(self):
+        return iter({kind for contract in CONSUMER_CONTRACTS.values()
+                     for path in (contract, *contract.projections)
+                     for kind in path.evidence.kinds(include_checks=True)})
+
+    def __contains__(self, kind):
+        return kind in iter(self)
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+
+DECLARED_BATCH_KINDS = _DeclaredBatchKinds()
 # Optional typed-evidence prerequisites for overlapping question shapes.
 QueryApplicability = Callable[["FactStore", dict[str, Any], "Registry"], bool]
 APPLICABILITY: dict[str, QueryApplicability] = {}
 
 
-def register_projection(name: str, handler: Callable, *, batch_kinds: tuple[str, ...], role="account"):
+def register_projection(name: str, handler: Callable, *, batch_kinds: tuple[str, ...], role="account",
+                        fact_kinds, supporting_kinds=(), guard_kinds=(), applicable_kinds=(),
+                        selectors=(), applicable=None):
     """Register in explicit precedence order. Share this contract with authoring and lint."""
     contract = CONSUMER_CONTRACTS[name]
     if any(p.handler is handler and p.role == role for p in contract.projections):
         raise RuntimeError(f"duplicate projection {name}/{role}/{handler.__name__}")
-    extension = Projection(role, handler, batch_kinds)
+    extension = Projection(role, handler, Evidence(batch_kinds, fact_kinds, supporting_kinds,
+                                                   guard_kinds, applicable_kinds, selectors), applicable)
     CONSUMER_CONTRACTS[name] = replace(
         contract,
         projections=(*contract.projections, extension),
     )
-    DECLARED_BATCH_KINDS.update(batch_kinds)
+
+
+def register_delegate(name: str, target: str, *, role: str, dispatch=False):
+    """Reuse a registered operation at a projection point with its original declaration."""
+    contract = CONSUMER_CONTRACTS[name]
+    handler = CONSUMERS[target]
+    if any(p.role == role and p.handler is handler for p in contract.projections):
+        raise RuntimeError(f"duplicate delegate {name}/{role}")
+    link = Projection(role, handler, CONSUMER_CONTRACTS[target].evidence,
+                      dispatch_target=target if dispatch else None)
+    CONSUMER_CONTRACTS[name] = replace(contract, projections=(*contract.projections, link))
+
+
+def projection_applies(name, role, store):
+    return any(p.role == role and (not p.applicable or p.applicable(store))
+               for p in CONSUMER_CONTRACTS[name].projections)
 
 
 def project_from(name: str, ctx: ConsumerContext, *args, role="account", **kwargs):
     """Only absence may fall through. Both declines and blocked selections are final."""
     for projection in CONSUMER_CONTRACTS[name].projections:
-        if projection.role == role:
-            result = projection.handler(ctx, *args, **kwargs)
+        if projection.role == role and (not projection.applicable or projection.applicable(ctx.store)):
+            if projection.dispatch_target:
+                return dispatch_consumer(projection.dispatch_target, ctx)
+            result = invoke(name, role, projection.handler, projection.evidence, ctx, *args, **kwargs)
             if result is not None:
                 return result
     return None
@@ -213,6 +266,12 @@ def chronological_projection(name, store):
             ):
                 return projection.handler
     return None
+
+
+def project_history(name, handler, context, refs):
+    projection = next(p for p in CONSUMER_CONTRACTS[name].projections
+                      if p.role == "chronological" and p.handler is handler)
+    return invoke(name, projection.role, handler, projection.evidence, context, refs)
 
 
 def when_any_batch(*kinds: str):
@@ -258,7 +317,7 @@ def dispatch_consumer(name: str | None, ctx: ConsumerContext):
 
             if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
                 return Answer("decline", None, reason)
-    result = handler(ctx)
+    result = invoke(name, "direct", handler, contract.evidence, ctx)
     frame = ctx.question.question_frame if ctx.question is not None else None
     if frame and result is not None and result.committed:
         for clause in frame.clauses:
@@ -277,7 +336,14 @@ def consumer(
     applicable: Callable[["FactStore"], bool] | None = None,
     applicable_query: QueryApplicability | None = None,
     internal: bool = False,
-    batch_kinds: tuple[str, ...] = (),
+    batch_kinds: tuple[str, ...],
+    fact_kinds: tuple[str, ...],
+    supporting_kinds: tuple[str, ...] = (),
+    guard_kinds: tuple[str, ...] = (),
+    applicable_kinds: tuple[str, ...] = (),
+    selectors: tuple[Callable, ...] = (),
+    branch: str = "",
+    cases: tuple[tuple[str, Evidence], ...] = (),
     allowed_fact_kinds: tuple[type, ...] | None = None,
     account_descriptions: bool = False,
     require_clean_store: bool = False,
@@ -302,18 +368,22 @@ def consumer(
     than routed directly from a YAML ask.
 
     `batch_kinds` declares BatchEvidence subkind strings owned by this consumer
-    (especially dynamically constructed prefixes) for static lint cross-checking.
+    including dynamically selected inputs. Declare ordinary model classes in
+    fact_kinds. Both must be explicit, including empty tuples. The independent
+    allowed_fact_kinds contract restricts the store before dispatch.
     """
 
     def register(fn):
         if name in CONSUMERS:
             raise RuntimeError(f"consumer {name!r} registered twice")
+        evidence = Evidence(batch_kinds, fact_kinds, supporting_kinds, guard_kinds,
+                            applicable_kinds, selectors, branch, cases)
         CONSUMERS[name] = fn
         CONSUMER_CONTRACTS[name] = ConsumerContract(
             name=name,
             time_scoped=time_scoped,
             internal=internal,
-            direct_batch_kinds=tuple(batch_kinds),
+            evidence=evidence,
             allowed_fact_kinds=allowed_fact_kinds,
             account_descriptions=account_descriptions,
             require_clean_store=require_clean_store,
@@ -331,8 +401,6 @@ def consumer(
             TIME_SCOPED.add(name)
         if internal:
             INTERNAL_CONSUMERS.add(name)
-        if batch_kinds:
-            DECLARED_BATCH_KINDS.update(batch_kinds)
         return fn
 
     return register
@@ -344,54 +412,16 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     stated_context as _stated_context,
     stated_observations as _stated_observations,
     stated_relations as _stated_relations,
-    partitioned_account as _partitioned_account,
     event_reference as _event_reference,
-    component_accounts as _component_accounts,
-    group_members as _group_members,
-    lot_transactions as _lot_transactions,
     unit_plan as _unit_plan,
     cohort_capacity as _cohort_capacity,
-    activity_account as _activity_account,
-    scoped_capacity_balance as _scoped_capacity_balance,
-    adjusted_unit_rate as _adjusted_unit_rate,
-    exchange_valuation as _exchange_valuation,
-    calibrated_resource_value as _calibrated_resource_value,
-    section_stock_reconstruction as _section_stock_reconstruction,
-    calendar_resource_total as _calendar_resource_total,
     composite_output_duration as _composite_output_duration,
-    measured_quote_total as _measured_quote_total,
-    recipient_stock_reconstruction as _recipient_stock_reconstruction,
-    projected_measured_state as _projected_measured_state,
-    unit_distribution as _unit_distribution,
-    container_content_state as _container_content_state,
-    cash_transaction_balance as _cash_transaction_balance,
-    named_activity_cost as _named_activity_cost,
-    participant_outcome_remainder as _participant_outcome_remainder,
-    relative_item_total as _relative_item_total,
-    scoped_rate_total as _scoped_rate_total,
-    weighted_account as _weighted_account,
-    ratio_holder_remainder as _ratio_holder_remainder,
-    installment_balance as _installment_balance,
-    mean_required_rate as _mean_required_rate,
-    schedule_attendance as _schedule_attendance,
-    recurring_goal_shortfall as _recurring_goal_shortfall,
-    source_contribution_remainder as _source_contribution_remainder,
-    uniform_partition_duration as _uniform_partition_duration,
-    process_part_remainder as _process_part_remainder,
-    population_rate_total as _population_rate_total,
-    periodic_resource_balance as _periodic_resource_balance,
     cyclic_saving_average as _cyclic_saving_average,
-    stored_resource_loss as _stored_resource_loss,
     material_region_remainder as _material_region_remainder,
-    uniform_content_distribution as _uniform_content_distribution,
     item_expenditure_comparison as _item_expenditure_comparison,
-    batch_outcomes as _batch_outcomes,
-    shared_account as _shared_account,
     located_yield as _located_yield,
     specification_scale as _specification_scale,
     threshold_complement as _threshold_complement,
-    holder_remainder as _holder_remainder,
-    portion_remainder as _portion_remainder,
     proportional_base as _proportional_base,
     sales_revenue as _sales_revenue,
     liability_remainder as _liability_remainder,
@@ -401,7 +431,6 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     allocation_total as _allocation_total,
     indexed_path as _indexed_path,
     ordered_measurement as _ordered_measurement,
-    quantity_projection as _quantity_projection,
     activity_evidence as _activity_evidence,
     component_tally as _component_tally,
     inventory_remainder as _inventory_remainder,
@@ -425,21 +454,10 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     money_left as _money_left,
     single_entity_elided_measure as _single_entity_elided_measure,
     combined_elided_measure as _combined_elided_measure,
-    purchase_basket as _purchase_basket,
-    composed_duration as _composed_duration,
-    repeated_extents as _repeated_extents,
-    cohort_coverage as _cohort_coverage,
-    supplier_deliveries as _supplier_deliveries,
-    threshold_block_total as _threshold_block_total,
-    measured_value_account as _measured_value_account,
-    grouped_availability as _grouped_availability,
-    dependent_quantity_total as _dependent_quantity_total,
-    scoped_comparison as _scoped_comparison,
     combined as _combined,
     per_holder as _per_holder,
     average as _average,
     unit_price_from_total as _unit_price_from_total,
-    packaged_unit_price as _packaged_unit_price,
     cost_of_quantity as _cost_of_quantity,
     partition_complement as _partition_complement,
     partition_percentage as _partition_percentage,
@@ -463,11 +481,8 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     arithmetic as _arithmetic,
     calendar as _calendar,
     coordinate as _coordinate,
-    marginal_discount as _marginal_discount,
     nested_distribution as _nested_distribution,
-    event_sequence as _event_sequence,
     event_attribution as _event_attribution,
-    budget_allocation as _budget_allocation,
     comparative_budget as _comparative_budget,
     discounted_total as _discounted_total,
     geometry as _geometry,

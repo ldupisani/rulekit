@@ -7,7 +7,7 @@ from ..evaluate import evaluate
 from . import ConsumerContext, consumer
 
 
-@consumer("vector")
+@consumer("vector", batch_kinds=(), fact_kinds=())
 def vector(ctx: ConsumerContext):
     op = ctx.query.get("op", "")
     left = [float(v) for v in ctx.query.get("left", ())]

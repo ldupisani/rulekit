@@ -21,6 +21,7 @@ from ..data.schemas import AskRule, MatchToken, PatternRule
 from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..generation.sample import GenerationError
 from ..kernel.engine import solve
+from ..kernel.patterns import is_batch_fact
 from ..kernel.temporal import PAST, PRESENT, factual_perspective, logic_perspective
 from .evidence_usage import batch_routes, declared_asks, fact_reachability_index
 from .pattern_drafts import rule_body, template_preview, variant_fields
@@ -1785,7 +1786,7 @@ def find_consolidation_targets(
     be_counts: Counter[str] = Counter()
     for e in idx.premises:
         for fact_name, fact_kind in e.semantic_target:
-            if fact_name == "batch_evidence" and fact_kind:
+            if is_batch_fact(fact_name) and fact_kind:
                 be_counts[fact_kind] += 1
 
     pairs = idx.corpus_pairs("premise")
@@ -1800,7 +1801,7 @@ def find_consolidation_targets(
 
     targets: list[dict[str, Any]] = []
     for e in idx.premises:
-        bes = [fk for fn, fk in e.semantic_target if fn == "batch_evidence" and fk]
+        bes = [fk for fn, fk in e.semantic_target if is_batch_fact(fn) and fk]
         if not bes:
             continue
         kind = min(bes, key=be_counts.__getitem__)

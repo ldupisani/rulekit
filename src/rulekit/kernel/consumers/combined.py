@@ -14,14 +14,22 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("combined", time_scoped=True)
+@consumer("combined", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "AllocationRatio", "Atom", "Existential", "GroupClaim", "GroupTotal", "PercentChange",
+        "Predication", "Quantified", "Quantity", "QuantityEventContext", "Relation",
+        "TotalityTransfer", "VerbalRelation",
+    ),
+    guard_kinds=("qualified-relative", "stock-comparison"),
+)
 def combined(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..totals import _combined_holder_totals
 
     from dataclasses import replace
-    from .relative_stock import has_stock_links, relative_stock
+    from ..collection_extent import has_stock_links
 
     item = ctx.query_reference("measure")
     if item and item.qualifiers:
@@ -44,7 +52,9 @@ def combined(ctx: ConsumerContext):
         )
 
     from .group_evidence import group_amount
-    group = relative_stock(ctx) if has_stock_links(ctx.store) else group_amount(ctx, combined=True)
+    from . import project_from
+    group = (project_from("combined", ctx, role="relative-stock")
+             if has_stock_links(ctx.store) else group_amount(ctx, combined=True))
     if group is not None:
         if selection and group.committed and not group.clarification:
             return replace(group, clarification=selection)
@@ -81,7 +91,10 @@ def combined(ctx: ConsumerContext):
     return Answer("number", combined, f"Σ over {entities}", clarification=selection)
 
 
-@consumer("combined-item-count", time_scoped=True, require_clean_store=True, require_no_assumptions=True)
+@consumer("combined-item-count", time_scoped=True, require_clean_store=True, require_no_assumptions=True,
+    batch_kinds=(),
+    fact_kinds=("Quantity", "Relation"),
+)
 def combined_items(ctx):
     """Sum distinct item categories from the same present holding."""
     from ..evidence_selection import Selection

@@ -1206,13 +1206,23 @@ def _declared_guards() -> dict[str, set[str]]:
     }
     consumers_dir = ROOT / "src" / "rulekit" / "kernel" / "consumers"
     if consumers_dir.is_dir():
-        for mod in sorted(consumers_dir.glob("*.py")):
+        domains = consumers_dir.parents[1] / "domains"
+        for mod in sorted([*consumers_dir.glob("*.py"), *domains.rglob("*.py")]):
             if mod.name == "__init__.py":
                 continue
             body = mod.read_text()
             m = re.search(r'@consumer\("([a-z-]+)"', body)  # may carry time_scoped=
             if not m:
                 continue
+            # These projections and their private helpers previously lived inline.
+            if m.group(1) in {"single-entity", "unique-entity"}:
+                import inspect
+                from rulekit.kernel.consumers import CONSUMER_CONTRACTS
+
+                modules = {inspect.getsourcefile(p.handler)
+                           for p in CONSUMER_CONTRACTS[m.group(1)].projections
+                           if p.role in {"profit", "stock-event", "paid-charge"}}
+                body += "".join(Path(path).read_text() for path in sorted(modules))
             if m.group(1) == "single-entity":
                 body += (consumers_dir / "settlement.py").read_text()
                 periods = (consumers_dir.parent / "event_scope.py").read_text()

@@ -11,7 +11,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("membership-verdict", time_scoped=True)
+@consumer("membership-verdict", time_scoped=True, batch_kinds=(), fact_kinds=("Atom", "Membership"))
 def membership_verdict(ctx: ConsumerContext):
     from ..answer import Answer
     from ..membership import asserted_memberships, class_claims

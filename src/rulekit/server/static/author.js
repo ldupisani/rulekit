@@ -477,6 +477,8 @@
           mk("span", "mono", `${f.fact} ← ${f.source}`),
           mk("span", "dim", `${f.querying_ask_count} possible asks from consumer contracts`),
         );
+        if (f.observed_asks?.length) row.append(mk("span", "dim", `Credited in this reading · ${f.observed_asks.join(", ")}`));
+        if (f.check_only) row.append(mk("span", "dim", "Used only for eligibility or guard checks"));
         if (f.declared_asks?.length) row.append(mk("span", "dim", `Examples for this rule · ${f.declared_asks.join(", ")}`));
         card.append(row);
       }

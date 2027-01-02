@@ -9,7 +9,13 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("age-projected", time_scoped=True)
+@consumer("age-projected", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "Existential", "PercentChange", "Predication", "Quantified", "Quantity",
+        "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def age_projected(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
@@ -100,7 +106,9 @@ def _unique_additive_age_diff(
     return visited.get(target)
 
 
-@consumer("age-at-milestone", time_scoped=False, batch_kinds=("milestone-age",))
+@consumer("age-at-milestone", time_scoped=False, batch_kinds=("milestone-age",),
+    fact_kinds=("Quantity", "Relation"),
+)
 def age_at_milestone(ctx: ConsumerContext):
     """Project an entity's age to a question-local milestone age of an anchor.
 

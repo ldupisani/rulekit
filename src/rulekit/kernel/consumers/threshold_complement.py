@@ -13,7 +13,10 @@ from ..source_coverage import uncovered_document_units
 from ..temporal import finite_source_agrees
 
 
-@consumer('threshold-complement', applicable=lambda s: bool(s.by_kind(PopulationEvidence)))
+@consumer('threshold-complement', applicable=lambda s: bool(s.by_kind(PopulationEvidence)),
+    batch_kinds=(),
+    fact_kinds=("PopulationEvidence", "Quantity"),
+)
 def consume(ctx):
     def decline(reason):
         return Answer('decline', None, reason)

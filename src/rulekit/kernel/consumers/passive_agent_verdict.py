@@ -14,7 +14,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("passive-agent-verdict", time_scoped=True)
+@consumer("passive-agent-verdict", time_scoped=True, batch_kinds=(), fact_kinds=("Atom", "VerbalRelation"))
 def passive_agent_verdict(ctx: ConsumerContext):
     from ..answer import Answer
 

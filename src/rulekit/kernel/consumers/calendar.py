@@ -7,7 +7,7 @@ import datetime
 from . import ConsumerContext, consumer
 
 
-@consumer("calendar")
+@consumer("calendar", batch_kinds=(), fact_kinds=())
 def calendar(ctx: ConsumerContext):
     from ..answer import Answer
 

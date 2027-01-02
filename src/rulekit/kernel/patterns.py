@@ -240,6 +240,12 @@ _FACT_CLASSES = {
 }
 
 
+def is_batch_fact(name: str) -> bool:
+    """Recognize every emitted BatchEvidence subtype by its registered YAML name."""
+    cls = _FACT_CLASSES.get(name)
+    return cls is not None and issubclass(cls, BatchEvidence)
+
+
 @dataclass
 class Match:
     rule: PatternRule

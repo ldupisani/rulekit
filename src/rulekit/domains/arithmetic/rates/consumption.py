@@ -17,6 +17,7 @@ from ....kernel.temporal_scope import calendar_unit
 @consumer(
     "containers-needed-for-duration",
     batch_kinds=("daily-whole-dose", "multi-occasion-dose", "package-count-per-container"),
+    fact_kinds=(),
 )
 def resolve_containers_needed_for_duration(ctx) -> Answer:
     """Whole packages needed over N days from multi-occasion + daily doses."""
@@ -135,7 +136,7 @@ def resolve_containers_needed_for_duration(ctx) -> Answer:
     )
 
 
-@consumer("additional-fuel-needed", batch_kinds=("vehicle-fuel-rate",))
+@consumer("additional-fuel-needed", batch_kinds=("vehicle-fuel-rate",), fact_kinds=("Quantity",))
 def resolve_additional_fuel_needed(ctx) -> Answer:
     """Additional fuel volume needed for a trip given vehicle rate and current stock."""
     local = ctx.local("trip-distance-goal", "goal")
@@ -229,6 +230,7 @@ def resolve_additional_fuel_needed(ctx) -> Answer:
         "tiered-cycle-demand",
         "tiered-cycle-rate",
     ),
+    fact_kinds=(),
 )
 def resolve_tiered_cycle_resource(ctx) -> Answer:
     """Tiered cycle rates × counts + conditional extra cycles."""
@@ -302,6 +304,8 @@ def resolve_tiered_cycle_resource(ctx) -> Answer:
     "device-setting-event-total",
     applicable=when_any_batch("setting-event-rate"),
     batch_kinds=("device-usage-at-setting", "setting-event-rate", "setting-rate-delta"),
+    fact_kinds=(),
+    applicable_kinds=("setting-event-rate",),
 )
 def resolve_device_setting_event_total(ctx) -> Answer:
     """Total mechanical events experienced at a base or percentage-adjusted device setting."""

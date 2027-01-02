@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("unit-convert")
+@consumer("unit-convert", batch_kinds=(), fact_kinds=())
 def unit_convert(ctx: ConsumerContext):
     from ..answer import Answer
 

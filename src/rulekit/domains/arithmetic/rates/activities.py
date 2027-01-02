@@ -27,6 +27,7 @@ def _same_single_participant(asked: str, stated: str, all_stated: set[str]) -> b
         "scheduled-event-duration",
         "uniform-section-size",
     ),
+    fact_kinds=(),
 )
 def resolve_max_items_over_days(ctx) -> Answer:
     """Compute floor(day1_duration / item_duration) * (1 + sum(relative multipliers))."""

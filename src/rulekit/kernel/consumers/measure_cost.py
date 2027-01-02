@@ -10,7 +10,7 @@ from ...data.properties import PropertyError
 from ..source_coverage import uncovered_units
 
 
-@consumer("measure-cost")
+@consumer("measure-cost", batch_kinds=(), fact_kinds=())
 def measure_cost(ctx: ConsumerContext):
     op = ctx.query.get("op", "")
     if not ctx.reg.word_in_category(op, "priced_geometry_quantity"):

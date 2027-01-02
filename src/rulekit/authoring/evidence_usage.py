@@ -22,64 +22,82 @@ def same_expected(actual: Any, expected: Any) -> bool:
     return actual == expected
 
 
-def _ask_consumers(ask) -> set[str]:
-    return {reading.resolves["consumer"] for reading in (ask, *ask.interpretations)
-            if reading.resolves and isinstance(reading.resolves.get("consumer"), str)}
-
-
-def batch_routes(reg: Registry) -> dict[str, list[dict[str, str]]]:
-    """Active declared paths. A route alone does not satisfy a handler's guards."""
-    routes = defaultdict(list)
-    for name in sorted({name for ask in reg.asks for name in _ask_consumers(ask)}):
-        contract = CONSUMER_CONTRACTS.get(name)
-        if contract is None:
-            continue
-        paths = [("direct", CONSUMERS[name], contract.direct_batch_kinds)]
-        paths.extend((p.role, p.handler, p.batch_kinds) for p in contract.projections)
-        for role, handler, kinds in paths:
+def _ask_paths(reg):
+    """Preserve each interpretation and its role until after selecting dependencies."""
+    for ask in reg.asks:
+        for reading in (ask, *ask.interpretations):
+            query = reading.resolves or {}
+            name = query.get("consumer")
+            contract = CONSUMER_CONTRACTS.get(name)
+            if contract is None:
+                continue
             scope = "filtered" if contract.time_scoped else "document"
-            if role == "chronological":
-                scope = "history"
-            for kind in kinds:
-                routes[kind].append(dict(consumer=name, role=role, scope=scope,
-                                         handler=f"{handler.__module__}.{handler.__name__}"))
+            yield ask.id, name, query, "direct", scope, CONSUMERS[name], contract.evidence
+            for p in contract.projections:
+                yield (
+                    ask.id,
+                    name,
+                    query,
+                    p.role,
+                    "history" if p.role == "chronological" else scope,
+                    p.handler,
+                    p.evidence,
+                )
+
+
+def batch_routes(reg: Registry) -> dict[str, list[dict[str, Any]]]:
+    """Include checks separately. A declared route does not establish a successful answer."""
+    paths = defaultdict(set)
+    for ask, name, query, role, scope, handler, evidence in _ask_paths(reg):
+        for part in evidence.dependencies(query):
+            for usage, kinds in (
+                ("primary", part.primary),
+                ("supporting", part.supporting),
+                ("guard", part.guards),
+                ("eligibility", part.triggers),
+            ):
+                for kind in kinds:
+                    paths[kind, name, role, scope, handler, usage].add(ask)
+    routes = defaultdict(list)
+    for (kind, name, role, scope, handler, usage), asks in paths.items():
+        routes[kind].append(
+            dict(
+                consumer=name,
+                role=role,
+                scope=scope,
+                usage=usage,
+                asks=sorted(asks),
+                handler=f"{handler.__module__}.{handler.__name__}",
+            )
+        )
     return dict(routes)
 
 
 def fact_reachability_index(reg: Registry) -> dict[str, list[str]]:
-    """Map fact types and batch kinds to possible asks from consumer declarations."""
-    by_fact_type: dict[str, set[str]] = defaultdict(set)
-    by_batch_kind: dict[str, set[str]] = defaultdict(set)
-
-    for ask in reg.asks:
-        for cname in _ask_consumers(ask):
-            contract = CONSUMER_CONTRACTS.get(cname)
-            if contract is None:
-                continue
-            for bk in contract.batch_kinds:
-                by_batch_kind[bk].add(ask.id)
-            if contract.allowed_fact_kinds is None:
-                # General consumer (e.g. single-entity / fold / combined) reads standard fact types
-                for fk in ("quantity", "relation", "rate", "group_total", "fraction_quantity",
-                           "ratio_quantity", "percent_change", "container_content",
-                           "event_time", "event_location", "unit_price", "transfer"):
-                    by_fact_type[fk].add(ask.id)
-            else:
-                for cls in contract.allowed_fact_kinds:
-                    for fname, fcls in _FACT_CLASSES.items():
-                        if fcls is cls:
-                            by_fact_type[fname].add(ask.id)
-    out: dict[str, list[str]] = {k: sorted(v) for k, v in by_fact_type.items()}
-    for bk, asks in by_batch_kind.items():
-        out[f"batch:{bk}"] = sorted(asks)
-    return out
+    """Only declared answer inputs and support make a fact an answer candidate."""
+    reach = defaultdict(set)
+    names = defaultdict(list)
+    for key, cls in _FACT_CLASSES.items():
+        names[cls.__name__].append(key)
+    for ask, _, query, _, _, _, evidence in _ask_paths(reg):
+        for part in evidence.dependencies(query):
+            for kind in (*part.primary, *part.supporting):
+                reach[f"batch:{kind}"].add(ask)
+            for fact in part.facts:
+                for key in names.get(fact, ()):
+                    reach[key].add(ask)
+    return {key: sorted(asks) for key, asks in reach.items()}
 
 
 @lru_cache(maxsize=4)
 def _targets(root: Path, revision: tuple[int, int]) -> tuple[tuple[str, Target], ...]:
     coverage = AskCoverage.read(root)
-    return tuple((rid, target) for bucket in coverage.targets.values()
-                 for rid, rows in bucket.items() for target in rows)
+    return tuple(
+        (rid, target)
+        for bucket in coverage.targets.values()
+        for rid, rows in bucket.items()
+        for target in rows
+    )
 
 
 def coverage_targets(project: Project) -> tuple[tuple[tuple[str, Target], ...], str | None]:

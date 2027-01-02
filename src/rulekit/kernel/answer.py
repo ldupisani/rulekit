@@ -520,7 +520,7 @@ def answer(
 
     # A chronological projection needs all prior observations before the
     # ordinary event/time filter narrows the store to a single instant.
-    from .consumers import chronological_projection
+    from .consumers import chronological_projection, project_history
     history = chronological_projection(consumer, store)
     if history is not None:
         refs = _question_reference_time(question, reg, _match, include_deictic=False, include_days=True)
@@ -529,7 +529,7 @@ def answer(
             ask=ask, premises=tuple(premises or ()), reference_year=reference_year,
             interpretation=interpretation,
         )
-        return finish(history(context, refs))
+        return finish(project_history(consumer, history, context, refs))
 
     # ------------------------------------------------------------------
     # THE TEMPORAL ORIGO (docs/deixis.md).

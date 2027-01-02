@@ -41,6 +41,8 @@ def station_total(ctx):
     'located-yield-difference',
     applicable=lambda s:any(r.kind=='located-yield' for r in s.by_kind(BatchEvidence)),
     batch_kinds=('located-yield', 'site-population', 'located-context'),
+    fact_kinds=(),
+    applicable_kinds=("located-yield",),
 )
 def consume(ctx):
     def decline(reason):return Answer('decline',None,reason)

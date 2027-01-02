@@ -25,6 +25,7 @@ from ..reference_identity import constrains
     contract_decline_reason=(
         "one recurring cost, active period, complementary saving plan and uniform task price are required"
     ),
+    fact_kinds=("EarningRate", "Rate", "ServiceScope", "VerbalRelation"),
 )
 def consume(ctx):
     def decline(reason):

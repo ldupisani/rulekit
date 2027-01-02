@@ -95,3 +95,23 @@ def duration_with_cadence(value: float, src_unit: str, dst_unit: str, reg, log, 
     if res is not None:
         return res
     return convert_duration(value, src_unit, dst_unit, reg, log, source=source, allow_cadence=True)
+
+
+def complete_activity_schedule(ctx, rates, durations=()):
+    """Account for every original operand, including competing cadence mentions."""
+    from .composition_evidence import closed_evidence
+    from .predicate_compatibility import predicates_compatible
+
+    rows = [*durations, *rates]
+    operands = [(r, rate_operands(r)) for r in rates]
+    operands += [(r, [r.value, r.fraction]) for r in durations]
+    return bool(rows and ctx.query.get('verb') and
+                closed_evidence(ctx, rows, operands, additional_kinds=('attributive_count',))
+                and all(r.entity == ctx.query['entity'] and predicates_compatible(
+                    r.verb, ctx.query['verb'], r.measure, ctx.reg) for r in rows))
+
+
+def cadence_fits(rate, reg):
+    maximum = reg.conversions.get((rate.per, rate.measure))
+    return (rate.value > 0 and float(rate.value).is_integer()
+            and (maximum is None or rate.value <= maximum))

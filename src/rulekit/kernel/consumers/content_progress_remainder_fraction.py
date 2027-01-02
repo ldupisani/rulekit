@@ -5,7 +5,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("content-progress-remainder-fraction")
+@consumer("content-progress-remainder-fraction",
+    batch_kinds=(),
+    fact_kinds=("Predication", "Quantity", "QuantityEventContext", "Relation"),
+)
 def content_progress_remainder_fraction(ctx: ConsumerContext):
     """Capacity minus completed matching events, scaled by one fraction.
 

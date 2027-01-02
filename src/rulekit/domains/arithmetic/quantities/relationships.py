@@ -15,6 +15,8 @@ from ....kernel.model import BatchEvidence, GroupTotal, Quantity
     "paired-period-combined-total",
     applicable=when_any_batch("period-paired-multiple", "period-paired-offset"),
     batch_kinds=("period-paired-multiple", "period-paired-offset"),
+    fact_kinds=(),
+    applicable_kinds=("period-paired-multiple", "period-paired-offset"),
 )
 def resolve_paired_period_combined_total(ctx) -> Answer:
     """Sum paired actor amounts across distinct time-of-day periods."""
@@ -74,6 +76,8 @@ def resolve_paired_period_combined_total(ctx) -> Answer:
     "three-var-affine-system",
     applicable=when_any_batch("three-var-affine-system"),
     batch_kinds=("three-var-affine-system",),
+    fact_kinds=("GroupTotal",),
+    applicable_kinds=("three-var-affine-system",),
 )
 def resolve_three_var_affine_system(ctx) -> Answer:
     """Solve 3-variable affine linear system A = m1*B, B = m2*C + s*off, A+B+C = T."""
@@ -203,6 +207,7 @@ def resolve_ratio_combined_item_count(ctx, entity: str, measure: str, ask_verb: 
         "partition-unknown-removal",
         "partition-scale-target",
     ),
+    fact_kinds=("Quantity",),
 )
 def resolve_reverse_partition_removal(ctx) -> Answer:
     """Invert: pool T -> k equal parts -> remove x per part -> scale by m -> final R per part."""
@@ -311,6 +316,7 @@ def _dimension_axis(term: str, reg) -> str | None:
         "cohort-dimension-percent-comp",
         "cohort-dimension-value",
     ),
+    fact_kinds=(),
 )
 def resolve_cohort_dimension(ctx) -> Answer:
     """Resolve forward or inverse percentage dimension comparisons between labeled cohorts."""

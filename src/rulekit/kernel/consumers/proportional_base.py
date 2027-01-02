@@ -13,7 +13,10 @@ from ..evaluate import evaluate
 _NESTED_SHARE_KINDS = {"subset-nested-share", "subset-nested-attribute-share"}
 
 
-@consumer("proportional-base", applicable=lambda store: bool(store.by_kind(ProportionalBaseEvidence)))
+@consumer("proportional-base", applicable=lambda store: bool(store.by_kind(ProportionalBaseEvidence)),
+    batch_kinds=(),
+    fact_kinds=("ProportionalBaseEvidence",),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

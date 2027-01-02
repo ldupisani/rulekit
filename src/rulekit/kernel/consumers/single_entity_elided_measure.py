@@ -14,15 +14,19 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("single-entity-elided-measure", time_scoped=True)
+@consumer("single-entity-elided-measure", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Predication", "Quantity", "QuantityEventContext", "Relation"),
+)
 def single_entity_elided_measure(ctx: ConsumerContext):
     from ..answer import Answer
     from ..model import Quantity, Relation
     from ..totals import _entity_total, _verb_total
-    from .portion_remainder import has_shared_lot, relative_use
+    from . import project_from
 
-    if has_shared_lot(ctx.store):
-        return relative_use(ctx)
+    lot = project_from("single-entity-elided-measure", ctx, role="shared-lot")
+    if lot is not None:
+        return lot
 
     # mining candidate elided-measure-entity-asks: the question has NO
     # item/measure noun at all ("How many does Tom have?", "How many

@@ -11,7 +11,7 @@ from ..resource_equations import resource_residual
 from ..source_coverage import partitive_quantity_source_units, uncovered_units
 
 
-@consumer("item-expenditure-comparison")
+@consumer("item-expenditure-comparison", batch_kinds=(), fact_kinds=("Price", "Quantity"))
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

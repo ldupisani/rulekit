@@ -20,7 +20,10 @@ KINDS = {
           batch_kinds=(*sorted(KINDS), "capacity-reservation-fittings", "capacity-attendance-use"),
           applicable=lambda store: any(
     row.kind in KINDS for row in store.by_kind(BatchEvidence)
-))
+),
+    fact_kinds=(),
+    applicable_kinds=("capacity-attendance-plan", "capacity-provision", "capacity-reservation-demand"),
+)
 def cohort_capacity(ctx):
     rows = list(ctx.store.by_kind(BatchEvidence))
     mode = ctx.query["mode"]

@@ -14,7 +14,13 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("unit-price-from-total", time_scoped=True)
+@consumer("unit-price-from-total", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "Expenditure", "Predication", "Price", "PurchaseTotal", "Quantity",
+        "QuantityEventContext",
+    ),
+)
 def unit_price_from_total(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

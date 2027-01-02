@@ -10,7 +10,9 @@ from ....kernel.model import BatchEvidence
 from ....kernel.rate_calculation import duration_with_cadence
 
 
-@consumer("constant-speed-distance", batch_kinds=("constant-speed-regime", "speed-capability"))
+@consumer("constant-speed-distance", batch_kinds=("constant-speed-regime", "speed-capability"),
+    fact_kinds=(),
+)
 def resolve_constant_speed_distance(ctx) -> Answer:
     """Distance covered at constant speed during a duration."""
     dur_val = float(ctx.query["dur_val"])
@@ -51,7 +53,9 @@ def resolve_constant_speed_distance(ctx) -> Answer:
     return Answer("number", distance, f"distance in {spd.measure}", assumptions=assumptions)
 
 
-@consumer("inverse-speed-pair-average", batch_kinds=("activity-speed-ratio", "work-activity-duration"))
+@consumer("inverse-speed-pair-average", batch_kinds=("activity-speed-ratio", "work-activity-duration"),
+    fact_kinds=(),
+)
 def resolve_inverse_speed_pair_average(ctx) -> Answer:
     """Average completion duration of two participants given inverse speed multiple.
 

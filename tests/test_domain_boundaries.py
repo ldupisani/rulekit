@@ -4,7 +4,7 @@ import ast
 from importlib.util import resolve_name
 from pathlib import Path
 
-from rulekit.lint.consumer_audit import domain_audits, legacy_kind_reads
+from rulekit.lint.consumer_audit import contract_errors, domain_audits
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "rulekit"
 
@@ -45,6 +45,8 @@ def test_domain_uses_consumer_registry_and_shared_operations_only():
                     "consumer",
                     "when_any_batch",
                     "register_projection",
+                    "register_delegate",
+                    "dispatch_consumer",
                     "ConsumerContext",
                 }, (path, name)
             if name.startswith("rulekit.kernel."):
@@ -55,6 +57,9 @@ def test_domain_uses_consumer_registry_and_shared_operations_only():
             if isinstance(node, ast.Compare):
                 operands = [node.left, *node.comparators]
             elif isinstance(node, ast.Call):
+                # Query field names are structural (e.g. the day slot).
+                if ast.unparse(node.func) == "ctx.query.get":
+                    continue
                 operands = node.args
             else:
                 continue
@@ -73,9 +78,5 @@ def test_domain_contracts_cover_their_own_reads_and_guard_inventory():
     assert len(guards) >= 499
 
 
-def test_lint_needs_a_read_or_declaration_not_a_log_label():
-    tree = ast.parse("""
-if row.kind in ("actual", "alternative"):
-    evaluate("x", env, log, source="unread-label")
-""")
-    assert legacy_kind_reads(tree) == {"actual", "alternative"}
+def test_all_registered_paths_declare_their_own_evidence():
+    assert not list(contract_errors())

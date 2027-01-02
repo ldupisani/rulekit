@@ -5,7 +5,13 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("location-witnesses")
+@consumer("location-witnesses",
+    batch_kinds=(),
+    fact_kinds=(
+        "EventTime", "LocationConstraint", "LocationEvent", "LocationTransitionAbsence",
+        "VerbalRelation",
+    ),
+)
 def location_witnesses(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
     from ..model import (

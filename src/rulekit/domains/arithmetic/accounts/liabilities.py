@@ -12,7 +12,9 @@ from ....kernel.model import BatchEvidence, Expenditure, Quantity
 from ....kernel.rate_calculation import convert_duration
 
 
-@consumer("earnings-target-shortfall", batch_kinds=("relative-occasion-earning",))
+@consumer("earnings-target-shortfall", batch_kinds=("relative-occasion-earning",),
+    fact_kinds=("Quantity",),
+)
 def resolve_earnings_target_shortfall(ctx) -> Answer:
     """Sum multi-occasion + relative earnings and subtract from purchase target."""
     if ctx.local("purchase-target-goal", "goal") is None:
@@ -78,7 +80,12 @@ def resolve_earnings_target_shortfall(ctx) -> Answer:
     return Answer("number", shortfall, f"additional {target_cur} needed to reach {target_amt:g}")
 
 
-@consumer("multi-account-balance", batch_kinds=("account-share-of-reference", "reference-account-balance"))
+@consumer("multi-account-balance",
+    batch_kinds=(
+        "account-share-of-reference", "reference-account-balance",
+    ),
+    fact_kinds=("Quantity",),
+)
 def resolve_multi_account_balance(ctx) -> Answer:
     """Combined balance of N accounts each holding a fraction of a reference account."""
     entity = ctx.query["entity"]
@@ -209,6 +216,8 @@ def resolve_fee_liability_shortfall(ctx) -> Answer | None:
     "simple-interest-balance",
     applicable=when_any_batch("simple-interest-rate"),
     batch_kinds=("account-balance-diff", "simple-interest-rate"),
+    fact_kinds=("Quantity",),
+    applicable_kinds=("simple-interest-rate",),
 )
 def resolve_simple_interest_balance(ctx) -> Answer:
     """Compute P * (1 + r * T) for an account explicitly earning simple interest."""
@@ -303,6 +312,7 @@ def resolve_simple_interest_balance(ctx) -> Answer:
 @consumer(
     "loan-horizon-payment-diff",
     batch_kinds=("loan-principal", "loan-repayment-horizon", "simple-interest-rate"),
+    fact_kinds=("Expenditure",),
 )
 def resolve_loan_horizon_payment_diff(ctx) -> Answer:
     """Compute P / periods(revised) - P / periods(baseline) for a zero-interest loan."""
@@ -397,3 +407,49 @@ def resolve_loan_horizon_payment_diff(ctx) -> Answer:
         diff,
         f"extra per-{out_period} payment for {entity!r} paying {principal_val:g} over {rev_h.value:g} {rev_h.measure} instead of {base_h.value:g} {base_h.measure}",
     )
+
+
+def initial_payment_balance(ctx):
+    """A standalone initial payment reduces a single stated liability."""
+    from ....kernel.resource_equations import resource_residual
+    from ....kernel.source_coverage import uncovered_units
+
+    entity = ctx.query.get("entity")
+    costs = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "definite-item-cost"]
+    other_batches = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind != "definite-item-cost"]
+    payments = [
+        q for q in ctx.store.by_kind(Quantity)
+        if q.entity == entity
+        and not q.is_state
+        and ctx.reg.word_in_category(q.verb, "payment_verb")
+        and not q.provenance.modal
+        and not q.provenance.assumption
+    ]
+    if (len(costs) == 1 and not other_batches and len(payments) == 1
+            and len(ctx.store.by_kind(Quantity)) == 1):
+        cost_row = costs[0]
+        pay_q = payments[0]
+        pay_sent = next(
+            (r for r in ctx.premises if r.sentence_index == pay_q.provenance.sentence),
+            None,
+        )
+        has_initial_payment = pay_sent is not None and any(
+            ctx.reg.unit_in_category(u, "initial_payment_noun") for u in pay_sent.units
+        )
+        if (has_initial_payment
+                and cost_row.value > 0
+                and pay_q.value > 0
+                and pay_q.measure == cost_row.measure
+                and pay_q.provenance.sentence > cost_row.provenance.sentence
+                and not cost_row.provenance.modal
+                and not cost_row.provenance.assumption
+                and not uncovered_units(ctx.question, ctx.match.consumed)):
+            if pay_q.value > cost_row.value:
+                return decline("repayments cannot exceed the stated liability")
+            result = resource_residual(
+                [cost_row.value], [pay_q.value],
+                ctx.log, source="downpayment-balance",
+            )
+            ctx.log.consumed_batch_keys.add(cost_row.key())
+            return Answer("number", result, f"{result:g} {cost_row.measure} still owed")
+    return None

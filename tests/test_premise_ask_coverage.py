@@ -69,7 +69,12 @@ def full_reading(project):
     # share this cache with a control that removes one of the readers.
     @lru_cache(maxsize=64)
     def read(text):
-        return solve(text, project.registry)
+        from rulekit.kernel.evidence_contract import trace_evidence
+
+        with trace_evidence() as events:
+            result = solve(text, project.registry)
+        assert not [(e.consumer, e.role, e.handler, e.missing()) for e in events if e.missing()], text
+        return result
     return read
 
 

@@ -12,7 +12,7 @@ from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import resource_residual
 
 
-@consumer("allocation-remainder")
+@consumer("allocation-remainder", batch_kinds=(), fact_kinds=("AllocationRatio", "Quantity"))
 def consume(ctx):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 

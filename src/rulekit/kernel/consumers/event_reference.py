@@ -3,49 +3,25 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from . import consumer
-from .. import deixis
-from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from ..answer import Answer
 from ..event_evidence import event_id, quantity_events
+from ..evidence_selection import choose_reference
 from ..learn import _clause_negated
-from ..model import Atom, BatchEvidence, Before, EventTime, JourneySchedule, LocationEvent, VerbalRelation
+from ..model import (
+    Atom,
+    BatchEvidence,
+    Before,
+    EventTime,
+    JourneySchedule,
+    LocationEvent,
+    VerbalRelation,
+)
 from ..temporal import PAST, PRESENT, asserted_in_perspective, normalize_perspective
+from . import consumer
 
 
 def _decline(message):
     return Answer("decline", None, message)
-
-
-def choose_reference(ctx, candidates):
-    """Multiple observations of the same answer are supporting evidence, not a tie."""
-    field = ctx.query["field"]
-    dim = {"actor": deixis.PERSON, "time": deixis.TIME, "place": deixis.PLACE,
-           "period": deixis.DISCOURSE, "text": deixis.DISCOURSE}[field]
-    pool = defaultdict(list)
-    for key, evidence in candidates:
-        if key:
-            pool[key].extend(evidence)
-    if ctx.query.get("candidates"):
-        rows = [{"entity": name, "status": "supported" if name in pool else "unknown"}
-                for name in ctx.query["candidates"]]
-        query = SemanticNode("event-witnesses", (("verb", ctx.query["verb"]),))
-        steps = tuple(ProofStep("observed-event", SemanticNode("witness", (("actor", actor),)),
-                                tuple(evidence)) for actor, evidence in pool.items())
-        return Answer("witnesses", rows, "only direct observations establish the requested event",
-                      AnswerProof(query, steps)) if steps else _decline("no matching observed event")
-    refs = [deixis.Referent(dim, k, sentence=facts[0].provenance.sentence)
-            for k, facts in pool.items()]
-    winner = deixis.resolve(refs, deixis.Origo(sentence=ctx.question.sentence_index),
-                            deixis.constant, dimension=dim, journal=ctx.log.journal,
-                            source="ask/event-reference")
-    if not winner:
-        return _decline("the question needs one uniquely supported event reference")
-    query = SemanticNode("event-reference", (("field", field),))
-    conclusion = SemanticNode("reference", ((field, winner.key),))
-    support = tuple(pool[winner.key])
-    step = ProofStep("select-event-reference", conclusion, support)
-    return Answer("text", winner.key, "select the requested reference from the matching event",
-                  proof=AnswerProof(query, (step,)))
 
 
 def _asserted_past(ctx, category):
@@ -205,8 +181,8 @@ def _motion(ctx):
 
 def _participants(ctx):
     """Return a coordinated subject only when one assertion names the whole group."""
-    from ..temporal import logic_perspective
     from ..learn import _lemma
+    from ..temporal import logic_perspective
 
     q = ctx.query
     tense = logic_perspective(q["tense"], ctx.reg)
@@ -298,7 +274,10 @@ def _situated(ctx):
     return choose_reference(ctx, results)
 
 
-@consumer("event-reference")
+@consumer("event-reference",
+    batch_kinds=("capacity-attendance-plan",),
+    fact_kinds=("Atom", "EventTime", "JourneySchedule", "Quantity", "VerbalRelation"),
+)
 def consume(ctx):
     if ctx.store.quarantined or any(r.unknown_words() for r in (*ctx.premises, ctx.question)):
         return _decline("the event reference requires a complete reading")

@@ -3,7 +3,7 @@
 from math import isclose
 
 from . import consumer
-from .indexed_path import ordinal_index
+from ..ordinals import ordinal_index
 from ..affine_graph import AffineError, AffineGraph
 from ..answer import Answer, AnswerAssumption
 from ..composition_evidence import closed_evidence, finish_batch_answer
@@ -34,6 +34,8 @@ def _member(reference, reg):
         "ordinal-event-anchor",
         "ordinal-event-relation",
     ),
+    fact_kinds=(),
+    applicable_kinds=("ordinal-event-anchor", "ordinal-material-anchor"),
 )
 def ordered_measurement(ctx):
     def decline(reason):

@@ -6,7 +6,13 @@ from . import ConsumerContext, consumer
 from ..quantity_account import directed_difference
 
 
-@consumer("label-difference", time_scoped=True)
+@consumer("label-difference", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "Existential", "PercentChange", "Predication", "Quantified", "Quantity",
+        "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def label_difference(ctx: ConsumerContext):
     from ..answer import Answer
     from ..model import Quantity

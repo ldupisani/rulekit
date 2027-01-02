@@ -1,4 +1,5 @@
 """Retrieve independently stated relationships without inventing either operand."""
+from ..evidence_contract import Evidence
 from . import consumer
 from .stated import decline, select, stated, unscoped
 from ..model import (
@@ -59,7 +60,7 @@ def direct_difference(ctx):
     return stated(ctx, row, abs(offset), "offset", unit=row.measure)
 
 
-@consumer("stated-factor", time_scoped=True)
+@consumer("stated-factor", time_scoped=True, batch_kinds=(), fact_kinds=("Relation",))
 def factor(ctx):
     extent = ctx.match.slots.get("extent") if ctx.match else None
     if extent and (extent.features.get("qualifier") or not ctx.query_reference("b")
@@ -73,7 +74,7 @@ def factor(ctx):
     return stated(ctx, row, row.factor, "factor")
 
 
-@consumer("stated-ratio", time_scoped=True)
+@consumer("stated-ratio", time_scoped=True, batch_kinds=(), fact_kinds=("AllocationRatio",))
 def ratio(ctx):
     q = ctx.query
     if q.get("result") == "fraction":
@@ -114,7 +115,9 @@ def _share_action(row):
     return None
 
 
-@consumer("stated-share", time_scoped=True)
+@consumer("stated-share", time_scoped=True, batch_kinds=(), fact_kinds=(), branch="role",
+          cases=(("visibility", Evidence(("visibility-partition",), ())),
+                 ("event", Evidence(("acquired-discard", "group-rejected"), ("FractionQuantity",)))))
 def share(ctx):
     q = ctx.query
     if unscoped(ctx):
@@ -261,7 +264,11 @@ def _compared_rate(ctx):
 
 
 @consumer("stated-rate", time_scoped=True, applicable=lambda s: bool(s.by_kind(Rate)) or any(
-    r.kind == "activity-duration" for r in s.by_kind(BatchEvidence)))
+    r.kind == "activity-duration" for r in s.by_kind(BatchEvidence)),
+    batch_kinds=("activity-duration",),
+    fact_kinds=("Quantity", "Rate", "Relation"),
+    applicable_kinds=("activity-duration",),
+)
 def rate(ctx):
     from .activity_evidence import interval_answer
     average = interval_answer(ctx, average=True)
@@ -305,7 +312,7 @@ def direct_composition(ctx):
     return stated(ctx, row, row.value, "composition", factor=100, unit=row.basis)
 
 
-@consumer("stated-discount", time_scoped=True)
+@consumer("stated-discount", time_scoped=True, batch_kinds=(), fact_kinds=("Discount",))
 def discount(ctx):
     from ..model import Discount
 
@@ -318,7 +325,10 @@ def discount(ctx):
     return stated(ctx, row, row.value, "discount", factor=100)
 
 
-@consumer("stated-extent-fraction", time_scoped=True)
+@consumer("stated-extent-fraction", time_scoped=True,
+    batch_kinds=("ordinal-material-relation",),
+    fact_kinds=(),
+)
 def relative_extent(ctx):
     entity, standard = ctx.query_reference(), ctx.query_reference("standard")
     rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "ordinal-material-relation"]
@@ -330,7 +340,7 @@ def relative_extent(ctx):
     return stated(ctx, row, row.value, "extent-fraction")
 
 
-@consumer("stated-policy", time_scoped=True)
+@consumer("stated-policy", time_scoped=True, batch_kinds=("marginal-discount-policy",), fact_kinds=())
 def policy(ctx):
     row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence)
                        if r.kind == "marginal-discount-policy"

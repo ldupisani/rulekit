@@ -4955,3 +4955,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         if e.event in purchase_events else e for e in expenses
     ]
     return expenses + [retain_price_currency(f, reading, reg) if isinstance(f, Price) else f for f in facts]
+
+
+# Public access to the reader’s binding and determination operations.
+bound_unit = _bound
+has_indefinite_singular_determiner = _has_indefinite_singular_determiner

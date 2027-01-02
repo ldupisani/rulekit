@@ -14,7 +14,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("average", time_scoped=True)
+@consumer("average", time_scoped=True, batch_kinds=(), fact_kinds=())
 def average(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

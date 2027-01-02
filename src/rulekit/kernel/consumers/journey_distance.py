@@ -9,7 +9,10 @@ from ..rate_calculation import apply_rate, convert_duration, convert_units
 from ..resource_equations import resource_residual
 
 
-@consumer("journey-distance-duration")
+@consumer("journey-distance-duration",
+    batch_kinds=(),
+    fact_kinds=("JourneyExtra", "JourneyLeg", "JourneyPace", "JourneySchedule"),
+)
 def consume(ctx):
     from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 

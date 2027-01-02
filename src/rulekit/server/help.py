@@ -561,6 +561,8 @@ def editor_catalog() -> dict[str, Any]:
             "description": doc or f"Answer consumer '{cname}'.",
             "time_scoped": bool(contract.time_scoped) if contract else False,
             "batch_kinds": list(contract.batch_kinds) if contract else [],
+            "fact_kinds": sorted({kind for path in (contract, *contract.projections)
+                                  for kind in path.evidence.fact_names()}) if contract else [],
             "doc_anchor": "ask-rules",
         }
 

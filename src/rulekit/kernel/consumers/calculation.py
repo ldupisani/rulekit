@@ -341,7 +341,10 @@ def operands(ctx):
 _INPUT_FACTS = (Declaration, BatchEvidence, Price, Quantity)
 
 
-@consumer("calculation", require_clean_store=True, allowed_fact_kinds=_INPUT_FACTS)
+@consumer("calculation", require_clean_store=True, allowed_fact_kinds=_INPUT_FACTS,
+    batch_kinds=("rectangle-area",),
+    fact_kinds=("Declaration", "Price", "Quantity"),
+)
 def calculate(ctx):
     op = ctx.query["operation"]
     try:

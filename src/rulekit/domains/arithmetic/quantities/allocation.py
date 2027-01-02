@@ -16,6 +16,8 @@ from ....kernel.resource_equations import FractionalAllocation, FractionBasis
     "cut-length-remainder",
     applicable=when_any_batch("cut-length-into-sections"),
     batch_kinds=("cut-length-into-sections", "sequential-fraction-removal"),
+    fact_kinds=("RegionEvidence",),
+    applicable_kinds=("cut-length-into-sections",),
 )
 def resolve_cut_length_remainder(ctx) -> Answer:
     """Remaining sections or length after cutting a length and removing sequential fractions."""
@@ -83,6 +85,7 @@ def resolve_cut_length_remainder(ctx) -> Answer:
 @consumer(
     "event-guest-supplies",
     batch_kinds=("event-guest-companion-fraction", "event-meal-courses", "event-supply-per-course"),
+    fact_kinds=("Quantity",),
 )
 def resolve_event_guest_supplies(ctx) -> Answer:
     """Attendees (invited + fractional companions) × courses × supply per course."""
@@ -176,6 +179,7 @@ def resolve_qualified_pack_difference(ctx) -> Answer | None:
 @consumer(
     "ordinal-container-purchase-total",
     batch_kinds=("ordinal-container-item-price", "uniform-buy-from-each-container"),
+    fact_kinds=("Quantity",),
 )
 def resolve_ordinal_container_purchase_total(ctx) -> Answer:
     """Uniform count bought from each ordinal priced container."""
@@ -224,7 +228,7 @@ def resolve_ordinal_container_purchase_total(ctx) -> Answer:
     )
 
 
-@consumer("ordinal-container-average", batch_kinds=("ordinal-container-count",))
+@consumer("ordinal-container-average", batch_kinds=("ordinal-container-count",), fact_kinds=())
 def resolve_ordinal_container_average(ctx) -> Answer:
     """Average count across ordinal container clauses."""
     asked_item = singular_form(ctx.reg, ctx.query["measure"])

@@ -1,11 +1,13 @@
 """Collect the exact operands of a composed account and verify complete source coverage."""
 
+from functools import wraps
 from math import isclose, isfinite
 
 from ..numeric import ExactNumber
 from .answer import Answer, AnswerAssumption
 from .composition_evidence import closed_evidence, finish_batch_answer
 from .evaluate import evaluate
+from .evidence_contract import record_batch_read
 from .model import BatchEvidence
 
 
@@ -38,6 +40,7 @@ class QuantityAccount:
         self.assumptions = []
 
     def select(self, kind, *fields):
+        record_batch_read(kind)
         rows = [r for r in self.rows if r.kind == kind]
         for row in rows:
             self.include(row, *(getattr(row, f) for f in fields))
@@ -75,7 +78,7 @@ class QuantityAccount:
         return finish_batch_answer(self.ctx, facts, value, reason, assumptions=tuple(self.assumptions))
 
 
-def quantity_account(name, prerequisite):
+def quantity_account(name, prerequisite, *, batch_kinds, fact_kinds, supporting_kinds=(), selectors=()):
     """An overlapping ask is eligible only after its distinctive premise was read."""
     from .consumers import consumer
 
@@ -83,9 +86,12 @@ def quantity_account(name, prerequisite):
 
     def register(function):
         @consumer(
-            name, account_descriptions=True, batch_kinds=tuple(sorted(kinds)),
+            name, account_descriptions=True, applicable_kinds=tuple(sorted(kinds)),
+            batch_kinds=batch_kinds,
+            fact_kinds=fact_kinds, supporting_kinds=supporting_kinds, selectors=selectors,
             applicable=lambda store: any(r.kind in kinds for r in store.by_kind(BatchEvidence))
         )
+        @wraps(function)
         def solve_account(ctx):
             try:
                 return function(QuantityAccount(ctx), ctx)

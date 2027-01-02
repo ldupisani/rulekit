@@ -57,7 +57,10 @@ def _role_claim(ctx, atom, pred, requested):
             and pred == prefix + restriction)
 
 
-@consumer("logic-verdict", time_scoped=True)
+@consumer("logic-verdict", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "GroupClaim", "Predication", "Quantified", "VerbalRelation"),
+)
 def logic_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 

@@ -3,17 +3,17 @@
 from collections import Counter
 from math import isfinite
 
-from . import ConsumerContext, consumer
-from .stated import decline, select, stated
-from ..temporal import finite_source_agrees, supported_by_auxiliary
-from ..evidence_selection import Selection
-from ..evaluate import evaluate
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from ..evaluate import evaluate
+from ..evidence_selection import Selection
 from ..learn import _lemma
 from ..model import AccountEntry
 from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_units
+from ..temporal import finite_source_agrees, supported_by_auxiliary
+from . import ConsumerContext, consumer
+from .stated import decline, select, stated
 
 
 def _select_payments(ctx, payments, opening) -> Selection[tuple[AccountEntry, ...]]:
@@ -54,7 +54,10 @@ def _select_payments(ctx, payments, opening) -> Selection[tuple[AccountEntry, ..
 
 
 @consumer("liability-remainder", applicable_query=lambda s, q, reg:
-          q.get("role") not in {"subtotal", "payment-date", "limit", "draw"} or bool(s.by_kind(AccountEntry)))
+          q.get("role") not in {"subtotal", "payment-date", "limit", "draw"} or bool(s.by_kind(AccountEntry)),
+    batch_kinds=(),
+    fact_kinds=("AccountEntry",),
+)
 def liability_remainder(ctx: ConsumerContext):
     entries = sorted(ctx.store.by_kind(AccountEntry),
                      key=lambda e: (e.provenance.sentence, int(e.position)))
@@ -64,45 +67,6 @@ def liability_remainder(ctx: ConsumerContext):
         fee_res = project_from("liability-remainder", ctx)
         if fee_res is not None:
             return fee_res
-        from ..model import BatchEvidence, Quantity
-
-        costs = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "definite-item-cost"]
-        other_batches = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind != "definite-item-cost"]
-        payments = [
-            q for q in ctx.store.by_kind(Quantity)
-            if q.entity == entity
-            and not q.is_state
-            and ctx.reg.word_in_category(q.verb, "payment_verb")
-            and not q.provenance.modal
-            and not q.provenance.assumption
-        ]
-        if (len(costs) == 1 and not other_batches and len(payments) == 1
-                and len(ctx.store.by_kind(Quantity)) == 1):
-            cost_row = costs[0]
-            pay_q = payments[0]
-            pay_sent = next(
-                (r for r in ctx.premises if r.sentence_index == pay_q.provenance.sentence),
-                None,
-            )
-            has_initial_payment = pay_sent is not None and any(
-                ctx.reg.unit_in_category(u, "initial_payment_noun") for u in pay_sent.units
-            )
-            if (has_initial_payment
-                    and cost_row.value > 0
-                    and pay_q.value > 0
-                    and pay_q.measure == cost_row.measure
-                    and pay_q.provenance.sentence > cost_row.provenance.sentence
-                    and not cost_row.provenance.modal
-                    and not cost_row.provenance.assumption
-                    and not uncovered_units(ctx.question, ctx.match.consumed)):
-                if pay_q.value > cost_row.value:
-                    return decline("repayments cannot exceed the stated liability")
-                result = resource_residual(
-                    [cost_row.value], [pay_q.value],
-                    ctx.log, source="downpayment-balance",
-                )
-                ctx.log.consumed_batch_keys.add(cost_row.key())
-                return Answer("number", result, f"{result:g} {cost_row.measure} still owed")
     if any(
         u.features.get("liability_reference") and not any(
             ob.need == "refers" and ob.met for ob in u.obligations()

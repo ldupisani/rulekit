@@ -103,3 +103,13 @@ def reporting_period(reference, reg):
 def period_annotation(reference):
     """Render preserved source qualifiers for existing temporal metadata."""
     return " ".join((*reference.qualifiers, reference.head))
+
+
+def continuation_assumption(row):
+    from .answer import AnswerAssumption
+
+    return AnswerAssumption(
+        "additional-activity-duration",
+        "Treat the continuation as additional time spent on the activity.",
+        (row.provenance.sentence,),
+    )

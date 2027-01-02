@@ -11,7 +11,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("affine-convert")
+@consumer("affine-convert", batch_kinds=(), fact_kinds=())
 def affine_convert(ctx: ConsumerContext):
     from ..answer import Answer
 

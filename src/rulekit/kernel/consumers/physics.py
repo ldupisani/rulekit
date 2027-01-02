@@ -34,7 +34,7 @@ def _motion_source(ctx):
     return row
 
 
-@consumer("physics")
+@consumer("physics", batch_kinds=(), fact_kinds=("Rate",))
 def physics(ctx: ConsumerContext):
     # `_ACCOUNTED_VALUE_KINDS` is imported rather than copied: it is the ONE
     # definition of which value kinds must be accounted for, and this repo has

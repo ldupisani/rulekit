@@ -12,7 +12,7 @@ from . import ConsumerContext, consumer
 from ..pricing import consume_unit_quotes
 
 
-@consumer("cost-of-quantity", time_scoped=True)
+@consumer("cost-of-quantity", time_scoped=True, batch_kinds=(), fact_kinds=("Predication", "Price", "Quantity"))
 def cost_of_quantity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

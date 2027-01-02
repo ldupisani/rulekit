@@ -19,7 +19,7 @@ from . import ConsumerContext, consumer
 _PART = re.compile(r"([A-Z][a-z]?)(\d*)")
 
 
-@consumer("molar-mass")
+@consumer("molar-mass", batch_kinds=(), fact_kinds=())
 def molar_mass(ctx: ConsumerContext):
     # Sum the atomic masses of a formula's symbols, each times its subscript.
     # Masses are DATA (`rulekit/elements@1`); no element is named here.

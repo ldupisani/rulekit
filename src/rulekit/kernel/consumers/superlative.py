@@ -42,7 +42,7 @@ def _unique_extremum(scores: dict[str, float], direction: int) -> tuple[str, flo
     return w, scores[w]
 
 
-@consumer("superlative", time_scoped=True)
+@consumer("superlative", time_scoped=True, batch_kinds=(), fact_kinds=("Quantity", "Rate"))
 def superlative(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
     from ..model import Quantity

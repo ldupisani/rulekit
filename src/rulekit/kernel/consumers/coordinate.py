@@ -13,7 +13,7 @@ import math
 from . import ConsumerContext, consumer
 
 
-@consumer("coordinate")
+@consumer("coordinate", batch_kinds=(), fact_kinds=())
 def coordinate(ctx: ConsumerContext):
     from ..answer import Answer
 

@@ -147,7 +147,10 @@ def resolve_relative_basket_total(ctx, entity: str, item: str) -> Answer | None:
 
 
 @consumer(
-    "remaining-subset-unit-price", batch_kinds=("lot-total-cost", "subset-unit-price", "uniform-cost-policy")
+    "remaining-subset-unit-price", batch_kinds=(
+        "lot-total-cost", "subset-unit-price", "uniform-cost-policy",
+    ),
+    fact_kinds=(),
 )
 def resolve_remaining_subset_unit_price(ctx) -> Answer:
     """Recover uniform unit price of remaining items from lot total less priced subset."""
@@ -251,6 +254,7 @@ def resolve_equal_spend_item_cost(ctx) -> Answer | None:
 @consumer(
     "service-and-purchase-change",
     batch_kinds=("impersonal-service-rate", "planned-extent-service", "planned-unit-purchase"),
+    fact_kinds=("Quantity",),
 )
 def resolve_service_and_purchase_change(ctx) -> Answer:
     """Compute cash change after combining impersonal reproduction service + planned purchases."""

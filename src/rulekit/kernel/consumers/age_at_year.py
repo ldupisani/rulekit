@@ -126,7 +126,10 @@ def _project_entity(
 
 
 @consumer("age-at-year", applicable_query=lambda s, q, reg:
-          not (q.get("entity") and q.get("target_marker")) or bool(s.by_kind(AgeAtYear)))
+          not (q.get("entity") and q.get("target_marker")) or bool(s.by_kind(AgeAtYear)),
+    batch_kinds=(),
+    fact_kinds=("AgeAtYear",),
+)
 def age_at_year(ctx: ConsumerContext):
     from ..answer import Answer
 

@@ -3,37 +3,24 @@ unused categories, literal-token hygiene, and consumer/fact cross-references."""
 
 from __future__ import annotations
 
-import ast
 import re
 from collections import Counter, defaultdict
-from functools import lru_cache
-from pathlib import Path
 
 from ..data.registry import Registry
 from ..data.schemas import PatternRule
 from ..kernel.engine import solve
 from ..kernel.model import Reading, Unit
-from ..kernel.patterns import SKIPPABLE_SENSES, _check_where, is_finite_verb_form
+from ..kernel.patterns import SKIPPABLE_SENSES, is_batch_fact, _check_where, is_finite_verb_form
 from ..kernel.reference_bindings import construction_references, project_references
 from .blast_radius import _rule_gates
 from .overlap import Finding
 
 
-@lru_cache(maxsize=1)
 def _known_kernel_batch_kinds() -> frozenset[str]:
-    """Require explicit contracts outside the legacy kernel read sites."""
-    from .consumer_audit import legacy_kind_reads
+    """The registered contracts are the only source of recognized kinds."""
     from ..kernel.consumers import DECLARED_BATCH_KINDS
 
-    known: set[str] = set(DECLARED_BATCH_KINDS)
-    kernel_root = Path(__file__).resolve().parents[1] / "kernel"
-    for py_file in sorted(kernel_root.rglob("*.py")):
-        try:
-            tree = ast.parse(py_file.read_text(encoding="utf-8"))
-        except (OSError, SyntaxError):
-            continue
-        known.update(legacy_kind_reads(tree))
-    return frozenset(known)
+    return frozenset(DECLARED_BATCH_KINDS)
 
 
 def _consumer_and_batch_checks(reg: Registry) -> list[Finding]:
@@ -69,21 +56,21 @@ def _consumer_and_batch_checks(reg: Registry) -> list[Finding]:
         for choice in ask.interpretations or ():
             _check_consumer(ask.id, choice.resolves.get("consumer"))
 
-    from .consumer_audit import domain_audits
+    from .consumer_audit import contract_errors
 
-    for name, handler, declared, audit in domain_audits():
-        missing = audit.batch_kinds - declared
-        if missing:
-            findings.append(Finding(
-                "error", "undeclared-domain-evidence",
-                f"{name}/{handler.__name__} reads undeclared batch kinds {sorted(missing)!r}",
-            ))
+    for name, role, handler, missing in contract_errors():
+        code = ("undeclared-domain-evidence" if handler.__module__.startswith("rulekit.domains.")
+                else "undeclared-consumer-evidence")
+        findings.append(Finding(
+            "error", code,
+            f"{name}/{role}/{handler.__name__} has undeclared or invalid evidence {sorted(missing)!r}",
+        ))
 
     known_batch = _known_kernel_batch_kinds()
     batch_subkinds: Counter[str] = Counter()
     for rule in reg.rules:
         for emit in rule.emits:
-            if emit.fact != "batch_evidence":
+            if not is_batch_fact(emit.fact):
                 continue
             kind = emit.fields.get("kind")
             if not isinstance(kind, str) or not kind or kind.startswith("{"):
@@ -94,8 +81,7 @@ def _consumer_and_batch_checks(reg: Registry) -> list[Finding]:
                     Finding(
                         "error",
                         "batch-evidence-unknown-kind",
-                        f"{rule.id} emits batch_evidence kind {kind!r} which is not "
-                        "recognized by any kernel consumer or declared in batch_kinds",
+                        f"{rule.id} emits {emit.fact} kind {kind!r} without a registered evidence declaration",
                     )
                 )
 

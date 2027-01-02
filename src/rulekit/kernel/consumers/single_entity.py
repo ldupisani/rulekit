@@ -1,7 +1,6 @@
 """`single-entity` — The total a single named entity holds — the widest ask family.
 
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
+Specialized stock and payment calculations use ordered domain projections.
 
 ⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
 always received the time-FILTERED store. It registers `time_scoped=True`
@@ -135,7 +134,7 @@ def _restricted_recall(ctx):
 def _recall_scope_agrees(ctx):
     """Check dated observations before conversions or totals can erase scope."""
     from ..model import Quantity
-    from ..temporal import PRESENT, PAST, factual_perspective, finite_source_agrees
+    from ..temporal import PAST, PRESENT, factual_perspective, finite_source_agrees
 
     query, reg = ctx.query, ctx.reg
     if query.get("profit_ask") == "true":
@@ -222,88 +221,52 @@ def _recall_scope_agrees(ctx):
     return True
 
 
-def _resolve_flat_pay_adjustment(ctx: ConsumerContext, entity: str, measure: str, ask_verb: str):
-    """Apply a single signed fixed-amount pay adjustment to a unique base wage."""
-    from ..answer import Answer
-    from ..evaluate import evaluate
-    from ..model import BatchEvidence, Quantity, Rate
-
-    batches = list(ctx.store.by_kind(BatchEvidence))
-    if not batches or not all(b.kind == "flat-pay-adjustment" for b in batches):
-        return None
-    if ctx.store.by_kind(Rate):
-        return None
-    if not ctx.reg.word_in_category(ask_verb, "wage_verb"):
-        return Answer("decline", None, "pay adjustment requires a wage inquiry")
-    if measure != "currency" and not ctx.reg.word_in_category(measure, "currency"):
-        return Answer("decline", None, "pay adjustment requires a currency measure")
-    matching = [b for b in batches if b.entity == entity]
-    if len(matching) != 1 or len(matching) != len(batches):
-        return Answer("decline", None, f"pay adjustment does not uniquely match {entity!r}")
-    adj = matching[0]
-    if adj.sign not in (1, -1) or adj.value <= 0:
-        return Answer("decline", None, "pay adjustment requires a signed positive amount")
-    if measure != "currency" and adj.measure and adj.measure != measure:
-        return Answer("decline", None, "pay adjustment currency does not match asked currency")
-    entity_qs = [q for q in ctx.store.by_kind(Quantity) if q.entity == entity]
-    bases = [
-        q for q in entity_qs
-        if ctx.reg.word_in_category(q.verb, "wage_verb")
-        and ctx.reg.word_in_category(q.measure, "currency")
-        and ctx.log.narrative_position(q) < ctx.log.narrative_position(adj)
-    ]
-    if len(bases) != 1 or len(entity_qs) != 1:
-        return Answer("decline", None, f"pay adjustment needs one base earning for {entity!r}")
-    base = bases[0]
-    if adj.measure and base.measure != adj.measure:
-        return Answer("decline", None, "base earning and pay adjustment use different currencies")
-    from ..temporal import PAST, PRESENT, factual_perspective, finite_source_agrees
-
-    aux = ctx.match.slots.get("aux")
-    if (base.period_unit or not aux or factual_perspective(aux.surface, ctx.reg) != PRESENT
-            or not finite_source_agrees(ctx, base, PRESENT)
-            or not finite_source_agrees(ctx, adj, PAST)):
-        return Answer("decline", None, f"pay adjustment needs one base earning for {entity!r}")
-    op = "+" if adj.sign > 0 else "-"
-    net = evaluate(f"{base.value} {op} {adj.value}", {}, ctx.log, source="flat-pay-adjustment")
-    if net < 0:
-        return Answer("decline", None, "pay adjustment would make earnings negative")
-    ctx.log.consumed_batch_keys.add(adj.key())
-    return Answer(
-        "number", net,
-        f"base {base.value} {op} {adj.value} ({adj.marker}) for {entity!r}",
-    )
-
-
-def _reading_locates_in_container(reading, container: str, reg) -> bool:
-    """Whether a premise reading locates its quantity inside `container`."""
-    for u in reading.units:
-        if u.sense() != "preposition":
-            continue
-        if not reg.word_in_category(u.features.get("fold", ""), "spatial_location_preposition"):
-            continue
-        for ob in u.obligations():
-            if ob.need == "object" and ob.met and ob.target is not None:
-                if ob.target.features.get("lemma") == container:
-                    return True
-    return False
-
-
-@consumer("single-entity", time_scoped=True, batch_kinds=("attributed-claim", "elapsed-action-duration"))
+@consumer("single-entity", time_scoped=True,
+    batch_kinds=(
+        "attributed-claim", "bounded-process", "cash-receipt", "cash-sale",
+        "container-capacity-lot", "elapsed-action-duration", "formula-content", "located-yield",
+        "monetary-obligation", "outing-expense", "overpayment", "personal-expense", "placement",
+        "purchase-cash-opening", "reference-allocation", "uniform-content", "uniform-mass",
+    ),
+    fact_kinds=(
+        "AccumulationWindow", "ActivityDuration", "AllocationRatio", "Atom", "Discount",
+        "EarningRate", "Existential", "Expenditure", "GroupClaim", "GroupTotal",
+        "InventoryScope", "InventoryWithdrawal", "JourneyLeg", "JourneyPace", "Membership",
+        "PartitionQuantity", "PercentChange", "Predication", "Price", "PurchaseEndpoint",
+        "QualifiedQuantity", "Quantified", "QuantifiedQuantity", "Quantity",
+        "QuantityEventContext", "Rate", "RatePremium", "RateScope", "RateThreshold",
+        "RegionEvidence", "Relation", "RepeatedActivityDuration", "ServiceScope",
+        "SpecificationEvidence", "TotalityEvent", "TotalityTransfer", "VerbalRelation",
+    ),
+    guard_kinds=(
+        "batch-classify", "census-count", "definite-item-cost", "existential-flat-discount",
+        "existential-flat-surcharge", "item-relation", "multiplicative-holding-scale",
+        "periodic-scaled-rate", "qualified-relative", "regular-polygon-side",
+        "right-triangle-legs", "stated-temperature", "stock-comparison", "transfer-opening",
+    ),
+    supporting_kinds=("component-share",),
+)
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..facts import FactStore
-    from ..model import GroupTotal, Quantity, Relation
-    from ..temporal import FUTURE
     from ..measures import (
         _check_req_unit,
-        _resolve_category_measure,
         _measure_substance_guard,
+        _resolve_category_measure,
         _resolve_dimension_measure,
         _resolve_measure,
     )
-    from ..totals import _entity_total, _purchase_total, _qualified_variant_total, _revenue_total, _superordinate_total, _verb_total
+    from ..model import GroupTotal, Quantity, Relation
+    from ..temporal import FUTURE
+    from ..totals import (
+        _entity_total,
+        _purchase_total,
+        _qualified_variant_total,
+        _revenue_total,
+        _superordinate_total,
+        _verb_total,
+    )
 
     entity = ctx.query["entity"]
     from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal, TotalityEvent
@@ -338,7 +301,7 @@ def single_entity(ctx: ConsumerContext):
     measure = ctx.query["measure"]
     who = ctx.match.slots.get("who") if ctx.match else None
     if who and ctx.reg.unit_in_category(who, "standalone_possessive_pronoun"):
-        from ..reference_bindings import referent_number, referenced_forms_agree
+        from ..reference_bindings import referenced_forms_agree, referent_number
         from ..temporal import finite_source_agrees
 
         number = referent_number(who)
@@ -352,7 +315,6 @@ def single_entity(ctx: ConsumerContext):
                 or not all(finite_source_agrees(ctx, q, copula.surface) for q in states)):
             return Answer("decline", None, "the activity references do not identify one participant")
     from ..event_scope import bounded_period_answer
-
     from .stated import placement_answer
     if (ctx.query.get("place_fallback_entity")
             or ctx.reg.word_in_category(ctx.query.get("verb", ""), "placement_quantity_verb")):
@@ -423,8 +385,7 @@ def single_entity(ctx: ConsumerContext):
             return scoped
     if (ctx.reg.word_in_category(ctx.query.get("verb", ""), "enumeration_action")
             and (ctx.query.get("place") or any(r.kind == "census-count" for r in ctx.store.by_kind(BatchEvidence)))):
-        from .cohort_coverage import observed_count
-        return observed_count(ctx)
+        return project_from("single-entity", ctx, role="census")
     if ctx.query.get("verb") and any(
         row.kind == "located-yield" and row.entity == entity and row.measure == measure
         and row.verb == ctx.query["verb"] for row in ctx.store.by_kind(BatchEvidence)
@@ -441,9 +402,9 @@ def single_entity(ctx: ConsumerContext):
     ):
         from .stated_context import axis
         return axis(ctx)
-    from .relative_stock import has_stock_links, relative_stock
+    from ..collection_extent import has_stock_links
     if has_stock_links(ctx.store):
-        return relative_stock(ctx)
+        return project_from("single-entity", ctx, role="relative-stock")
 
     from .group_evidence import group_amount
     group = group_amount(ctx)
@@ -468,534 +429,20 @@ def single_entity(ctx: ConsumerContext):
         return Answer("number", total, f"sum of {entity!r}'s {m1!r} ({v1}) and {m2!r} ({v2})")
 
     if ctx.query.get("profit_ask") == "true":
-        from ..temporal import logic_perspective, perspectives_match
-
-        profit_rows = [
-            r for r in ctx.store.by_kind(BatchEvidence)
-            if r.kind == "buy-sell-profit" and r.entity == entity
-            and perspectives_match(ctx.query.get("evidence_temporal_perspective"),
-                                   logic_perspective(r.provenance.temporal_perspective, ctx.reg), ctx.reg)
-        ]
-        if len(profit_rows) != 1 or len(ctx.store.by_kind(BatchEvidence)) != 1:
-            return Answer("decline", None, "profit ask requires one buy-sell transaction for the entity")
-        row = profit_rows[0]
-        val = evaluate(f"{row.value}", {}, ctx.log, source="buy-sell-profit")
-        ctx.log.consumed_batch_keys.add(row.key())
-        return Answer("number", val, f"net profit on {row.container!r} for {entity!r}")
+        return project_from("single-entity", ctx, entity, role="profit")
     if ctx.store.by_kind(BatchEvidence):
         batches = ctx.store.by_kind(BatchEvidence)
-        if all(r.kind == "compass-leg" for r in batches):
-            from dataclasses import replace
-            from ..temporal import finite_source_agrees
-
-            aux = ctx.match.slots.get("aux") if ctx.match else None
-            action = ctx.query.get("verb")
-            if (not aux or not action or any(
-                r.entity_ref != ctx.query_reference()
-                or not finite_source_agrees(ctx, r, aux.surface)
-                or (action != r.verb and not ctx.reg.word_in_category(action, "motion_hypernym_verb"))
-                for r in batches
-            )):
-                return Answer("decline", None, "the count does not establish the requested time or modality")
-            remaining = [
-                f for f in ctx.store.facts
-                if not (isinstance(f, BatchEvidence) and f.kind == "compass-leg")
-            ]
-            converted = [
-                Quantity(
-                    provenance=r.provenance,
-                    entity=r.entity,
-                    measure=r.measure,
-                    value=r.value,
-                    verb=r.verb,
-                    occurrence=-(idx + 1),
-                    entity_ref=r.entity_ref,
-                )
-                for idx, r in enumerate(batches)
-            ]
-            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
-            if result.committed:
-                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-            return result
-        if all(r.kind == "flat-pay-adjustment" for r in batches):
-            adjusted = _resolve_flat_pay_adjustment(
-                ctx, entity, measure, ctx.query.get("verb", ""),
-            )
-            if adjusted is not None:
-                return adjusted
-        if all(r.kind == "container-zeroed" for r in batches):
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            ask_v = ctx.query.get("verb", "have")
-            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
-            matching = [r for r in batches if r.container == entity]
-            if not state_ask or len(matching) != 1 or len(batches) != 1:
-                return Answer("decline", None, "container zeroing does not match queried container")
-            z = matching[0]
-            from ..temporal import PAST, PRESENT, finite_source_agrees, normalize_perspective
-
-            # An indefinite introduces another possible container. A definite
-            # reference cannot select among multiple matching prior mentions.
-            mentions = [(reading, idx) for reading in ctx.premises
-                        for idx, u in enumerate(reading.units)
-                        if u.sense() == "noun" and u.features.get("lemma") == z.container]
-            copula = ctx.match.slots.get("verb") if ctx.match else None
-            place = ctx.match.slots.get("place") if ctx.match else None
-            place_index = ctx.question.units.index(place) if place else 0
-            if len(mentions) < 2:
-                return Answer("decline", None, "container zeroing needs prior contents and no later additions")
-            if (not place_index or not ctx.reg.unit_in_category(ctx.question.units[place_index-1], "definite_article")
-                    or len(mentions) != 2 or mentions[1][0].sentence_index != z.provenance.sentence
-                    or not mentions[1][1] or not ctx.reg.unit_in_category(
-                        mentions[1][0].units[mentions[1][1]-1], "definite_article")
-                    or not finite_source_agrees(ctx, z, PAST)
-                    or not copula or normalize_perspective(copula.surface, ctx.reg) != PRESENT
-                    or ctx.match.slots.get("start_marker")):
-                return Answer("decline", None, "container zeroing does not match queried container")
-            prior_qs = []
-            later_qs = []
-            for q in ctx.store.by_kind(Quantity):
-                if q.measure != singular_m:
-                    continue
-                located = q.entity == z.container
-                if not located and q.entity in (z.entity, "world") and 0 <= q.provenance.sentence < len(ctx.premises):
-                    located = _reading_locates_in_container(ctx.premises[q.provenance.sentence], z.container, ctx.reg)
-                if not located:
-                    continue
-                if ctx.log.narrative_position(q) < ctx.log.narrative_position(z):
-                    prior_qs.append(q)
-                else:
-                    later_qs.append(q)
-            if not prior_qs or later_qs:
-                return Answer("decline", None, "container zeroing needs prior contents and no later additions")
-            opening_expr = " + ".join(str(q.value) for q in prior_qs)
-            opening_total = evaluate(opening_expr, {}, ctx.log, source="container-zeroed-opening")
-            zero_val = evaluate(f"{opening_total} - {opening_total}", {}, ctx.log, source="container-zeroed")
-            ctx.log.consumed_batch_keys.add(z.key())
-            return Answer("number", zero_val, f"container {z.container!r} emptied of {singular_m!r}")
-        from ..model import ActivityAccountEvidence, Rate
-        if (
-            all(
-                isinstance(r, ActivityAccountEvidence)
-                and r.kind == "activity-account-removal"
-                for r in batches
-            )
-            and not ctx.store.by_kind(Rate)
-        ):
-            from dataclasses import replace
-            ask_v = ctx.query.get("verb", "have")
-            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
-            remaining = [
-                f for f in ctx.store.facts
-                if not (isinstance(f, ActivityAccountEvidence) and f.kind == "activity-account-removal")
-            ]
-            if state_ask:
-                singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-                matching = [
-                    r for r in batches
-                    if r.entity == entity and r.measure == singular_m
-                ]
-                if not matching or len(matching) != len(batches):
-                    return Answer("decline", None, "standalone removal does not match queried entity and measure")
-                base = single_entity(replace(ctx, store=FactStore(facts=remaining)))
-                if not base.committed or base.value is None:
-                    return base
-                removed_expr = " + ".join(str(r.value) for r in matching)
-                removed_total = evaluate(removed_expr, {}, ctx.log, source="standalone-removal-sum")
-                if base.value < removed_total:
-                    return Answer("decline", None, "standalone removal exceeds available holding")
-                net = evaluate(f"{base.value} - {removed_total}", {}, ctx.log, source="standalone-removal")
-                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-                return Answer("number", net, f"holding {base.value} minus removed {removed_total} {singular_m!r}")
-            converted = [
-                Quantity(
-                    provenance=r.provenance,
-                    entity=r.entity,
-                    measure=r.measure,
-                    value=r.value,
-                    verb=r.verb,
-                    occurrence=r.provenance.sentence,
-                    entity_ref=r.entity_ref,
-                )
-                for r in batches
-            ]
-            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
-            if result.committed:
-                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-            return result
-        # Multiplicative state mutation ("Tom had 5 stamps. He doubled his stamps.")
-        if all(r.kind == "multiplicative-holding-scale" for r in batches):
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            ask_v = ctx.query.get("verb", "have")
-            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
-            matching = [
-                r for r in batches
-                if r.entity == entity and r.measure == singular_m
-            ]
-            if not state_ask or len(matching) != 1 or len(batches) != 1:
-                return Answer("decline", None, "multiplicative holding scale requires one matching state holding")
-            row = matching[0]
-            factor = (
-                ctx.reg.attribute_value(row.marker, "scale_factor")
-                if row.marker else None
-            )
-            if factor is None:
-                factor = ctx.reg.attribute_value(row.verb, "scale_factor")
-            if factor is None:
-                verb_lemma = ctx.reg.verb_lemmas.get(row.verb, row.verb)
-                factor = ctx.reg.attribute_value(verb_lemma, "scale_factor")
-            if factor is None:
-                return Answer("decline", None, f"no scale factor declared for {row.marker or row.verb!r}")
-            prior_qs = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m
-                and q.provenance.sentence < row.provenance.sentence
-            ]
-            later_qs = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m
-                and q.provenance.sentence >= row.provenance.sentence
-            ]
-            if not prior_qs or later_qs or not all(q.is_state for q in prior_qs) or len(prior_qs) != 1:
-                return Answer("decline", None, "multiplicative holding scale requires one prior opening holding with no conflicting events")
-            opening = prior_qs[0]
-            if opening.value < 0:
-                return Answer("decline", None, "cannot rescale a negative holding")
-            if (opening.entity_ref != ctx.query_reference() or row.entity_ref != opening.entity_ref
-                    or opening.provenance.modal or row.provenance.modal):
-                return Answer("decline", None, "the opening and change need the same actual owner")
-            if ctx.query.get("start_state") == "true":
-                from .stated import stated
-                ctx.log.consumed_batch_keys.add(row.key())
-                return stated(ctx, opening, opening.value, "opening holding", unit=singular_m)
-            from ..temporal import PRESENT, factual_perspective
-            aux = ctx.match.slots.get("aux") if ctx.match else None
-            if aux and factual_perspective(aux.surface, ctx.reg) != PRESENT:
-                return Answer("decline", None, "identify the opening or the resulting holding")
-            scaled = evaluate(f"{opening.value} * {factor}", {}, ctx.log, source="multiplicative-holding-scale")
-            ctx.log.consumed_batch_keys.add(row.key())
-            return Answer("number", scaled, f"rescaled {entity!r}'s {singular_m!r} ({opening.value} * {factor})")
-        # Counted intransitive item loss ("Tom had 10 coupons. 3 coupons expired.")
-        if all(r.kind == "intransitive-item-loss" for r in batches):
-            from dataclasses import replace
-
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            ask_v = ctx.query.get("verb", "have")
-            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
-            holders = {
-                q.entity for q in ctx.store.by_kind(Quantity)
-                if str(q.measure).split("[", 1)[0] == singular_m
-            }
-            opening_rows = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and q.is_state
-            ]
-            if (not state_ask or holders != {entity} or not opening_rows
-                    or any(r.measure != singular_m or r.provenance.modal
-                           or r.provenance.sentence <= opening_rows[0].provenance.sentence
-                           for r in batches)):
-                return Answer("decline", None, "intransitive item loss requires one unique holder with a prior opening")
-            remaining = [
-                f for f in ctx.store.facts
-                if not (isinstance(f, BatchEvidence) and f.kind == "intransitive-item-loss")
-            ]
-            converted = [
-                Quantity(
-                    provenance=r.provenance,
-                    entity=entity,
-                    measure=r.measure,
-                    value=r.value,
-                    verb=r.verb,
-                    occurrence=-(idx + 1),
-                    entity_ref=opening_rows[0].entity_ref,
-                )
-                for idx, r in enumerate(batches)
-            ]
-            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
-            if result.committed:
-                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-            return result
-        # Paid flat surcharges/fees/fines/taxes against an opening currency balance
-        # ("Tom had 100 dollars. Tom paid a 20 dollar fee. How many dollars does Tom have left?")
-        if (all(r.kind == "flat-surcharge" for r in batches)
-                and ctx.reg.word_in_category(ctx.query.get("verb", ""), "possession_state")
-                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
-            from dataclasses import replace
-
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            opening_rows = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.is_state
-                and (singular_m == "currency" or q.measure == singular_m)
-                and ctx.reg.word_in_category(q.measure, "currency")
-            ]
-            if (opening_rows
-                    and all(
-                        r.entity_ref == ctx.query_reference()
-                        and not r.provenance.modal
-                        and not r.provenance.assumption
-                        and r.measure == opening_rows[0].measure
-                        and ctx.reg.word_in_category(r.verb, "payment_verb")
-                        and r.provenance.sentence > opening_rows[0].provenance.sentence
-                        for r in batches
-                    )):
-                remaining = [
-                    f for f in ctx.store.facts
-                    if not (isinstance(f, BatchEvidence) and f.kind == "flat-surcharge")
-                ]
-                converted = [
-                    Quantity(
-                        provenance=r.provenance,
-                        entity=entity,
-                        measure=r.measure,
-                        value=r.value,
-                        verb=r.verb,
-                        occurrence=-(idx + 1),
-                        entity_ref=r.entity_ref,
-                    )
-                    for idx, r in enumerate(batches)
-                ]
-                result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
-                if result.committed:
-                    ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-                return result
-        # Received flat rebates/vouchers against an opening currency balance when
-        # no priced item is present ("Tom had 100 dollars. Tom received a 20 dollar rebate.")
-        if (all(r.kind == "flat-coupon" for r in batches)
-                and ctx.reg.word_in_category(ctx.query.get("verb", ""), "possession_state")
-                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
-            from dataclasses import replace
-            from ..model import Price
-
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            opening_rows = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.is_state
-                and (singular_m == "currency" or q.measure == singular_m)
-                and ctx.reg.word_in_category(q.measure, "currency")
-            ]
-            if (not ctx.store.by_kind(Price)
-                    and opening_rows
-                    and all(
-                        r.entity_ref == ctx.query_reference()
-                        and not r.container
-                        and not r.provenance.modal
-                        and not r.provenance.assumption
-                        and r.measure == opening_rows[0].measure
-                        and ctx.reg.word_in_category(r.verb, "pay_adjustment_receipt_verb")
-                        and r.provenance.sentence > opening_rows[0].provenance.sentence
-                        for r in batches
-                    )):
-                remaining = [
-                    f for f in ctx.store.facts
-                    if not (isinstance(f, BatchEvidence) and f.kind == "flat-coupon")
-                ]
-                converted = [
-                    Quantity(
-                        provenance=r.provenance,
-                        entity=entity,
-                        measure=r.measure,
-                        value=r.value,
-                        verb=r.verb,
-                        occurrence=-(idx + 1),
-                        entity_ref=r.entity_ref,
-                    )
-                    for idx, r in enumerate(batches)
-                ]
-                result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
-                if result.committed:
-                    ctx.log.consumed_batch_keys.update(r.key() for r in batches)
-                return result
-        # Task quota remainder ("Tom had 10 lawns to mow. Tom mowed 3 lawns. How many lawns does Tom have left?")
-        if all(r.kind == "task-target" for r in batches):
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            is_remnant = any(ctx.reg.unit_in_category(u, "remnant_adj") for u in ctx.question.units)
-            matching = [
-                r for r in batches
-                if r.entity == entity and r.measure == singular_m and not r.provenance.modal
-            ]
-            if not is_remnant or len(matching) != 1 or len(batches) != 1:
-                return Answer("decline", None, "task target requires a unique matching remainder query")
-            target = matching[0]
-            done_events = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m
-            ]
-            if (not done_events
-                    or any(q.is_state or q.verb != target.verb or q.provenance.modal
-                           or q.provenance.sentence <= target.provenance.sentence
-                           for q in done_events)):
-                return Answer("decline", None, "task target requires matching completed action events")
-            done_sum = sum(q.value for q in done_events)
-            if done_sum > target.value:
-                return Answer("decline", None, "completed task count exceeds the stated target")
-            rem = evaluate(f"{target.value} - {done_sum}", {}, ctx.log, source="task-target-remainder")
-            ctx.log.consumed_batch_keys.add(target.key())
-            return Answer("number", rem, f"remaining {singular_m!r} for {entity!r} to {target.verb}")
-        # Periodic adverb scaled rate ("Tom earns 100 dollars biweekly for 8
-        # weeks." / "Tom earns 100 dollars quarterly for 1 year.")
-        if all(r.kind == "periodic-scaled-rate" for r in batches):
-            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            ask_v = ctx.query.get("verb", "have")
-            matching = [
-                r for r in batches
-                if r.entity == entity and r.measure == singular_m and r.verb == ask_v
-            ]
-            conflicting = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m
-            ]
-            if len(matching) != 1 or len(batches) != 1 or conflicting:
-                return Answer("decline", None, "periodic scaled rate requires one matching rate without conflicting quantities")
-            row = matching[0]
-            from ..event_scope import scaled_period_answer
-            return scaled_period_answer(ctx, row)
-        # Equal piece length ("Tom cut a 12-meter rope into 4 equal pieces.")
-        if ctx.query.get("equal_piece_length") == "true":
-            pieces = [
-                r for r in batches
-                if r.kind == "equal-piece-length" and r.entity == entity
-            ]
-            if len(pieces) == 1:
-                row = pieces[0]
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(f"{row.value}", {}, ctx.log, source="equal-piece-length")
-                return Answer("number", val, f"equal length per {entity!r} in {row.measure!r}")
-            return Answer("decline", None, "no unique equal piece length found")
-        # Remaining-state anchor ("Tom had 10 apples. He still has 4 apples." /
-        # "Tom had 10 apples. 4 apples remain.")
-        singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-        rem_rows = [
-            r for r in batches
-            if r.kind == "remaining-state"
-            and r.measure == singular_m
-            and (r.entity == entity or r.entity == "")
-        ]
-        if len(rem_rows) == 1:
-            row = rem_rows[0]
-            all_holders = {
-                q.entity for q in ctx.store.by_kind(Quantity)
-                if q.measure == singular_m and q.is_state
-                and q.provenance.sentence < row.provenance.sentence
-            }
-            if row.entity == "" and all_holders != {entity}:
-                return Answer("decline", None, f"unattributed remaining count for {singular_m!r} needs one unique holder")
-            ask_v = ctx.query.get("verb", "")
-            openings = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and q.is_state
-                and q.provenance.sentence < row.provenance.sentence
-            ]
-            if ctx.reg.word_in_category(ask_v, "lose") and len(openings) == 1:
-                if openings[0].value >= row.value:
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    diff = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="remaining-state-loss")
-                    return Answer("number", diff, f"opening {openings[0].value} minus remaining {row.value}")
-                return Answer("decline", None, "remaining balance exceeds opening holding")
-            if ctx.reg.word_in_category(ask_v, "state"):
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(f"{row.value}", {}, ctx.log, source="remaining-state")
-                return Answer("number", val, f"stated remaining holding of {singular_m!r}")
-        # Zero-activity indefinite object ("Tom bought nothing. How many apples did Tom buy?")
-        ask_v_zero = ctx.query.get("verb", "")
-        zero_rows = [
-            r for r in batches
-            if r.kind == "zero-action-object" and r.entity == entity and r.verb == ask_v_zero
-        ]
-        if len(zero_rows) == 1:
-            row = zero_rows[0]
-            conflicting = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.verb == ask_v_zero and q.value != 0
-            ]
-            if conflicting:
-                return Answer("decline", None, f"conflicting positive {ask_v_zero!r} events alongside zero-object statement")
-            ctx.log.consumed_batch_keys.add(row.key())
-            val = evaluate("0", {}, ctx.log, source="zero-action-object")
-            return Answer("number", val, f"stated zero {ask_v_zero!r} activity for {entity!r}")
-        # Exceptive all-but ("Tom had 10 cookies. He ate all the cookies but 3.")
-        except_rows = [
-            r for r in batches
-            if r.kind == "all-but-remainder" and r.entity == entity and r.measure == singular_m
-        ]
-        if len(except_rows) == 1:
-            row = except_rows[0]
-            ask_v = ctx.query.get("verb", "")
-            openings = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and q.is_state
-                and q.provenance.sentence < row.provenance.sentence
-            ]
-            if len(openings) == 1 and openings[0].value >= row.value:
-                if ask_v == row.verb or ctx.reg.word_in_category(ask_v, "lose"):
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    consumed = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="all-but-consumed")
-                    return Answer("number", consumed, f"opening {openings[0].value} minus {row.value} excepted")
-                if ctx.reg.word_in_category(ask_v, "state"):
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    rem = evaluate(f"{row.value}", {}, ctx.log, source="all-but-remainder")
-                    return Answer("number", rem, f"stated {row.value} remaining after all-but exception")
-        # Bare transfer away + kept the rest ("He gave 6 away and kept the rest." /
-        # "He spent 4 dollars and saved the rest.")
-        kept_rows = [
-            r for r in batches
-            if r.kind == "away-kept-rest"
-            and r.entity == entity
-            and (not r.measure or r.measure == singular_m)
-        ]
-        if len(kept_rows) == 1:
-            row = kept_rows[0]
-            ask_v = ctx.query.get("verb", "")
-            openings = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and q.is_state
-                and q.provenance.sentence < row.provenance.sentence
-            ]
-            if len(openings) == 1 and openings[0].value >= row.value and (
-                ctx.reg.word_in_category(ask_v, "retention_verb")
-                or ctx.reg.word_in_category(ask_v, "savings_retention_verb")
-                or ctx.reg.word_in_category(ask_v, "state")
-            ):
-                ctx.log.consumed_batch_keys.add(row.key())
-                rem = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="away-kept-rest")
-                return Answer("number", rem, f"opening {openings[0].value} minus {row.value} given away")
-        # Contrastive remainder ("4 are red and the other marbles are blue.")
-        mq = ctx.query.get("measure_qualifier") or ""
-        comp_rows = [
-            r for r in batches
-            if r.kind == "partition-other-complement" and r.measure == singular_m and r.attribute == mq
-        ]
-        if len(comp_rows) == 1 and mq:
-            row = comp_rows[0]
-            openings = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and not q.measure_qualifier
-            ]
-            if len(openings) == 1 and openings[0].value >= row.value:
-                ctx.log.consumed_batch_keys.add(row.key())
-                rem = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="partition-other-complement")
-                return Answer("number", rem, f"total {openings[0].value} minus {row.value} {row.marker}")
-        direct_part_rows = [
-            r for r in batches
-            if r.kind == "partition-other-complement" and r.measure == singular_m and r.marker == mq
-        ]
-        if len(direct_part_rows) == 1 and mq:
-            row = direct_part_rows[0]
-            openings = [
-                q for q in ctx.store.by_kind(Quantity)
-                if q.entity == entity and q.measure == singular_m and not q.measure_qualifier
-            ]
-            if len(openings) == 1 and openings[0].value >= row.value:
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(f"{row.value}", {}, ctx.log, source="partition-direct-subset")
-                return Answer("number", val, f"stated {row.value} {row.marker} of {entity!r}'s {singular_m!r}")
+        stock = project_from("single-entity", ctx, entity, measure, batches, role="stock-event")
+        if stock is not None:
+            return stock
         from .stated_context import explicit_batch_amount
         amount = explicit_batch_amount(ctx)
         if amount is not None:
             return amount
-        from .portion_remainder import has_shared_lot, individual_stock_view, relative_use
-        if has_shared_lot(ctx.store):
-            return relative_use(ctx)
-        projection = individual_stock_view(ctx)
+        lot = project_from("single-entity", ctx, role="shared-lot")
+        if lot is not None:
+            return lot
+        projection = project_from("single-entity", ctx, role="stock-view")
         if projection is not None:
             from dataclasses import replace
             view, rows = projection
@@ -1005,43 +452,13 @@ def single_entity(ctx: ConsumerContext):
             return result
         if (any(r.kind == "transfer-opening" for r in ctx.store.by_kind(BatchEvidence))
                 and ctx.reg.word_in_category(ctx.query.get("verb", ""), "purchase")):
-            from . import dispatch_consumer
-            return dispatch_consumer("recipient-stock-reconstruction", ctx)
+            return project_from("single-entity", ctx, role="recipient")
         if any(r.kind == "item-relation" for r in ctx.store.by_kind(BatchEvidence)):
-            from .relative_item_total import consume as relative_inventory
-            return relative_inventory(ctx)
-        charges = [b for b in ctx.store.by_kind(BatchEvidence)
-                   if b.kind in ("flat-tip", "flat-surcharge") and b.entity_ref == ctx.query_reference()]
-        if (charges and ctx.reg.word_in_category(ctx.query.get("verb", ""), "spend_verb")
-                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
-            from ..model import Expenditure
-            from ..temporal import finite_source_agrees
-
-            # Only sum independently stated payments by this payer. An offer
-            # cannot supply a missing expenditure, even at a unique price.
-            paid = [e for e in ctx.store.by_kind(Expenditure) if e.entity == entity]
-            aux = ctx.match.slots.get("aux")
-            if (len(charges) == len(paid) == 1 and aux
-                    and any(ctx.reg.unit_in_category(u, "group_total_marker") for u in ctx.question.units)
-                    and paid[0].complete and paid[0].value is not None and paid[0].basis in ("payment", "purchase")
-                    and paid[0].measure == charges[0].measure and measure in ("currency", paid[0].measure)
-                    and all(finite_source_agrees(ctx, row, aux.surface) for row in (*paid, *charges))
-                    and not any(q.entity == entity and q.provenance.sentence != paid[0].provenance.sentence
-                                and ctx.reg.word_in_category(q.verb, "spend_verb")
-                                for q in ctx.store.by_kind(Quantity))):
-                ctx.log.consumed_expenditure_keys.add(paid[0].key())
-                ctx.log.consumed_batch_keys.add(charges[0].key())
-                total = evaluate(f"{paid[0].value} + {charges[0].value}", {}, ctx.log, source="paid-plus-charge")
-                return Answer("number", total, f"payment plus stated charge for {entity!r}")
-        from dataclasses import replace
-        from .batch_outcomes import ACQUIRED_BATCH_KINDS, consume
-        if (all(r.kind in ACQUIRED_BATCH_KINDS
-                for r in ctx.store.by_kind(BatchEvidence))
-                and any(ctx.reg.word_in_category(ctx.query.get("verb", ""), category)
-                        for category in ("possession_state", "batch_acquisition_verb"))):
-            mode = "retained" if ctx.reg.word_in_category(ctx.query.get("verb", ""), "possession_state") else "acquired"
-            return consume(replace(ctx, query={**ctx.query, "scope": "acquired", "item": measure, "mode": mode}))
-        return consume(replace(ctx, query={**ctx.query, "item": measure, "mode": "selected"}))
+            return project_from("single-entity", ctx, role="relative-inventory")
+        paid = project_from("single-entity", ctx, entity, measure, role="paid-charge")
+        if paid is not None:
+            return paid
+        return project_from("single-entity", ctx, measure, role="outcomes")
     from ..purchase_totals import has_relative_purchase_prices, relative_purchase_total
     if (has_relative_purchase_prices(ctx.store)
             and ctx.reg.word_in_category(ctx.query.get("verb", ""), "spend_verb")
@@ -1062,6 +479,7 @@ def single_entity(ctx: ConsumerContext):
     # Structured work schedules can answer an ordinary named-currency ask.
     # Keep the existing event-total route when no such evidence is present.
     from dataclasses import replace
+
     from ..repeated_rates import has_rate_structure
     if (has_rate_structure(ctx.store)
             and ctx.reg.word_in_category(ctx.query.get("verb", ""), "wage_verb")
@@ -2006,7 +1424,7 @@ def single_entity(ctx: ConsumerContext):
            and q.provenance.source in CLASS_OPENINGS
            for q in ctx.store.by_kind(Quantity)):
         from ..answer import AnswerProof
-        from .class_measures import holding_evidence, Incomplete, step
+        from .class_measures import Incomplete, holding_evidence, step
         try:
             sources = holding_evidence(ctx.store, ctx.reg, entity, singular)
         except Incomplete:

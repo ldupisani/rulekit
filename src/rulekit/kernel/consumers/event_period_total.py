@@ -34,7 +34,7 @@ def event_total_answer(value, reason, quantities):
     return Answer("number", value, reason, assumptions=(assumption,))
 
 
-@consumer("event-period-total", time_scoped=True)
+@consumer("event-period-total", time_scoped=True, batch_kinds=(), fact_kinds=("Quantity",))
 def event_period_total(ctx: ConsumerContext):
     """Sum one entity's event quantities in every and only named period.
 

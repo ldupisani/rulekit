@@ -15,7 +15,10 @@ def _original_surface(premises, sentence_index: int, target_fold: str) -> str:
     return target_fold.title() if target_fold else target_fold
 
 
-@consumer("wh-query", time_scoped=True)
+@consumer("wh-query", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "Predication", "Quantity", "VerbalRelation"),
+)
 def wh_query(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
     from ..model import Atom, Predication, VerbalRelation

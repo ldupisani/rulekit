@@ -13,7 +13,7 @@ import math
 from . import ConsumerContext, consumer
 
 
-@consumer("trigonometry")
+@consumer("trigonometry", batch_kinds=(), fact_kinds=())
 def trigonometry(ctx: ConsumerContext):
     from ..answer import Answer
 

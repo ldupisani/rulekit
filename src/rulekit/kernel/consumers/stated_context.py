@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import consumer
-from .event_reference import choose_reference
+from ..evidence_selection import choose_reference
 from .stated import decline, select, stated, unscoped
 from ..dimensions import conversion_factor
 from ..event_evidence import event_id
@@ -34,7 +34,10 @@ def _complete_source(ctx, reading):
     return False
 
 
-@consumer("stated-indexed-completion", time_scoped=True)
+@consumer("stated-indexed-completion", time_scoped=True,
+    batch_kinds=("completion-amount",),
+    fact_kinds=(),
+)
 def indexed_completion(ctx):
     q = ctx.query
     if unscoped(ctx) or any(uncovered_units(p) or p.unknown_words() for p in ctx.premises):
@@ -55,7 +58,10 @@ def indexed_completion(ctx):
     return stated(ctx, row, row.value, "indexed-completion", unit=row.measure)
 
 
-@consumer("stated-context", time_scoped=True)
+@consumer("stated-context", time_scoped=True,
+    batch_kinds=("supplier-arrival",),
+    fact_kinds=("Before", "JourneySchedule", "Predication", "Quantity", "TextValue", "VerbalRelation"),
+)
 def context(ctx):
     q = ctx.query
     if (unscoped(ctx) or any(not _complete_source(ctx, p) for p in ctx.premises)
@@ -101,7 +107,11 @@ def context(ctx):
 
 
 @consumer("stated-member-payment", time_scoped=True, applicable_query=lambda s, q, reg:
-          not q.get("role") or any(r.kind == "account-product" for r in s.by_kind(BatchEvidence)))
+          not q.get("role") or any(r.kind == "account-product" for r in s.by_kind(BatchEvidence)),
+    batch_kinds=("account-product",),
+    fact_kinds=(),
+    applicable_kinds=("account-product",),
+)
 def member_payment(ctx):
     from ..evaluate import evaluate
     from . import project_from
@@ -141,7 +151,10 @@ def _extent(ctx, row, category, role, *, supporting=()):
     return stated(ctx, row, row.value, role, unit=unit, factor=factor, supporting=supporting)
 
 
-@consumer("stated-duration", time_scoped=True)
+@consumer("stated-duration", time_scoped=True,
+    batch_kinds=("duration-amount", "duration-relative"),
+    fact_kinds=("JourneyLeg", "Quantity"),
+)
 def duration(ctx):
     q = ctx.query
     actor = ctx.query_reference()
@@ -292,7 +305,10 @@ def measured_event(ctx):
     return _extent(ctx, row, family, "measured-event", supporting=supporting)
 
 
-@consumer("stated-axis", time_scoped=True)
+@consumer("stated-axis", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("JourneyLeg", "Predication", "Quantity", "VerbalRelation"),
+)
 def axis(ctx):
     ref = ctx.query_reference()
     axes = [r for r in ctx.store.by_kind(Quantity) if r.measurement_axis]
@@ -317,7 +333,7 @@ def axis(ctx):
     return _extent(ctx, row, "length_measure", "axis")
 
 
-@consumer("stated-distance", time_scoped=True)
+@consumer("stated-distance", time_scoped=True, batch_kinds=(), fact_kinds=("JourneyLeg",))
 def distance(ctx):
     q = ctx.query
     rows = [r for r in ctx.store.by_kind(JourneyLeg) if not r.mode and r.destination_owner]
@@ -328,7 +344,11 @@ def distance(ctx):
     return _extent(ctx, row, "journey_distance_measure", "distance")
 
 
-@consumer("stated-members", time_scoped=True)
+@consumer("stated-members", time_scoped=True,
+    batch_kinds=("group-members",),
+    fact_kinds=("Before", "Predication", "Quantity"),
+    guard_kinds=("labeled-group-cohort",),
+)
 def members(ctx):
     groups = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "group-members"]
     if not groups and any(

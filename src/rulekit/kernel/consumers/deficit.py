@@ -14,7 +14,13 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("deficit", time_scoped=True)
+@consumer("deficit", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "Contribution", "Existential", "Goal", "PercentChange", "Predication",
+        "Quantified", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def deficit(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

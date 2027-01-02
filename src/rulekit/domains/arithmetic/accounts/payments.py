@@ -256,6 +256,7 @@ def resolve_payment_balance(ctx, entity: str, currency: str | None = None) -> An
         "itemized-cash-spend-line",
         "sequential-remainder-fraction",
     ),
+    fact_kinds=("Price", "Quantity"),
 )
 def resolve_sequential_cash_balance(ctx) -> Answer:
     """Dedicated consumer for `ask/money-left-in-unit-after-activity`."""

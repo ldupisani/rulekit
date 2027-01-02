@@ -15,11 +15,15 @@ from ..reference_identity import constrains
 from ...data.properties import PropertyError
 
 
-@consumer("material-region-remainder", account_descriptions=True, applicable=lambda s: bool(s.by_kind(RegionEvidence)))
+@consumer("material-region-remainder", account_descriptions=True, applicable=lambda s: bool(s.by_kind(RegionEvidence)),
+    guard_kinds=("fractional-resource-use",),
+    batch_kinds=(),
+    fact_kinds=("RegionEvidence",),
+)
 def consume(ctx):
     if any(r.kind == 'fractional-resource-use' for r in ctx.store.by_kind(BatchEvidence)):
-        from .fractional_resource_remainder import consume as fractional_remainder
-        return fractional_remainder(ctx)
+        from . import project_from
+        return project_from("material-region-remainder", ctx, role="fractional")
     def decline(reason):
         return Answer("decline", None, reason)
     rows = list(ctx.store.by_kind(RegionEvidence))

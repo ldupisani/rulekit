@@ -13,7 +13,10 @@ from ....kernel.temporal_scope import calendar_unit
 
 @consumer(
     "ordinal-birth-chain-age",
-    batch_kinds=("birth-chain-anchor", "birth-chain-birthday-gap", "birth-chain-gap", "birth-chain-total"),
+    batch_kinds=(
+        "birth-chain-anchor", "birth-chain-birthday-gap", "birth-chain-gap", "birth-chain-total",
+    ),
+    fact_kinds=(),
 )
 def resolve_ordinal_birth_chain_age(ctx) -> Answer:
     """Propagate child ages along an ordinal birth-interval chain."""
@@ -83,6 +86,8 @@ def resolve_ordinal_birth_chain_age(ctx) -> Answer:
     "simultaneous-future-age",
     applicable=when_any_batch("simultaneous-age-chain"),
     batch_kinds=("future-age-anchor", "simultaneous-age-chain"),
+    fact_kinds=(),
+    applicable_kinds=("simultaneous-age-chain",),
 )
 def resolve_simultaneous_future_age(ctx) -> Answer:
     """Solve simultaneous future age ratio chain A = m1*B, B = m2*C."""
@@ -125,7 +130,12 @@ def resolve_simultaneous_future_age(ctx) -> Answer:
     return Answer("number", ages[target], f"simultaneous future age of {target}")
 
 
-@consumer("ordinal-object-age-recurrence", batch_kinds=("ordinal-age-growth-fraction", "ordinal-object-age"))
+@consumer("ordinal-object-age-recurrence",
+    batch_kinds=(
+        "ordinal-age-growth-fraction", "ordinal-object-age",
+    ),
+    fact_kinds=("Quantity",),
+)
 def resolve_ordinal_object_age_recurrence(ctx) -> Answer:
     """Iterate age_{k+1} = age_k * (1 + frac) from initial ordinal object to target ordinal."""
     asked_obj = ctx.query["measure"]

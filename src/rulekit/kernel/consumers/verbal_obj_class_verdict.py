@@ -14,7 +14,10 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("verbal-obj-class-verdict", time_scoped=True)
+@consumer("verbal-obj-class-verdict", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Atom", "VerbalRelation"),
+)
 def verbal_obj_class_verdict(ctx: ConsumerContext):
     from ..answer import Answer
 

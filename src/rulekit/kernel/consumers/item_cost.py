@@ -25,7 +25,15 @@ def _unit_request(ctx):
     )
 
 
-@consumer("item-cost", time_scoped=True)
+@consumer("item-cost", time_scoped=True,
+    batch_kinds=("definite-item-cost",),
+    fact_kinds=("Predication", "Price", "Quantity", "VerbalRelation"),
+    supporting_kinds=(
+        "existential-flat-discount", "existential-flat-surcharge", "stated-tax-rate",
+        "verbal-item-discount",
+    ),
+    guard_kinds=("measured-item-amount",),
+)
 def item_cost(ctx: ConsumerContext):
     from ..answer import Answer
     from . import project_from
@@ -34,10 +42,9 @@ def item_cost(ctx: ConsumerContext):
     from ..model import BatchEvidence, Quantity
 
     if any(b.kind == "measured-item-amount" for b in ctx.store.by_kind(BatchEvidence)):
-        from .measured_quote_total import order_line
         if _unit_request(ctx):
             return Answer("decline", None, "a measured order needs the explicit unit of pricing")
-        return order_line(ctx, "cost")
+        return project_from("item-cost", ctx, "cost", role="order-line")
 
     equal_spend = project_from("item-cost", ctx)
     if equal_spend is not None:

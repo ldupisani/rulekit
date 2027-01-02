@@ -5,7 +5,7 @@ from dataclasses import replace
 from itertools import combinations
 from math import isfinite
 from . import consumer
-from .indexed_path import ordinal_index
+from ..ordinals import ordinal_index
 from ..affine_graph import AffineError, dependency_graph
 from ..answer import Answer, AnswerAssumption
 from ..model import BatchEvidence, Quantity
@@ -32,6 +32,11 @@ KINDS = {
     "unit-plan", account_descriptions=True,
     applicable=lambda s: any(r.kind in KINDS for r in s.by_kind(BatchEvidence)),
     batch_kinds=tuple(sorted(KINDS)),
+    fact_kinds=(),
+    applicable_kinds=(
+        "unit-plan-anchor", "unit-plan-cancellation", "unit-plan-context", "unit-plan-exact",
+        "unit-plan-link", "unit-plan-object", "unit-plan-supplement",
+    ),
 )
 def consume(ctx):
     def fail(reason):
@@ -309,6 +314,8 @@ def consume(ctx):
         "unit-plan-dispatch-document",
         "unit-plan-dispatch-relation",
     ),
+    fact_kinds=("Quantity",),
+    applicable_kinds=("unit-plan-item-exception",),
 )
 def per_item_requirement(ctx):
     def decline(reason):

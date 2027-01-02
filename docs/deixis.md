@@ -143,7 +143,7 @@ on the same visit. Neither amount establishes what the money paid for.
 
 The [cash readers](../packs/arithmetic/rules/measured-value-accounts.yaml)
 preserve each finite form in its own temporal [provenance](glossary.md#provenance). Joined and separate
-clauses use the same [purchase consumer](../src/rulekit/kernel/consumers/measured_value_account.py).
+clauses use the same [purchase consumer](../src/rulekit/domains/arithmetic/accounts/measured_value_account.py).
 A past preparation can precede a present departure when the outing is
 narrated in the present and the question selects a completed purchase.
 The reverse shift, repeated visits, conflicting pronouns, hypothetical
@@ -290,7 +290,7 @@ no evidence for a different possessive.
 ### Repeated expenditure
 
 A repeated activity supplies a participant, an item count per period and a
-duration. The [partition account](../src/rulekit/kernel/consumers/partitioned_account.py)
+duration. The [partition account](../src/rulekit/domains/arithmetic/quantities/partitioned_account.py)
 checks the complete price breakdown against that count. An offset needs a
 unique price in the same currency, even when the question asks only for the
 remaining items. The answer records the assumption that the composition and

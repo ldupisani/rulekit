@@ -7,7 +7,7 @@ import math
 from . import ConsumerContext, consumer
 
 
-@consumer("arithmetic")
+@consumer("arithmetic", batch_kinds=(), fact_kinds=())
 def arithmetic(ctx: ConsumerContext):
     from ..answer import Answer
 

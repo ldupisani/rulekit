@@ -1399,7 +1399,7 @@
             for (const r of t.evidence_routes) {
               const row = mk("div", "pat-row-wrap");
               row.append(mk("span", "pat-pill mono", r.consumer),
-                         mk("span", "dim", `${r.role} · ${r.scope}`),
+                         mk("span", "dim", `${r.role} · ${r.scope} · ${r.usage} · ${r.asks.length} asks`),
                          mk("span", "mono", r.handler));
               routes.append(row);
             }

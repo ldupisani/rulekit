@@ -5,7 +5,14 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("container-capacity-observation")
+@consumer("container-capacity-observation",
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "ContainerCapacityInquiry", "ContainerCapacityObservation", "Existential",
+        "PercentChange", "Predication", "Quantified", "Quantity", "Relation",
+        "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def container_capacity_observation(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import EvaluationError, evaluate

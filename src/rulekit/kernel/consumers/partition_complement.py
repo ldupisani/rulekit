@@ -13,7 +13,14 @@ from dataclasses import replace
 from . import ConsumerContext, consumer
 
 
-@consumer("partition-complement", time_scoped=True)
+@consumer("partition-complement", time_scoped=True,
+    guard_kinds=("batch-classify",),
+    batch_kinds=(),
+    fact_kinds=(
+        "Atom", "Existential", "PartitionQuantity", "PercentChange", "Predication",
+        "Quantified", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def partition_complement(ctx: ConsumerContext):
     from ..answer import Answer, AnswerAssumption
     from .. import deixis
@@ -74,7 +81,7 @@ def partition_complement(ctx: ConsumerContext):
             if row:
                 return stated(ctx, row, row.value, "qualified-count", unit=item)
     if not parts and len(batches) == 1 and batches[0].kind == "batch-classify":
-        from .batch_outcomes import consume
+        from . import project_from
 
         report = batches[0]
         slots = ctx.match.slots
@@ -82,9 +89,9 @@ def partition_complement(ctx: ConsumerContext):
         if (report.measure != item or not report.marker or "attr" not in slots
                 or not copula or copula.surface.casefold() != report.marker.casefold()):
             return Answer("decline", None, "the reported predicate needs the same collection and tense")
-        return consume(replace(ctx, query={
+        return project_from("partition-complement", replace(ctx, query={
             **ctx.query, "scope": "acquired", "mode": "retained", "item": item,
-        }))
+        }), role="outcomes")
     if len(parts) != 1:
         return Answer(
             "decline", None,

@@ -100,7 +100,12 @@ def capacity_answer(ctx, selection, *, each=False):
     )
 
 
-@consumer("container-fill-requirement", batch_kinds=("container-additional-lot", "container-capacity-lot"))
+@consumer("container-fill-requirement",
+    batch_kinds=(
+        "container-additional-lot", "container-capacity-lot",
+    ),
+    fact_kinds=(),
+)
 def resolve_container_fill_requirement(ctx) -> Answer:
     """Compute total items needed to fill initial + identical additional containers."""
     goal = ctx.local("fill-target", "goal")
@@ -153,7 +158,9 @@ def select_capacity_pair(ctx) -> Selection[CapacityPair]:
     return Selection(pair, (pair.state, pair.ratio))
 
 
-@consumer("capacity-fit-multiple", batch_kinds=("capacity-and-free-space", "relative-full-capacity"))
+@consumer("capacity-fit-multiple", batch_kinds=("capacity-and-free-space", "relative-full-capacity"),
+    fact_kinds=(),
+)
 def resolve_capacity_fit_multiple(ctx) -> Answer:
     """How many times current contents of container B fit into full container A."""
     selected = select_capacity_pair(ctx)
@@ -177,6 +184,8 @@ def resolve_capacity_fit_multiple(ctx) -> Answer:
     "partitioned-container-total",
     applicable=when_any_batch("container-tier-count", "container-tier-fraction", "container-tier-rest"),
     batch_kinds=("container-tier-count", "container-tier-fraction", "container-tier-rest"),
+    fact_kinds=("Quantity",),
+    applicable_kinds=("container-tier-count", "container-tier-fraction", "container-tier-rest"),
 )
 def resolve_partitioned_container_total(ctx) -> Answer:
     """Partitioned container tiers (fraction + count + rest) × per-container items."""
@@ -253,7 +262,7 @@ def resolve_partitioned_container_total(ctx) -> Answer:
     return Answer("number", grand, f"total {asked_item!r} across partitioned {cont_kind!r} tiers")
 
 
-@consumer("superclass-container-fleet-total", batch_kinds=("container-fleet-contents",))
+@consumer("superclass-container-fleet-total", batch_kinds=("container-fleet-contents",), fact_kinds=())
 def resolve_superclass_container_fleet_total(ctx) -> Answer:
     """Sum heterogeneous container fleets verified under a declared superclass."""
     super_cls = ctx.query["super_class"]

@@ -110,7 +110,9 @@ def resolve_weekday_schedule_spend(ctx, entity: str, measure: str, ask_verb: str
     )
 
 
-@consumer("periodic-service-bill", batch_kinds=("periodic-customer-count", "unit-service-charge-rate"))
+@consumer("periodic-service-bill", batch_kinds=("periodic-customer-count", "unit-service-charge-rate"),
+    fact_kinds=("Quantity",),
+)
 def resolve_periodic_service_bill(ctx) -> Answer:
     """Periodic service bill from per-minute charge × call duration × customer cadence."""
     bill_per = singular_form(ctx.reg, ctx.query["bill_per"])

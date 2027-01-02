@@ -149,7 +149,20 @@ of related evidence in a domain module.
 
 Register a dedicated operation with `@consumer`. For a new use of an existing
 ask, register a projection on that consumer in precedence order. Declare the
-batch kinds read by each handler, including its helpers. Ordinary projections
+batch kinds and ordinary fact classes read by each handler, including its
+helpers. Both `batch_kinds` and `fact_kinds` are required, even when empty.
+Use model class names for ordinary facts and the emitted discriminator for
+batch evidence, including typed subclasses. The separate `allowed_fact_kinds`
+restricts the store before dispatch.
+
+Use [Evidence](../src/rulekit/kernel/evidence_contract.py) to declare supporting
+inputs, guard checks, applicability triggers and cases selected by a query field.
+Attach reusable dependencies to their function with `@evidence_selector` and
+reference it in `selectors`. Lint inspects registrations independently. The
+premise-to-ask replay checks observed reads and credited occurrences against
+the active case. Guard checks alone never establish answer reachability.
+
+Ordinary projections
 inherit the consumer's time scope. A chronological projection can request the
 full history for its declared evidence before the question's time filter runs.
 [Boundary tests](../tests/test_domain_boundaries.py) check imports, declarations

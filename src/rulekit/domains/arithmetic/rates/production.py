@@ -21,6 +21,7 @@ from ....kernel.rate_calculation import convert_units, duration_with_cadence
         "timed-production-output",
         "unit-creation-cost",
     ),
+    fact_kinds=("Quantity",),
 )
 def resolve_piece_production_profit(ctx) -> Answer:
     """Net profit or gross revenue from multi-piece production output."""
@@ -150,6 +151,7 @@ def resolve_piece_production_profit(ctx) -> Answer:
         "unit-ingredient-requirement",
         "unit-production-duration",
     ),
+    fact_kinds=(),
 )
 def resolve_remaining_stock_production_count(ctx) -> Answer:
     """Items makeable from leftover ingredient after time-bounded production."""
@@ -237,6 +239,7 @@ def _works_compatible(a: str, b: str, reg) -> bool:
 @consumer(
     "scaled-work-total-cost",
     batch_kinds=("prior-work-unit-cost", "scaled-work-duration", "scaled-work-unit-cost"),
+    fact_kinds=(),
 )
 def resolve_scaled_work_total_cost(ctx) -> Answer:
     """Compute (L_old * (1 ± p) converted to cost unit) * (C_old * k) for a new work."""
@@ -306,7 +309,8 @@ def resolve_scaled_work_total_cost(ctx) -> Answer:
 
 
 @consumer(
-    "work-duration-after-changes", batch_kinds=("work-duration-percent-change", "work-initial-duration")
+    "work-duration-after-changes", batch_kinds=("work-duration-percent-change", "work-initial-duration"),
+    fact_kinds=(),
 )
 def resolve_work_duration_after_changes(ctx) -> Answer:
     """Duration of a created work after a percentage shortening or lengthening."""

@@ -11,7 +11,13 @@ from ..totals import _combined_holder_totals
 from ..evaluate import evaluate
 
 
-@consumer("allocation-total", applicable=lambda store: any(store.by_kind(AllocationGroup)))
+@consumer("allocation-total", applicable=lambda store: any(store.by_kind(AllocationGroup)),
+    batch_kinds=(),
+    fact_kinds=(
+        "AllocationGroup", "Atom", "Existential", "PercentChange", "Predication", "Quantified",
+        "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

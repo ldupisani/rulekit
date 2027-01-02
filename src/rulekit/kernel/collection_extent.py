@@ -733,7 +733,6 @@ def collection_answer(ctx, measure=None):
         reason = "The exhaustive exclusion fixes the remainder independently of the opening count."
         return Answer("number", value, reason, AnswerProof(node, (
             ProofStep("inference/collection-complement", node, evidence, reason),)))
-    from .consumers.relative_stock import has_stock_links
     if has_stock_links(ctx.store) or ctx.query.get("time"):
         return None
     states = [row for row in field.rows if row.identity.holders == (owner,)
@@ -842,3 +841,9 @@ def explain_collection(answer, query, store, log, reg):
     answer.proof = AnswerProof(node, (ProofStep("inference/collection-quantity", node, tuple(evidence),
                                                 answer.reason),))
     return answer
+
+
+def has_stock_links(store):
+    from .model import BatchEvidence
+    return any(row.kind in {"qualified-relative", "stock-comparison"}
+               for row in store.by_kind(BatchEvidence))

@@ -66,7 +66,10 @@ def select_progression(terms: tuple[BatchEvidence, ...]) -> Selection[Progressio
 
 
 @consumer(
-    "geometric-deposit-first-term", batch_kinds=("accumulated-container-total", "geometric-deposit-schedule")
+    "geometric-deposit-first-term", batch_kinds=(
+        "accumulated-container-total", "geometric-deposit-schedule",
+    ),
+    fact_kinds=(),
 )
 def resolve_geometric_deposit_first_term(ctx) -> Answer:
     """Recover first (or Kth) period deposit from geometric scaling sum."""
@@ -134,6 +137,7 @@ def resolve_geometric_deposit_first_term(ctx) -> Answer:
 @consumer(
     "extrapolated-sequence-total",
     batch_kinds=("monthly-sequence-term", "sequence-continuation-clause", "sequence-saving-context"),
+    fact_kinds=(),
 )
 def resolve_extrapolated_sequence_total(ctx) -> Answer:
     """Extrapolate >=3 consecutive monthly terms satisfying one exact arithmetic
@@ -212,7 +216,9 @@ def resolve_extrapolated_sequence_total(ctx) -> Answer:
     )
 
 
-@consumer("two-period-percent-total", batch_kinds=("relative-period-percent-change",))
+@consumer("two-period-percent-total", batch_kinds=("relative-period-percent-change",),
+    fact_kinds=("RegionEvidence",),
+)
 def resolve_two_period_percent_total(ctx) -> Answer:
     """Base period measured usage + relative period % decrease/increase over 2 periods."""
     asked_sub = ctx.query["substance"]
@@ -261,7 +267,9 @@ def _treats_compatible(reg, a: str, b: str) -> bool:
     return False
 
 
-@consumer("backward-surface-initial-stock", batch_kinds=("backward-fraction-plus-offset-take",))
+@consumer("backward-surface-initial-stock", batch_kinds=("backward-fraction-plus-offset-take",),
+    fact_kinds=("Quantity",),
+)
 def resolve_backward_surface_initial_stock(ctx) -> Answer:
     """Invert x - (f*x + k) = r => x = (r + k) / (1 - f)."""
     asked_item = singular_form(ctx.reg, ctx.query["measure"])

@@ -11,7 +11,10 @@ from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import resource_residual
 
 
-@consumer("inventory-remainder")
+@consumer("inventory-remainder",
+    batch_kinds=(),
+    fact_kinds=("InventoryScope", "InventoryWithdrawal", "Quantity"),
+)
 def consume(ctx):
     from ..answer import Answer
     scopes = ctx.store.by_kind(InventoryScope)
@@ -95,7 +98,10 @@ def _remainder(ctx, scope, opening_covered=()):
         ProofStep("scoped-inventory-conservation", node, (scope, *amounts, *withdrawals), detail),)))
 
 
-@consumer("owned-inventory-remainder", applicable=lambda store: any(r.recipient for r in store.by_kind(InventoryWithdrawal)))
+@consumer("owned-inventory-remainder", applicable=lambda store: any(r.recipient for r in store.by_kind(InventoryWithdrawal)),
+    batch_kinds=(),
+    fact_kinds=("InventoryScope", "InventoryWithdrawal", "Quantity"),
+)
 def owned(ctx):
     from dataclasses import replace
     from ..answer import Answer, AnswerAssumption

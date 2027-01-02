@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from ..data.registry import Registry
+from .evidence_contract import _active
 from .elapsed_time import resolve_elapsed_anchor
 from .model import (
     Atom, BatchEvidence, EventTime, Fact, Generic, GroupTotal, Predication, Price, Provenance, Quantity, VerbalRelation,
@@ -631,6 +632,11 @@ class FactStore:
                     self.facts[i] = resolve_elapsed_anchor(fact, self.facts)
 
     def by_kind(self, kind: type) -> list[Fact]:
+        if (event := _active.get()) is not None:
+            from .model import BatchEvidence
+            for cls in kind if isinstance(kind, tuple) else (kind,):
+                if not issubclass(cls, BatchEvidence):
+                    event.facts.add(cls.__name__)
         return [f for f in self.facts if isinstance(f, kind)]
 
     @property

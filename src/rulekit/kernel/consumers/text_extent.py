@@ -11,7 +11,10 @@ from ..source_coverage import uncovered_document_units
 from ..text_evidence import prefix_remainder
 
 
-@consumer("text-extent")
+@consumer("text-extent",
+    batch_kinds=(),
+    fact_kinds=("Quantity", "Relation", "TextPrefixSplit", "TextValue"),
+)
 def text_extent(ctx: ConsumerContext):
     def decline(reason):
         return Answer("decline", None, reason)

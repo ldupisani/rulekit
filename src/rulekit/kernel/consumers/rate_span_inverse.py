@@ -15,7 +15,7 @@ from ..rate_query import unsupported_rate_modality
 from . import ConsumerContext, consumer
 
 
-@consumer("rate-span-inverse", time_scoped=True)
+@consumer("rate-span-inverse", time_scoped=True, batch_kinds=(), fact_kinds=("Quantity", "Rate"))
 def rate_span_inverse(ctx: ConsumerContext):
     from ..answer import Answer
     from ..model import Quantity

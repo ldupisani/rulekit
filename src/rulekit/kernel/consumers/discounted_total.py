@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
-@consumer("discounted-total")
+@consumer("discounted-total", batch_kinds=(), fact_kinds=())
 def discounted_total(ctx: ConsumerContext):
     from ..answer import Answer
 
@@ -72,7 +72,7 @@ def discounted_total(ctx: ConsumerContext):
     )
 
 
-@consumer("discounted-item-cost", time_scoped=True)
+@consumer("discounted-item-cost", time_scoped=True, batch_kinds=(), fact_kinds=("Discount", "Price"))
 def discounted_item_cost(ctx: ConsumerContext):
     """Apply a unique stated Discount to a unique quoted unit Price for an item."""
     from ..answer import Answer
@@ -134,7 +134,10 @@ def discounted_item_cost(ctx: ConsumerContext):
     )
 
 
-@consumer("adjusted-purchase-total", time_scoped=True)
+@consumer("adjusted-purchase-total", time_scoped=True,
+    batch_kinds=(),
+    fact_kinds=("Discount", "Expenditure", "Predication", "Price", "Quantity"),
+)
 def adjusted_purchase_total(ctx: ConsumerContext):
     """Total priced purchases for one buyer, applying a qualifying discount or rebate."""
     from ..answer import Answer
