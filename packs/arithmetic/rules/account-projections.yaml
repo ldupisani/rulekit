@@ -1,44 +1,18 @@
 format: rulekit/rules@1
+template_imports:
+  payments: templates/payments.yaml
 asks:
-  - id: ask/total-payments
-    generation:
-      context_required: true
-      context_strategy: evidence
-      scenario:
-        names: [buyer]
-        domains: {debt: [24, 30, 36], paid: [4, 6, 8]}
-        question: {aux: did, who: '@buyer', action: pay, aggregate: total}
-        steps:
-          - rule: arithmetic/account-stated-liability
-            slots: {who: '@buyer', verb: owed, amount: '@debt dollars'}
-          - rule: arithmetic/account-referenced-payment
-            slots: {who: '@buyer', verb: paid, amount: '@paid dollars', liability: it}
-    match:
-      question:
-        - &how {lit: how, at_start: true}
-        - &much {lit: much}
-        - &past {slot: aux, cat: past_factual_auxiliary}
-        - &who {slot: who, type: name}
-        - &pay {slot: action, cat: payment_verb, bare_form: true}
-        - &in {lit: in, consume_skipped: true}
-        - &total {slot: aggregate, cat: prepositional_group_total_marker}
-        - &end {lit: '?', consume_skipped: true}
-    where: &agree [{number_compatible: [who, aux]}]
-    satisfies: &payment {action: [subject, dobj]}
-    resolves: {consumer: liability-remainder, role: subtotal, entity: '{who}', verb: '{action}',
-               evidence_temporal_perspective: '{aux.surface}'}
-
   - id: ask/payment-date-by-amount
     match:
       question:
         - {lit: when, at_start: true}
-        - *past
-        - *who
-        - *pay
+        - &past {slot: aux, cat: past_factual_auxiliary}
+        - &who {slot: who, type: name}
+        - &pay {slot: action, cat: payment_verb, bare_form: true}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
-        - *end
-    where: *agree
-    satisfies: *payment
+        - &end {lit: '?', consume_skipped: true}
+    where: &agree [{number_compatible: [who, aux]}]
+    satisfies: &payment {action: [subject, dobj]}
     resolves: {consumer: liability-remainder, role: payment-date, entity: '{who}', verb: '{action}',
                amount: '{amount.value}', unit: '{amount}', evidence_temporal_perspective: '{aux.surface}'}
 
@@ -56,7 +30,7 @@ asks:
     generation: {slot_categories: {actor: person}}
     match:
       question:
-        - *how
+        - &how {lit: how, at_start: true}
         - &many {lit: many}
         - {slot: actor, cat: intentional_agent, number: plural, uncounted: true, bare: true}
         - {slot: action, cat: completed_receipt_transfer, finite_form: true}
@@ -83,12 +57,12 @@ asks:
     match:
       question:
         - *how
-        - *much
+        - &much {lit: much}
         - *past
         - *who
         - {slot: action, cat: income_receipt_verb, bare_form: true}
-        - *in
-        - *total
+        - &in {lit: in, consume_skipped: true}
+        - &total {slot: aggregate, cat: prepositional_group_total_marker}
         - *end
     where: *agree
     satisfies: *payment
@@ -143,7 +117,33 @@ asks:
     resolves: {consumer: stated-member-payment, role: given, actor: '{actor}', recipient: '{recipient}',
                verb: '{action}'}
 
+ask_variants:
+  - id: ask/total-payments
+    template: payments/payment-observation
+    arguments:
+      action: payment_verb
+      person: *who
+      measure: null
+      scope: &subtotal {ending: [*in, *total], roles: *payment, role: subtotal, day: null}
+    generation:
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [buyer]
+        domains: {debt: [24, 30, 36], paid: [4, 6, 8]}
+        question: {aux: did, who: '@buyer', action: pay, aggregate: total}
+        steps:
+          - rule: arithmetic/account-stated-liability
+            slots: {who: '@buyer', verb: owed, amount: '@debt dollars'}
+          - rule: arithmetic/account-referenced-payment
+            slots: {who: '@buyer', verb: paid, amount: '@paid dollars', liability: it}
   - id: ask/total-repayments
+    template: payments/payment-observation
+    arguments:
+      action: repayment_verb
+      person: *who
+      measure: null
+      scope: *subtotal
     generation:
       context_required: true
       context_strategy: evidence
@@ -156,17 +156,3 @@ asks:
             slots: {who: '@buyer', verb: owed, amount: '@debt dollars'}
           - rule: arithmetic/account-repayment
             slots: {who: '@buyer', verb: repaid, amount: '@paid dollars'}
-    match:
-      question:
-        - *how
-        - *much
-        - *past
-        - *who
-        - {slot: action, cat: repayment_verb, bare_form: true}
-        - *in
-        - *total
-        - *end
-    where: *agree
-    satisfies: *payment
-    resolves: {consumer: liability-remainder, role: subtotal, entity: '{who}', verb: '{action}',
-               evidence_temporal_perspective: '{aux.surface}'}

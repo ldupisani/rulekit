@@ -1,5 +1,6 @@
 format: rulekit/rules@1
 template_imports:
+  comparisons: templates/comparisons.yaml
   elision: templates/elided-comparisons.yaml
   capacity: templates/capacity.yaml
   rates: templates/rate-spans.yaml
@@ -814,143 +815,6 @@ rules:
         verb: "{verb}"
         subject_label: "{who.label}"
 
-  - id: arithmetic/anchored-relation-postfix
-    phase: read
-    description: >
-      "X picked 12 apples more than Y" — the POSTFIX count-comparative
-      order: the count has already condensed into the noun, and a declared
-      quantity direction (`more`/`fewer`/`less`) follows it. Same Relation fact as the
-      prefix form. Age words do not belong to this count frame; the copular
-      `N years older/younger than` construction has its own sibling below.
-      Both holders must be complete references. This keeps names,
-      determiner-backed and possessed common nouns, labeled entities, and
-      bare plural comparison classes while refusing an unanchored singular
-      such as `than can`. The qualifier-aware `distinct_measure: [item,
-      std]` guard remains the same as arithmetic/anchored-relation — see its
-      comment (mining candidate qualified-measure-keys).
-    generation_where:
-      - *actor
-      - *other_actor
-      - *standalone_count
-      - *food_item
-      - *standalone_product
-      - *currency_unit
-      - *tangible_ownable_object
-      - *counted_play_object
-      - *droppable_quantity_object
-      - *held_item
-      - *discrete_direction
-      - unbound: [appos_det]
-    generation_where_examples:
-      - "Nora has 3 books more than her friend Mira."
-      - "The road has 3 trees more than the park."
-      - "Nora bought 3 books more than Mira."
-      - "The cat ate 2 birds more than the dog."
-      - "Nora made 2 pages more than Mira."
-      - "Nora earned 2 points more than Mira."
-      - "Nora found 2 cats more than Mira."
-      - "Nora played 2 violins more than Mira."
-      - "Nora sold 2 shirts more than Mira."
-      - "Nora has 3 hours less than Mira."
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: item, type: counted, generation_positive_count: true}
-        - {slot: dir, cat: quantity_delta}
-        - {lit: than}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-    where:
-      - slot_not_category: {slot: verb, cat: intransitive_process_verb}
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who, std]
-            theme: [item]
-          allow_proper_name: [who, std]
-          allow_plural_class: [std]
-      - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: transfer_out, role_cat: quantity_event_participant}
-      - measure_holder_compatible: {measure: item, holders: [who], allow_proper_name: true, when_declared: true}
-      - slot_not_category: {slot: verb, cat: arrival_motion_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: std, cat: non_quantity_holder}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-      - distinct_measure: [item, std]
-      # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
-      - slot_not_category: {slot: std, cat: timeperiod}
-    consumes: [item]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "{std}"
-        measure: "{item}"
-        measure_qualifier: "{item.qualifier}"
-        standard_qualifier: "{std.qualifier}"
-        factor: 1.0
-        offset: "item * sign(dir)"
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-        subject_owner: "{who.owner}"
-        standard_owner: "{std.owner}"
-
-  - id: arithmetic/anchored-relation-postfix-age
-    phase: read
-    description: >
-      "Fia is 19 years older than Cato" — the age-specific sibling of
-      arithmetic/anchored-relation-postfix. The direction must be a declared
-      age comparative, its counted measure must be a declared age unit, and
-      the predicate must be a number-compatible copula. Keeping those three
-      premises together prevents event/count cross-products such as "sells
-      19 areas older" or "sells 19 years older" without banning `sell` from
-      ordinary `more`/`fewer` quantity comparisons. Both sides are complete
-      references for the same reason as the count sibling; a bare plural may
-      still name a comparison class, while a bare singular cannot silently
-      become an individual holder.
-    match:
-      sentence:
-        - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: copula}
-        - {slot: item, cat: age_measure, counted: true}
-        - {slot: dir, cat: age_comparative}
-        - {lit: than}
-        - opt:
-            - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-      - distinct: [item, std]
-      - slot_not_category: {slot: std, cat: timeperiod}
-    consumes: [item]
-    emits:
-      - fact: relation
-        temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std}"
-        measure: "{item}"
-        factor: 1.0
-        offset: "item * sign(dir)"
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-        subject_owner: "{who.owner}"
-        standard_owner: "{std.owner}"
-
   - id: arithmetic/anchored-relation-postfix-age-possessive-standard
     phase: read
     description: >
@@ -982,64 +846,6 @@ rules:
     emits:
       - fact: relation
         temporal_perspective: "{verb.surface}"
-        subject: "{who}"
-        standard: "{std}"
-        measure: "{item}"
-        factor: 1.0
-        offset: "item * sign(dir)"
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-        subject_owner: "{who.owner}"
-        standard_owner: "{std.owner}"
-
-  - id: arithmetic/anchored-relation-postfix-dimension
-    generation_profiles:
-      - {slots: {who: group_participant, std: group_participant, item: stature_unit, dir: stature_comparative}}
-    generation_quantities:
-      - {slot: item, min: 1, max: 4}
-    phase: read
-    description: >
-      mining candidate dimension-comparatives: "Jake's snake is 12 inches
-      longer than Jenny's snake" — the physical-dimension sibling of
-      arithmetic/anchored-relation-postfix, identical shape, gated on the
-      new `dimension_comparative` category instead of `delta` (see that
-      category's note in packs/core-english/categories/core.yaml — 'delta'
-      itself is deliberately NOT widened). Without this rule the direction
-      word falls through and the general SVO fold reads "[N inches]" as a
-      bare stated Quantity — a latent confident-wrong (e.g. answering an
-      unrelated length question from a comparative clause), not merely a
-      decline; this rule intercepts that clause and emits the correct
-      Relation instead. `who`/`std, type: entity` (same widening as the
-      sibling rule) so a possessive-noun subject/standard ("Jake's snake",
-      "Jenny's snake") anchors the relation too. Same Relation fact shape
-      as every other relation rule; the existing saturate.py fixpoint and
-      generic fold/ask machinery finish the job with no further change.
-    match:
-      sentence:
-        - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: copula}
-        - {slot: item, type: counted}
-        - {slot: dir, cat: dimension_comparative}
-        - {lit: than}
-        - generation_omit: true
-          opt:
-            - {slot: appos_det, cat: possessive_determiner}
-            - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-    where:
-      - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - number_compatible: [who, verb]
-      - attribute_compatible: {attribute: dir, noun: item}
-      - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, proper_name_measure_categories: [length_measure, mass_measure]}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: std, cat: non_quantity_holder}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-      - distinct: [item, std]
-    consumes: [item]
-    emits:
-      - fact: relation
         subject: "{who}"
         standard: "{std}"
         measure: "{item}"
@@ -2846,81 +2652,6 @@ rules:
         offset: 0.0
         verb: "{verb}"
         subject_label: "{who.label}"
-
-  - id: arithmetic/anaphoric-multiplier-standard
-    phase: read
-    description: >
-      mining candidate anaphoric-multiplier-standards: the bare-noun
-      sibling of arithmetic/anaphoric-multiplier-standard-much, for the
-      two NOUN-sensed anaphor heads 'amount'/'number' (packs/core-english) —
-      these two DO share a root sense ('noun'), so `quantity_anaphor`
-      (packs/core-english/categories/core.yaml) gates them through one
-      category rather than two more literal siblings. See
-      arithmetic/anaphoric-multiplier-standard-much's description for the
-      full mechanism (mandatory demonstrative/definite introducer, sentinel
-      standard, saturate.py resolution) — identical here but for the head
-      slot.
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: k, type: multiplier}
-        - {role: demonstrative_or_definite, consume_skipped: true}
-        - {slot: head, cat: quantity_anaphor}
-    where:
-      - number_compatible: [who, verb]
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - slot_not_category: {slot: verb, cat: motion_comparison_verb}
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - absent: {cat: partitive}
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "$anaphor:quantity$"
-        measure: null
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-
-  - id: arithmetic/anaphoric-price-standard
-    phase: read
-    description: >
-      mining candidate anaphoric-multiplier-standards: sibling of
-      arithmetic/anaphoric-multiplier-standard for the PRICE-denominated
-      anaphor ("the other priced at 3 TIMES THAT PRICE") — same
-      demonstrative-standard shape, `head` gated on `price_anaphor`
-      (price/cost) instead of `quantity_anaphor`, and a DIFFERENT reserved
-      sentinel so saturate.py's `_relations_synth` resolves it against the
-      UNIQUE prior Price fact document-wide instead of a Quantity — the
-      two sentinels are never conflated, keeping this a genuinely separate
-      sibling branch there (never a widening of the quantity one).
-      `price_relation_verb` limits the predicate to declared copular and cost
-      forms; an unrelated event verb does not state a price merely because it
-      precedes this anaphoric frame.
-    match:
-      sentence:
-        - {slot: who, type: entity}
-        - {slot: verb, cat: price_relation_verb}
-        - {slot: k, type: multiplier}
-        - {role: demonstrative_or_definite, consume_skipped: true}
-        - {slot: head, cat: price_anaphor}
-    where:
-      - number_compatible: [who, verb]
-      - absent: {cat: partitive}
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "$anaphor:price$"
-        measure: null
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-
-
 
   - id: arithmetic/qualified-package-contents-inline-pair
     generation_profiles:
@@ -12642,34 +12373,6 @@ asks:
           - number_compatible: [aux, who]
         satisfies: {verb: [subject, dobj]}
 
-  - id: ask/how-many-mass-units-does-entity-weigh
-    generation:
-      scenario:
-        domains: {item: [coin, book, box], n: [2, 5, 8]}
-        question: {unit: milligrams, aux: does, who: 'the @item', verb: weigh}
-        steps:
-          - fold: [the, '@item', weighs, '@n', grams]
-            facts: [Quantity]
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: mass_unit, number: plural, uncounted: true, bare: true}
-        - {slot: aux, cat: do_support_auxiliary, number: singular}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {slot: verb, cat: measurement_mass_verb, bare_form: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [aux, who]
-      - bound_requires_category: {bound: who, slot: who, cat: mass_dimension_holder}
-    satisfies:
-      verb: [subject, dobj]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-
   - id: ask/how-many-good-items
     generation:
       slot_categories: {item: fruit}
@@ -13471,6 +13174,23 @@ asks:
       verb: "{verb}"
 
 ask_variants:
+  - id: ask/how-many-mass-units-does-entity-weigh
+    template: measures/measured-property
+    arguments:
+      unit: mass_unit
+      holder: {slot: who, type: common_noun, number: singular, generation_referential: true}
+      action: {slot: verb, cat: measurement_mass_verb, bare_form: true}
+      restrictions:
+        - bound_requires_category: {bound: who, slot: who, cat: mass_dimension_holder}
+      tense: null
+    generation:
+      scenario:
+        domains: {item: [coin, book, box], n: [2, 5, 8]}
+        question: {unit: milligrams, aux: does, who: 'the @item', verb: weigh}
+        steps:
+          - fold: [the, '@item', weighs, '@n', grams]
+            facts: [Quantity]
+
   - id: ask/how-many-power-units-does-entity-use
     template: measures/measured-property
     arguments:
@@ -13559,6 +13279,162 @@ ask_variants:
       slot_categories: {item: small_container_item}
 
 variants:
+  - id: arithmetic/anaphoric-multiplier-standard
+    template: comparisons/anaphoric-comparison
+    description: >
+      mining candidate anaphoric-multiplier-standards: the bare-noun
+      sibling of arithmetic/anaphoric-multiplier-standard-much, for the
+      two NOUN-sensed anaphor heads 'amount'/'number' (packs/core-english) —
+      these two DO share a root sense ('noun'), so `quantity_anaphor`
+      (packs/core-english/categories/core.yaml) gates them through one
+      category rather than two more literal siblings. See
+      arithmetic/anaphoric-multiplier-standard-much's description for the
+      full mechanism (mandatory demonstrative/definite introducer, sentinel
+      standard, saturate.py resolution) — identical here but for the head
+      slot.
+
+  - id: arithmetic/anaphoric-price-standard
+    template: comparisons/anaphoric-comparison
+    description: >
+      mining candidate anaphoric-multiplier-standards: sibling of
+      arithmetic/anaphoric-multiplier-standard for the PRICE-denominated
+      anaphor ("the other priced at 3 TIMES THAT PRICE") — same
+      demonstrative-standard shape, `head` gated on `price_anaphor`
+      (price/cost) instead of `quantity_anaphor`, and a DIFFERENT reserved
+      sentinel so saturate.py's `_relations_synth` resolves it against the
+      UNIQUE prior Price fact document-wide instead of a Quantity — the
+      two sentinels are never conflated, keeping this a genuinely separate
+      sibling branch there (never a widening of the quantity one).
+      `price_relation_verb` limits the predicate to declared copular and cost
+      forms; an unrelated event verb does not state a price merely because it
+      precedes this anaphoric frame.
+    arguments:
+      subject: {slot: who, type: entity}
+      verb: {slot: verb, cat: price_relation_verb}
+      reference: {head: price_anaphor, standard: "$anaphor:price$"}
+      restrictions: []
+
+  - id: arithmetic/anchored-relation-postfix
+    template: comparisons/postfix-comparison
+    description: >
+      "X picked 12 apples more than Y" — the POSTFIX count-comparative
+      order: the count has already condensed into the noun, and a declared
+      quantity direction (`more`/`fewer`/`less`) follows it. Same Relation fact as the
+      prefix form. Age words do not belong to this count frame; the copular
+      `N years older/younger than` construction has its own sibling below.
+      Both holders must be complete references. This keeps names,
+      determiner-backed and possessed common nouns, labeled entities, and
+      bare plural comparison classes while refusing an unanchored singular
+      such as `than can`. The qualifier-aware `distinct_measure: [item,
+      std]` guard remains the same as arithmetic/anchored-relation — see its
+      comment (mining candidate qualified-measure-keys).
+    arguments:
+      subject: {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
+      verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+      amount: {slot: item, type: counted, generation_positive_count: true}
+      direction: quantity_delta
+      qualifiers: {measure: "{item.qualifier}", standard: "{std.qualifier}"}
+      before_agreement:
+        - slot_not_category: {slot: verb, cat: intransitive_process_verb}
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+      restrictions:
+        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
+        - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
+        - verb_roles_compatible:
+            verb: verb
+            roles:
+              actor: [who, std]
+              theme: [item]
+            allow_proper_name: [who, std]
+            allow_plural_class: [std]
+        - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
+        - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
+        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: transfer_out, role_cat: quantity_event_participant}
+        - measure_holder_compatible: {measure: item, holders: [who], allow_proper_name: true, when_declared: true}
+        - slot_not_category: {slot: verb, cat: arrival_motion_verb}
+        - slot_not_category: {slot: who, cat: non_quantity_holder}
+        - slot_not_category: {slot: std, cat: non_quantity_holder}
+      measure_checks:
+        - distinct_measure: [item, std]
+        - slot_not_category: {slot: std, cat: timeperiod}
+      preferences:
+        - *actor
+        - *other_actor
+        - *standalone_count
+        - *food_item
+        - *standalone_product
+        - *currency_unit
+        - *tangible_ownable_object
+        - *counted_play_object
+        - *droppable_quantity_object
+        - *held_item
+        - *discrete_direction
+        - unbound: [appos_det]
+      examples:
+        - "Nora has 3 books more than her friend Mira."
+        - "The road has 3 trees more than the park."
+        - "Nora bought 3 books more than Mira."
+        - "The cat ate 2 birds more than the dog."
+        - "Nora made 2 pages more than Mira."
+        - "Nora earned 2 points more than Mira."
+        - "Nora found 2 cats more than Mira."
+        - "Nora played 2 violins more than Mira."
+        - "Nora sold 2 shirts more than Mira."
+        - "Nora has 3 hours less than Mira."
+
+  - id: arithmetic/anchored-relation-postfix-age
+    template: comparisons/postfix-comparison
+    description: >
+      "Fia is 19 years older than Cato" — the age-specific sibling of
+      arithmetic/anchored-relation-postfix. The direction must be a declared
+      age comparative, its counted measure must be a declared age unit, and
+      the predicate must be a number-compatible copula. Keeping those three
+      premises together prevents event/count cross-products such as "sells
+      19 areas older" or "sells 19 years older" without banning `sell` from
+      ordinary `more`/`fewer` quantity comparisons. Both sides are complete
+      references for the same reason as the count sibling; a bare plural may
+      still name a comparison class, while a bare singular cannot silently
+      become an individual holder.
+    arguments:
+      tense: "{verb.surface}"
+
+  - id: arithmetic/anchored-relation-postfix-dimension
+    template: comparisons/postfix-comparison
+    description: >
+      mining candidate dimension-comparatives: "Jake's snake is 12 inches
+      longer than Jenny's snake" — the physical-dimension sibling of
+      arithmetic/anchored-relation-postfix, identical shape, gated on the
+      new `dimension_comparative` category instead of `delta` (see that
+      category's note in packs/core-english/categories/core.yaml — 'delta'
+      itself is deliberately NOT widened). Without this rule the direction
+      word falls through and the general SVO fold reads "[N inches]" as a
+      bare stated Quantity — a latent confident-wrong (e.g. answering an
+      unrelated length question from a comparative clause), not merely a
+      decline; this rule intercepts that clause and emits the correct
+      Relation instead. `who`/`std, type: entity` (same widening as the
+      sibling rule) so a possessive-noun subject/standard ("Jake's snake",
+      "Jenny's snake") anchors the relation too. Same Relation fact shape
+      as every other relation rule; the existing saturate.py fixpoint and
+      generic fold/ask machinery finish the job with no further change.
+    arguments:
+      amount: {slot: item, type: counted}
+      direction: dimension_comparative
+      apposition:
+        - generation_omit: true
+          opt:
+            - {slot: appos_det, cat: possessive_determiner}
+            - {slot: appos_role, cat: animate}
+      profiles:
+        - {slots: {who: group_participant, std: group_participant, item: stature_unit, dir: stature_comparative}}
+      quantities:
+        - {slot: item, min: 1, max: 4}
+      restrictions:
+        - attribute_compatible: {attribute: dir, noun: item}
+        - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, proper_name_measure_categories: [length_measure, mass_measure]}
+        - slot_not_category: {slot: who, cat: non_quantity_holder}
+        - slot_not_category: {slot: std, cat: non_quantity_holder}
+      measure_checks: [{distinct: [item, std]}]
+
   - id: arithmetic/temporal-offset-times-as-old-as-future
     template: ages/offset-age-ratio
     description: >

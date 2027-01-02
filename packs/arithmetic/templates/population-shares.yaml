@@ -1,0 +1,79 @@
+format: rulekit/templates@1
+templates:
+  nested-attribute-share:
+    kind: ask
+    description: Read the stated share within a qualified parent class.
+    parameters:
+      scale: {slot: share, cat: fraction_word, uncounted: true, bare: true}
+      article: []
+      members: {slot: item, cat: inventory_item, uncounted: true, class_only: true, qualified: true, qualifier_cat: intrinsic_attribute, all_qualifiers: true, number: plural}
+      restrictions: [{attribute_compatible: {attribute: detail, noun: item}}]
+      measure: '{item}'
+      parent: '{item.qualifier}'
+      result: null
+    rule:
+      match:
+        question:
+          - {lit: what, at_start: true}
+          - {parameter: scale}
+          - {lit: of, consume_skipped: true}
+          - {parameter: article}
+          - {parameter: members}
+          - {slot: be, cat: plural_copula}
+          - {slot: detail, cat: intrinsic_attribute}
+          - {lit: '?', consume_skipped: true}
+      where: {parameter: restrictions}
+      satisfies: {be: [subject]}
+      resolves:
+        consumer: stated-observation
+        role: subset-nested-attribute-share
+        result: {parameter: result, omit_if_null: true}
+        measure: {parameter: measure}
+        parent: {parameter: parent}
+        marker: '{detail}'
+
+  population-threshold:
+    kind: ask
+    description: Ask for the count or percentage on one side of a stated assessment boundary.
+    parameters:
+      opening: [{lit: how, at_start: true}, {lit: many}]
+      scope:
+        - {generation_omit: true, opt: [{lit: of}]}
+        - {generation_omit: true, opt: [{slot: owner, cat: possessive_determiner}]}
+      members: {slot: members, cat: population_member, uncounted: true, generation_forms: [students], generation_number: plural}
+      receipt: {slot: get, cat: allocation_receipt_verb, generation_forms: [received, got]}
+      assessment: {slot: assessment, cat: ordered_assessment, uncounted: true, generation_forms: [grade],
+                   generation_indefinite: true, generation_referential: true}
+      # Keep the word order and the inclusion of the boundary in one argument.
+      boundary:
+        tokens:
+          - {lit: of}
+          - {slot: label, type: scale_label}
+          - {lit: and}
+          - {slot: bound, cat: threshold_operator, generation_forms: [above, below]}
+        inclusive: 'true'
+        label: '{label.label}'
+        value: null
+        roles: {owner: [refers], bound: [object]}
+      result: null
+    rule:
+      match:
+        question:
+          - {parameter: opening}
+          - {parameter: scope}
+          - {parameter: members}
+          - {parameter: receipt}
+          - {parameter: assessment}
+          - {parameter: boundary.tokens}
+          - {lit: '?', consume_skipped: true}
+      satisfies: {parameter: boundary.roles}
+      resolves:
+        consumer: threshold-complement
+        entity: '{members.owner_identity}'
+        assessment: '{assessment.qualified}'
+        operator: '{bound}'
+        member: '{members}'
+        inclusive: {parameter: boundary.inclusive}
+        boundary_label: {parameter: boundary.label, omit_if_null: true}
+        boundary_value: {parameter: boundary.value, omit_if_null: true}
+        result: {parameter: result, omit_if_null: true}

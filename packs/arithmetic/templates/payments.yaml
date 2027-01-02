@@ -1,0 +1,37 @@
+format: rulekit/templates@1
+templates:
+  payment-observation:
+    kind: ask
+    description: Ask for a payment on a named day or the subtotal across payments.
+    parameters:
+      action: payment_verb
+      quantity: [{lit: much}]
+      measure: ''
+      person: {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, generation_names: person}
+      scope:
+        ending:
+          - {slot: prep, cat: weekday_temporal_preposition}
+          - {slot: day, cat: named_weekday, bare: true}
+        roles: {action: [subject, dobj], prep: [object]}
+        role: payment
+        day: '{day}'
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {parameter: quantity}
+          - {slot: aux, cat: past_factual_auxiliary}
+          - {parameter: person}
+          - {slot: action, cat: {parameter: action}, bare_form: true}
+          - {parameter: scope.ending}
+          - {lit: '?', consume_skipped: true}
+      where: [{number_compatible: [who, aux]}]
+      satisfies: {parameter: scope.roles}
+      resolves:
+        consumer: liability-remainder
+        role: {parameter: scope.role}
+        entity: '{who}'
+        verb: '{action}'
+        unit: {parameter: measure, omit_if_null: true}
+        day: {parameter: scope.day, omit_if_null: true}
+        evidence_temporal_perspective: '{aux.surface}'

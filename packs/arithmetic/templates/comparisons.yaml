@@ -1,0 +1,110 @@
+format: rulekit/templates@1
+templates:
+  postfix-comparison:
+    kind: premise
+    description: Compare a counted difference against an explicit standard following the direction.
+    parameters:
+      subject: {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+      verb: {slot: verb, cat: copula}
+      amount: {slot: item, cat: age_measure, counted: true}
+      direction: age_comparative
+      apposition:
+        - opt:
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: animate}
+      before_agreement:
+        - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+      restrictions:
+        - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true}
+      measure_checks:
+        - distinct: [item, std]
+        - slot_not_category: {slot: std, cat: timeperiod}
+      disambiguates: []
+      qualifiers: {measure: null, standard: null}
+      tense: null
+      profiles: []
+      quantities: []
+      preferences: []
+      examples: []
+    rule:
+      phase: read
+      generation_profiles: {parameter: profiles}
+      generation_quantities: {parameter: quantities}
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
+      match:
+        sentence:
+          - {parameter: subject}
+          - {parameter: verb}
+          - {parameter: amount}
+          - {slot: dir, cat: {parameter: direction}}
+          - {lit: than}
+          - {parameter: apposition}
+          - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+      where:
+        - {parameter: before_agreement}
+        - number_compatible: [who, verb]
+        - {parameter: restrictions}
+        - distinct: [who, std]
+        - category_nonoverlap: [who, std]
+        - {parameter: measure_checks}
+      consumes: [item]
+      disambiguates: {parameter: disambiguates}
+      emits:
+        - fact: relation
+          subject: "{who}"
+          standard: "{std}"
+          measure: "{item}"
+          measure_qualifier: {parameter: qualifiers.measure, omit_if_null: true}
+          standard_qualifier: {parameter: qualifiers.standard, omit_if_null: true}
+          factor: 1.0
+          offset: "item * sign(dir)"
+          verb: "{verb}"
+          subject_label: "{who.label}"
+          standard_label: "{std.label}"
+          subject_owner: "{who.owner}"
+          standard_owner: "{std.owner}"
+          temporal_perspective: {parameter: tense, omit_if_null: true}
+
+  anaphoric-comparison:
+    kind: premise
+    description: Multiply a uniquely recoverable prior quantity or price identified by an anaphoric noun.
+    parameters:
+      subject: {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
+      verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+      reference: {head: quantity_anaphor, standard: "$anaphor:quantity$"}
+      restrictions:
+        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
+        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
+        - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
+        - slot_not_category: {slot: verb, cat: motion_comparison_verb}
+        - slot_not_category: {slot: who, cat: non_quantity_holder}
+      overt_standard: {tokens: [], guards: []}
+      measure_category: null
+      verb_category: null
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {parameter: subject}
+          - {parameter: verb}
+          - {slot: k, type: multiplier}
+          - {role: demonstrative_or_definite, consume_skipped: true}
+          - {slot: head, cat: {parameter: reference.head}}
+          - {parameter: overt_standard.tokens}
+      where:
+        - number_compatible: [who, verb]
+        - {parameter: restrictions}
+        - absent: {cat: partitive}
+        - {parameter: overt_standard.guards}
+      emits:
+        - fact: relation
+          subject: "{who}"
+          standard: {parameter: reference.standard}
+          measure: null
+          factor: "k"
+          offset: 0.0
+          verb: "{verb}"
+          subject_label: "{who.label}"
+          anaphor_measure_category: {parameter: measure_category, omit_if_null: true}
+          anaphor_verb_category: {parameter: verb_category, omit_if_null: true}

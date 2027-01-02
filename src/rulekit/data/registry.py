@@ -142,6 +142,13 @@ class CompileError(Exception):
     pass
 
 
+def valid_category_gates(
+    categories: Iterable[str], lexicon: Mapping[str, LexiconEntry],
+) -> set[str]:
+    """The compiler and draft checker both allow sense names as degenerate gates."""
+    return set(categories).union(ROOT_SENSES, (s for entry in lexicon.values() for s in entry.senses))
+
+
 def generation_counts(numbers: Mapping[str, float]) -> list[int]:
     """The integer domain shared by generation and preference validation."""
     return sorted({int(n) for n in numbers.values() if float(n).is_integer() and n >= 0})
@@ -2438,8 +2445,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
 
     # rules referencing unknown categories fail at compile; a sense name is a
     # valid degenerate category
-    known_senses = {s for entry in lexicon.values() for s in entry.senses}
-    valid_gates = set(category_parents) | set(ROOT_SENSES) | known_senses
+    valid_gates = valid_category_gates(category_parents, lexicon)
 
     def validate_generation_domains(token: MatchToken, rule_id: str) -> None:
         if category := token.span_blocks_infinitive_after:

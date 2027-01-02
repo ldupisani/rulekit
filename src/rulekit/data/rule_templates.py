@@ -50,6 +50,9 @@ def expand_rule_template_with_owners(
     if unknown:
         raise ValueError(f"rule {variant.id!r}: unknown template parameters {sorted(unknown)}")
     arguments = {**template.parameters, **variant.arguments}
+    for key, choices in template.parameter_choices.items():
+        if not any(_exact_eq(arguments[key], value) for value in choices):
+            raise ValueError(f"rule {variant.id!r}: {key!r} is outside its declared parameter choices")
     origins: dict[tuple[str | int, ...], Any] = {}
     owners: dict[tuple[str | int, ...], Literal["template", "variant"]] = {}
     used: set[str] = set()

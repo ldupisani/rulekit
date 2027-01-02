@@ -129,6 +129,9 @@ const mockRoutes = {
     same_semantic: true,
     semantic_a: "quantity",
     semantic_b: "quantity",
+    migration_rank: 2,
+    evidence_relation: "identical",
+    shared_inputs: ["quantity"],
     file_a: "packs/simtest/rules/core.yaml",
     file_b: "packs/simtest/rules/core.yaml",
     cross_file: false,
@@ -230,6 +233,11 @@ const mockRoutes = {
     expansion_matches: true,
     variant_fields: ["match"],
     notes: ["Verified lossless cross-file expansion."],
+    quality: {
+      match: { fraction: 0.5 }, emits: { fraction: 1 }, parameter_count: 1, estimated_yaml_bytes_saved: -50,
+      reusable_parameters: [{ template: "holding", parameter: "verb_cat", draft_paths: ["slot_2_token.cat"] }],
+    },
+    additional_matches: [{ id: "sim/compatible", semantic_differences: { "sim/inflow-change": ["kind"] } }],
     yaml: "format: rulekit/templates@1\ntemplates:\n  inflow-change-shared: {}\n",
   },
   "GET /api/explore/templates": {
@@ -337,6 +345,8 @@ async function main() {
   alignBtn.onclick();
   await new Promise((r) => setImmediate(r));
   const textAligned = collectText(host);
+  assert.match(textAligned, /Evidence identical \(migration rank 2\)/);
+  assert.match(textAligned, /Shared inputs/);
   assert.match(textAligned, /↑ change_verb/);
   assert.match(textAligned, /antonym ↔/);
   assert.match(textAligned, /→ inflow_verb/);
@@ -401,6 +411,9 @@ async function main() {
   sharedLibBtn.onclick();
   await new Promise((r) => setImmediate(r));
   assert.match(exportedModal.content, /simtest\/templates\/inflow-change-shared\.yaml/);
+  assert.match(exportedModal.content, /match 50%, output 100%/);
+  assert.match(exportedModal.content, /holding\.verb_cat for slot_2_token\.cat/);
+  assert.match(exportedModal.content, /sim\/compatible — review kind/);
 
   // Switch to Templates catalog tab
   const tmplTab = findAll(wsHost, (n) => n.id === "pat-tab-templates")[0];

@@ -91,3 +91,42 @@ templates:
           pred: {parameter: pred_key}
           polarity: true
           temporal_perspective: {parameter: tense, omit_if_null: true}
+
+  recurring-activity:
+    kind: premise
+    description: Record a habitual activity on each occurrence of a period or weekday.
+    parameters:
+      subject:
+        tokens:
+          - {lit: 'all', at_start: true}
+          - {slot: cls, span: true, span_head_number: plural, span_blocks_counted: true, blocks_skipped: named_subject_article,
+             span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency]}
+        verb: {slot: v, type: nonstate_verb, single_word: true, bare_form: true, simple_tense: present}
+        key: "{cls.singular}"
+        polarity: true
+        bare: null
+      theme: {slot: p, span: true, span_blocks_counted: true,
+              span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, quantifier, disjunctive_marker, agent_marker, verb, future_modal, capacity_modal, practice_frequency, repeated_weekday]}
+      calendar:
+        tokens:
+          - {lit: every}
+          - {slot: period, cat: practice_period, number: singular, uncounted: true, generation_forms: [day, week, month]}
+        key: "every {period}"
+    rule:
+      phase: read
+      match:
+        sentence:
+          - {parameter: subject.tokens}
+          - {parameter: subject.verb}
+          - {parameter: theme}
+          - {parameter: calendar.tokens}
+          - {lit: ".", consume_skipped: true}
+      emits:
+        - fact: quantified
+          cls: {parameter: subject.key}
+          bare_class: {parameter: subject.bare, omit_if_null: true}
+          pred: "{v} {p}"
+          aspect: habitual
+          temporal_perspective: present
+          polarity: {parameter: subject.polarity}
+          recurrence: {parameter: calendar.key}

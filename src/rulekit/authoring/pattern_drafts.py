@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from ruamel.yaml import YAML
 
 from ..data.project import Project
-from ..data.rule_templates import _exact_eq
+from ..data.rule_templates import _exact_eq, _is_param_ref, match_rule_against_template
 from ..data.schemas import AskRule, PatternRule, RulesDoc, TemplatesDoc
 from ..lint.templates import _suggest_alias, import_spec_for
 
@@ -42,7 +42,60 @@ def variant_fields(bodies: list[dict]) -> list[str]:
     )
 
 
-def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
+def _fixed_leaves(node: Any) -> int:
+    """Count scalar values retained in the template, never parameter metadata."""
+    if _is_param_ref(node):
+        return 0
+    if isinstance(node, dict):
+        return sum(map(_fixed_leaves, node.values()))
+    if isinstance(node, list):
+        return sum(map(_fixed_leaves, node))
+    return 1
+
+
+def _source_parameters(project, variants, params):
+    """Find existing parameter names whose varying values survive extraction."""
+    refs = project.source_index.rule_templates
+    overrides = {v["id"]: {**params, **v["arguments"]} for v in variants}
+    groups = defaultdict(dict)
+    definitions = {}
+    for pack in project.packs:
+        for path, library in pack.templates.items():
+            definitions[path.resolve()] = library.templates
+        for path, doc in zip(pack.rule_doc_paths, pack.rules, strict=False):
+            definitions[path.resolve()] = doc.templates
+            for v in (*doc.variants, *doc.ask_variants):
+                if v.id in overrides and (ref := refs.get(v.id)):
+                    groups[ref.path.resolve(), ref.label][v.id] = v.arguments
+
+    def paths(values, column, path=""):
+        if _exact_eq(values, column):
+            yield path
+        elif all(isinstance(v, dict) for v in values):
+            for k in values[0]:
+                if all(k in v for v in values):
+                    yield from paths([v[k] for v in values], column, f"{path}.{k}" if path else k)
+        elif all(isinstance(v, list) for v in values):
+            for i, items in enumerate(zip(*values, strict=False)):
+                yield from paths(list(items), column, f"{path}[{i}]")
+
+    result = []
+    for (path, name), args in groups.items():
+        if len(args) < 2:
+            continue
+        defaults = definitions[path][name].parameters
+        values = [overrides[rid] for rid in args]
+        for key, default in defaults.items():
+            column = [a.get(key, default) for a in args.values()]
+            if all(_exact_eq(column[0], v) for v in column[1:]):
+                continue
+            if matches := list(paths(values, column)):
+                result.append(dict(template=name, file=str(path), parameter=key,
+                                   draft_paths=matches, rule_ids=list(args)))
+    return result
+
+
+def template_preview(rules: list[PatternRule | AskRule], name: str, *, project: Project | None = None) -> dict:
     """Parameterize all differences. Verify the actual exported YAML after expansion."""
     ask = isinstance(rules[0], AskRule)
     seq_key = "question" if ask else "sentence"
@@ -181,6 +234,24 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
     yaml.width = 110
     yaml.dump(doc, output)
     text = output.getvalue()
+    # Compare normalized exports, not on-disk bytes (which can already use
+    # anchors and templates). Weight list splices by their expanded contents.
+    standalone = StringIO()
+    yaml.dump({"format": "rulekit/rules@1", "asks" if ask else "rules": [
+        {"id": r.id, **b} for r, b in zip(rules, bodies, strict=True)
+    ]}, standalone)
+    before = len(standalone.getvalue().encode())
+    quality = {
+        "parameter_count": len(params),
+        "reusable_parameters": _source_parameters(project, variants, params) if project else [],
+        "expanded_yaml_bytes": before,
+        "draft_yaml_bytes": len(text.encode()),
+        "estimated_yaml_bytes_saved": before - len(text.encode()),
+    }
+    for key in ("match", "resolves" if ask else "emits"):
+        total = sum(_fixed_leaves(b.get(key, {})) for b in bodies)
+        fixed = _fixed_leaves(body.get(key, {})) * len(bodies)
+        quality[key] = {"fixed": fixed, "total": total, "fraction": round(fixed / total, 4) if total else None}
     error = None
     mismatches = {}
     try:
@@ -199,6 +270,7 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
         "expansion_matches": error is None and not mismatches,
         "expansion_differences": mismatches,
         "variant_fields": differing,
+        "quality": quality,
         "yaml": text,
     }
 
@@ -234,6 +306,48 @@ def _pick_target_pack(project: Project, owner_packs: list[Any]):
         f"Selected rules span packs ({names}) without a single shared direct `requires:` dependency; "
         "add `requires:` in pack.yaml before importing across packs.",
     )
+
+
+def importing_packs(project, owner):
+    """Only the library owner and direct dependents can import a draft."""
+    return [owner, *(p for p in project.packs if owner.name in p.manifest.requires)]
+
+
+def _additional_matches(project, target_pack, template, rules):
+    """Report possible reuse separately from the explicitly selected migration."""
+    selected = {r.id for r in rules}
+    ask = template.kind == "ask"
+    output = "resolves" if ask else "emits"
+    originals = {r.id: rule_body(r).get(output, {}) for r in rules}
+    matches = []
+    for pack in importing_packs(project, target_pack):
+        for doc in pack.rules:
+            for rule in (doc.compiled_asks if ask else doc.compiled_rules):
+                if rule.id in selected:
+                    continue
+                args = match_rule_against_template(rule, template)
+                if args is None:
+                    continue
+                ref = project.source_index.rule_templates.get(rule.id)
+                source = (project.source_index.asks if ask else project.source_index.rules).get(rule.id)
+                candidate = rule_body(rule).get(output, {})
+                differences = {}
+                for rid, original in originals.items():
+                    if ask:
+                        fields = variant_fields([original, candidate])
+                    else:
+                        fields = sorted({k for a, b in zip(original, candidate, strict=False)
+                                         for k in variant_fields([a, b])})
+                        if len(original) != len(candidate):
+                            fields.append("fact_count")
+                    if fields:
+                        differences[rid] = fields
+                matches.append({
+                    "id": rule.id, "pack": pack.name, "source": source.to_json() if source else None,
+                    "template_name": ref.label if ref else None, "override_keys": sorted(args),
+                    output: candidate, "semantic_differences": differences,
+                })
+    return sorted(matches, key=lambda row: row["id"])
 
 
 def draft_shared_template_migration(
@@ -281,7 +395,7 @@ def draft_shared_template_migration(
     lib_path = (target_pack.root.resolve() / rel_lib).resolve()
 
     # Reuse lossless template_preview to derive exact parameters + body + variant arguments
-    base = template_preview(rules, tname)
+    base = template_preview(rules, tname, project=project)
     yml = YAML(typ="safe")
     yml.default_flow_style = None
     yml.sort_base_mapping_type_on_output = False
@@ -389,8 +503,19 @@ def draft_shared_template_migration(
         combined_blocks.append(f"# === {idx_f}. Consumer file: {fp['file']} ===")
         combined_blocks.append(fp["yaml"].rstrip())
 
+    quality = base["quality"]
+    quality["draft_yaml_bytes"] = len(lib_yaml.encode()) + sum(len(fp["yaml"].encode()) for fp in file_patches)
+    quality["estimated_yaml_bytes_saved"] = quality["expanded_yaml_bytes"] - quality["draft_yaml_bytes"]
+    additional = []
+    if lib_doc and not verify_error and not mismatches:
+        additional = _additional_matches(project, target_pack, lib_doc.templates[tname], rules)
+        if additional:
+            notes.append(f"{len(additional)} additional compatible rules outside the selection. "
+                         "Review their outputs before broadening the migration.")
     return {
         "kind": kind,
+        "quality": quality,
+        "additional_matches": additional,
         "template_name": tname,
         "target_pack": target_pack.name,
         "library_path": f"{target_pack.name}/{rel_lib}",

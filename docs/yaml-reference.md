@@ -1219,6 +1219,13 @@ variants:
       opening: [{lit: also, at_start: true}]
 ```
 
+To limit a parameter to a closed set of values, add `parameter_choices`
+alongside `parameters`. Each key must name a parameter and its list must
+include the default. Values can be whole tokens or lists. For example,
+`parameter_choices: {polarity: [true, false]}` accepts those two booleans.
+Both direct expansion and suggested migrations enforce these choices.
+Other parameters keep their normal expansion rules.
+
 ### Shared template libraries (`rulekit/templates@1`)
 
 Place reusable cross-file templates in a standalone `rulekit/templates@1`

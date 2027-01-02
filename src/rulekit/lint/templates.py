@@ -98,6 +98,7 @@ def _normalized_template_sig(tmpl: RuleTemplate) -> str:
     payload = {
         "kind": tmpl.kind,
         "parameters": tmpl.parameters,
+        "parameter_choices": tmpl.parameter_choices,
         "rule": tmpl.rule,
     }
     return json.dumps(payload, sort_keys=True, default=str)

@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  shares: templates/population-shares.yaml
 asks:
   - id: ask/indexed-population-size
     generation:
@@ -27,57 +29,19 @@ asks:
     resolves: {consumer: threshold-complement, result: size, entity: '{who}', member: '{members}',
                scope: '{cohort}:{cohort.label}'}
 
-  - id: ask/inclusive-threshold-percentage
-    match:
-      question:
-        - &what {lit: what, at_start: true}
-        - &percent {slot: scale, cat: percent_word, uncounted: true}
-        - &of {lit: of, consume_skipped: true}
-        - opt: [{slot: owner, cat: possessive_determiner}]
-          generation_omit: true
-        - {slot: members, cat: population_member, uncounted: true, number: plural, generation_forms: [students]}
-        - {slot: get, cat: allocation_receipt_verb, finite_form: true, generation_forms: [received]}
-        - {slot: assessment, cat: ordered_assessment, uncounted: true, generation_forms: [grade],
-           generation_indefinite: true, generation_referential: true}
-        - *of
-        - {slot: label, type: scale_label}
-        - {lit: and}
-        - {slot: bound, cat: threshold_operator}
-        - *end
-    satisfies: {owner: [refers], bound: [object]}
-    resolves: {consumer: threshold-complement, result: percent, entity: '{members.owner_identity}',
-               assessment: '{assessment.qualified}', operator: '{bound}', inclusive: 'true',
-               member: '{members}', boundary_label: '{label.label}'}
-
-  - id: ask/conditional-attribute-percentage
-    match:
-      question:
-        - *what
-        - *percent
-        - *of
-        - &the {role: definite_article, consume_skipped: true}
-        - {slot: items, cat: inventory_item, uncounted: true, number: plural,
-           qualified: true, qualifier_cat: intrinsic_attribute, generation_qualifier_cat: size_attribute}
-        - &be {slot: be, cat: plural_copula}
-        - &detail {slot: detail, cat: intrinsic_attribute}
-        - *end
-    generation: {slot_categories: {items: fruit, detail: color_attribute}}
-    satisfies: {be: [subject]}
-    resolves: {consumer: stated-observation, role: subset-nested-attribute-share, result: percent, measure: '{items}', parent: '{items.qualifier}', marker: '{detail}'}
-
   - id: ask/intersection-fraction
     match:
       question:
-        - *what
+        - &what {lit: what, at_start: true}
         - &fraction {slot: scale, cat: fraction_word, uncounted: true}
-        - *of
-        - *the
+        - &of {lit: of, consume_skipped: true}
+        - &the {role: definite_article, consume_skipped: true}
         - {slot: items, cat: inventory_item, uncounted: true, number: plural, bare: true}
-        - *be
+        - &be {slot: be, cat: plural_copula}
         - opt: [{slot: both, cat: joint_pair_quantifier}]
         - {slot: first, cat: intrinsic_attribute}
         - {lit: and}
-        - *detail
+        - &detail {slot: detail, cat: intrinsic_attribute}
         - *end
     generation: {slot_categories: {items: fruit, detail: color_attribute}}
     where:
@@ -163,3 +127,36 @@ asks:
     satisfies: {action: [subject, dobj]}
     resolves: {consumer: specification-scale, role: basis, scope: '{spec}', input_item: '{input}',
                output_item: '{output}', count: '{output.value}', verb: '{action}'}
+
+ask_variants:
+  - id: ask/inclusive-threshold-percentage
+    template: shares/population-threshold
+    arguments:
+      opening: [*what, &percent {slot: scale, cat: percent_word, uncounted: true}, *of]
+      scope: [{generation_omit: true, opt: [{slot: owner, cat: possessive_determiner}]}]
+      members: {slot: members, cat: population_member, uncounted: true, number: plural, generation_forms: [students]}
+      receipt: {slot: get, cat: allocation_receipt_verb, finite_form: true, generation_forms: [received]}
+      boundary:
+        tokens:
+          - *of
+          - {slot: label, type: scale_label}
+          - {lit: and}
+          - {slot: bound, cat: threshold_operator}
+        inclusive: 'true'
+        label: '{label.label}'
+        value: null
+        roles: {owner: [refers], bound: [object]}
+      result: percent
+
+  - id: ask/conditional-attribute-percentage
+    template: shares/nested-attribute-share
+    arguments:
+      scale: *percent
+      article: [*the]
+      members: {slot: items, cat: inventory_item, uncounted: true, number: plural,
+                qualified: true, qualifier_cat: intrinsic_attribute, generation_qualifier_cat: size_attribute}
+      restrictions: []
+      measure: '{items}'
+      parent: '{items.qualifier}'
+      result: percent
+    generation: {slot_categories: {items: fruit, detail: color_attribute}}

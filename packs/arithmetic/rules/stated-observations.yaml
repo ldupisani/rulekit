@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 # A stated observation keeps the interval, reference class, or dimension
 # that gives the number its meaning. None of these shapes projects a total.
+template_imports:
+  shares: templates/population-shares.yaml
 asks:
 - id: ask/stated-closing-progress
   match:
@@ -119,20 +121,6 @@ asks:
   - bound_requires_category: {bound: extent, slot: extent, cat: dimension_noun}
   generation: {slot_categories: {extent: length_measure}}
   resolves: {consumer: stated-factor, a: '{who}', b: '{extent.owner}', measure: '{extent}', verb: '{action}'}
-
-- id: ask/stated-nested-share
-  match:
-    question:
-    - *what
-    - *fraction
-    - *of
-    - {slot: item, cat: inventory_item, uncounted: true, class_only: true, qualified: true, qualifier_cat: intrinsic_attribute, all_qualifiers: true, number: plural}
-    - {slot: be, cat: plural_copula}
-    - {slot: detail, cat: intrinsic_attribute}
-    - *stop
-  where: [{attribute_compatible: {attribute: detail, noun: item}}]
-  satisfies: {be: [subject]}
-  resolves: {consumer: stated-observation, role: subset-nested-attribute-share, measure: '{item}', parent: '{item.qualifier}', marker: '{detail}'}
 
 - id: ask/stated-calibrated-output
   match:
@@ -496,3 +484,7 @@ asks:
                   activity2: wrote, second: '@second minutes', more: longer}
   satisfies: {action: [subject]}
   resolves: {consumer: stated-activity, role: duration-total, entity: '{who}', measure: '{item}', verb: '{action}'}
+
+ask_variants:
+  - id: ask/stated-nested-share
+    template: shares/nested-attribute-share

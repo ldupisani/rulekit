@@ -177,6 +177,15 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
    grammar. The output label summarizes fact types and kinds or the ask
    consumer. Use `explore_rule_alignment` to inspect the match, differences
    outside the match and the extra forms a shared parent category would admit.
+   The migration rank keeps the grammar score intact. Rank 1 means identical
+   match, guards and evidence declarations. Rank 2 shares evidence but varies
+   the grammar. Rank 3 shares some inputs. Rank 4 has incompatible evidence
+   and rank 5 lacks declarations. Ask comparisons follow declared consumer
+   and projection paths, including branch, scope, guard and eligibility
+   differences. Guard overlap alone cannot establish shared inputs. Premises
+   are compared by the facts and kinds they emit. Expand the evidence details
+   in an alignment to see shared inputs and declarations unique to each side.
+   Neighbors are ranked within each bucket. A cluster reports its weakest pair.
 2. Use `explore_symmetry_matrix` to find candidate gaps. A cell records a
    structural cue, such as a tense-specific auxiliary. A single category
    can cover both polarities when it names members of both sides and one
@@ -216,7 +225,20 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
    with its original definition. The drafts keep common output fields in the
    template, parameterize changing fields, and use `omit_if_null` for optional
    entries. Inspect any whole mapping left as a parameter, particularly when
-   both a missing key and an explicit null occur. Test generation and answers again in the
+   both a missing key and an explicit null occur.
+
+   The draft's `quality` counts fixed scalar values as a fraction of all
+   expanded values in the match and in the output. A list splice contributes
+   its full expanded size to the denominator. The size estimate compares
+   normalized standalone YAML with the exported documents, including imports.
+   Negative savings mean a larger export. Existing anchors and templates can
+   make the actual file sizes different. Suggested parameter names come from
+   source variants whose changing values agree with the draft arguments.
+   Shared drafts list `additional_matches` separately, including output
+   differences against each selected rule. These matches never enter the
+   generated patches automatically.
+
+   Test generation and answers again in the
    destination pack, and run `rulekit lint --fail-on-warning` to verify zero
    `standalone-matches-shared-template`, `template-duplicate-definition`, or
    `template-unused-shared` findings.

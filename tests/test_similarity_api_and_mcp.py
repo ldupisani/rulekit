@@ -145,7 +145,9 @@ def test_similarity_mcp_tools_readonly_parity(tmp_path: Path):
         return resp["result"]["structuredContent"]
 
     assert call("explore_similar_rules", {"rule_id": "sim/inflow-change"})["total_neighbors"] >= 1
-    assert call("explore_rule_alignment", {"rule_a": "sim/inflow-change", "rule_b": "sim/outflow-change"})["similarity"] >= 0.85
+    alignment = call("explore_rule_alignment", {"rule_a": "sim/inflow-change", "rule_b": "sim/outflow-change"})
+    assert alignment["similarity"] >= 0.85
+    assert alignment["migration_rank"] == 2 and alignment["evidence_relation"] == "identical"
     assert call("explore_behavioral_overlap", {"rule_id": "sim/inflow-duplicate", "samples": 2})["redundancy_warning"] is True
     assert call("explore_rule_clusters", {"kind": "premise", "min_similarity": 0.75})["total_clusters"] >= 1
     assert call("explore_rule_motifs", {"min_rules": 2})["literal_drift"]
@@ -156,6 +158,9 @@ def test_similarity_mcp_tools_readonly_parity(tmp_path: Path):
     draft = call("author_draft_rule_template", {"rule_ids": ["sim/inflow-change", "sim/outflow-change"]})
     assert draft["schema_valid"] is True
     assert draft["expansion_matches"] is True
+    shared = call("author_draft_shared_template", {"rule_ids": ["sim/inflow-change", "sim/outflow-change"]})
+    assert shared["quality"]["emits"]["fraction"] == 1
+    assert "sim/inflow-duplicate" in {m["id"] for m in shared["additional_matches"]}
     triage = call("author_triage_passage", {"text": "Maya gains 4 apples.", "expect_decline": True})
     assert triage["expected_match"] is True
 

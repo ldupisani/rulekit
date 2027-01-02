@@ -474,6 +474,32 @@ def test_find_similar_rules_buckets_cross_file_and_template_filter(tmp_path: Pat
     assert rate_by_id["sim/rate-paraphrase"]["bucket"] == "paraphrase_sibling"
 
 
+def test_evidence_ranking_preserves_structural_scores_and_distinguishes_routes(tmp_path):
+    project = _build_similarity_fixture(tmp_path)
+    result = find_similar_rules(project, "sim/inflow-change", min_similarity=0.65)
+    rows = {r["id"]: r for r in result["neighbors"]}
+    assert rows["sim/inflow-duplicate"]["migration_rank"] == 1
+    assert rows["sim/outflow-change"]["migration_rank"] == 2
+    assert rows["sim/bespoke-fruit-flow"]["evidence_relation"] == "incompatible"
+    groups = find_rule_clusters(project, min_similarity=0.65)["clusters"]
+    ranks = [r["migration_rank"] for r in groups]
+    assert ranks == sorted(ranks)
+
+
+def test_evidence_alignment_follows_selected_ask_branches_and_support():
+    project = load_project(_CURATED_ROOT)
+    pair = align_rules(project, "ask/conditional-attribute-percentage", "ask/stated-nested-share")
+    assert pair["migration_rank"] == 2
+    assert "batch:subset-nested-attribute-share" in pair["shared_inputs"]
+    assert "batch:subset-parent-share" in pair["shared_inputs"]
+    assert not pair["evidence_only_a"] and not pair["evidence_only_b"]
+    different = align_rules(project, "arithmetic/allocation-retained-remainder",
+                            "arithmetic/retained-and-shared-remainder")
+    assert different["evidence_relation"] == "incompatible"
+    assert different["similarity"] > .9
+    assert different["evidence_only_a"] and different["evidence_only_b"]
+
+
 def test_find_rule_clusters_filters_and_pagination(tmp_path: Path):
     proj = _build_similarity_fixture(tmp_path)
 
@@ -599,6 +625,33 @@ def test_draft_template_abstraction_schema_valid_and_shadow_compiles(tmp_path: P
     fresh_yaml = draft_p["yaml"].replace("sim/inflow-change", "sim/draft-in").replace("sim/outflow-change", "sim/draft-out")
     shadow = compile_shadow_project(proj, {str(domain_b): fresh_yaml})
     assert shadow.ok is True, shadow.error
+
+
+def test_quality_measures_expanded_structure_and_reusable_parameters(tmp_path):
+    project = _build_similarity_fixture(tmp_path)
+    ids = ["ask/sim-hold-fruit-tmpl", "ask/sim-hold-vessel-tmpl"]
+    for draft in (draft_template_abstraction(project, ids), draft_shared_template_migration(project, ids)):
+        quality = draft["quality"]
+        assert 0 < quality["match"]["fraction"] < 1
+        assert quality["resolves"]["fraction"] == 1
+        assert quality["parameter_count"] == 1
+        reuse, = quality["reusable_parameters"]
+        assert reuse["parameter"] == "item_cat" and reuse["draft_paths"] == ["slot_3_token.cat"]
+        assert quality["estimated_yaml_bytes_saved"] == quality["expanded_yaml_bytes"] - quality["draft_yaml_bytes"]
+    assert quality["draft_yaml_bytes"] == len(draft["library_yaml"].encode()) + sum(
+        len(p["yaml"].encode()) for p in draft["file_patches"]
+    )
+
+
+def test_shared_draft_reports_extra_matches_without_editing_the_selection(tmp_path):
+    project = _build_similarity_fixture(tmp_path)
+    ids = ["sim/inflow-change", "sim/outflow-change"]
+    result = draft_shared_template_migration(project, ids)
+    extras = {m["id"]: m for m in result["additional_matches"]}
+    assert not extras.keys() & set(ids)
+    assert extras["sim/inflow-duplicate"]["semantic_differences"] == {}
+    assert "sim/bespoke-fruit-flow" not in extras
+    assert [rid for p in result["file_patches"] for rid in p["rule_ids"]] == ids
 
 
 def test_shared_draft_keeps_consumer_and_optional_fields_separate():
@@ -822,12 +875,26 @@ def test_triage_distinguishes_declared_examples_from_consumer_metadata():
 def test_runtime_vs_generation_contract_differences_and_hint_preservation():
     project = load_project(_CURATED_ROOT)
     aln = align_rules(project, "ask/total-payments", "ask/total-repayments")
+    assert aln["declared_template_sibling"] and "payment-observation" in aln["abstraction_hint"]
     assert aln["generation_differences"] == ["generation"]
     assert aln["runtime_contract_differences"] == []
     assert "generation" in aln["contract_differences"]
     # Match-level LCA bridge hint is preserved rather than overwritten by field differences
     assert "compare the two category gates" in aln["abstraction_hint"].lower()
     assert "generation metadata differs" in aln["abstraction_hint"].lower()
+
+
+def test_payment_draft_flags_unselected_credit_role_and_distinguishes_scope():
+    project = load_project(_CURATED_ROOT)
+    ids = ["ask/stated-dated-payment", "ask/stated-dated-repayment",
+           "ask/stated-dated-payment-unit", "ask/stated-dated-repayment-unit",
+           "ask/total-payments", "ask/total-repayments"]
+    draft = draft_shared_template_migration(project, ids)
+    credit = next(m for m in draft["additional_matches"] if m["id"] == "ask/credit-used")
+    assert credit["resolves"]["role"] == "draw"
+    assert all("role" in credit["semantic_differences"][rid] for rid in ids)
+    assert all(credit["id"] not in patch["rule_ids"] for patch in draft["file_patches"])
+    assert align_rules(project, ids[0], ids[-2])["evidence_relation"] == "related"
 
 
 def test_draft_factors_common_prefix_and_suffix_on_unequal_lengths(tmp_path: Path):

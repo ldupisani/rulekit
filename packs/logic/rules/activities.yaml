@@ -183,20 +183,6 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
 
-  - id: logic/activity-every-recurring
-    phase: read
-    match:
-      sentence: [*everyStart, *singularClass, *present, *object, *every, *period, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
-
-  - id: logic/activity-every-weekday
-    phase: read
-    match:
-      sentence: [*everyStart, *singularClass, *present, *object, *on, *weekday, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
-
   - id: logic/activity-every-frequency-weekday
     phase: read
     match:
@@ -215,20 +201,6 @@ rules:
         - *object
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
-
-  - id: logic/activity-all-recurring
-    phase: read
-    match:
-      sentence: [*allStart, *pluralClass, *plural, *object, *every, *period, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
-
-  - id: logic/activity-all-weekday
-    phase: read
-    match:
-      sentence: [*allStart, *pluralClass, *plural, *object, *on, *weekday, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
 
   - id: logic/activity-all-frequency-weekday
     phase: read
@@ -249,20 +221,6 @@ rules:
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: false, temporal_perspective: present}
 
-  - id: logic/activity-no-recurring
-    phase: read
-    match:
-      sentence: [*noStart, *pluralClass, *plural, *object, *every, *period, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: false, temporal_perspective: present}
-
-  - id: logic/activity-no-weekday
-    phase: read
-    match:
-      sentence: [*noStart, *pluralClass, *plural, *object, *on, *weekday, *stop]
-    emits:
-      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: false, temporal_perspective: present}
-
   - id: logic/activity-no-frequency-weekday
     phase: read
     match:
@@ -271,6 +229,57 @@ rules:
       - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: false, temporal_perspective: present}
 
 variants:
+  - id: logic/activity-every-recurring
+    template: quantified/recurring-activity
+    arguments:
+      subject: &everyActivity
+        tokens: [*everyStart, *singularClass]
+        verb: *present
+        key: "{cls}"
+        polarity: true
+        bare: null
+      theme: *object
+  - id: logic/activity-every-weekday
+    template: quantified/recurring-activity
+    arguments:
+      subject: *everyActivity
+      theme: *object
+      calendar: &weekdayCalendar {tokens: [*on, *weekday], key: "on {period}"}
+
+  - id: logic/activity-all-recurring
+    template: quantified/recurring-activity
+    arguments:
+      subject: &allActivity
+        tokens: [*allStart, *pluralClass]
+        verb: *plural
+        key: "{cls.singular}"
+        polarity: true
+        bare: null
+      theme: *object
+  - id: logic/activity-all-weekday
+    template: quantified/recurring-activity
+    arguments:
+      subject: *allActivity
+      theme: *object
+      calendar: *weekdayCalendar
+
+  - id: logic/activity-no-recurring
+    template: quantified/recurring-activity
+    arguments:
+      subject: &noActivity
+        tokens: [*noStart, *pluralClass]
+        verb: *plural
+        key: "{cls.singular}"
+        polarity: false
+        bare: null
+      theme: *object
+  - id: logic/activity-no-weekday
+    template: quantified/recurring-activity
+    arguments:
+      subject: *noActivity
+      theme: *object
+      calendar: *weekdayCalendar
+
   - id: logic/activity-some-past
     template: quantified/some-predication
     arguments:
@@ -459,51 +468,6 @@ asks:
       entity: "{subj}"
       pred: "{v} {p}"
       aspect: habitual
-      polarity: "true"
-
-  - id: ask/logic-activity-progressive
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *named, *is, *ongoing, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-progressive, bindings: {subj: subj, v: v, p: p}}]
-    resolves:
-      consumer: logic-verdict
-      evidence_temporal_perspective: present
-      entity: "{subj}"
-      pred: "{v} {p}"
-      aspect: progressive
-      polarity: "true"
-
-  - id: ask/logic-activity-progressive-negative
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *named, *is, *denial, *ongoing, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-progressive-negative, bindings: {subj: subj, v: v, p: p}}]
-    resolves:
-      consumer: logic-verdict
-      evidence_temporal_perspective: present
-      entity: "{subj}"
-      pred: "{v} {p}"
-      aspect: progressive
-      polarity: "false"
-
-  - id: ask/logic-activity-past-progressive
-    match:
-      question: [*wrapper, *expletive, *truth, *that, *named, *was, *ongoing, *object]
-    satisfies: *impersonal
-    generation:
-      evidence_plans:
-        - steps: [{rule: logic/activity-past-progressive, bindings: {subj: subj, v: v, p: p}}]
-    resolves:
-      consumer: logic-verdict
-      evidence_temporal_perspective: past
-      entity: "{subj}"
-      pred: "{v} {p}"
-      aspect: progressive
       polarity: "true"
 
   - id: ask/logic-activity-some-frequency
@@ -1151,6 +1115,48 @@ asks:
       polarity: "true"
 
 ask_variants:
+  - id: ask/logic-activity-progressive
+    template: truth/named-verdict
+    arguments:
+      subject: *named
+      copula: *is
+      complement: [*ongoing, *object]
+      predicate: "{v} {p}"
+      tense: present
+      aspect: progressive
+      polarity: "true"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-progressive, bindings: {subj: subj, v: v, p: p}}]
+
+  - id: ask/logic-activity-progressive-negative
+    template: truth/named-verdict
+    arguments:
+      subject: *named
+      copula: *is
+      complement: [*denial, *ongoing, *object]
+      predicate: "{v} {p}"
+      tense: present
+      aspect: progressive
+      polarity: "false"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-progressive-negative, bindings: {subj: subj, v: v, p: p}}]
+
+  - id: ask/logic-activity-past-progressive
+    template: truth/named-verdict
+    arguments:
+      subject: *named
+      copula: *was
+      complement: [*ongoing, *object]
+      predicate: "{v} {p}"
+      tense: past
+      aspect: progressive
+      polarity: "true"
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-past-progressive, bindings: {subj: subj, v: v, p: p}}]
+
   - id: ask/logic-activity-no-past
     template: truth/impersonal-universal-no-ask
     arguments:

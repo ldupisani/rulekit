@@ -2705,7 +2705,22 @@ class RuleTemplate(StrictModel):
         description="Optional author-facing summary of the reusable construction.",
     )
     parameters: dict[str, object] = Field(default_factory=dict, description="Default parameter values referenced inside rule via {parameter: name}.")
+    parameter_choices: dict[str, list[object]] = Field(
+        default_factory=dict, description="Optional closed sets of literal values, including the default, for individual parameters.",
+    )
     rule: dict[str, object] = Field(description="Parameterized PatternRule or AskRule body expanded by variants.")
+
+    @model_validator(mode="after")
+    def _validate_choices(self):
+        from .rule_templates import _exact_eq, _reject_nested_references
+
+        for key, values in self.parameter_choices.items():
+            if key not in self.parameters:
+                raise ValueError(f"choices for unknown template parameter {key!r}")
+            _reject_nested_references(values)
+            if not any(_exact_eq(self.parameters[key], v) for v in values):
+                raise ValueError(f"choices for {key!r} must include its default")
+        return self
 
 
 class TemplatesDoc(StrictModel):

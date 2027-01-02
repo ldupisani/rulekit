@@ -170,6 +170,7 @@ def list_template_catalog(
             "description": desc,
             "parameter_names": sorted(tmpl.parameters),
             "parameters": tmpl.model_dump(mode="json")["parameters"],
+            "parameter_choices": tmpl.model_dump(mode="json")["parameter_choices"],
             "usage_count": len(variants),
             "using_file_count": len(using_files),
             "using_files": using_files[:8],

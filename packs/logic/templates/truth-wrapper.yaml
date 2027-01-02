@@ -124,3 +124,42 @@ templates:
         pred: "{v} {p}"
         aspect: progressive
         polarity: "true"
+
+  named-verdict:
+    kind: ask
+    description: Evaluate a named subject's property or ongoing activity at the stated time.
+    parameters:
+      article: []
+      subject: {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
+      copula: &finiteCopula {lit: [is, was], cat: singular_copula, slot: copula}
+      complement:
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, agent_marker]}
+      predicate: "{pred}"
+      polarity: "true"
+      tense: "{copula.surface}"
+      aspect: null
+    parameter_choices:
+      copula:
+        - *finiteCopula
+        - {lit: is, slot: copula, capture_role: verb}
+        - {lit: is}
+        - {lit: was}
+    rule:
+      match:
+        question:
+          - *wrapper
+          - *expletive
+          - *truth
+          - *that
+          - {parameter: article}
+          - {parameter: subject}
+          - {parameter: copula}
+          - *object
+      satisfies: *impersonal
+      resolves:
+        consumer: logic-verdict
+        evidence_temporal_perspective: {parameter: tense}
+        entity: "{subj}"
+        pred: {parameter: predicate}
+        polarity: {parameter: polarity}
+        aspect: {parameter: aspect, omit_if_null: true}

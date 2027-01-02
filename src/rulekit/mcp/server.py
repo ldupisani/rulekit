@@ -1377,7 +1377,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
         description=(
             "Draft a verified cross-file rulekit/templates@1 library and per-file template_imports "
             "+ variants migration preview for 2..8 distinct rules or asks across files or packs. "
-            "Verifies expansion_matches round-trip against every original rule. Read-only."
+            "Verifies expansion_matches against every original. Reports fixed grammar and output fractions, "
+            "parameter reuse, estimated YAML savings, and additional_matches with semantic differences. Read-only."
         ),
         input_model=_AuthorDraftSharedTemplateInput,
         handler=lambda wb, b: draft_shared_template_migration(

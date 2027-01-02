@@ -18,6 +18,7 @@ from ruamel.yaml import YAML
 
 from ..data.packs import LoadedPack, PackError, _resolve_template_imports, parse_pack_yaml
 from ..data.project import Project
+from ..data.registry import valid_category_gates
 from ..data.rule_templates import expand_rule_template, match_rule_against_template
 from ..data.schemas import AskRule, PatternRule, RulesDoc, TemplateVariant, TemplatesDoc
 from ..kernel.patterns import SKIPPABLE_SENSES, is_batch_fact
@@ -31,11 +32,12 @@ from ..lint.templates import (
     import_spec_for,
 )
 from ..server.yaml_syntax import yaml_problems
-from .pattern_drafts import variant_fields
+from .pattern_drafts import importing_packs, variant_fields
 from .similarity import (
     _CLOSED_FUNCTION_SENSES,
     RuleKind,
     _get_index,
+    _migration_fields,
     _relative_or_str,
     _split_contract_differences,
 )
@@ -143,7 +145,7 @@ def _rule_hygiene_issues(
             })
 
     # 2. Unknown categories referenced on tokens or guards
-    known_cats = set(reg.category_parents) | set(reg.category_members)
+    known_cats = valid_category_gates(reg.category_parents, reg.lexicon)
     referenced_cats = set(_rule_gates(rule))
     for tok in _all_tokens(rule):
         for attr in (
@@ -316,6 +318,7 @@ def _find_similar_templates_for_entry(
             "matched_via": "default_expansion",
             "similarity": sim,
             "same_semantic": aln["same_semantic"],
+            **_migration_fields(aln["migration_rank"]),
             "semantic": rec["entry"].semantic_label,
             "runtime_contract_differences": runtime_diffs,
             "generation_differences": gen_diffs,
@@ -339,7 +342,7 @@ def _find_similar_templates_for_entry(
         if sim < min_similarity:
             continue
         prev = best_by_key.get(other.template_key)
-        if prev is not None and prev["similarity"] >= sim:
+        if prev is not None and (prev["migration_rank"], -prev["similarity"]) <= (aln["migration_rank"], -sim):
             continue
         full_aln = idx.align_entries(entry, other, include_cells=include_cells)
         usage_count, using_files = usage_map.get(other.template_key, (0, []))
@@ -371,6 +374,7 @@ def _find_similar_templates_for_entry(
             "matched_via": f"variant:{other.id}",
             "similarity": full_aln["similarity"],
             "same_semantic": full_aln["same_semantic"],
+            **_migration_fields(full_aln["migration_rank"]),
             "semantic": other.semantic_label,
             "runtime_contract_differences": runtime_diffs,
             "generation_differences": gen_diffs,
@@ -382,7 +386,8 @@ def _find_similar_templates_for_entry(
 
     ranked = sorted(
         best_by_key.values(),
-        key=lambda item: (-item["similarity"], 0 if item["scope"] == "shared" else 1, -item["usage_count"], item["name"]),
+        key=lambda item: (item["migration_rank"], -item["similarity"], item["scope"] != "shared",
+                          -item["usage_count"], item["name"]),
     )
     return ranked[: max(1, limit)]
 
@@ -715,11 +720,7 @@ def check_draft_yaml(
         }
 
     # Packs that could import this library: target_pack + every pack directly requiring target_pack
-    dependent_packs = [
-        p for p in project.packs
-        if p.name != pack.name and pack.name in p.manifest.requires
-    ]
-    scanned_packs = [pack, *dependent_packs]
+    scanned_packs = importing_packs(project, pack)
     all_existing_templates = idx.template_default_entries(include_local=True)
     sigs_map: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for rec in all_existing_templates:

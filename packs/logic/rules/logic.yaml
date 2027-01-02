@@ -3230,38 +3230,12 @@ asks:
       class_inclusion: "true"
 
 # An impersonal wrapper does not establish the embedded assertion's time.
-templates:
-  embedded-copular:
-    parameters:
-      article: []
-      names: person
-      copula: {lit: [is, was], cat: singular_copula, slot: copula}
-      complement:
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, agent_marker], generation_phrase: *profession}
-      predicate: "{pred}"
-      polarity: "true"
-    rule:
-      match:
-        question:
-          - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-          - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
-          - {lit: 'true'}
-          - {role: clause_link}
-          - {parameter: article}
-          - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: {parameter: names}}
-          - {parameter: copula}
-          - {parameter: complement}
-      satisfies: *impersonalQuestion
-      resolves:
-        consumer: logic-verdict
-        evidence_temporal_perspective: "{copula.surface}"
-        entity: "{subj}"
-        pred: {parameter: predicate}
-        polarity: {parameter: polarity}
-
 ask_variants:
   - id: ask/logic-embedded-copular
-    template: embedded-copular
+    template: truth/named-verdict
+    arguments:
+      complement:
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, agent_marker], generation_phrase: *profession}
     generation: &copularEvidence
       evidence_plans:
         - question: {copula: is}
@@ -3273,7 +3247,7 @@ ask_variants:
         - question: {copula: was}
           steps: [{rule: logic/ground-copular-was-not, bindings: *membership}]
   - id: ask/logic-embedded-copular-not
-    template: embedded-copular
+    template: truth/named-verdict
     arguments:
       complement:
         - {lit: not}
@@ -3281,9 +3255,9 @@ ask_variants:
       polarity: "false"
     generation: *copularEvidence
   - id: ask/logic-embedded-copular-reduced-passive
-    template: embedded-copular
+    template: truth/named-verdict
     arguments:
-      names: landmark
+      subject: {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: landmark}
       article:
         - generation_include: true
           opt:

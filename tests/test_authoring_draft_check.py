@@ -338,6 +338,21 @@ templates:
     assert any(i["code"] == "template-duplicate-definition" for i in holding_item["issues"])
 
 
+def test_draft_span_blocks_accept_compiler_senses_but_reject_typos(tmp_path):
+    project = _build_draft_test_project(tmp_path)
+    draft = """
+rules:
+  - id: base/subject-span
+    match:
+      sentence:
+        - {slot: subject, span: true, span_blocks: [verb, quantifier, conjunction, proper_name, typo]}
+    emits: []
+"""
+    result = check_draft_yaml(project, draft, target_pack="base")
+    unknown = [i for i in result["items"][0]["issues"] if i["code"] == "unknown-category"]
+    assert len(unknown) == 1 and "'typo'" in unknown[0]["message"]
+
+
 def test_draft_check_preflight_errors_and_read_only_cache_invariant(tmp_path: Path, monkeypatch):
     cache_dir = tmp_path / "cache"
     monkeypatch.setenv("RULEKIT_CACHE_DIR", str(cache_dir))

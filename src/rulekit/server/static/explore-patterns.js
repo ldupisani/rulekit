@@ -117,6 +117,21 @@
     else if (window.RulekitExportModal?.open) window.RulekitExportModal.open(title, content, filename);
   }
 
+  function draftDiagnostics(data) {
+    const q = data.quality;
+    if (!q) return [];
+    const fixed = (part) => part?.fraction == null ? "n/a" : Math.round(100 * part.fraction) + "%";
+    return [
+      `# Fixed structure (scalar values) — match ${fixed(q.match)}, output ${fixed(q.emits || q.resolves)}`,
+      `# ${q.parameter_count} parameters, estimated bytes saved versus expanded YAML ${q.estimated_yaml_bytes_saved}`,
+      ...(q.reusable_parameters || []).map(p => `# Consider ${p.template}.${p.parameter} for ${p.draft_paths.join(", ")}`),
+      ...(data.additional_matches || []).map(m => {
+        const fields = [...new Set(Object.values(m.semantic_differences).flat())];
+        return `# Also compatible (outside selection) ${m.id} — ${fields.length ? "review " + fields.join(", ") : "same output"}`;
+      }),
+    ];
+  }
+
   async function draftTemplateModal(ruleIds, callbacks, triggerBtn = null) {
     const unique = [...new Set(ruleIds.filter(Boolean))].slice(0, 8);
     if (unique.length < 2) return;
@@ -129,6 +144,7 @@
       const data = await req("POST", "/api/explore/patterns/draft-template", { rule_ids: unique });
       const headerLines = [
         `# Strategy: ${data.strategy} (${data.kind})`,
+        ...draftDiagnostics(data),
         `# Schema validation: ${data.schema_valid ? "PASS (RulesDoc)" : "FAIL — " + (data.validation_error || "invalid")}`,
         `# Expanded definitions: ${data.expansion_matches ? "MATCH" : "UNVERIFIED"}`,
         `# Variant fields: ${(data.variant_fields || []).join(", ") || "none"}`,
@@ -169,6 +185,7 @@
       const data = await req("POST", "/api/explore/patterns/draft-shared-template", { rule_ids: unique });
       const headerLines = [
         `# Target library: ${data.library_path} (${data.kind})`,
+        ...draftDiagnostics(data),
         `# Schema validation: ${data.schema_valid ? "PASS (TemplatesDoc + RulesDoc)" : "FAIL — " + (data.validation_error || "invalid")}`,
         `# Expanded definitions: ${data.expansion_matches ? "MATCH" : "UNVERIFIED"}`,
         `# Variant fields: ${(data.variant_fields || []).join(", ") || "none"}`,
@@ -349,6 +366,18 @@
       mk("span", "dim mono", `B emits/consumer: ${aln.semantic_b || "—"} (${shortPath(aln.file_b)})`),
     );
     card.append(foot);
+    if (aln.evidence_relation) {
+      const details = mk("details", "pat-hint-line");
+      details.append(mk("summary", "", `Evidence ${aln.evidence_relation} (migration rank ${aln.migration_rank})`));
+      for (const [label, values] of [["Shared inputs", aln.shared_inputs],
+        ["Only A", aln.evidence_only_a], ["Only B", aln.evidence_only_b]]) {
+        if (values?.length) {
+          details.append(mk("strong", "", label));
+          for (const value of values) details.append(mk("div", "mono", value));
+        }
+      }
+      card.append(details);
+    }
     for (const bridge of aln.lca_bridges || []) {
       if (bridge.additional_member_count) {
         card.append(mk("div", "pat-hint-banner",
@@ -398,8 +427,9 @@
   function formatContractDiffNote(obj) {
     const runtime = obj.runtime_contract_differences;
     const gen = obj.generation_differences;
-    if (Array.isArray(runtime) || Array.isArray(gen)) {
+    if (obj.evidence_relation || Array.isArray(runtime) || Array.isArray(gen)) {
       const parts = [];
+      if (obj.evidence_relation) parts.push(`Evidence ${obj.evidence_relation} (migration rank ${obj.migration_rank})`);
       if (runtime?.length) parts.push(`Runtime fields differ: ${runtime.join(", ")}`);
       if (gen?.length) parts.push(`Generation metadata differs: ${gen.join(", ")}`);
       return parts.join(" · ");
@@ -1420,6 +1450,7 @@
               mk("span", "dim", "Closest grammar:"),
               btn(t.top_match.id, () => openRule(callbacks, t.top_match.id, "visual"), "pat-inline-link mono"),
               mk("span", "dim mono", `→ ${t.top_match.semantic}`),
+              mk("span", "dim", formatContractDiffNote(t.top_match)),
               mk("span", "dim mono", shortPath(t.top_match.file)),
             );
             if (t.other_match_count > 0) {

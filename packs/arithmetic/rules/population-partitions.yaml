@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  shares: templates/population-shares.yaml
 rules:
 - id: arithmetic/threshold-share-reported
   phase: read
@@ -173,57 +175,20 @@ rules:
   satisfies:
     label:
     - quantifies
-asks:
+ask_variants:
 - id: ask/threshold-population-count-inclusive
-  match:
-    question:
-    - lit: how
-      at_start: true
-    - lit: many
-    - generation_omit: true
-      opt:
-      - lit: of
-    - generation_omit: true
-      opt:
-      - slot: owner
-        cat: possessive_determiner
-    - slot: members
-      generation_forms: [students]
-      generation_number: plural
-      cat: population_member
-      uncounted: true
-    - slot: get
-      generation_forms: [received, got]
-      cat: allocation_receipt_verb
-    - slot: assessment
-      generation_forms: [grade]
-      generation_referential: true
-      generation_indefinite: true
-      cat: ordered_assessment
-      uncounted: true
-    - lit: of
-    - slot: label
-      type: scale_label
-    - lit: and
-    - slot: bound
-      generation_forms: [above, below]
-      cat: threshold_operator
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: threshold-complement
-    entity: '{members.owner_identity}'
-    assessment: '{assessment.qualified}'
-    operator: '{bound}'
-    inclusive: 'true'
-    member: '{members}'
-    boundary_label: '{label.label}'
-  satisfies:
-    owner:
-    - refers
-    bound:
-    - object
+  template: shares/population-threshold
 - id: ask/threshold-population-count-strict
+  template: shares/population-threshold
+  arguments:
+    boundary:
+      tokens:
+        - {slot: bound, cat: threshold_operator, generation_forms: [above, below]}
+        - {slot: label, type: scale_label}
+      inclusive: 'false'
+      label: '{label.label}'
+      value: null
+      roles: {owner: [refers], bound: [object]}
   generation:
     scenario:
       variants:
@@ -237,135 +202,38 @@ asks:
         - rule: arithmetic/threshold-share
           slots: {share: '@fraction', owner: '@owner', cohort: 'Level @level', members: students,
             get: received, assessment: a rating, bound: below, label: '@label'}
-  match:
-    question:
-    - lit: how
-      at_start: true
-    - lit: many
-    - generation_omit: true
-      opt:
-      - lit: of
-    - generation_omit: true
-      opt:
-      - slot: owner
-        cat: possessive_determiner
-    - slot: members
-      generation_forms: [students]
-      generation_number: plural
-      cat: population_member
-      uncounted: true
-    - slot: get
-      generation_forms: [received, got]
-      cat: allocation_receipt_verb
-    - slot: assessment
-      generation_forms: [grade]
-      generation_referential: true
-      generation_indefinite: true
-      cat: ordered_assessment
-      uncounted: true
-    - slot: bound
-      generation_forms: [above, below]
-      cat: threshold_operator
-    - slot: label
-      type: scale_label
-    - {lit: '?', consume_skipped: true}
-  resolves:
-    consumer: threshold-complement
-    entity: '{members.owner_identity}'
-    assessment: '{assessment.qualified}'
-    operator: '{bound}'
-    inclusive: 'false'
-    member: '{members}'
-    boundary_label: '{label.label}'
-  satisfies:
-    owner:
-    - refers
-    bound:
-    - object
 - id: ask/threshold-population-count-inclusive-numeric
-  match:
-    question:
-    - lit: how
-      at_start: true
-    - lit: many
-    - opt:
-      - lit: of
-    - opt:
-      - slot: owner
-        cat: possessive_determiner
-    - slot: members
-      cat: population_member
-      uncounted: true
-    - slot: get
-      cat: allocation_receipt_verb
-    - slot: assessment
-      cat: ordered_assessment
-      uncounted: true
-    - lit: of
-    - slot: label
-      type: number
-      standalone: true
-    - lit: and
-    - slot: bound
-      cat: threshold_operator
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: threshold-complement
-    entity: '{members.owner_identity}'
-    assessment: '{assessment.qualified}'
-    operator: '{bound}'
-    inclusive: 'true'
-    member: '{members}'
-    boundary_value: '{label.value}'
-  satisfies:
-    owner:
-    - refers
-    bound:
-    - object
-    label:
-    - quantifies
+  template: shares/population-threshold
+  arguments:
+    scope: &numericScope
+      - opt: [{lit: of}]
+      - opt: [{slot: owner, cat: possessive_determiner}]
+    members: &membersToken {slot: members, cat: population_member, uncounted: true}
+    receipt: &receiptToken {slot: get, cat: allocation_receipt_verb}
+    assessment: &assessmentToken {slot: assessment, cat: ordered_assessment, uncounted: true}
+    boundary:
+      tokens:
+        - {lit: of}
+        - &numericLabel {slot: label, type: number, standalone: true}
+        - {lit: and}
+        - &boundToken {slot: bound, cat: threshold_operator}
+      inclusive: 'true'
+      label: null
+      value: '{label.value}'
+      roles: &numericRoles {owner: [refers], bound: [object], label: [quantifies]}
 - id: ask/threshold-population-count-strict-numeric
-  match:
-    question:
-    - lit: how
-      at_start: true
-    - lit: many
-    - opt:
-      - lit: of
-    - opt:
-      - slot: owner
-        cat: possessive_determiner
-    - slot: members
-      cat: population_member
-      uncounted: true
-    - slot: get
-      cat: allocation_receipt_verb
-    - slot: assessment
-      cat: ordered_assessment
-      uncounted: true
-    - slot: bound
-      cat: threshold_operator
-    - slot: label
-      type: number
-      standalone: true
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: threshold-complement
-    entity: '{members.owner_identity}'
-    assessment: '{assessment.qualified}'
-    operator: '{bound}'
-    inclusive: 'false'
-    member: '{members}'
-    boundary_value: '{label.value}'
-  satisfies:
-    owner:
-    - refers
-    bound:
-    - object
-    label:
-    - quantifies
+  template: shares/population-threshold
+  arguments:
+    scope: *numericScope
+    members: *membersToken
+    receipt: *receiptToken
+    assessment: *assessmentToken
+    boundary:
+      tokens: [*boundToken, *numericLabel]
+      inclusive: 'false'
+      label: null
+      value: '{label.value}'
+      roles: *numericRoles
 templates:
   population-share:
     parameters:

@@ -59,6 +59,23 @@ def document():
     return YAML().load(DOCUMENT)
 
 
+def test_parameter_choices_validate_defaults_and_reject_unrelated_arguments():
+    doc = YAML(typ="safe").load(DOCUMENT)
+    tmpl = doc["templates"]["count"]
+    tmpl["parameter_choices"] = {"actor": [tmpl["parameters"]["actor"], {"slot": "who", "type": "entity"}]}
+    doc["variants"][0]["arguments"] = {"actor": {"type": "entity", "slot": "who"}}
+    RulesDoc.model_validate(doc)
+    doc["variants"][0]["arguments"]["actor"]["type"] = "noun"
+    with pytest.raises(ValidationError, match="outside its declared parameter choices"):
+        RulesDoc.model_validate(doc)
+    tmpl["parameter_choices"]["actor"].pop(0)
+    with pytest.raises(ValidationError, match="must include its default"):
+        RulesDoc.model_validate(doc)
+    tmpl["parameter_choices"] = {"typo": [None]}
+    with pytest.raises(ValidationError, match="unknown template parameter"):
+        RulesDoc.model_validate(doc)
+
+
 def test_compiles_independent_normal_rules_without_mutating_authoring_data():
     raw = document()
     before = deepcopy(raw)

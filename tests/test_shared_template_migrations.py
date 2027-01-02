@@ -30,9 +30,10 @@ def test_measured_property_preserves_tense_roles_and_storage_form(project):
         "ask/how-many-frequency-units-does-entity-run-at",
         "ask/how-many-power-units-does-entity-use",
         "ask/how-many-duration-units-did-structure-endure",
+        "ask/how-many-mass-units-does-entity-weigh",
     }
     asks = {a.id: a for a in project.registry.asks}
-    for rid in targets:
+    for rid in targets - {"ask/how-many-mass-units-does-entity-weigh"}:
         assert asks[rid].resolves["evidence_temporal_perspective"] == "{aux.surface}"
     assert "evidence_temporal_perspective" not in asks["ask/how-many-mass-units-does-entity-weigh"].resolves
     assert asks["ask/how-many-power-units-does-entity-use"].satisfies == {"verb": ["subject", "dobj"]}
@@ -43,6 +44,7 @@ def test_measured_property_preserves_tense_roles_and_storage_form(project):
 
 
 @pytest.mark.parametrize("target", [
+    "ask/how-many-mass-units-does-entity-weigh",
     "ask/how-many-power-units-does-entity-use",
     "ask/how-many-duration-units-did-structure-endure",
 ])
@@ -333,3 +335,131 @@ def test_shared_variants_keep_editable_token_and_guard_locations(project):
                     sources[source.path] = source.path.read_text().splitlines()
                 line = sources[source.path][source.line - 1]
                 assert source.line > 1 and "parameter:" not in line, (rule.id, line)
+
+
+def test_payment_observation_separates_day_subtotal_and_credit(project):
+    ids = family(project, "arithmetic/templates/payments.yaml", "payment-observation")
+    asks = {a.id: a for a in project.registry.asks}
+    assert len(ids) == 6 and "ask/credit-used" not in ids
+    for action in ("payment", "repayment"):
+        subtotal = asks[f"ask/total-{action}s"]
+        assert subtotal.id in ids and subtotal.resolves["role"] == "subtotal"
+        assert "day" not in subtotal.resolves and "unit" not in subtotal.resolves
+        for suffix, unit in (("", ""), ("-unit", "{unit}")):
+            dated = asks[f"ask/stated-dated-{action}{suffix}"]
+            assert dated.id in ids and dated.resolves["unit"] == unit
+            assert dated.resolves["day"] == "{day}" and dated.resolves["role"] == "payment"
+            for ask in (subtotal, dated):
+                assert next(t.cat for t in ask.match["question"] if t.slot == "action") == action + "_verb"
+
+
+def test_named_verdict_keeps_progressive_time_and_passive_complements(project):
+    library = "logic/templates/truth-wrapper.yaml"
+    ids = family(project, library, "named-verdict")
+    assert len(ids) == 6
+    asks = {a.id: a for a in project.registry.asks}
+    for form, time, polarity in (("progressive", "present", "true"),
+                                 ("progressive-negative", "present", "false"),
+                                 ("past-progressive", "past", "true")):
+        ask = asks[f"ask/logic-activity-{form}"]
+        assert ask.id in ids
+        assert ask.resolves == dict(consumer="logic-verdict", entity="{subj}", pred="{v} {p}",
+                                   aspect="progressive", evidence_temporal_perspective=time, polarity=polarity)
+        assert ask.generation.evidence_plans
+    for suffix in ("", "-not", "-reduced-passive"):
+        ask = asks["ask/logic-embedded-copular" + suffix]
+        assert ask.id in ids and "aspect" not in ask.resolves
+        assert ask.resolves["evidence_temporal_perspective"] == "{copula.surface}"
+    assert ask.resolves["pred"] == "{cls.surface} {v} {rest}"
+
+
+def test_named_verdict_does_not_accept_an_unrelated_verbal_head(project):
+    from rulekit.data.rule_templates import match_rule_against_template
+
+    pack = next(p for p in project.packs if p.name == "logic")
+    template = pack.templates[(pack.root / "templates/truth-wrapper.yaml").resolve()].templates["named-verdict"]
+    denial = next(a for doc in pack.rules for a in doc.asks if a.id == "ask/logic-activity-past-denial")
+    assert match_rule_against_template(denial, template) is None
+
+
+def test_nested_share_projects_the_same_conditional_evidence(project):
+    assert family(project, "arithmetic/templates/population-shares.yaml", "nested-attribute-share") == {
+        "ask/conditional-attribute-percentage", "ask/stated-nested-share",
+    }
+    premise = "One third of apricots were oversized, and one fifth of oversized apricots were yellow. "
+    for form, value in (("percentage of the", 20), ("fraction of", .2)):
+        question = f"What {form} oversized apricots were yellow?"
+        assert solve(premise + question, project.registry).answer.value == value
+
+
+def test_postfix_comparison_consumes_the_difference_and_requires_a_standard(project):
+    ids = family(project, "arithmetic/templates/comparisons.yaml", "postfix-comparison")
+    assert ids == {"arithmetic/" + ident for ident in (
+        "anchored-relation-postfix", "anchored-relation-postfix-age",
+        "anchored-relation-postfix-dimension", "motion-distance-comparative",
+    )}
+    rules = {r.id: r for r in project.registry.rules}
+    for rid in ids:
+        rule = rules[rid]
+        assert rule.consumes == ["item"]
+        assert rule.match["sentence"][-1].slot == "std"
+        assert rule.emits[0].fields["offset"] == "item * sign(dir)"
+        assert rule.emits[0].fields["standard"] == "{std}"
+    distance = rules["arithmetic/motion-distance-comparative"]
+    assert distance.match["sentence"][2].value_positive and distance.disambiguates == ["dir"]
+    assert rules["arithmetic/dangling-motion-distance-comparative"].emits == []
+
+
+def test_anaphoric_comparison_keeps_price_and_motion_distinct(project):
+    ids = family(project, "arithmetic/templates/comparisons.yaml", "anaphoric-comparison")
+    rules = {r.id: r for r in project.registry.rules if r.id in ids}
+    assert len(rules) == 3
+    for rid, rule in rules.items():
+        kind = "price" if "price" in rid else "quantity"
+        assert rule.emits[0].fields["standard"] == f"$anaphor:{kind}$"
+        assert rule.match["sentence"][3].role == "demonstrative_or_definite"
+        assert rule.match["sentence"][4].cat == kind + "_anaphor"
+        if rid.endswith("motion-distance"):
+            assert rule.emits[0].fields["anaphor_measure_category"] == "length_measure"
+            assert rule.where[-1].unbound == ["direct_std_seen"]
+        else:
+            assert "anaphor_measure_category" not in rule.emits[0].fields
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("What percentage of her students received a grade of C and above?", 75),
+    ("How many of her students received a grade of C and above?", 30),
+    ("How many of her students received a grade above C?", None),
+    ("What percentage of her students received a grade of B and above?", None),
+])
+def test_population_threshold_declines_unsupported_boundaries(project, question, expected):
+    ids = family(project, "arithmetic/templates/population-shares.yaml", "population-threshold")
+    assert len(ids) == 5
+    for ask in project.registry.asks:
+        if ask.id in ids:
+            assert ("boundary_value" in ask.resolves) == ask.id.endswith("-numeric")
+            assert ("boundary_label" in ask.resolves) != ask.id.endswith("-numeric")
+            assert ask.resolves["inclusive"] == ("false" if "strict" in ask.id else "true")
+    premise = "Nora has 40 students. 25% of her students received a grade below C. "
+    answer = solve(premise + question, project.registry).answer
+    assert answer.committed == (expected is not None)
+    assert answer.value == expected
+
+
+def test_recurring_activities_bind_the_calendar_and_keep_quantifier_scope(project):
+    ids = family(project, "logic/templates/quantified-predications.yaml", "recurring-activity")
+    assert len(ids) == 8
+    rules = {r.id: r for r in project.registry.rules}
+    for subject in ("activity-every", "activity-all", "activity-no", "bare"):
+        for time, category, recurrence in (("recurring", "practice_period", "every {period}"),
+                                            ("weekday", "named_weekday", "on {period}")):
+            rid = f"logic/{subject}-{time}"
+            assert rid in ids
+            rule = rules[rid]
+            assert rule.match["sentence"][-2].cat == category
+            emit, = rule.emits
+            assert emit.fact == "quantified" and emit.temporal_perspective == "present"
+            assert emit.fields["recurrence"] == recurrence
+            assert emit.fields["polarity"] == (subject != "activity-no")
+            assert emit.bare_class == ("practice" if subject == "bare" else None)
+            assert emit.fields["cls"] == ("{cls.singular}" if subject in ("activity-all", "activity-no") else "{cls}")

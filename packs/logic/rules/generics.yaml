@@ -255,20 +255,6 @@ rules:
     emits:
       - {fact: generic, cls: "{cls}", pred: "have {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
 
-  - id: logic/bare-weekday
-    phase: read
-    match:
-      sentence: [*pluralStart, *v, *object, *on, *weekday, *stop]
-    emits:
-      - {fact: quantified, bare_class: practice, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
-
-  - id: logic/bare-recurring
-    phase: read
-    match:
-      sentence: [*pluralStart, *v, *object, *every, *period, *stop]
-    emits:
-      - {fact: quantified, bare_class: practice, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
-
   - id: logic/bare-negative-verbal
     phase: read
     match:
@@ -316,6 +302,23 @@ rules:
       - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
 
 variants:
+  - id: logic/bare-recurring
+    template: quantified/recurring-activity
+    arguments:
+      subject: &bareActivity
+        tokens: [*pluralStart]
+        verb: *v
+        key: "{cls}"
+        polarity: true
+        bare: practice
+      theme: *object
+  - id: logic/bare-weekday
+    template: quantified/recurring-activity
+    arguments:
+      subject: *bareActivity
+      theme: *object
+      calendar: {tokens: [*on, *weekday], key: "on {period}"}
+
   - id: logic/some-location
     template: quantified/some-predication
     arguments:

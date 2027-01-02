@@ -23,7 +23,7 @@ from ..generation.sample import GenerationError
 from ..kernel.engine import solve
 from ..kernel.patterns import is_batch_fact
 from ..kernel.temporal import PAST, PRESENT, factual_perspective, logic_perspective
-from .evidence_usage import batch_routes, declared_asks, fact_reachability_index
+from .evidence_usage import batch_routes, declared_asks, evidence_profile, fact_reachability_index
 from .pattern_drafts import rule_body, template_preview, variant_fields
 from .pattern_probes import answer_change, coverage_checks, evidence_changes, generate_specimen
 
@@ -242,9 +242,30 @@ class _RuleEntry:
     description: str
 
     @cached_property
+    def evidence(self):
+        return evidence_profile(self.rule)
+
+    @cached_property
     def contract(self) -> dict:
         return {key: value for key, value in rule_body(self.rule).items()
                 if key not in {"description", "match"}}
+
+
+def _migration_rank(a: _RuleEntry, b: _RuleEntry) -> int:
+    """Rank already similar candidates without changing their token scores."""
+    left, right = a.evidence, b.evidence
+    if not left.declarations or not right.declarations:
+        return 5
+    if left == right:
+        same_grammar = a.rule.match == b.rule.match and a.rule.where == b.rule.where
+        return 1 if same_grammar else 2
+    return 3 if left.inputs & right.inputs else 4
+
+
+def _migration_fields(rank: int) -> dict:
+    return {"migration_rank": rank, "evidence_relation": {
+        1: "identical", 2: "identical", 3: "related", 4: "incompatible", 5: "unknown",
+    }[rank]}
 
 
 def _split_contract_differences(fields: list[str]) -> tuple[list[str], list[str]]:
@@ -607,6 +628,7 @@ class _SimilarityIndex:
             "same_semantic": same_sem,
             "semantic_a": a.semantic_label,
             "semantic_b": b.semantic_label,
+            **_migration_fields(_migration_rank(a, b)),
             "declared_template_sibling": declared_tmpl,
             "template_name": a.template_key[1] if declared_tmpl and a.template_key else None,
             "cross_file": cross_file,
@@ -699,7 +721,7 @@ class _SimilarityIndex:
                 continue
             scored.append((sim, other, aln, bucket))
 
-        scored.sort(key=lambda item: (-item[0], not item[2]["same_semantic"], item[1].id))
+        scored.sort(key=lambda item: (item[2]["migration_rank"], -item[0], not item[2]["same_semantic"], item[1].id))
         neighbors: list[dict[str, Any]] = []
         for _sim, other, aln, bucket in scored[: max(1, limit)]:
             full_aln = self.align_entries(entry, other, include_cells=True) if include_cells else aln
@@ -714,6 +736,7 @@ class _SimilarityIndex:
                 "containment_a_in_b": full_aln["containment_a_in_b"],
                 "containment_b_in_a": full_aln["containment_b_in_a"],
                 "same_semantic": full_aln["same_semantic"],
+                **_migration_fields(full_aln["migration_rank"]),
                 "semantic": other.semantic_label,
                 "contract_differences": contract_diffs,
                 "runtime_contract_differences": runtime_diffs,
@@ -903,7 +926,11 @@ def _build_abstraction_hint(
     c_b_in_a: float,
 ) -> str:
     if declared_tmpl and a.template_key:
-        return f"Declared siblings of YAML template '{a.template_key[1]}'."
+        hint = f"Declared siblings of YAML template '{a.template_key[1]}'."
+        for bridge in lca_bridges:
+            hint += (f" Compare the two category gates '{bridge['cat_a']}' and "
+                     f"'{bridge['cat_b']}' before changing their shared template.")
+        return hint
     ant_bridges = [br for br in lca_bridges if br.get("is_antonym_pair")]
     if ant_bridges:
         br = ant_bridges[0]
@@ -1021,6 +1048,7 @@ def find_similar_rules(
             "containment_b_in_a": aln["containment_b_in_a"],
             "same_semantic": same_sem,
             "semantic": other.semantic_label,
+            **_migration_fields(aln["migration_rank"]),
             "contract_differences": contract_diffs,
             "runtime_contract_differences": runtime_diffs,
             "generation_differences": gen_diffs,
@@ -1037,7 +1065,7 @@ def find_similar_rules(
         })
 
     bucket_order = {"merge_template": 0, "cross_domain_twin": 1, "subsumption": 2, "paraphrase_sibling": 3}
-    neighbors.sort(key=lambda r: (bucket_order[r["bucket"]], -r["similarity"], r["id"]))
+    neighbors.sort(key=lambda r: (bucket_order[r["bucket"]], r["migration_rank"], -r["similarity"], r["id"]))
     return {
         "rule_id": entry.id,
         "kind": entry.kind,
@@ -1071,6 +1099,9 @@ def align_rules(project: Project, rule_id_a: str, rule_id_b: str) -> dict[str, A
     aln["contract_differences"] = contract_diffs
     aln["runtime_contract_differences"] = runtime_diffs
     aln["generation_differences"] = gen_diffs
+    aln["evidence_only_a"] = sorted(ea.evidence.declarations - eb.evidence.declarations)
+    aln["evidence_only_b"] = sorted(eb.evidence.declarations - ea.evidence.declarations)
+    aln["shared_inputs"] = sorted(ea.evidence.inputs & eb.evidence.inputs)
     for bridge in aln["lca_bridges"]:
         if parent := bridge.get("lca_category"):
             extra = idx._members(parent) - idx._members(bridge["cat_a"]) - idx._members(bridge["cat_b"])
@@ -1126,6 +1157,9 @@ def find_rule_clusters(
             continue
         filtered.append(p)
 
+    # Preserve structural scores, but avoid assigning siblings to an unrelated
+    # group just because the latter has an identical surface skeleton.
+    filtered.sort(key=lambda p: p["migration_rank"])
     # Greedy tight clustering: seed from strongest pairs so giant transitive chains don't swallow unrelated rules
     adj: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for p in filtered:
@@ -1194,6 +1228,8 @@ def find_rule_clusters(
         cl_runtime_diffs, cl_gen_diffs = _split_contract_differences(cl_diffs)
         clusters.append({
             "cluster_id": f"{kind}-cl-{len(clusters) + 1}",
+            **_migration_fields(max(_migration_rank(a, b) for i, a in enumerate(member_entries)
+                                    for b in member_entries[i + 1:])),
             "kind": kind,
             "bucket": dominant_bucket,
             "size": len(member_entries),
@@ -1228,7 +1264,7 @@ def find_rule_clusters(
             },
         })
 
-    clusters.sort(key=lambda c: (-c["size"], -c["avg_similarity"], c["members"][0]["id"]))
+    clusters.sort(key=lambda c: (c["migration_rank"], -c["size"], -c["avg_similarity"], c["members"][0]["id"]))
     total = len(clusters)
     page = clusters[offset : offset + limit]
     return {
@@ -1813,6 +1849,7 @@ def find_consolidation_targets(
             continue
         matches.sort(
             key=lambda item: (
+                item[1]["migration_rank"],
                 -int(any(fn in _CANONICAL_FACTS for fn, _ in idx.entries[item[0]].semantic_target)),
                 -item[1]["similarity"],
                 item[0],
@@ -1833,6 +1870,7 @@ def find_consolidation_targets(
             "matches_canonical": matches_canonical,
             "top_match": {
                 "id": top_entry.id,
+                **_migration_fields(top_pair["migration_rank"]),
                 "semantic": top_entry.semantic_label,
                 "similarity": top_pair["similarity"],
                 "cross_file": top_pair["cross_file"],
@@ -1843,7 +1881,8 @@ def find_consolidation_targets(
             "other_match_count": len(matches) - 1,
         })
 
-    targets.sort(key=lambda t: (-int(t["matches_canonical"]), t["kind_rule_count"], -t["top_match"]["similarity"], t["rule_id"]))
+    targets.sort(key=lambda t: (t["top_match"]["migration_rank"], -int(t["matches_canonical"]),
+                                t["kind_rule_count"], -t["top_match"]["similarity"], t["rule_id"]))
     page = targets[offset:offset + limit]
     reachable = fact_reachability_index(project.registry)
     routes = batch_routes(project.registry)
@@ -2011,7 +2050,7 @@ def draft_template_abstraction(project: Project, rule_ids: list[str]) -> dict[st
         raise ValueError("All selected rules must have the same kind (all premises or all asks).")
 
     name = rule_ids[0].split("/", 1)[-1] + "-template"
-    preview = template_preview([e.rule for e in entries], name)
+    preview = template_preview([e.rule for e in entries], name, project=project)
     notes = []
     strategy = "yaml_template"
     if not preview["expansion_matches"]:

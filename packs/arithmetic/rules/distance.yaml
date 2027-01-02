@@ -1,55 +1,7 @@
 format: rulekit/rules@1
+template_imports:
+  comparisons: templates/comparisons.yaml
 rules:
-  - id: arithmetic/motion-distance-comparative
-    phase: read
-    description: >
-      "Lina traveled 4 miles farther than Oren" — an eventive measured
-      distance comparison. The comparative describes the distance travelled.
-      A positive offset in a concrete length unit distinguishes the two
-      journeys. The ordinary Relation can use a standard distance established
-      directly or derived in a later fixpoint round.
-    match:
-      sentence:
-        - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
-        - {slot: item, cat: length_measure, counted: true, value_positive: true}
-        - {slot: dir, cat: motion_distance_comparative}
-        - {lit: than}
-        - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-    where:
-      - number_compatible: [who, verb]
-      - bound_requires_category: {bound: dir, slot: item, cat: dimension_difference_measure}
-      - verb_roles_compatible:
-          verb: verb
-          roles: {actor: [who, std], theme: [item]}
-          allow_proper_name: [who, std]
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - slot_not_category: {slot: std, cat: non_quantity_holder}
-      - distinct: [who, std]
-      - category_nonoverlap: [who, std]
-      - distinct: [item, std]
-    disambiguates: [dir]
-    generation_where:
-      - bound_requires_category: {bound: verb, slot: dir, cat: distance_extension_comparative}
-      - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
-      - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
-    generation_where_examples:
-      - Mira ran 2 miles longer than Nora.
-      - The horse ran 4 miles farther than the dog.
-    consumes: [item]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "{std}"
-        measure: "{item}"
-        factor: 1.0
-        offset: "item * sign(dir)"
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        standard_label: "{std.label}"
-        subject_owner: "{who.owner}"
-        standard_owner: "{std.owner}"
-
   - id: arithmetic/dangling-motion-distance-comparative
     phase: read
     generation: safety
@@ -70,8 +22,41 @@ rules:
     consumes: [item]
     emits: []
 
+variants:
+  - id: arithmetic/motion-distance-comparative
+    template: comparisons/postfix-comparison
+    description: >
+      "Lina traveled 4 miles farther than Oren" — an eventive measured
+      distance comparison. The comparative describes the distance travelled.
+      A positive offset in a concrete length unit distinguishes the two
+      journeys. The ordinary Relation can use a standard distance established
+      directly or derived in a later fixpoint round.
+    arguments:
+      verb: {slot: verb, cat: motion_comparison_verb, finite_form: true}
+      amount: {slot: item, cat: length_measure, counted: true, value_positive: true}
+      direction: motion_distance_comparative
+      apposition: []
+      before_agreement: []
+      disambiguates: [dir]
+      restrictions:
+        - bound_requires_category: {bound: dir, slot: item, cat: dimension_difference_measure}
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who, std], theme: [item]}
+            allow_proper_name: [who, std]
+        - slot_not_category: {slot: who, cat: non_quantity_holder}
+        - slot_not_category: {slot: std, cat: non_quantity_holder}
+      measure_checks: [{distinct: [item, std]}]
+      preferences:
+        - bound_requires_category: {bound: verb, slot: dir, cat: distance_extension_comparative}
+        - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
+      examples:
+        - Mira ran 2 miles longer than Nora.
+        - The horse ran 4 miles farther than the dog.
+
   - id: arithmetic/anaphoric-multiplier-standard-motion-distance
-    phase: read
+    template: comparisons/anaphoric-comparison
     description: >
       The conservative motion-distance sibling for verbs that the general
       direct-quantity rule deliberately refuses through
@@ -83,33 +68,19 @@ rules:
       the same reserved-standard Relation for the ordinary saturation path.
       The demonstrative or definite introducer remains mandatory; partitives
       and overt comparison standards remain outside the construction.
-    match:
-      sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
-        - {slot: k, type: multiplier}
-        - {role: demonstrative_or_definite, consume_skipped: true}
-        - {slot: head, cat: quantity_anaphor}
-        - opt:
-            - {lit: than}
-            - {slot: direct_std_seen, type: entity}
-    where:
-      - number_compatible: [who, verb]
-      - verb_roles_compatible:
-          verb: verb
-          roles: {actor: [who], theme: [head]}
-          allow_proper_name: [who]
-      - slot_not_category: {slot: who, cat: non_quantity_holder}
-      - absent: {cat: partitive}
-      - unbound: [direct_std_seen]
-    emits:
-      - fact: relation
-        subject: "{who}"
-        standard: "$anaphor:quantity$"
-        measure: null
-        factor: "k"
-        offset: 0.0
-        verb: "{verb}"
-        subject_label: "{who.label}"
-        anaphor_measure_category: length_measure
-        anaphor_verb_category: motion_comparison_verb
+    arguments:
+      verb: {slot: verb, cat: motion_comparison_verb, finite_form: true}
+      restrictions:
+        - verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who], theme: [head]}
+            allow_proper_name: [who]
+        - slot_not_category: {slot: who, cat: non_quantity_holder}
+      overt_standard:
+        tokens:
+          - opt:
+              - {lit: than}
+              - {slot: direct_std_seen, type: entity}
+        guards: [{unbound: [direct_std_seen]}]
+      measure_category: length_measure
+      verb_category: motion_comparison_verb

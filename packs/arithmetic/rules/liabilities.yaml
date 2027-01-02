@@ -1,4 +1,6 @@
 format: rulekit/rules@1
+template_imports:
+  payments: templates/payments.yaml
 templates:
   account-full-settlement:
     parameters:
@@ -89,26 +91,6 @@ templates:
           value: amount
           time: '{day.optional}'
           temporal_perspective: {parameter: tense}
-  dated-repayment:
-    parameters:
-      action: payment_verb
-      quantity: [{lit: much}]
-      measure: ''
-    rule:
-      match:
-        question:
-          - {lit: how, at_start: true}
-          - {parameter: quantity}
-          - {slot: aux, cat: past_factual_auxiliary}
-          - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, generation_names: person}
-          - {slot: action, cat: {parameter: action}, bare_form: true}
-          - {slot: prep, cat: weekday_temporal_preposition}
-          - {slot: day, cat: named_weekday, bare: true}
-          - {lit: '?', consume_skipped: true}
-      where: [{number_compatible: [who, aux]}]
-      satisfies: {action: [subject, dobj], prep: [object]}
-      resolves: {consumer: liability-remainder, role: payment, entity: '{who}', verb: '{action}',
-                 unit: {parameter: measure}, day: '{day}', evidence_temporal_perspective: '{aux.surface}'}
   account-need-ask:
     parameters:
       generation: {}
@@ -312,15 +294,15 @@ variants:
       number: ''
       guards: []
 ask_variants:
-  - {id: ask/stated-dated-payment, template: dated-repayment}
-  - {id: ask/stated-dated-repayment, template: dated-repayment, arguments: {action: repayment_verb}}
+  - {id: ask/stated-dated-payment, template: payments/payment-observation}
+  - {id: ask/stated-dated-repayment, template: payments/payment-observation, arguments: {action: repayment_verb}}
   - id: ask/stated-dated-payment-unit
-    template: dated-repayment
+    template: payments/payment-observation
     arguments:
       measure: '{unit}'
       quantity: &payment_units [{lit: many}, {slot: unit, cat: currency_unit, number: plural, bare: true, uncounted: true}]
   - id: ask/stated-dated-repayment-unit
-    template: dated-repayment
+    template: payments/payment-observation
     arguments: {action: repayment_verb, quantity: *payment_units, measure: '{unit}'}
   - id: ask/how-much-credit-need-pay
     template: account-need-ask
