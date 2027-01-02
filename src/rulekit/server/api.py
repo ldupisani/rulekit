@@ -24,12 +24,22 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..authoring import (
+    RuleKind,
+    SymmetryAxis,
+    align_rules,
+    build_symmetry_matrix,
     build_word_card,
+    draft_template_abstraction,
+    find_consolidation_targets,
+    find_rule_clusters,
+    find_rule_motifs,
+    find_similar_rules,
     list_authoring_palette,
     preview_dry_run_ripple,
     preview_overlay_pack,
     preview_word_addition,
     preview_word_card_edits,
+    probe_behavioral_overlap,
     suggest_word_placement,
     triage_passage,
 )
@@ -355,6 +365,19 @@ class AuthorOverlayScaffoldBody(BaseModel):
     name: str = Field(min_length=2, max_length=41)
     requires: list[str] | None = Field(default=None, max_length=16)
     description: str | None = Field(default=None, max_length=500)
+
+
+class BehavioralOverlapBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    samples: int = Field(default=3, ge=1, le=5)
+
+
+class DraftTemplateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_ids: list[str] = Field(min_length=2, max_length=8)
 
 
 class ServerState:
@@ -1622,6 +1645,124 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 word,
                 reference_year=reference_year,
             )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @read_route("/explore/rule/similar", explore_reads)
+    def explore_rule_similar(
+        id: str = Query(min_length=1, max_length=256),
+        min_similarity: float = Query(default=0.65, ge=0.35, le=1.0),
+        include_declared_templates: bool = False,
+        limit: int = Query(default=25, ge=1, le=100),
+    ):
+        try:
+            return find_similar_rules(
+                state.project,
+                id,
+                min_similarity=min_similarity,
+                include_declared_templates=include_declared_templates,
+                limit=limit,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @read_route("/explore/rule/align", explore_reads)
+    def explore_rule_align(
+        a: str = Query(min_length=1, max_length=256),
+        b: str = Query(min_length=1, max_length=256),
+    ):
+        try:
+            return align_rules(state.project, a, b)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/explore/rule/behavioral-overlap")
+    def explore_rule_behavioral_overlap(body: BehavioralOverlapBody):
+        try:
+            return probe_behavioral_overlap(
+                state.project,
+                body.rule_id,
+                samples=body.samples,
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @read_route("/explore/patterns/clusters", explore_reads)
+    def explore_pattern_clusters(
+        kind: RuleKind = "premise",
+        bucket: Literal["all", "merge_template", "cross_domain_twin", "subsumption"] = "all",
+        hide_declared_templates: bool = True,
+        cross_file_only: bool = False,
+        min_similarity: float = Query(default=0.80, ge=0.58, le=1.0),
+        q: str = Query(default="", max_length=256),
+        offset: int = Query(default=0, ge=0),
+        limit: int = Query(default=30, ge=1, le=100),
+    ):
+        return find_rule_clusters(
+            state.project,
+            kind=kind,
+            bucket=bucket,
+            hide_declared_templates=hide_declared_templates,
+            cross_file_only=cross_file_only,
+            min_similarity=min_similarity,
+            query=q,
+            offset=offset,
+            limit=limit,
+        )
+
+    @read_route("/explore/patterns/motifs", explore_reads)
+    def explore_pattern_motifs(
+        kind: Literal["all", "premise", "ask"] = "all",
+        min_rules: int = Query(default=5, ge=2, le=100),
+        q: str = Query(default="", max_length=256),
+        limit: int = Query(default=40, ge=1, le=100),
+    ):
+        return find_rule_motifs(
+            state.project,
+            kind=kind,
+            min_rules=min_rules,
+            query=q,
+            limit=limit,
+        )
+
+    @read_route("/explore/patterns/symmetry", explore_reads)
+    def explore_pattern_symmetry(
+        axis: SymmetryAxis = "dimension",
+        q: str = Query(default="", max_length=256),
+        limit: int = Query(default=30, ge=1, le=100),
+    ):
+        return build_symmetry_matrix(
+            state.project,
+            axis=axis,
+            query=q,
+            limit=limit,
+        )
+
+    @read_route("/explore/patterns/consolidation", explore_reads)
+    def explore_pattern_consolidation(
+        min_similarity: float = Query(default=0.75, ge=0.58, le=1.0),
+        q: str = Query(default="", max_length=256),
+        limit: int = Query(default=40, ge=1, le=100),
+    ):
+        return find_consolidation_targets(
+            state.project,
+            min_similarity=min_similarity,
+            query=q,
+            limit=limit,
+        )
+
+    @router.post("/explore/patterns/draft-template")
+    def explore_pattern_draft_template(body: DraftTemplateBody):
+        try:
+            return draft_template_abstraction(state.project, body.rule_ids)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 

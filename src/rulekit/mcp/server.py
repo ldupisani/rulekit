@@ -24,11 +24,21 @@ from typing import Any, Callable, Literal, TextIO
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..authoring import (
+    RuleKind,
+    SymmetryAxis,
+    align_rules,
+    build_symmetry_matrix,
     build_word_card,
+    draft_template_abstraction,
+    find_consolidation_targets,
+    find_rule_clusters,
+    find_rule_motifs,
+    find_similar_rules,
     list_authoring_palette,
     preview_dry_run_ripple,
     preview_overlay_pack,
     preview_word_addition,
+    probe_behavioral_overlap,
     suggest_word_placement,
     triage_passage,
 )
@@ -583,6 +593,73 @@ class _ExplorePrismInput(BaseModel):
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
+class _ExploreSimilarRulesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    min_similarity: float = Field(default=0.65, ge=0.35, le=1.0)
+    include_declared_templates: bool = False
+    limit: int = Field(default=25, ge=1, le=100)
+
+
+class _ExploreRuleAlignmentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_a: str = Field(min_length=1, max_length=256)
+    rule_b: str = Field(min_length=1, max_length=256)
+
+
+class _ExploreBehavioralOverlapInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    samples: int = Field(default=3, ge=1, le=5)
+
+
+class _ExploreRuleClustersInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: RuleKind = "premise"
+    bucket: Literal["all", "merge_template", "cross_domain_twin", "subsumption"] = "all"
+    hide_declared_templates: bool = True
+    cross_file_only: bool = False
+    min_similarity: float = Field(default=0.80, ge=0.58, le=1.0)
+    query: str = Field(default="", max_length=256)
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+class _ExploreRuleMotifsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["all", "premise", "ask"] = "all"
+    min_rules: int = Field(default=5, ge=2, le=100)
+    query: str = Field(default="", max_length=256)
+    limit: int = Field(default=40, ge=1, le=100)
+
+
+class _ExploreSymmetryMatrixInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    axis: SymmetryAxis = "dimension"
+    query: str = Field(default="", max_length=256)
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+class _ExploreConsolidationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_similarity: float = Field(default=0.75, ge=0.58, le=1.0)
+    query: str = Field(default="", max_length=256)
+    limit: int = Field(default=40, ge=1, le=100)
+
+
+class _AuthorDraftTemplateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_ids: list[str] = Field(min_length=2, max_length=8)
+
+
 class _DiagnoseNearMissInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1099,6 +1176,137 @@ TOOLS: tuple[_ToolSpec, ...] = (
             requires=b.requires,
             description=b.description,
         ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_similar_rules",
+        description=(
+            "Find structurally similar neighbors for one premise rule or ask using weighted "
+            "sequence alignment (handling opt: branches, unequal arity, category-tree LCA hops, "
+            "and lit->cat upgrades), classified into merge_template, cross_domain_twin, "
+            "subsumption, and paraphrase_sibling buckets."
+        ),
+        input_model=_ExploreSimilarRulesInput,
+        handler=lambda wb, b: find_similar_rules(
+            wb.project,
+            b.rule_id,
+            min_similarity=b.min_similarity,
+            include_declared_templates=b.include_declared_templates,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_rule_alignment",
+        description=(
+            "Compute a token-by-token alignment diff between two premise rules or two asks, "
+            "annotating exact matches, category LCA bridges, antonym pairs, literal-to-category "
+            "upgrades, optional gaps, and an abstraction hint."
+        ),
+        input_model=_ExploreRuleAlignmentInput,
+        handler=lambda wb, b: align_rules(wb.project, b.rule_a, b.rule_b),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_behavioral_overlap",
+        description=(
+            "On-demand behavioral cross-firing probe: generate 1..5 strict specimens for a rule "
+            "or ask, run the ordinary reader and control removal, and report co-firing rules "
+            "(including fold), redundancy warnings, and 1-slot near-miss absorption candidates."
+        ),
+        input_model=_ExploreBehavioralOverlapInput,
+        handler=lambda wb, b: probe_behavioral_overlap(
+            wb.project,
+            b.rule_id,
+            samples=b.samples,
+        ),
+        read_only=True,
+    ),
+    _ToolSpec(
+        name="explore_rule_clusters",
+        description=(
+            "Cluster near-matching premise rules or asks across the project into tight groups, "
+            "filtering out declared YAML template siblings by default to surface undeclared clones, "
+            "cross-domain twins, and subsumption pairs."
+        ),
+        input_model=_ExploreRuleClustersInput,
+        handler=lambda wb, b: find_rule_clusters(
+            wb.project,
+            kind=b.kind,
+            bucket=b.bucket,
+            hide_declared_templates=b.hide_declared_templates,
+            cross_file_only=b.cross_file_only,
+            min_similarity=b.min_similarity,
+            query=b.query,
+            offset=b.offset,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_rule_motifs",
+        description=(
+            "Mine recurring 3..6-token grammatical motifs across rules, content words hardcoded as "
+            "raw lit: despite belonging to declared categories, and long/conditional asks flagged "
+            "for core-ask + question_assumption decomposition."
+        ),
+        input_model=_ExploreRuleMotifsInput,
+        handler=lambda wb, b: find_rule_motifs(
+            wb.project,
+            kind=b.kind,
+            min_rules=b.min_rules,
+            query=b.query,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_symmetry_matrix",
+        description=(
+            "Build a Construction x Capability/Symmetry matrix (axis='dimension', 'polarity', or "
+            "'ask_axes') highlighting empty gap cells that expose missing capabilities or "
+            "parent-category / polarity-generalization opportunities."
+        ),
+        input_model=_ExploreSymmetryMatrixInput,
+        handler=lambda wb, b: build_symmetry_matrix(
+            wb.project,
+            axis=b.axis,
+            query=b.query,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_consolidation_targets",
+        description=(
+            "Rank bespoke low-reuse batch_evidence rules whose grammar closely aligns with "
+            "canonical fact rules (Quantity/Relation/Price/Rate) or another domain's rules."
+        ),
+        input_model=_ExploreConsolidationInput,
+        handler=lambda wb, b: find_consolidation_targets(
+            wb.project,
+            min_similarity=b.min_similarity,
+            query=b.query,
+            limit=b.limit,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="author_draft_rule_template",
+        description=(
+            "Synthesize a schema-validated rulekit/rules@1 templates:+variants: YAML preview "
+            "(or single-rule LCA/polarity unification note) for 2..8 structurally similar rules "
+            "or asks. Read-only."
+        ),
+        input_model=_AuthorDraftTemplateInput,
+        handler=lambda wb, b: draft_template_abstraction(wb.project, b.rule_ids),
         read_only=True,
         idempotent=True,
     ),

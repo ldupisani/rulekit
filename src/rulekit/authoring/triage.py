@@ -6,102 +6,19 @@ import re
 from typing import Any
 
 from ..data.project import Project
-from ..data.registry import Registry
-from ..data.schemas import AskRule, PatternRule
 from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..kernel.engine import solve
 from ..kernel.patterns import match_ask
 from .ripple import fact_reachability_index
+from .similarity import align_reading_to_rules
 from .word_assist import build_word_patch, suggest_word_placement
 
 _CAT_RE = re.compile(r"(?:∉|not in category|category)\s+[`'\"]([a-z][a-z0-9_]+)[`'\"]", re.I)
 
 
-def _rule_signature_tokens(rule: PatternRule | AskRule) -> list[str]:
-    out: list[str] = []
-    for seq in rule.match.values():
-        items = seq if seq and not isinstance(seq[0], list) else [t for s in seq for t in s]
-        for tok in items:
-            if tok.lit:
-                out.append(f"lit:{tok.lit_options[0].lower()}")
-            elif tok.type:
-                out.append(f"type:{tok.type}")
-            elif tok.cat:
-                out.append(f"cat:{tok.cat}")
-    return out
-
-
-def _reading_signature_tokens(reading, reg: Registry) -> list[str]:
-    out: list[str] = []
-    for u in reading.units:
-        senses = u.features.get("senses") or []
-        val_kind = u.features.get("value_kind")
-        if val_kind == "counted":
-            out.append("type:counted")
-        elif val_kind == "fraction":
-            out.append("type:fraction")
-        elif val_kind == "percent":
-            out.append("type:percent")
-        elif u.features.get("value") is not None:
-            out.append("type:number")
-        elif u.features.get("owner"):
-            out.append("type:possessed")
-        elif "proper_name" in senses or "name" in senses:
-            out.append("type:name")
-        elif "verb" in senses:
-            out.append("type:verb")
-        elif "pronoun" in senses:
-            out.append("type:pronoun")
-        elif "preposition" in senses or "conjunction" in senses or "article" in senses:
-            out.append(f"lit:{u.surface.lower()}")
-        elif "noun" in senses:
-            out.append("type:noun")
-    return out
-
-
-def _jaccard(a: list[str], b: list[str]) -> float:
-    sa, sb = set(a), set(b)
-    if not sa or not sb:
-        return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-
-def _find_closest_templates(project: Project, reading, *, is_question: bool, limit: int = 3) -> list[dict[str, Any]]:
-    """Rank existing rules and YAML templates closest to ``reading``."""
-    reg = project.registry
-    r_sig = _reading_signature_tokens(reading, reg)
-    pool = reg.asks if is_question else [r for r in reg.rules if r.generation != "safety"]
-
-    scored: list[tuple[float, PatternRule | AskRule]] = []
-    for rule in pool:
-        sig = _rule_signature_tokens(rule)
-        sim = _jaccard(r_sig, sig)
-        if sim > 0.15:
-            scored.append((sim, rule))
-    scored.sort(key=lambda x: (-x[0], x[1].id))
-
-    out: list[dict[str, Any]] = []
-    for sim, rule in scored[:limit]:
-        src = (
-            project.source_index.asks.get(rule.id)
-            if is_question
-            else project.source_index.rules.get(rule.id)
-        )
-        emits = (
-            [e.fact for e in rule.emits]
-            if isinstance(rule, PatternRule)
-            else [str(rule.resolves.get("consumer") or "clarification")]
-        )
-        out.append({
-            "id": rule.id,
-            "kind": "ask" if is_question else "premise",
-            "similarity": round(sim * 100),
-            "emits_or_consumer": emits,
-            "source_file": str(src.path) if src else None,
-            "source_line": src.line if src else None,
-            "description": getattr(rule, "description", None),
-        })
-    return out
+def _find_closest_templates(project: Project, reading, *, is_question: bool, limit: int = 5) -> list[dict[str, Any]]:
+    """Rank existing rules and YAML templates closest to ``reading`` via ordered alignment."""
+    return align_reading_to_rules(project, reading, is_question=is_question, limit=limit)
 
 
 def _draft_rule_scaffold(reading, closest: list[dict[str, Any]], *, is_question: bool) -> str:

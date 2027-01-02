@@ -113,8 +113,11 @@
       liveContext: options.liveContext || null,
       onOpenSource: options.onOpenSource || null,
       onExploreCategory: options.onExploreCategory || null,
+      onExploreRule: options.onExploreRule || null,
       onExploreWord: options.onExploreWord || null,
       onExportSvg: options.onExportSvg || null,
+      neighborsHost: document.createElement("div"),
+      neighborsLoaded: false,
       blueprint: null,
       specimens: [],
       activeSpecimenId: null,
@@ -951,6 +954,24 @@
       grid.append(gCol, bCol);
       specCard.append(grid);
       root.append(specCard);
+
+      if (window.RulekitExplorePatterns?.mountRuleNeighbors) {
+        inst.neighborsHost.className = "pat-neighbors-host";
+        root.append(inst.neighborsHost);
+        if (!inst.neighborsLoaded) {
+          inst.neighborsLoaded = true;
+          window.RulekitExplorePatterns.mountRuleNeighbors(inst.neighborsHost, {
+            ruleId: inst.ruleId,
+            onExploreRule: (rid, disp = "visual") => {
+              if (inst.onExploreRule) inst.onExploreRule(rid, disp);
+              else window.RulekitExplore?.visit?.("rule", rid, { display: disp });
+            },
+            onExploreCategory: inst.onExploreCategory,
+            onOpenSource: inst.onOpenSource,
+            onOpenExport: inst.onExportSvg,
+          });
+        }
+      }
 
       container.append(root);
     }

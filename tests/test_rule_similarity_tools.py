@@ -1,0 +1,620 @@
+"""Unit and integration tests for rule similarity, alignment, motif mining,
+capability symmetry matrices, behavioral overlap probing, and YAML template drafting.
+
+All synthetic fixtures use isolated mini-packs with zero benchmark prose.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from ruamel.yaml import YAML
+
+from rulekit.authoring import (
+    align_reading_to_rules,
+    align_rules,
+    build_symmetry_matrix,
+    compile_shadow_project,
+    draft_template_abstraction,
+    find_consolidation_targets,
+    find_rule_clusters,
+    find_rule_motifs,
+    find_similar_rules,
+    probe_behavioral_overlap,
+)
+from rulekit.data.project import Project, load_project
+from rulekit.data.schemas import RulesDoc
+from rulekit.kernel.engine import solve
+
+_CURATED_ROOT = Path(__file__).resolve().parents[1] / "projects" / "curated"
+
+
+def _build_similarity_fixture(tmp_path: Path) -> Project:
+    """Create a self-contained synthetic mini-pack exercising every similarity mechanism."""
+    pack = tmp_path / "packs" / "simtest"
+    (pack / "rules").mkdir(parents=True)
+    (pack / "pack.yaml").write_text("format: rulekit/pack@1\nname: simtest\n", encoding="utf-8")
+    (pack / "lexicon.yaml").write_text(
+        """format: rulekit/lexicon@1
+entries:
+  how: {senses: [interrogative]}
+  many: {senses: [quantifier]}
+  much: {senses: [quantifier]}
+  what: {senses: [interrogative]}
+  if: {senses: [conjunction]}
+  and: {senses: [conjunction]}
+  does: {senses: [auxiliary]}
+  did: {senses: [auxiliary]}
+  is: {senses: [auxiliary, verb]}
+  are: {senses: [auxiliary, verb]}
+  the: {senses: [article]}
+  in: {senses: [preposition]}
+  per: {senses: [preposition]}
+  at: {senses: [preposition]}
+  of: {senses: [preposition]}
+  total: {senses: [adjective, noun]}
+  she: {senses: [pronoun]}
+  he: {senses: [pronoun]}
+  gain: {senses: [verb]}
+  gains: {senses: [verb], verb: {lemma: gain, number: singular}}
+  gained: {senses: [verb], verb: {lemma: gain}}
+  earn: {senses: [verb]}
+  earns: {senses: [verb], verb: {lemma: earn, number: singular}}
+  earned: {senses: [verb], verb: {lemma: earn}}
+  lose: {senses: [verb]}
+  loses: {senses: [verb], verb: {lemma: lose, number: singular}}
+  lost: {senses: [verb], verb: {lemma: lose}}
+  spend: {senses: [verb]}
+  spends: {senses: [verb], verb: {lemma: spend, number: singular}}
+  spent: {senses: [verb], verb: {lemma: spend}}
+  have: {senses: [verb]}
+  has: {senses: [verb], verb: {lemma: have, number: singular}}
+  had: {senses: [verb], verb: {lemma: have}}
+  keep: {senses: [verb]}
+  keeps: {senses: [verb], verb: {lemma: keep, number: singular}}
+  kept: {senses: [verb], verb: {lemma: keep}}
+  hold: {senses: [verb]}
+  holds: {senses: [verb], verb: {lemma: hold, number: singular}}
+  held: {senses: [verb], verb: {lemma: hold}}
+  apple: {senses: [noun], plural: apples}
+  pear: {senses: [noun], plural: pears}
+  gram: {senses: [noun], plural: grams}
+  liter: {senses: [noun], plural: liters}
+  minute: {senses: [noun], plural: minutes}
+  hour: {senses: [noun], plural: hours}
+  box: {senses: [noun], plural: boxes}
+  crate: {senses: [noun], plural: crates}
+  rate: {senses: [noun], plural: rates}
+""",
+        encoding="utf-8",
+    )
+    (pack / "categories.yaml").write_text(
+        """format: rulekit/categories@1
+categories:
+  change_verb: {parent: verb}
+  inflow_verb: {parent: change_verb, polarity: 1, antonym: outflow_verb}
+  outflow_verb: {parent: change_verb, polarity: -1, antonym: inflow_verb}
+  state_verb: {parent: verb}
+  item_noun: {parent: noun}
+  fruit: {parent: item_noun}
+  vessel: {parent: item_noun}
+  measure_unit: {parent: noun}
+  mass_measure: {parent: measure_unit, dimension: true}
+  volume_measure: {parent: measure_unit, dimension: true}
+  duration_measure: {parent: measure_unit, dimension: true}
+members:
+  inflow_verb: [gain, earn]
+  outflow_verb: [lose, spend]
+  state_verb: [have, keep, hold]
+  fruit: [apple, pear]
+  vessel: [box, crate]
+  mass_measure: [gram]
+  volume_measure: [liter]
+  duration_measure: [minute, hour]
+grammatical_roles:
+  definite_article:
+    kind: article
+    forms: [the]
+""",
+        encoding="utf-8",
+    )
+    (pack / "numbers.yaml").write_text(
+        "format: rulekit/numbers@1\nnumbers:\n  three: 3\n  four: 4\n  five: 5\n",
+        encoding="utf-8",
+    )
+
+    # Rules file A: canonical rules, antonym twin, lit-to-cat drift, declared template,
+    # subsumption pair, redundant rule, paraphrase sibling, dimension symmetry, asks
+    (pack / "rules" / "core.yaml").write_text(
+        """format: rulekit/rules@1
+templates:
+  holding-tmpl:
+    parameters:
+      description: ""
+      verb_cat: state_verb
+      item_cat: fruit
+    rule:
+      description: {parameter: description}
+      match:
+        sentence:
+          - {slot: who, type: name}
+          - {slot: v, cat: {parameter: verb_cat}}
+          - {slot: amt, cat: {parameter: item_cat}, counted: true}
+      consumes: [amt]
+      emits:
+        - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+  ask-tmpl:
+    parameters:
+      item_cat: fruit
+    rule:
+      match:
+        question:
+          - {lit: how}
+          - {lit: many}
+          - {slot: item, cat: {parameter: item_cat}, number: plural, uncounted: true}
+          - {lit: does}
+          - {slot: who, type: name}
+          - {lit: have}
+      resolves:
+        consumer: single-entity
+        entity: "{who}"
+        measure: "{item}"
+
+variants:
+  - id: sim/hold-fruit-tmpl
+    template: holding-tmpl
+    arguments: {description: "Template holding fruit", verb_cat: state_verb, item_cat: fruit}
+  - id: sim/hold-vessel-tmpl
+    template: holding-tmpl
+    arguments: {description: "Template holding vessel", verb_cat: state_verb, item_cat: vessel}
+
+ask_variants:
+  - id: ask/sim-hold-fruit-tmpl
+    template: ask-tmpl
+    arguments: {item_cat: fruit}
+  - id: ask/sim-hold-vessel-tmpl
+    template: ask-tmpl
+    arguments: {item_cat: vessel}
+
+rules:
+  # Antonym pair + LCA bridge (inflow_verb <-> outflow_verb under change_verb)
+  - id: sim/inflow-change
+    description: "Entity gains counted fruit."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+
+  - id: sim/outflow-change
+    description: "Entity loses counted fruit."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: outflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+
+  # Duplicate redundant rule (exact same trigger & emission as sim/inflow-change)
+  - id: sim/inflow-duplicate
+    description: "Redundant duplicate of inflow-change."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+
+  # Literal-vs-category drift: uses hardcoded lit: gain instead of cat: inflow_verb
+  - id: sim/lit-gain-fruit
+    description: "Literal gain rule."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {lit: gain}
+        - {slot: amt, cat: fruit, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt}
+
+  # Role-to-lit & optional-gap subsumption pair
+  - id: sim/rate-base
+    description: "Base rate phrase with role definite_article."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+        - {lit: at}
+        - {role: definite_article, consume_skipped: true}
+        - {lit: rate}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true}
+    consumes: [amt]
+    emits:
+      - {fact: batch_evidence, kind: rate-flow, entity: "{who}", measure: "{amt}", container: "{per}", value: amt, position: "{amt.span_start}"}
+
+  - id: sim/rate-extended
+    description: "Extended rate phrase with optional location and lit 'the'."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+        - opt: [{lit: in}, {slot: box, cat: vessel, uncounted: true}]
+        - {lit: at}
+        - {lit: the, consume_skipped: true}
+        - {lit: rate}
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true}
+        - {lit: of}
+        - {slot: extra, cat: vessel, uncounted: true}
+    consumes: [amt]
+    emits:
+      - {fact: batch_evidence, kind: rate-flow, entity: "{who}", measure: "{amt}", container: "{per}", value: amt, position: "{amt.span_start}"}
+
+  # Paraphrase sibling (very different syntax, same bespoke fact target rate-flow)
+  - id: sim/rate-paraphrase
+    description: "Paraphrase emitting rate-flow."
+    match:
+      sentence:
+        - {lit: per}
+        - {slot: per, cat: duration_measure, uncounted: true}
+        - {slot: who, type: name}
+        - {lit: gain}
+        - {slot: amt, cat: fruit, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: batch_evidence, kind: rate-flow, entity: "{who}", measure: "{amt}", container: "{per}", value: amt, position: "{amt.span_start}"}
+
+  # Dimension symmetry: mass & volume covered, duration missing -> gap cell!
+  - id: sim/dim-mass
+    description: "Mass measure holding."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: state_verb}
+        - {slot: amt, cat: mass_measure, counted: true}
+        - {lit: of}
+        - {slot: item, cat: fruit, uncounted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt}
+
+  - id: sim/dim-volume
+    description: "Volume measure holding."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: state_verb}
+        - {slot: amt, cat: volume_measure, counted: true}
+        - {lit: of}
+        - {slot: item, cat: fruit, uncounted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt}
+
+  # One-sided polarity construction (inflow_verb only, no outflow_verb twin)
+  - id: sim/one-sided-inflow
+    description: "One-sided inflow in vessel."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+        - {lit: in}
+        - {slot: box, cat: vessel, uncounted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt}
+
+asks:
+  - id: ask/sim-pronoun-past
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, cat: fruit, number: plural, uncounted: true}
+        - {lit: did}
+        - {slot: who, type: pronoun}
+        - {slot: v, cat: inflow_verb, past_participle: true}
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{item}"
+
+  - id: ask/sim-long-conditional
+    match:
+      question:
+        - {lit: if}
+        - {slot: who, type: name}
+        - {slot: v1, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+        - {lit: in}
+        - {slot: box, cat: vessel, uncounted: true}
+        - {lit: and}
+        - {lit: how}
+        - {lit: much}
+        - {slot: dur, cat: duration_measure, uncounted: true}
+        - {lit: does}
+        - {slot: who2, type: name}
+        - {slot: v2, cat: state_verb}
+        - {lit: in}
+        - {slot: box2, cat: vessel, uncounted: true}
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{dur}"
+""",
+        encoding="utf-8",
+    )
+
+    # Rules file B (cross-file!): bespoke single-rule batch_evidence matching canonical sim/inflow-change
+    (pack / "rules" / "domain_b.yaml").write_text(
+        """format: rulekit/rules@1
+rules:
+  - id: sim/bespoke-fruit-flow
+    description: "Single-rule bespoke batch_evidence with identical syntax to canonical quantity rule."
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: inflow_verb}
+        - {slot: amt, cat: fruit, counted: true}
+        - opt: [{lit: in}, {slot: box, cat: vessel, uncounted: true}]
+    consumes: [amt]
+    emits:
+      - {fact: batch_evidence, kind: bespoke-solo-fruit, entity: "{who}", measure: "{amt}", value: amt, position: "{amt.span_start}"}
+""",
+        encoding="utf-8",
+    )
+
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "project.yaml").write_text(
+        f"format: rulekit/project@1\nname: sim-proj\npacks:\n  - {pack}\n",
+        encoding="utf-8",
+    )
+    (proj / "generation.yaml").write_text(
+        "format: rulekit/generation@1\nnames: [Maya, Liam, Nora]\n",
+        encoding="utf-8",
+    )
+    return load_project(proj)
+
+
+def test_source_index_tracks_premise_and_ask_template_provenance(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    rt = proj.source_index.rule_templates
+    assert "sim/hold-fruit-tmpl" in rt
+    assert "sim/hold-vessel-tmpl" in rt
+    assert rt["sim/hold-fruit-tmpl"] == rt["sim/hold-vessel-tmpl"]
+    assert rt["sim/hold-fruit-tmpl"].label == "holding-tmpl"
+
+    assert "ask/sim-hold-fruit-tmpl" in rt
+    assert "ask/sim-hold-vessel-tmpl" in rt
+    assert rt["ask/sim-hold-fruit-tmpl"] == rt["ask/sim-hold-vessel-tmpl"]
+    assert rt["ask/sim-hold-fruit-tmpl"].label == "ask-tmpl"
+
+
+def test_align_rules_cell_kinds_antonyms_lca_lit_role_and_gaps(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    # 1. Antonym + LCA bridge
+    aln_ant = align_rules(proj, "sim/inflow-change", "sim/outflow-change")
+    assert aln_ant["similarity"] >= 0.85
+    assert aln_ant["same_semantic"] is True
+    lca_cells = [c for c in aln_ant["cells"] if c["kind"] == "lca_bridge"]
+    assert len(lca_cells) == 1
+    assert lca_cells[0]["lca_category"] == "change_verb"
+    assert lca_cells[0]["is_antonym_pair"] is True
+    assert "antonym" in aln_ant["abstraction_hint"].lower()
+
+    # 2. Literal-to-category upgrade
+    aln_lit = align_rules(proj, "sim/inflow-change", "sim/lit-gain-fruit")
+    lit_cells = [c for c in aln_lit["cells"] if c["kind"] == "lit_to_cat"]
+    assert len(lit_cells) == 1
+    assert lit_cells[0]["literal"] == "gain"
+    assert lit_cells[0]["category"] == "inflow_verb"
+
+    # 3. Role-to-literal + opt_gap + required gap (subsumption)
+    aln_sub = align_rules(proj, "sim/rate-base", "sim/rate-extended")
+    cell_kinds = {c["kind"] for c in aln_sub["cells"]}
+    assert "role_to_lit" in cell_kinds
+    assert "opt_gap" in cell_kinds
+    assert "gap" in cell_kinds
+    assert aln_sub["containment_a_in_b"] >= 0.90
+
+    # 4. Declared template sibling detection
+    aln_tmpl = align_rules(proj, "sim/hold-fruit-tmpl", "sim/hold-vessel-tmpl")
+    assert aln_tmpl["declared_template_sibling"] is True
+    assert aln_tmpl["template_name"] == "holding-tmpl"
+
+    # 5. Error paths
+    with pytest.raises(KeyError):
+        align_rules(proj, "sim/inflow-change", "sim/does-not-exist")
+    with pytest.raises(ValueError):
+        align_rules(proj, "sim/inflow-change", "ask/sim-hold-fruit-tmpl")
+
+
+def test_find_similar_rules_buckets_cross_file_and_template_filter(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    # Check merge_template & cross_domain_twin & cross_file
+    res = find_similar_rules(proj, "sim/inflow-change", min_similarity=0.65, include_declared_templates=False)
+    by_id = {n["id"]: n for n in res["neighbors"]}
+    assert by_id["sim/outflow-change"]["bucket"] == "merge_template"
+    assert by_id["sim/bespoke-fruit-flow"]["bucket"] == "cross_domain_twin"
+    assert by_id["sim/bespoke-fruit-flow"]["cross_file"] is True
+
+    # Declared template siblings hidden by default, shown when opted in
+    tmpl_hidden = find_similar_rules(proj, "sim/hold-fruit-tmpl", include_declared_templates=False)
+    assert "sim/hold-vessel-tmpl" not in {n["id"] for n in tmpl_hidden["neighbors"]}
+    tmpl_shown = find_similar_rules(proj, "sim/hold-fruit-tmpl", include_declared_templates=True)
+    assert "sim/hold-vessel-tmpl" in {n["id"] for n in tmpl_shown["neighbors"]}
+
+    # Paraphrase sibling & subsumption on sim/rate-base
+    rate_res = find_similar_rules(proj, "sim/rate-base", min_similarity=0.65)
+    rate_by_id = {n["id"]: n for n in rate_res["neighbors"]}
+    assert "sim/rate-extended" in rate_by_id
+    assert "sim/rate-paraphrase" in rate_by_id
+    assert rate_by_id["sim/rate-paraphrase"]["bucket"] == "paraphrase_sibling"
+
+
+def test_find_rule_clusters_filters_and_pagination(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    cl_hide = find_rule_clusters(proj, kind="premise", hide_declared_templates=True, min_similarity=0.75)
+    assert cl_hide["total_clusters"] >= 1
+    all_members_hide = {m["id"] for c in cl_hide["clusters"] for m in c["members"]}
+    assert "sim/inflow-change" in all_members_hide
+
+    cl_cross = find_rule_clusters(proj, kind="premise", cross_file_only=True, min_similarity=0.75)
+    assert cl_cross["total_clusters"] >= 1
+    assert all(c["cross_file"] for c in cl_cross["clusters"])
+
+    cl_asks_hidden = find_rule_clusters(proj, kind="ask", hide_declared_templates=True, min_similarity=0.75)
+    cl_asks_shown = find_rule_clusters(proj, kind="ask", hide_declared_templates=False, min_similarity=0.75)
+    assert cl_asks_shown["total_clusters"] > cl_asks_hidden["total_clusters"]
+
+
+def test_find_rule_motifs_drift_and_long_conditional_asks(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    res = find_rule_motifs(proj, kind="all", min_rules=2)
+
+    # Recurring motif with literal anchor should be discovered (e.g. 'at' ... 'rate' 'per')
+    assert any("rate" in m["pattern"] for m in res["motifs"])
+
+    # Literal-vs-category drift catches content word 'gain' (inflow_verb), ignores closed-class 'in'/'of'
+    drift_words = {d["word"]: d for d in res["literal_drift"]}
+    assert "gain" in drift_words
+    assert "inflow_verb" in drift_words["gain"]["existing_categories"]
+    assert "in" not in drift_words
+    assert "of" not in drift_words
+
+    # Long/conditional ask flagged
+    decomp_ids = {a["id"]: a for a in res["decomposition_asks"]}
+    assert "ask/sim-long-conditional" in decomp_ids
+    assert decomp_ids["ask/sim-long-conditional"]["has_embedded_condition"] is True
+
+
+def test_build_symmetry_matrix_all_three_axes(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    # 1. Dimension symmetry: mass & volume covered, duration gap!
+    dim_m = build_symmetry_matrix(proj, axis="dimension")
+    assert "mass_measure" in dim_m["columns"]
+    assert "volume_measure" in dim_m["columns"]
+    assert "duration_measure" in dim_m["columns"]
+    assert len(dim_m["rows"]) >= 1
+    row0 = dim_m["rows"][0]
+    assert row0["cells"]["mass_measure"]["status"] == "covered"
+    assert row0["cells"]["volume_measure"]["status"] == "covered"
+    assert row0["cells"]["duration_measure"]["status"] == "gap"
+
+    # 2. Polarity / antonym symmetry: one-sided gap ranked first
+    pol_m = build_symmetry_matrix(proj, axis="polarity")
+    assert pol_m["columns"] == ["positive", "negative"]
+    assert any(r["gap_count"] == 1 for r in pol_m["rows"])
+    assert any(r["gap_count"] == 0 for r in pol_m["rows"])
+    assert pol_m["rows"][0]["gap_count"] == 1
+
+    # 3. Ask paraphrase axes
+    ask_m = build_symmetry_matrix(proj, axis="ask_axes")
+    by_cons = {r["row_label"]: r for r in ask_m["rows"]}
+    assert "single-entity" in by_cons
+    cells = by_cons["single-entity"]["cells"]
+    assert cells["named_actor"]["status"] == "covered"
+    assert cells["pronoun_actor"]["status"] == "covered"
+    assert cells["past_tense"]["status"] == "covered"
+    assert cells["conditional"]["status"] == "covered"
+    assert cells["contracted"]["status"] == "gap"
+
+
+def test_find_consolidation_targets_detects_canonical_match(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    res = find_consolidation_targets(proj, min_similarity=0.75)
+    by_id = {t["rule_id"]: t for t in res["targets"]}
+    assert "sim/bespoke-fruit-flow" in by_id
+    target = by_id["sim/bespoke-fruit-flow"]
+    assert target["batch_evidence_kind"] == "bespoke-solo-fruit"
+    assert target["kind_rule_count"] == 1
+    assert target["matches_canonical"] is True
+
+
+def test_probe_behavioral_overlap_detects_redundancy_and_non_redundancy(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    # Redundant duplicate rule should trigger redundancy_warning & list sim/inflow-change as co-firing
+    dup = probe_behavioral_overlap(proj, "sim/inflow-duplicate", samples=2)
+    assert dup["samples_generated"] == 2
+    assert dup["redundancy_warning"] is True
+    assert any(c["rule_id"] == "sim/inflow-change" for c in dup["co_firing"])
+
+    # Unique rule sim/dim-mass should NOT trigger redundancy_warning
+    uniq = probe_behavioral_overlap(proj, "sim/dim-mass", samples=2)
+    assert uniq["samples_generated"] == 2
+    assert uniq["redundancy_warning"] is False
+
+
+def test_draft_template_abstraction_schema_valid_and_shadow_compiles(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+
+    # 1. Single-rule LCA unification strategy + valid YAML template
+    draft_p = draft_template_abstraction(proj, ["sim/inflow-change", "sim/outflow-change"])
+    assert draft_p["schema_valid"] is True
+    assert draft_p["validation_error"] is None
+    assert draft_p["strategy"] == "single_rule_unification"
+    parsed_p = YAML(typ="safe").load(draft_p["yaml"])
+    RulesDoc.model_validate(parsed_p)
+
+    # 2. Ask template draft uses ask_variants and validates cleanly
+    draft_a = draft_template_abstraction(proj, ["ask/sim-hold-fruit-tmpl", "ask/sim-hold-vessel-tmpl"])
+    assert draft_a["schema_valid"] is True
+    parsed_a = YAML(typ="safe").load(draft_a["yaml"])
+    assert "ask_variants" in parsed_a
+    RulesDoc.model_validate(parsed_a)
+
+    # 3. Shadow-compile the drafted premise template into an existing pack document
+    domain_b = proj.packs[0].root / "rules" / "domain_b.yaml"
+    # Give the drafted variants fresh IDs so they don't collide with existing rules in core.yaml
+    fresh_yaml = draft_p["yaml"].replace("sim/inflow-change", "sim/draft-in").replace("sim/outflow-change", "sim/draft-out")
+    shadow = compile_shadow_project(proj, {str(domain_b): fresh_yaml})
+    assert shadow.ok is True, shadow.error
+
+
+def test_align_reading_to_rules_prefers_ordered_structural_match(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    res = solve("Maya earns 4 grams of apples.", proj.registry)
+    reading = res.premises[0]
+    ranked = align_reading_to_rules(proj, reading, is_question=False, limit=5)
+    assert ranked
+    top_ids = [r["id"] for r in ranked[:2]]
+    assert "sim/dim-mass" in top_ids
+    assert all("skeleton" in r for r in ranked)
+
+
+def test_curated_project_similarity_smoke():
+    """Fast smoke check against projects/curated ensuring real-pack compatibility."""
+    proj = load_project(_CURATED_ROOT)
+    assert len(proj.source_index.rule_templates) > 500
+
+    cl = find_rule_clusters(proj, kind="premise", hide_declared_templates=True, min_similarity=0.85, limit=5)
+    assert cl["total_clusters"] > 0
+    assert len(cl["clusters"]) <= 5
+
+    mot = find_rule_motifs(proj, kind="all", min_rules=10, limit=5)
+    assert mot["motifs"]
+    assert mot["literal_drift"]
+
+    sym = build_symmetry_matrix(proj, axis="polarity", limit=5)
+    assert sym["rows"]
+
+    con = find_consolidation_targets(proj, min_similarity=0.80, limit=5)
+    assert con["total_targets"] > 0

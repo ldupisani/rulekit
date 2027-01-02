@@ -398,12 +398,17 @@
       card.append(mk("div", "pane-title", "Closest existing rules & templates (prefer adding a variant)"));
       for (const tpl of data.closest_templates) {
         const row = mk("div", "author-palette-row");
-        const left = mk("div", "author-sugg-head");
-        left.append(
+        const left = mk("div", "author-sugg-body");
+        const headRow = mk("div", "author-sugg-head");
+        headRow.append(
           btn(tpl.id, () => window.RulekitAuthorHost?.openExplore?.("rule", tpl.id), "explore-node"),
-          mk("span", "author-badge accent", `${tpl.similarity}% structural similarity`),
+          mk("span", "author-badge accent", `${tpl.similarity}% aligned similarity`),
           mk("span", "dim", `emits/consumer: ${(tpl.emits_or_consumer || []).join(", ")}`),
         );
+        left.append(headRow);
+        if (tpl.skeleton) {
+          left.append(mk("code", "dim", tpl.skeleton));
+        }
         const right = mk("div", "author-btn-row");
         if (tpl.source_file) {
           right.append(btn("Open YAML", () => {
@@ -602,6 +607,52 @@
             mk("span", "", `${ck.label}: ${ck.message}`),
             mk("span", `author-badge ${cls}`, ck.status),
           );
+          card.append(row);
+        }
+      }
+      host.append(card);
+    }
+
+    // Proactive closest existing rules before saving (Phase 4)
+    if ((ripple.similar_rules || []).length) {
+      const card = mk("div", "author-card");
+      card.append(
+        mk("div", "pane-title", "Closest Existing Rules (Before You Save)"),
+        mk("p", "dim", "Your draft adds or edits rule(s) closely matching existing pack rules. Consider extending a shared template or parent category instead of duplicating syntax."),
+      );
+      const bucketLabels = {
+        merge_template: ["Merge / Template", "accent"],
+        cross_domain_twin: ["Cross-Domain Twin", "warn"],
+        subsumption: ["Subsumption", "warn"],
+        paraphrase_sibling: ["Paraphrase Sibling", "ok"],
+      };
+      for (const entry of ripple.similar_rules) {
+        const hdr = mk("div", "author-sugg-head");
+        hdr.style.marginTop = "6px";
+        hdr.append(
+          mk("b", "mono", entry.rule_id),
+          mk("span", "author-badge accent", entry.kind),
+          mk("span", "dim mono", entry.semantic || ""),
+        );
+        card.append(hdr);
+        for (const n of entry.neighbors || []) {
+          const [bLabel, bCls] = bucketLabels[n.bucket] || [n.bucket || "match", "accent"];
+          const row = mk("div", "author-palette-row");
+          const left = mk("div", "author-sugg-body");
+          const top = mk("div", "author-sugg-head");
+          top.append(
+            mk("span", "author-badge ok", `${Math.round((n.similarity || 0) * 100)}%`),
+            btn(n.id, () => window.RulekitAuthorHost?.openExplore?.("rule", n.id), "explore-node"),
+            mk("span", `author-badge ${bCls}`, bLabel),
+            mk("span", "dim mono", n.semantic || ""),
+          );
+          left.append(top);
+          if (n.abstraction_hint) left.append(mk("div", "dim", n.abstraction_hint));
+          const right = mk("div", "author-btn-row");
+          if (n.source) {
+            right.append(btn("Open YAML", () => window.RulekitAuthorHost?.openSource?.(n.source)));
+          }
+          row.append(left, right);
           card.append(row);
         }
       }

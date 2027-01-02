@@ -5992,6 +5992,7 @@ function collectLocalPaletteItems(q) {
     { kind: "View", label: "Analyze · Semantic Field", detail: "FactStore epistemic roles", action: () => setView("semantic") },
     { kind: "View", label: "Analyze · Deictic Field", detail: "Deictic axes and arbitration", action: () => setView("field") },
     { kind: "View", label: "Explore · Grammar & Graph", detail: "Categories, word uses, rules, SVG graph", action: () => setView("explore") },
+    { kind: "View", label: "Explore · Rule Patterns & Similarity", detail: "Clusters, alignment diffs, motifs, symmetry matrix & consolidation", action: () => { setView("explore"); window.RulekitExplore?.openPatterns("clusters", ""); } },
     { kind: "View", label: "Author · Add Word (“Behaves Like…”)", detail: "Suggest categories & preview shadow patch", action: () => window.RulekitAuthor?.openWordWizard() },
     { kind: "View", label: "Author · Passage Triage", detail: "Diagnose declined passages across 4 stages", action: () => window.RulekitAuthor?.openTriage() },
     { kind: "View", label: "Author · Dry-Run Ripple", detail: "Shadow compile, readiness & scoped canary", action: () => { setView("author"); window.RulekitAuthor?.setTab("ripple"); } },

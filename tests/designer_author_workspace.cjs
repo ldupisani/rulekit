@@ -113,6 +113,23 @@ const responses = {
       conflicts: [],
       new_lint: [],
       readiness: [],
+      similar_rules: [
+        {
+          rule_id: "mini/draft-holding",
+          kind: "premise",
+          semantic: "quantity",
+          neighbors: [
+            {
+              id: "mini/holding",
+              bucket: "merge_template",
+              similarity: 0.94,
+              semantic: "quantity",
+              abstraction_hint: "Consider adding a variant to mini/holding.",
+              source: { path: "/repo/packs/mini/rules.yaml", line: 3 },
+            },
+          ],
+        },
+      ],
       specimens: [{ rule_id: "mini/holding", text: "Maya has 4 feijoas.", seed: 17, locked_word: "feijoa", matched: true }],
       canary: { probes_checked: 5, probes_passed: 5, regressions: [], review_changes: [] },
     },
@@ -216,6 +233,9 @@ async function test() {
   assert.equal(author.state.activeTab, "ripple");
   const rippleText = collectText(byId["author-ripple-results"]);
   assert.ok(rippleText.includes("Ready to Save"));
+  assert.ok(rippleText.includes("Closest Existing Rules (Before You Save)"));
+  assert.ok(rippleText.includes("mini/holding"));
+  assert.ok(rippleText.includes("94%"));
   assert.ok(rippleText.includes("Maya has 4 feijoas."));
   assert.ok(rippleText.includes("5/5"));
 

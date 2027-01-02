@@ -397,6 +397,39 @@ def cmd_lint(args) -> int:
         grammar = project.registry.notation
         print(json.dumps(list(grammar.audit()) if grammar else [], ensure_ascii=False))
         return 0
+    if getattr(args, "similarity", False):
+        from .authoring.similarity import (
+            find_consolidation_targets,
+            find_rule_clusters,
+            find_rule_motifs,
+        )
+
+        prem_cl = find_rule_clusters(project, kind="premise", min_similarity=0.80, limit=10)
+        ask_cl = find_rule_clusters(project, kind="ask", min_similarity=0.80, limit=10)
+        motifs = find_rule_motifs(project, min_rules=5, limit=10)
+        cons = find_consolidation_targets(project, min_similarity=0.75, limit=10)
+        print(
+            f"similarity summary (informational): "
+            f"premise_clusters={prem_cl['total_clusters']} ({prem_cl['total_pairs_matched']} pairs), "
+            f"ask_clusters={ask_cl['total_clusters']} ({ask_cl['total_pairs_matched']} pairs), "
+            f"literal_drift={len(motifs['literal_drift'])}, "
+            f"single_rule_batch_kinds={cons['single_rule_batch_kinds']}/{cons['total_batch_kinds']} "
+            f"(consolidation_targets={cons['total_targets']})"
+        )
+        for label, cl_list in (("top premise clusters", prem_cl["clusters"]), ("top ask clusters", ask_cl["clusters"])):
+            print(f"\n{label}:")
+            for c in cl_list[:10]:
+                ids = ", ".join(m["id"] for m in c["members"][:4])
+                more = f" (+{c['size'] - 4})" if c["size"] > 4 else ""
+                print(
+                    f"  [{c['bucket']:17s} sim={c['avg_similarity']:.2f} n={c['size']:2d}] "
+                    f"{ids}{more} — {c['top_hint']}"
+                )
+        if motifs["literal_drift"]:
+            print("\ntop literal-vs-category drift:")
+            for d in motifs["literal_drift"][:10]:
+                print(f"  lit:'{d['word']}' in {d['rule_count']} rules -> categories {d['existing_categories'][:4]}")
+        return 0
     return lint_project(project, category=args.category, verbose=args.verbose,
                         fail_on_warning=args.fail_on_warning)
 
@@ -587,6 +620,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Audit pronouns, participant slots and determiners in ordinary and calculation readers")
     p.add_argument("--notation", action="store_true",
                    help="Output expanded notation components and their origins as JSON")
+    p.add_argument("--similarity", action="store_true",
+                   help="Print informational rule-similarity clusters, literal drift, and consolidation targets")
     p.add_argument("--fail-on-warning", action="store_true",
                    help="fail for warnings as well as errors, as in CI")
     p.set_defaults(fn=cmd_lint)

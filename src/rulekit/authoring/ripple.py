@@ -21,6 +21,7 @@ from ..lint.blast_radius import blast_radius
 from ..lint.checks import _literal_checks, lint_checks
 from ..lint.overlap import Finding, _sentence_seq, _specificity_key, rules_overlap
 from .shadow import compile_shadow_project
+from .similarity import find_similar_rules
 
 _BASE_LINT_CACHE_LOCK = Lock()
 _BASE_LINT_CACHE: dict[str, set[tuple[str, str, str]]] = {}
@@ -754,18 +755,41 @@ def preview_dry_run_ripple(
     ]
 
     # Rule readiness checks for added/modified rules & asks
+    changed_rule_ids = diff["added_rules"] + diff["modified_rules"]
+    changed_ask_ids = diff["added_asks"] + diff["modified_asks"]
     readiness = _rule_readiness_checks(
         shadow.registry,
-        diff["added_rules"] + diff["modified_rules"],
-        diff["added_asks"] + diff["modified_asks"],
+        changed_rule_ids,
+        changed_ask_ids,
     )
+
+    # Proactive similarity check on newly added or edited rules/asks BEFORE saving
+    similar_rules: list[dict[str, Any]] = []
+    for rid in (changed_rule_ids + changed_ask_ids)[:8]:
+        try:
+            sim_res = find_similar_rules(
+                shadow,
+                rid,
+                min_similarity=0.70,
+                include_declared_templates=False,
+                limit=5,
+            )
+        except KeyError:
+            continue
+        if sim_res.get("neighbors"):
+            similar_rules.append({
+                "rule_id": sim_res["rule_id"],
+                "kind": sim_res["kind"],
+                "semantic": sim_res["semantic"],
+                "neighbors": sim_res["neighbors"],
+            })
 
     # Sanity specimens
     specimens = _generate_sanity_specimens(
         shadow,
         words_to_check,
         diff["touched_categories"],
-        diff["added_rules"] + diff["modified_rules"],
+        changed_rule_ids,
         limit=specimen_count,
     )
 
@@ -822,6 +846,7 @@ def preview_dry_run_ripple(
         "conflicts": conflicts,
         "new_lint": new_lint,
         "readiness": readiness,
+        "similar_rules": similar_rules,
         "specimens": specimens,
         "canary": canary,
     }

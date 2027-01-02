@@ -47,6 +47,7 @@ class SourceIndex:
 
     rules: dict[str, SourceRef] = field(default_factory=dict)
     asks: dict[str, SourceRef] = field(default_factory=dict)
+    rule_templates: dict[str, SourceRef] = field(default_factory=dict)
     ask_forms: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
     ask_form_tokens: dict[tuple[str, str, tuple[int, ...]], SourceRef] = field(default_factory=dict)
     ask_form_where: dict[tuple[str, str, int], SourceRef] = field(default_factory=dict)
@@ -92,6 +93,7 @@ class SourceIndex:
         for name in (
             "rules",
             "asks",
+            "rule_templates",
             "ask_forms",
             "ask_form_tokens",
             "ask_form_where",
@@ -241,6 +243,14 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         rule_id = variant.id
         declarations = index.asks if kind == "ask" else index.rules
         declarations[rule_id] = _ref(path, raw_variant, kind=kind, label=rule_id)
+        raw_templates = raw.get("templates", {})
+        index.rule_templates[rule_id] = _ref(
+            path,
+            raw_templates if variant.template in raw_templates else raw_variant,
+            kind="template",
+            label=variant.template,
+            key=variant.template if variant.template in raw_templates else None,
+        )
 
         def expanded_tokens(tokens, token_path=(), raw_path=None, form=None):
             if raw_path is None:

@@ -3,10 +3,11 @@
   const search = $("explore-query");
   const status = $("explore-status");
   const results = $("explore-results");
-  const savedQueries = { category: "", word: "", rule: "" };
+  const savedQueries = { category: "", word: "", rule: "", patterns: "" };
   let mode = "category";
   let displayMode = "list";
   let pendingBlueprintOpts = null;
+  let pendingPatternTab = null;
   try {
     const savedDisplay = localStorage.getItem("rulekit.explore.display");
     if (savedDisplay === "graph" || savedDisplay === "visual") displayMode = savedDisplay;
@@ -104,12 +105,14 @@
   }
 
   function renderMode() {
-    for (const name of ["category", "word", "rule"]) {
+    for (const name of ["category", "word", "rule", "patterns"]) {
       const control = $("explore-mode-" + name);
       if (!control) continue;
       control.classList.toggle("on", mode === name);
       control.setAttribute("aria-pressed", String(mode === name));
     }
+    const dispToggle = $("explore-display-toggle");
+    if (dispToggle) dispToggle.classList.toggle("hidden", mode === "patterns");
     for (const name of ["list", "visual", "graph"]) {
       const control = $("explore-display-" + name);
       if (!control) continue;
@@ -120,12 +123,13 @@
     if (visualBtn) {
       visualBtn.textContent = mode === "rule" ? "Blueprint" : (mode === "word" ? "Sense Prism" : "Matrix");
     }
-    $("explore").classList.toggle("explore-graph-active", displayMode === "graph");
+    $("explore").classList.toggle("explore-graph-active", displayMode === "graph" && mode !== "patterns");
     $("explore-word-filters").classList.toggle("hidden", mode !== "word");
     const labels = {
       category: ["Category name", "e.g. component_measure"],
       word: ["Word or lexical phrase", "e.g. grams"],
       rule: ["Rule or ask ID", "e.g. arithmetic/acquired-batch-counted-classify"],
+      patterns: ["Filter patterns (optional)", "e.g. duration, population, ask/..."],
     };
     const [label, placeholder] = labels[mode] || labels.category;
     $("explore-search-label").textContent = label;
@@ -142,6 +146,10 @@
 
   function updateSuggestions() {
     clearTimeout(suggestionTimer);
+    if (mode === "patterns") {
+      $("explore-suggestions").replaceChildren();
+      return;
+    }
     const id = ++suggestionRequest;
     const params = new URLSearchParams({ mode, q: currentQuery() });
     suggestionTimer = setTimeout(async () => {
@@ -169,6 +177,22 @@
       word: "Enter a word to find its uses.",
       rule: "Choose a pattern or ask rule ID to inspect its categories and slots.",
     };
+    if (mode === "patterns") {
+      if (window.RulekitExplorePatterns?.mountPatternsWorkspace) {
+        status.textContent = "";
+        const tab = pendingPatternTab;
+        pendingPatternTab = null;
+        return window.RulekitExplorePatterns.mountPatternsWorkspace(results, {
+          tab,
+          query,
+          onExploreRule: (rid, disp = "visual") => visit("rule", rid, { display: disp }),
+          onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+          onOpenSource: (source) => navigateToEditorSource(source),
+          onOpenExport: (title, content, filename) => window.RulekitExportModal?.open(title, content, filename),
+        });
+      }
+      return;
+    }
     if (displayMode === "visual") {
       if (mode === "rule") {
         if (!query) {
@@ -186,6 +210,7 @@
             liveContext: opts.liveContext || null,
             onOpenSource: (source) => navigateToEditorSource(source),
             onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+            onExploreRule: (rid, disp = "visual") => visit("rule", rid, { display: disp }),
             onExploreWord: (w) => visit("word", w, { display: "visual" }),
             onExportSvg: (title, content, filename) => openExportModal(title, content, filename),
           });
@@ -560,7 +585,17 @@
       condSec.append(stack);
     }
 
-    results.append(detail, matchSec, catSec, condSec);
+    const neighborsHost = el("div", "pat-neighbors-host");
+    results.append(detail, matchSec, catSec, condSec, neighborsHost);
+    if (window.RulekitExplorePatterns?.mountRuleNeighbors) {
+      window.RulekitExplorePatterns.mountRuleNeighbors(neighborsHost, {
+        ruleId: payload.id,
+        onExploreRule: (rid, disp = "visual") => visit("rule", rid, { display: disp }),
+        onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+        onOpenSource: (source) => navigateToEditorSource(source),
+        onOpenExport: (title, content, filename) => window.RulekitExportModal?.open(title, content, filename),
+      });
+    }
   }
 
   function renderRules(container, payload, wordMode) {
@@ -726,6 +761,9 @@
   $("explore-mode-category").onclick = () => visit("category", savedQueries.category);
   $("explore-mode-word").onclick = () => visit("word", savedQueries.word);
   $("explore-mode-rule").onclick = () => visit("rule", savedQueries.rule);
+  if ($("explore-mode-patterns")) {
+    $("explore-mode-patterns").onclick = () => visit("patterns", savedQueries.patterns);
+  }
   $("explore-display-list").onclick = () => setDisplayMode("list");
   if ($("explore-display-visual")) $("explore-display-visual").onclick = () => setDisplayMode("visual");
   $("explore-display-graph").onclick = () => setDisplayMode("graph");
@@ -781,6 +819,10 @@
     openRuleBlueprint(ruleId, opts = {}) {
       pendingBlueprintOpts = opts || null;
       return visit("rule", ruleId, { display: "visual" });
+    },
+    openPatterns(tab = null, query = "") {
+      pendingPatternTab = tab || null;
+      return visit("patterns", query || "");
     },
     activate() {
       if (!dirty) return;
