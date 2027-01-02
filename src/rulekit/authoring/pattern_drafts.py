@@ -76,7 +76,36 @@ def template_preview(rules: list[PatternRule | AskRule], name: str) -> dict:
                     for i, col in enumerate(zip(*sequences, strict=True), 1)
                 ]
             else:
-                seq = [parameter("match_tokens", sequences)]
+                # Factor common authored prefix and suffix tokens, splicing only
+                # the differing span via a list parameter.
+                min_len = min(len(s) for s in sequences)
+                prefix_len = 0
+                while prefix_len < min_len and all(
+                    s[prefix_len] == sequences[0][prefix_len] for s in sequences[1:]
+                ):
+                    prefix_len += 1
+                rem_min = min_len - prefix_len
+                suffix_len = 0
+                while suffix_len < rem_min and all(
+                    s[-1 - suffix_len] == sequences[0][-1 - suffix_len] for s in sequences[1:]
+                ):
+                    suffix_len += 1
+                if prefix_len > 0 or suffix_len > 0:
+                    middles = [
+                        s[prefix_len : len(s) - suffix_len if suffix_len else None]
+                        for s in sequences
+                    ]
+                    param_name = (
+                        "match_tail" if suffix_len == 0
+                        else ("match_head" if prefix_len == 0 else "match_middle")
+                    )
+                    seq = [
+                        *sequences[0][:prefix_len],
+                        parameter(param_name, middles),
+                        *(sequences[0][len(sequences[0]) - suffix_len :] if suffix_len else []),
+                    ]
+                else:
+                    seq = [parameter("match_tokens", sequences)]
             body["match"] = {seq_key: seq}
         else:
             body["match"] = parameter("match", matches)

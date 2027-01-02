@@ -112,10 +112,10 @@ def coverage_checks(project, entry, reduced, *, limit=8):
     """Replay scoped downstream examples. Prefer one per target before variations."""
     rows, error = coverage_targets(project)
     targets = [t for rid, t in rows if (rid if entry.kind == "premise" else t.ask) == entry.id]
-    examples = [(i, t.ask, text, expected) for t in targets
+    examples = [(i, t.ask, text, expected, t.shared_source) for t in targets
                 for i, (text, expected) in enumerate(t.examples())]
     results = []
-    for _, ask, text, expected in islice(sorted(examples, key=lambda row: row[0]), limit):
+    for _, ask, text, expected, shared_source in islice(sorted(examples, key=lambda row: row[0]), limit):
         original = solve(text, project.registry, retain_ask=True)
         control = solve(text, reduced, retain_ask=True)
         match = original.matched_ask(project.registry)
@@ -131,5 +131,5 @@ def coverage_checks(project, entry, reduced, *, limit=8):
             changes = answer_change(original, control, project.registry, reduced)
             status = "changed" if changes else "preserved"
         results.append(dict(ask=ask, text=text, before=original.value, after=control.value,
-                            status=status, changes=changes))
+                            status=status, changes=changes, shared_source=shared_source))
     return results, len(examples), error

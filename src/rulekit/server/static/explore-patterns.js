@@ -355,6 +355,21 @@
   /* PHASE 2: PER-RULE SIMILARITY & BEHAVIORAL CROSS-FIRE PANEL               */
   /* ======================================================================== */
 
+  function formatContractDiffNote(obj) {
+    const runtime = obj.runtime_contract_differences;
+    const gen = obj.generation_differences;
+    if (Array.isArray(runtime) || Array.isArray(gen)) {
+      const parts = [];
+      if (runtime?.length) parts.push(`Runtime fields differ: ${runtime.join(", ")}`);
+      if (gen?.length) parts.push(`Generation metadata differs: ${gen.join(", ")}`);
+      return parts.join(" · ");
+    }
+    if (obj.contract_differences?.length) {
+      return `Differences in ${obj.contract_differences.join(", ")}`;
+    }
+    return "";
+  }
+
   function renderBehavioralPanel(host, data, callbacks) {
     host.replaceChildren();
     host.classList.remove("hidden");
@@ -368,7 +383,7 @@
     );
     const labels = { changed: "Changed after removal", preserved: "Preserved on this sample", inconclusive: "Inconclusive" };
     function statusPill(status) {
-      const color = status === "changed" ? "red" : status === "preserved" ? "green" : "amber";
+      const color = status === "changed" ? "accent" : status === "preserved" ? "green" : "amber";
       return mk("span", `pat-pill ${color}`, labels[status] || labels.inconclusive);
     }
     title.append(statusPill(data.status));
@@ -430,6 +445,11 @@
         const top = mk("div", "pat-row-wrap");
         top.append(statusPill(sp.status));
         if (sp.ask) top.append(btn(sp.ask, () => openRule(callbacks, sp.ask, "visual"), "pat-inline-link mono"));
+        if (sp.shared_source) {
+          const ss = mk("span", "pat-pill purple mono", `shared_source: ${sp.shared_source}`);
+          ss.title = "ask-coverage.yaml declares an intentional shared producer for this example";
+          top.append(ss);
+        }
         if (sp.ask || (sp.text && data.kind === "ask")) {
           top.append(mk("span", "mono", `${sp.before ?? "decline"} → ${sp.after ?? "decline"}`));
         }
@@ -586,7 +606,8 @@
         if (n.declared_template_sibling) top.append(mk("span", "pat-pill", `template: ${n.template_name || "shared"}`));
         top.append(mk("span", "dim mono", n.semantic || ""));
         left.append(top);
-        if (n.contract_differences?.length) left.append(mk("span", "dim", `Differences in ${n.contract_differences.join(", ")}`));
+        const diffNote = formatContractDiffNote(n);
+        if (diffNote) left.append(mk("span", "dim", diffNote));
 
         const sub = mk("div", "pat-neighbor-sub");
         if (n.abstraction_hint) sub.append(mk("span", "", n.abstraction_hint));
@@ -847,7 +868,8 @@
           );
           if (cl.cross_file) meta.append(mk("span", "pat-pill amber", `${(cl.files || []).length} files`));
           meta.append(mk("span", "dim mono", (cl.semantics || []).slice(0, 3).join(" · ")));
-          if (cl.contract_differences?.length) meta.append(mk("span", "dim", `Differences in ${cl.contract_differences.join(", ")}`));
+          const clDiffNote = formatContractDiffNote(cl);
+          if (clDiffNote) meta.append(mk("span", "dim", clDiffNote));
 
           const diffHost = mk("div", "pat-inline-diff hidden");
           const acts = mk("div", "pat-row-wrap");

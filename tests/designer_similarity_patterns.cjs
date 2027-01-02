@@ -95,6 +95,8 @@ const mockRoutes = {
         bucket: "merge_template",
         similarity: 0.92,
         semantic: "quantity",
+        runtime_contract_differences: ["where"],
+        generation_differences: ["generation"],
         cross_file: false,
         declared_template_sibling: false,
         file: "packs/simtest/rules/core.yaml",
@@ -153,7 +155,7 @@ const mockRoutes = {
     samples_generated: 3,
     samples_compared: 3,
     status: "changed",
-    answer_checks: [{ ask: "ask/sim-hold-fruit-tmpl", text: "How many apples?", before: 4, after: null, status: "changed", changes: ["answer lost"] }],
+    answer_checks: [{ ask: "ask/sim-hold-fruit-tmpl", text: "How many apples?", before: 4, after: null, status: "changed", changes: ["answer lost"], shared_source: "sim/inflow-duplicate" }],
     co_firing: [{ rule_id: "sim/inflow-duplicate", count: 3, source: { path: "/repo/core.yaml", line: 70 } }],
     one_slot_near_misses: [{ rule_id: "sim/outflow-change", stage: "slot", reason: "verb not in outflow_verb" }],
     specimens: [{ seed: 0, text: "Maya gains 4 apples.", status: "changed", changes: ["provenance.attribution"] }],
@@ -289,6 +291,8 @@ async function main() {
   const text1 = collectText(host);
   assert.match(text1, /Similar & Related Rules/);
   assert.match(text1, /sim\/outflow-change/);
+  assert.match(text1, /Runtime fields differ: where/);
+  assert.match(text1, /Generation metadata differs: generation/);
   assert.match(text1, /sim\/bespoke-fruit-flow/);
   assert.match(text1, /cross-file/);
 
@@ -316,6 +320,9 @@ async function main() {
   await new Promise((r) => setImmediate(r));
   const textBehav = collectText(host);
   assert.match(textBehav, /Changed after removal/);
+  assert.match(textBehav, /shared_source: sim\/inflow-duplicate/);
+  const changedPills = findAll(host, (n) => n.textContent === "Changed after removal");
+  assert.ok(changedPills.length > 0 && changedPills.every((p) => p.classList.contains("accent") && !p.classList.contains("red")));
   assert.match(textBehav, /4 → decline/);
   assert.match(textBehav, /provenance.attribution/);
   const probe = mockRoutes["POST /api/explore/rule/behavioral-overlap"];

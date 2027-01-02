@@ -755,3 +755,63 @@ def test_triage_distinguishes_declared_examples_from_consumer_metadata():
     assert result["expected_match"]
     assert any(result["matched_ask"] in f["declared_asks"] for f in result["emitted_facts"])
     assert not result["dead_facts"]
+
+
+def test_runtime_vs_generation_contract_differences_and_hint_preservation():
+    project = load_project(_CURATED_ROOT)
+    aln = align_rules(project, "ask/total-payments", "ask/total-repayments")
+    assert aln["generation_differences"] == ["generation"]
+    assert aln["runtime_contract_differences"] == []
+    assert "generation" in aln["contract_differences"]
+    # Match-level LCA bridge hint is preserved rather than overwritten by field differences
+    assert "compare the two category gates" in aln["abstraction_hint"].lower()
+    assert "generation metadata differs" in aln["abstraction_hint"].lower()
+
+
+def test_draft_factors_common_prefix_and_suffix_on_unequal_lengths(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    # sim/inflow-change (3 tokens) vs sim/one-sided-inflow (5 tokens) share leading 3-token prefix
+    draft = draft_template_abstraction(proj, ["sim/inflow-change", "sim/one-sided-inflow"])
+    assert draft["schema_valid"] is True
+    assert draft["expansion_matches"] is True
+    parsed = YAML(typ="safe").load(draft["yaml"])
+    tmpl = next(iter(parsed["templates"].values()))
+    assert "match_tail" in tmpl["parameters"]
+    assert "match_tokens" not in tmpl["parameters"]
+    assert len(tmpl["rule"]["match"]["sentence"]) == 4  # 3 shared prefix tokens + {parameter: match_tail}
+
+    # Verify middle splice on curated unequal-arity pair (shared prefix AND shared suffix)
+    curated = load_project(_CURATED_ROOT)
+    logic_draft = draft_template_abstraction(
+        curated,
+        ["logic/activity-all-weekday", "logic/activity-all-frequency-weekday"],
+    )
+    assert logic_draft["schema_valid"] is True
+    assert logic_draft["expansion_matches"] is True
+    logic_parsed = YAML(typ="safe").load(logic_draft["yaml"])
+    logic_tmpl = next(iter(logic_parsed["templates"].values()))
+    assert "match_middle" in logic_tmpl["parameters"]
+    assert "match_tokens" not in logic_tmpl["parameters"]
+
+
+def test_coverage_checks_surface_shared_source_from_ask_coverage(tmp_path: Path):
+    proj = _build_similarity_fixture(tmp_path)
+    (proj.root / "ask-coverage.yaml").write_text(
+        """format: rulekit/ask-coverage@1
+targets:
+  direct:
+    sim/inflow-duplicate:
+      - ask: ask/sim-hold-fruit-tmpl
+        premise: "Maya gains 4 apples."
+        question: "How many apples does Maya have?"
+        expect: 4
+        evidence: fact
+        verification: example
+        shared_source: sim/inflow-change
+unverified: {}
+""",
+        encoding="utf-8",
+    )
+    probe = probe_behavioral_overlap(proj, "sim/inflow-duplicate", samples=1)
+    assert probe["answer_checks"]
+    assert probe["answer_checks"][0]["shared_source"] == "sim/inflow-change"

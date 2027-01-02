@@ -263,6 +263,26 @@ async function test() {
   assert.equal(calls.at(-1).body.expected_value, null);
   assert.ok(collectText(byId["author-triage-results"]).includes("from Maya"));
 
+  // Expected decline renders decline_reason and emitted_facts while hiding scaffolds/fixes
+  responses["POST /api/author/triage-passage"] = {
+    text: "Maya has 4 apples. How many pears does Maya have?",
+    committed: false,
+    expected_match: true,
+    diagnosis_stage: "expected_decline",
+    headline: "The reader declined as expected.",
+    recommendation: "Inspect the decline reason to verify the intended boundary.",
+    decline_reason: "no matching quantity for pear",
+    unknown_tokens: [{ word: "feijoas", sentence: "Maya has 4 feijoas." }],
+    emitted_facts: [{ fact: "quantity", source: "mini/holding", querying_ask_count: 1, declared_asks: ["ask/mini-holding"] }],
+    scaffold: "rules:\n  - id: should-not-render\n",
+  };
+  await byId["author-triage-form"].onsubmit();
+  const expDeclineTxt = collectText(byId["author-triage-results"]);
+  assert.ok(expDeclineTxt.includes("Decline reason · no matching quantity for pear"));
+  assert.ok(expDeclineTxt.includes("quantity ← mini/holding"));
+  assert.ok(!expDeclineTxt.includes("Word Wizard"));
+  assert.ok(!expDeclineTxt.includes("should-not-render"));
+
   // 3. Word Card, Authoring Palette & Overlay Preview
   author.openWordCard("apple");
   await new Promise((r) => setImmediate(r));

@@ -246,6 +246,13 @@ class _RuleEntry:
                 if key not in {"description", "match"}}
 
 
+def _split_contract_differences(fields: list[str]) -> tuple[list[str], list[str]]:
+    """Separate runtime rule-contract differences from generation-only metadata."""
+    runtime = [f for f in fields if f != "generation" and not f.startswith("generation_")]
+    generation = [f for f in fields if f == "generation" or f.startswith("generation_")]
+    return runtime, generation
+
+
 def _semantic_info(rule: PatternRule | AskRule) -> tuple[tuple[Any, ...], str]:
     if isinstance(rule, PatternRule):
         pairs = tuple(sorted({
@@ -827,6 +834,8 @@ def find_similar_rules(
             continue
 
         bucket_counts[bucket] += 1
+        contract_diffs = variant_fields([entry.contract, other.contract])
+        runtime_diffs, gen_diffs = _split_contract_differences(contract_diffs)
         neighbors.append({
             "id": other.id,
             "kind": other.kind,
@@ -837,7 +846,9 @@ def find_similar_rules(
             "containment_b_in_a": aln["containment_b_in_a"],
             "same_semantic": same_sem,
             "semantic": other.semantic_label,
-            "contract_differences": variant_fields([entry.contract, other.contract]),
+            "contract_differences": contract_diffs,
+            "runtime_contract_differences": runtime_diffs,
+            "generation_differences": gen_diffs,
             "declared_template_sibling": aln["declared_template_sibling"],
             "template_name": aln["template_name"],
             "cross_file": aln["cross_file"],
@@ -880,19 +891,28 @@ def align_rules(project: Project, rule_id_a: str, rule_id_b: str) -> dict[str, A
         raise ValueError(f"Cannot align a {ea.kind} ({rule_id_a}) against a {eb.kind} ({rule_id_b}).")
     aln = idx.align_entries(ea, eb, include_cells=True)
     aln["bucket"] = _classify_pair(ea, eb, aln, threshold=0.72)
-    aln["contract_differences"] = variant_fields([ea.contract, eb.contract])
+    contract_diffs = variant_fields([ea.contract, eb.contract])
+    runtime_diffs, gen_diffs = _split_contract_differences(contract_diffs)
+    aln["contract_differences"] = contract_diffs
+    aln["runtime_contract_differences"] = runtime_diffs
+    aln["generation_differences"] = gen_diffs
     for bridge in aln["lca_bridges"]:
         if parent := bridge.get("lca_category"):
             extra = idx._members(parent) - idx._members(bridge["cat_a"]) - idx._members(bridge["cat_b"])
             bridge["additional_member_count"] = len(extra)
             bridge["additional_member_examples"] = sorted(extra)[:5]
-    if aln["contract_differences"]:
-        aln["abstraction_hint"] = (
-            "Compare the differing rule fields before sharing this construction: "
-            + ", ".join(aln["contract_differences"]) + "."
+    hint_parts = [aln["abstraction_hint"]] if aln.get("abstraction_hint") else []
+    if runtime_diffs:
+        hint_parts.append(
+            "Compare differing runtime fields before sharing: " + ", ".join(runtime_diffs) + "."
+        )
+    if gen_diffs:
+        hint_parts.append(
+            "Generation metadata differs: " + ", ".join(gen_diffs) + "."
         )
     if any(b.get("additional_member_count") for b in aln["lca_bridges"]):
-        aln["abstraction_hint"] += " The parent includes additional forms. Retain the individual gates."
+        hint_parts.append("The parent includes additional forms. Retain the individual gates.")
+    aln["abstraction_hint"] = " ".join(hint_parts)
     aln["source_a"] = _source_json(project, ea.id, ea.kind)
     aln["source_b"] = _source_json(project, eb.id, eb.kind)
     aln["description_a"] = ea.description
@@ -995,6 +1015,8 @@ def find_rule_clusters(
                 continue
 
         clustered_pairs += len(internal_edges)
+        cl_diffs = variant_fields([e.contract for e in member_entries])
+        cl_runtime_diffs, cl_gen_diffs = _split_contract_differences(cl_diffs)
         clusters.append({
             "cluster_id": f"{kind}-cl-{len(clusters) + 1}",
             "kind": kind,
@@ -1004,7 +1026,9 @@ def find_rule_clusters(
             "cross_file": len(files) > 1,
             "files": files,
             "semantics": sems,
-            "contract_differences": variant_fields([e.contract for e in member_entries]),
+            "contract_differences": cl_diffs,
+            "runtime_contract_differences": cl_runtime_diffs,
+            "generation_differences": cl_gen_diffs,
             "shared_skeleton": " ".join(rep.coarse_req),
             "top_hint": seed_pair["abstraction_hint"],
             "members": [
@@ -1787,11 +1811,17 @@ def draft_template_abstraction(project: Project, rule_ids: list[str]) -> dict[st
             bridge = bridges[0]
             if count := bridge["additional_member_count"]:
                 notes.append(f"Keep the narrower categories. {bridge['lca_category']} has {count} additional members.")
-            elif not alignment["contract_differences"] and preview["expansion_matches"]:
+            elif not alignment["runtime_contract_differences"] and preview["expansion_matches"]:
                 left, right = (rule_body(e.rule)["match"] for e in entries)
                 if _only_category_differs(left, right, bridge):
                     strategy = "single_rule_unification"
                     notes.append(f"Consider {bridge['lca_category']} after checking category and polarity behavior.")
+                    if alignment["generation_differences"]:
+                        notes.append(
+                            "Generation metadata differs ("
+                            + ", ".join(alignment["generation_differences"])
+                            + ") — review generation config if unifying."
+                        )
     notes.append("Expanded definitions are compared before installation. Check generation and downstream answers separately.")
     return {
         "kind": entries[0].kind, "template_name": name, "rule_ids": rule_ids,

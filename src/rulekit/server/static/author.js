@@ -349,12 +349,16 @@
       mk("span", `author-badge ${stageCls}`, data.diagnosis_stage || "unknown"),
     );
     diag.append(head, mk("p", "", data.recommendation || ""));
+    if (data.decline_reason) {
+      diag.append(mk("p", "dim mono", `Decline reason · ${data.decline_reason}`));
+    }
     if (data.unmatched_question_units?.length) {
       diag.append(mk("p", "dim", `Outside the ask match · ${data.unmatched_question_units.join(" ")}`));
     }
 
+    const isExpectedDecline = data.diagnosis_stage === "expected_decline";
     const actions = mk("div", "author-btn-row");
-    if (data.unknown_tokens?.length && data.diagnosis_stage !== "expected_decline") {
+    if (data.unknown_tokens?.length && !isExpectedDecline) {
       const tok = data.unknown_tokens[0];
       actions.append(btn(`Add “${tok.word}” in Word Wizard →`, () => {
         openWordWizard({ word: tok.word, sentence: tok.sentence || data.text });
@@ -365,10 +369,9 @@
     }));
     diag.append(actions);
     host.append(diag);
-    if (data.diagnosis_stage === "expected_decline") return;
 
-    // Category / compatibility near-miss fixes
-    if (data.category_fix_candidates?.length) {
+    // Category / compatibility near-miss fixes (omitted when decline was expected)
+    if (!isExpectedDecline && data.category_fix_candidates?.length) {
       const card = mk("div", "author-card");
       card.append(mk("div", "pane-title", "Near-miss rules blocked only by category or frame gates"));
       for (const c of data.category_fix_candidates) {
@@ -397,7 +400,7 @@
     }
 
     // Closest existing rules/templates
-    if (data.closest_templates?.length) {
+    if (!isExpectedDecline && data.closest_templates?.length) {
       const card = mk("div", "author-card");
       card.append(mk("div", "pane-title", "Closest existing rules & templates (prefer adding a variant)"));
       for (const tpl of data.closest_templates) {
@@ -425,12 +428,12 @@
       host.append(card);
     }
 
-    // Emitted facts & dead-fact check
-    if (data.emitted_facts?.length || data.dead_facts?.length) {
+    // Emitted facts & dead-fact check (also shown on expected_decline to confirm which boundary fired)
+    if (data.emitted_facts?.length || (!isExpectedDecline && data.dead_facts?.length)) {
       const card = mk("div", "author-card");
       card.append(mk("div", "pane-title", "Fact → Ask → Consumer reachability"));
       if (data.coverage_error) card.append(mk("div", "dim", data.coverage_error));
-      if (data.dead_facts?.length) {
+      if (!isExpectedDecline && data.dead_facts?.length) {
         card.append(mk("div", "dim", `No declared path found for ${data.dead_facts.join(", ")}`));
       }
       for (const f of data.emitted_facts || []) {
@@ -446,7 +449,7 @@
     }
 
     // Starter YAML scaffold
-    if (data.scaffold) {
+    if (!isExpectedDecline && data.scaffold) {
       const card = mk("div", "author-card");
       const head2 = mk("div", "author-card-head");
       const t = mk("div", "pane-title", "Starter YAML scaffold");
