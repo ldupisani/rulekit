@@ -12,6 +12,7 @@ from ..data.sources import merge_pack_sources
 from ..generation.sample import GenerationError, generate_candidate
 from ..lint.checks import _literal_checks, lint_checks
 from ..lint.overlap import lint_overlaps
+from ..lint.templates import lint_templates
 
 _PACK_NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
 
@@ -139,12 +140,20 @@ def check_overlay_promotion(
 
     base_keys = {
         (f.level, f.code, f.message)
-        for f in (*lint_overlaps(base_project.registry), *lint_checks(base_project.registry))
+        for f in (
+            *lint_overlaps(base_project.registry),
+            *lint_checks(base_project.registry),
+            *lint_templates(base_project.packs),
+        )
         if f.level != "info"
     }
     new_findings = [
         {"level": f.level, "code": f.code, "message": f.message}
-        for f in (*lint_overlaps(combined_reg), *lint_checks(combined_reg))
+        for f in (
+            *lint_overlaps(combined_reg),
+            *lint_checks(combined_reg),
+            *lint_templates(combined_packs),
+        )
         if f.level != "info" and (f.level, f.code, f.message) not in base_keys
     ]
     lit_issues = [

@@ -836,6 +836,97 @@ def test_unifier_dotted_list_splice_and_ask_variant_generation():
     assert args_ask["pred_key"] == "{v} {pred}"
 
 
+def test_warm_cache_skips_reparsing_importing_rule_files(tmp_path: Path, monkeypatch):
+    """Warm loads resolve template_imports from cached metadata without reparsing importing YAML files."""
+    import rulekit.data.packs as packs_mod
+
+    monkeypatch.setenv("RULEKIT_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("RULEKIT_TEST_CACHE", "1")
+    cold = _build_two_pack_template_project(tmp_path)
+
+    parsed_files: list[str] = []
+    orig_parse = packs_mod._parse_document_bytes
+
+    def spy(path: Path, content: bytes, *, build_sources: bool):
+        parsed_files.append(path.name)
+        return orig_parse(path, content, build_sources=build_sources)
+
+    monkeypatch.setattr(packs_mod, "_parse_document_bytes", spy)
+    warm = load_project(cold.root)
+    assert parsed_files == [], f"warm load unexpectedly reparsed files: {parsed_files}"
+    assert warm.registry.fingerprint == cold.registry.fingerprint
+    assert warm.source_index.rule_templates == cold.source_index.rule_templates
+
+    # Editing the imported library causes only the library + its importing consumers to lazily reparse
+    shared = tmp_path / "packs" / "base" / "templates" / "shared.yaml"
+    shared.write_text(shared.read_text().replace("verb_cat: state_verb", "verb_cat: alt_state_verb"))
+    updated = load_project(cold.root)
+    assert "shared.yaml" in parsed_files
+    assert {"a.yaml", "b.yaml", "c.yaml"} <= set(parsed_files)
+    ext_rule = next(r for r in updated.registry.rules if r.id == "ext/hold-vessel")
+    assert ext_rule.match["sentence"][1].cat == "alt_state_verb"
+
+
+def test_shadow_template_edit_does_not_write_to_disk_cache(tmp_path: Path, monkeypatch):
+    """Shadow-compiling an unsaved template library edit never writes ephemeral entries to disk cache."""
+    cache_dir = tmp_path / "cache"
+    monkeypatch.setenv("RULEKIT_CACHE_DIR", str(cache_dir))
+    monkeypatch.setenv("RULEKIT_TEST_CACHE", "1")
+    cold = _build_two_pack_template_project(tmp_path)
+    warm = load_project(cold.root)
+    before_files = sorted(str(p) for p in cache_dir.rglob("*") if p.is_file())
+    assert before_files
+
+    shared = tmp_path / "packs" / "base" / "templates" / "shared.yaml"
+    edited = shared.read_text().replace("verb_cat: state_verb", "verb_cat: alt_state_verb")
+    shadow = compile_shadow_project(warm, {str(shared): edited})
+    assert shadow.ok, shadow.error
+    ext_rule = next(r for r in shadow.project.registry.rules if r.id == "ext/hold-vessel")
+    assert ext_rule.match["sentence"][1].cat == "alt_state_verb"
+    after_files = sorted(str(p) for p in cache_dir.rglob("*") if p.is_file())
+    assert after_files == before_files
+
+
+def test_overlay_promotion_flags_standalone_matching_base_template(tmp_path: Path):
+    """check_overlay_promotion runs lint_templates and flags standalone rules duplicating a base shared template."""
+    project = _build_two_pack_template_project(tmp_path)
+    (project.root / "project.yaml").write_text(
+        "format: rulekit/project@1\nname: base-only\npacks: [../packs/base]\n"
+    )
+    base_project = load_project(project.root)
+    overlay = Path(shutil.move(tmp_path / "packs/ext", tmp_path / "overlay"))
+    # Replace ext/rules/c.yaml with a standalone copy of base:templates/shared.yaml#holding-frame
+    (overlay / "rules/c.yaml").write_text(
+        """\
+format: rulekit/rules@1
+rules:
+  - id: ext/standalone-copy
+    phase: read
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, cat: state_verb}
+        - {slot: amt, cat: vessel, counted: true}
+    consumes: [amt]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+"""
+    )
+    result = check_overlay_promotion(overlay, base_project)
+    codes = {f["code"] for f in result["new_lint_findings"]}
+    assert "standalone-matches-shared-template" in codes
+
+
+def test_validate_template_definition_rejects_missing_kind():
+    """validate_template_definition fails closed if called on a template without an explicit kind."""
+    from rulekit.data.rule_templates import validate_template_definition
+    from rulekit.data.schemas import RuleTemplate
+
+    tmpl = RuleTemplate(parameters={}, rule={"phase": "read", "match": {"sentence": []}})
+    with pytest.raises(ValueError, match="requires explicit kind"):
+        validate_template_definition("untyped", tmpl)
+
+
 def test_curated_ships_pilot_shared_template_libraries_cleanly():
     """projects/curated loads both pilot shared template libraries with live cross-file reuse and zero lint warnings."""
     curated = load_project(Path("projects/curated"))

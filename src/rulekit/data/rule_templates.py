@@ -124,6 +124,8 @@ def validate_template_definition(name: str, template: RuleTemplate) -> None:
     from .schemas import AskRule, PatternRule, TemplateVariant
 
     validate_template_name(name)
+    if template.kind not in ("premise", "ask"):
+        raise ValueError(f"template {name!r} requires explicit kind ('premise' or 'ask')")
     variant = TemplateVariant(id=f"_template_check/{name}", template=name)
     model = PatternRule if template.kind == "premise" else AskRule
     try:
