@@ -14,6 +14,7 @@ from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..composition_evidence import finish_batch_answer
 from ..dimensions import bind_count_to_dimension, canonical_units
 from ..evaluate import evaluate, EvaluationError
+from ..evidence_contract import Evidence, evidence_selector
 from ..evidence_selection import Selection
 from ..membership import CLASS_OPENINGS, class_claims, current_memberships, current_source, role_evidence
 from ..model import BatchEvidence, Quantified, QuantifiedQuantity, Quantity, VerbalRelation
@@ -43,6 +44,11 @@ def step(kind, evidence, **fields):
     return ProofStep(kind, SemanticNode(kind, tuple(fields.items())), tuple(evidence))
 
 
+@evidence_selector(Evidence(
+    (),
+    ("Quantified", "VerbalRelation"),
+    selectors=(current_memberships, role_evidence),
+))
 def membership(store, reg, entity, cls, visited=()):
     """Trace an admitted present class assertion back to its actual sources."""
     require(cls not in visited, "circular membership")
@@ -69,6 +75,11 @@ def membership(store, reg, entity, cls, visited=()):
     return unique(paths, "supported membership path")
 
 
+@evidence_selector(Evidence(
+    (),
+    ("QuantifiedQuantity", "Quantity"),
+    selectors=(membership,),
+))
 def holding_evidence(store, reg, entity, item):
     rows = [q for q in store.by_kind(Quantity) if q.entity == entity and q.measure == item]
     evidence = []
@@ -105,6 +116,11 @@ def plain_holding(ctx, q):
     return units[2]
 
 
+@evidence_selector(Evidence(
+    (),
+    ("Quantity",),
+    selectors=(_entity_total, holding_evidence),
+))
 def current(ctx, entity, item, *, allow_default=False):
     rows = [f for f in ctx.store.by_kind(Quantity) if (f.entity, f.measure) == (entity, item)]
     require(rows and entity and all(
@@ -140,10 +156,8 @@ def complete(ctx, steps):
 
 @consumer("holding-verdict",
     batch_kinds=(),
-    fact_kinds=(
-        "Atom", "Existential", "Membership", "PercentChange", "Predication", "Quantified",
-        "QuantifiedQuantity", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=(),
+    selectors=(current, class_claims),
 )
 def holding_verdict(ctx):
     q = ctx.query
@@ -179,7 +193,8 @@ def holding_verdict(ctx):
 
 @consumer("holding-statistic",
     batch_kinds=(),
-    fact_kinds=("Quantified", "QuantifiedQuantity", "Quantity", "VerbalRelation"),
+    fact_kinds=(),
+    selectors=(current,),
 )
 def holding_statistic(ctx):
     from .list_statistic import statistic
@@ -201,10 +216,8 @@ def holding_statistic(ctx):
 @consumer("class-quantity", require_clean_store=True, require_no_assumptions=True,
           applicable=lambda s: bool(s.by_kind(QuantifiedQuantity)),
     batch_kinds=("formula-content", "uniform-content", "uniform-mass"),
-    fact_kinds=(
-        "ClassRefinement", "Quantified", "QuantifiedAdjustment", "QuantifiedQuantity",
-        "Quantity", "VerbalRelation",
-    ),
+    fact_kinds=("ClassRefinement", "QuantifiedAdjustment", "QuantifiedQuantity", "Quantity"),
+    selectors=(current,),
 )
 def class_quantity(ctx):
     from .stated import stated, decline
@@ -414,10 +427,8 @@ def chemical(ctx, rows, steps, allocated):
 @consumer("uniform-measure", require_clean_store=True, batch_kinds=(
     "reference-allocation", "paired-lengths", "uniform-mass", "formula-content", "uniform-content",
 ),
-    fact_kinds=(
-        "Atom", "Existential", "Membership", "PercentChange", "Predication", "Quantified",
-        "QuantifiedQuantity", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=(),
+    selectors=(current,),
 )
 def uniform_measure(ctx):
     query = ctx.query

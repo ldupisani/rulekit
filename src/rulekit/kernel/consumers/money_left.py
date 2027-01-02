@@ -11,13 +11,16 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..account_totals import has_resource_account, resolve_account
+from ..totals import _entity_total, _purchase_total
 
 
 @consumer(
     "money-left",
     time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("Predication", "Quantity", "Relation", "ResourceAllocation", "ResourceBalance"),
+    fact_kinds=(),
+    selectors=(_entity_total, _purchase_total, has_resource_account, resolve_account),
 )
 def money_left(ctx: ConsumerContext):
     from ..answer import Answer

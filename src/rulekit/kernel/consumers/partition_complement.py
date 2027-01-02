@@ -13,13 +13,14 @@ from dataclasses import replace
 from . import ConsumerContext, consumer
 
 
+from ..totals import _entity_total
+
+
 @consumer("partition-complement", time_scoped=True,
     guard_kinds=("batch-classify",),
     batch_kinds=(),
-    fact_kinds=(
-        "Atom", "Existential", "PartitionQuantity", "PercentChange", "Predication",
-        "Quantified", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=("PartitionQuantity",),
+    selectors=(_entity_total,),
 )
 def partition_complement(ctx: ConsumerContext):
     from ..answer import Answer, AnswerAssumption

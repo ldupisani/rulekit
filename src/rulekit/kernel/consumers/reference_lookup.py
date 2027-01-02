@@ -21,11 +21,13 @@ pack tables. No entity, attribute or value is named here (constitution rule
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from .class_measures import membership
 
 
 @consumer("reference-lookup",
     batch_kinds=("reference-allocation",),
-    fact_kinds=("Quantified", "VerbalRelation"),
+    fact_kinds=(),
+    selectors=(membership,),
 )
 def reference_lookup(ctx: ConsumerContext):
     from ..answer import Answer

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from .class_scope import occurrence_id
+from .evidence_contract import Evidence, evidence_selector
 from .model import (
     CollectionClaim, GroupClaim, GroupTotal, Quantity, Reading, ReferenceIdentity, flat_reference,
 )
@@ -685,6 +686,11 @@ def supplement_to_group(ctx, owner, measure):
                for container in states)
 
 
+@evidence_selector(Evidence(
+    (),
+    ("CollectionClaim", "GroupTotal", "Quantity", "RegionEvidence"),
+    guards=("qualified-relative", "stock-comparison"),
+))
 def collection_answer(ctx, measure=None):
     """Prevent an ordinary fold from presenting a partial balance as a total."""
     from .answer import Answer, AnswerProof, ProofStep, SemanticNode

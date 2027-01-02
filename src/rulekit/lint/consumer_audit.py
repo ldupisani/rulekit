@@ -54,6 +54,12 @@ def _is_batch(cls):
     return isinstance(cls, type) and issubclass(cls, model.BatchEvidence)
 
 
+def _preorder(node):
+    yield node
+    for child in ast.iter_child_nodes(node):
+        yield from _preorder(child)
+
+
 def _read_sites(tree, fn):
     """Recognize selection APIs and literal discriminators in one callable."""
     bindings = {
@@ -62,13 +68,18 @@ def _read_sites(tree, fn):
         if k.isupper() and isinstance(v, (set, frozenset, list, tuple, dict))
     }
     facts, kinds = set(), set()
-    nodes = list(ast.walk(tree))
+    nodes = list(_preorder(tree))
     # A number of other fact types also have a field named kind.
     symbols = _symbols(tree, fn)
     batches = any(isinstance(n, ast.Name) and _is_batch(symbols.get(n.id)) for n in nodes)
     for n in nodes:
-        if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name):
-            bindings.setdefault(n.targets[0].id, set()).update(_values(n.value, bindings))
+        if isinstance(n, ast.Assign):
+            vals = _values(n.value, bindings)
+            for target in n.targets:
+                if isinstance(target, ast.Name):
+                    bindings.setdefault(target.id, set()).update(vals)
+        elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.value is not None:
+            bindings.setdefault(n.target.id, set()).update(_values(n.value, bindings))
     # Other typed records (for instance notation declarations) can
     # discriminate on .kind within the same loop as BatchEvidence.
     nonbatch = set()
@@ -172,7 +183,7 @@ def inspect_handler(handler):
                 reason = node.args[2]
             else:
                 helper = symbols.get(callee)
-                if inspect.isfunction(helper):
+                if inspect.isfunction(helper) and helper is not function:
                     if getattr(helper, "evidence", None) is not None:
                         selectors.add(helper)
                     elif helper.__module__ == function.__module__ or helper.__module__.startswith(

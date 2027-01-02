@@ -7,14 +7,13 @@ Partial intervals require a birthday anchor beyond the stated age.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _entity_total
 
 
 @consumer("age-projected", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=(
-        "Atom", "Existential", "PercentChange", "Predication", "Quantified", "Quantity",
-        "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=(),
+    selectors=(_entity_total,),
 )
 def age_projected(ctx: ConsumerContext):
     from ..answer import Answer

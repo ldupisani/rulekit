@@ -12,9 +12,10 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _combined_holder_totals
 
 
-@consumer("average", time_scoped=True, batch_kinds=(), fact_kinds=())
+@consumer("average", time_scoped=True, batch_kinds=(), fact_kinds=(), selectors=(_combined_holder_totals,))
 def average(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

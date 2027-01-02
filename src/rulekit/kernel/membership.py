@@ -1,6 +1,7 @@
 """Exact class witnesses shared by quantity instantiation, guards and proofs."""
 from __future__ import annotations
 
+from .evidence_contract import Evidence, evidence_selector
 from .model import Atom, Membership
 from .temporal import PRESENT, TIMELESS, asserted_in_perspective, normalize_perspective
 
@@ -19,6 +20,7 @@ def current_source(fact, reg):
     )
 
 
+@evidence_selector(Evidence((), ("Atom", "Membership")))
 def class_claims(store):
     for fact in store.by_kind(Atom):
         yield (fact.entity, fact.pred), fact
@@ -26,6 +28,7 @@ def class_claims(store):
         yield (fact.member, fact.collection), fact
 
 
+@evidence_selector(Evidence((), (), selectors=(class_claims,)))
 def asserted_memberships(store, reg, entity, cls, period):
     """One view of both encodings of an explicitly dated class claim."""
     return [fact for key, fact in class_claims(store)
@@ -33,6 +36,7 @@ def asserted_memberships(store, reg, entity, cls, period):
             and asserted_in_perspective(fact, store, period, reg)]
 
 
+@evidence_selector(Evidence((), (), selectors=(class_claims,)))
 def current_memberships(store, reg):
     """Prefer an exact Atom over its copular twin. Keep assumptions solve-local.
 
@@ -55,6 +59,7 @@ def current_memberships(store, reg):
                                           and (fact.entity, fact.role) in denied)}
 
 
+@evidence_selector(Evidence((), ("Atom", "Membership")))
 def role_evidence(store, reg, fact, entity, cls):
     """Account for parallel descriptions of the very same stated role."""
     source = fact.provenance

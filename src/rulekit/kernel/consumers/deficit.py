@@ -12,14 +12,13 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _entity_total
 
 
 @consumer("deficit", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=(
-        "Atom", "Contribution", "Existential", "Goal", "PercentChange", "Predication",
-        "Quantified", "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=("Contribution", "Goal"),
+    selectors=(_entity_total,),
 )
 def deficit(ctx: ConsumerContext):
     from ..answer import Answer

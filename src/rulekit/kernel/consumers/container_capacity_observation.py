@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _entity_total
 
 
 @consumer("container-capacity-observation",
     batch_kinds=(),
-    fact_kinds=(
-        "Atom", "ContainerCapacityInquiry", "ContainerCapacityObservation", "Existential",
-        "PercentChange", "Predication", "Quantified", "Quantity", "Relation",
-        "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=("ContainerCapacityInquiry", "ContainerCapacityObservation"),
+    selectors=(_entity_total,),
 )
 def container_capacity_observation(ctx: ConsumerContext):
     from ..answer import Answer

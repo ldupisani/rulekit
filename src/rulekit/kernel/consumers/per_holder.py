@@ -14,11 +14,13 @@ time-filtered store.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _combined_holder_totals
 
 
 @consumer("per-holder", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("AllocationRatio", "Atom", "GroupClaim", "GroupTotal", "Predication", "Quantity", "Relation"),
+    fact_kinds=("AllocationRatio", "GroupClaim", "GroupTotal"),
+    selectors=(_combined_holder_totals,),
 )
 def per_holder(ctx: ConsumerContext):
     from ..answer import Answer

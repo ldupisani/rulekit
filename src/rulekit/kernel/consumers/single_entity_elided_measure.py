@@ -14,9 +14,14 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
+from ..collection_extent import collection_answer
+from ..totals import _entity_total
+
+
 @consumer("single-entity-elided-measure", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("Predication", "Quantity", "QuantityEventContext", "Relation"),
+    fact_kinds=("QuantityEventContext",),
+    selectors=(_entity_total, collection_answer),
 )
 def single_entity_elided_measure(ctx: ConsumerContext):
     from ..answer import Answer

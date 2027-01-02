@@ -16,12 +16,16 @@ from ..rate_query import unsupported_rate_modality
 from . import ConsumerContext, consumer
 
 
+from ..totals import _entity_total
+
+
 @consumer("rate-span", time_scoped=True,
     batch_kinds=(),
     fact_kinds=(
         "ActivityDuration", "JourneyPace", "Quantity", "Rate", "RatePremium", "RateScope",
         "RateThreshold", "RepeatedActivityDuration",
     ),
+    selectors=(_entity_total,),
 )
 def rate_span(ctx: ConsumerContext):
     from ..answer import Answer

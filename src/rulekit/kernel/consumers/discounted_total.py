@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _purchase_total
 
 
 @consumer("discounted-total", batch_kinds=(), fact_kinds=())
@@ -136,7 +137,8 @@ def discounted_item_cost(ctx: ConsumerContext):
 
 @consumer("adjusted-purchase-total", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("Discount", "Expenditure", "Predication", "Price", "Quantity"),
+    fact_kinds=(),
+    selectors=(_purchase_total,),
 )
 def adjusted_purchase_total(ctx: ConsumerContext):
     """Total priced purchases for one buyer, applying a qualifying discount or rebate."""

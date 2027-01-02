@@ -11,6 +11,9 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..collection_extent import collection_answer
+from ..totals import _entity_total, _purchase_total, _qualified_variant_total, _superordinate_total
+from .class_measures import current, holding_evidence
 
 
 def _has_unaccounted_rate_duration(store, reg, entity: str) -> bool:
@@ -229,22 +232,25 @@ def _recall_scope_agrees(ctx):
         "purchase-cash-opening", "reference-allocation", "uniform-content", "uniform-mass",
     ),
     fact_kinds=(
-        "AccumulationWindow", "ActivityDuration", "AllocationRatio", "Atom", "Discount",
-        "EarningRate", "Existential", "Expenditure", "GroupClaim", "GroupTotal",
-        "InventoryScope", "InventoryWithdrawal", "JourneyLeg", "JourneyPace", "Membership",
-        "PartitionQuantity", "PercentChange", "Predication", "Price", "PurchaseEndpoint",
-        "QualifiedQuantity", "Quantified", "QuantifiedQuantity", "Quantity",
-        "QuantityEventContext", "Rate", "RatePremium", "RateScope", "RateThreshold",
-        "RegionEvidence", "Relation", "RepeatedActivityDuration", "ServiceScope",
-        "SpecificationEvidence", "TotalityEvent", "TotalityTransfer", "VerbalRelation",
+        "AccumulationWindow", "ActivityDuration", "AllocationRatio",
+        "EarningRate", "GroupClaim", "GroupTotal",
+        "InventoryScope", "InventoryWithdrawal", "JourneyLeg", "JourneyPace",
+        "PartitionQuantity", "PurchaseEndpoint",
+        "QualifiedQuantity", "Rate", "RatePremium", "RateScope", "RateThreshold",
+        "RepeatedActivityDuration", "ServiceScope",
+        "SpecificationEvidence", "TotalityEvent",
     ),
     guard_kinds=(
         "batch-classify", "census-count", "definite-item-cost", "existential-flat-discount",
-        "existential-flat-surcharge", "item-relation", "multiplicative-holding-scale",
-        "periodic-scaled-rate", "qualified-relative", "regular-polygon-side",
-        "right-triangle-legs", "stated-temperature", "stock-comparison", "transfer-opening",
+        "existential-flat-surcharge", "item-relation",
+        "periodic-scaled-rate", "regular-polygon-side",
+        "right-triangle-legs", "stated-temperature", "transfer-opening",
     ),
     supporting_kinds=("component-share",),
+    selectors=(
+        _entity_total, _purchase_total, _qualified_variant_total, _superordinate_total,
+        collection_answer, current, holding_evidence,
+    ),
 )
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer

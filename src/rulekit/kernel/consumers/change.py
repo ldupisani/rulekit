@@ -12,11 +12,13 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _purchase_total
 
 
 @consumer("change", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("Discount", "Expenditure", "Predication", "Price", "Quantity"),
+    fact_kinds=(),
+    selectors=(_purchase_total,),
 )
 def change(ctx: ConsumerContext):
     from ..answer import Answer

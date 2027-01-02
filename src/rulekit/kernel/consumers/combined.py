@@ -12,16 +12,14 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _combined_holder_totals
 
 
 @consumer("combined", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=(
-        "AllocationRatio", "Atom", "Existential", "GroupClaim", "GroupTotal", "PercentChange",
-        "Predication", "Quantified", "Quantity", "QuantityEventContext", "Relation",
-        "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=("AllocationRatio", "GroupClaim", "GroupTotal"),
     guard_kinds=("qualified-relative", "stock-comparison"),
+    selectors=(_combined_holder_totals,),
 )
 def combined(ctx: ConsumerContext):
     from ..answer import Answer

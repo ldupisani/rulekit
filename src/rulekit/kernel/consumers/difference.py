@@ -12,11 +12,13 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..totals import _entity_total, _entity_total_convertible
 
 
 @consumer("difference", time_scoped=True,
     batch_kinds=("joint-relative", "joint-share", "joint-total"),
-    fact_kinds=("FractionQuantity", "Predication", "Quantity", "QuantityEventContext", "Relation"),
+    fact_kinds=("FractionQuantity", "QuantityEventContext"),
+    selectors=(_entity_total, _entity_total_convertible),
 )
 def difference(ctx: ConsumerContext):
     from ..answer import Answer

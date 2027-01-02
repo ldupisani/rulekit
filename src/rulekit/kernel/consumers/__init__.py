@@ -247,8 +247,9 @@ def project_from(name: str, ctx: ConsumerContext, *args, role="account", **kwarg
     for projection in CONSUMER_CONTRACTS[name].projections:
         if projection.role == role and (not projection.applicable or projection.applicable(ctx.store)):
             if projection.dispatch_target:
-                return dispatch_consumer(projection.dispatch_target, ctx)
-            result = invoke(name, role, projection.handler, projection.evidence, ctx, *args, **kwargs)
+                result = dispatch_consumer(projection.dispatch_target, ctx)
+            else:
+                result = invoke(name, role, projection.handler, projection.evidence, ctx, *args, **kwargs)
             if result is not None:
                 return result
     return None
@@ -292,31 +293,30 @@ def dispatch_consumer(name: str | None, ctx: ConsumerContext):
     if name is None:
         return None
     handler = CONSUMERS.get(name)
-    if handler is None:
-        return None
     contract = CONSUMER_CONTRACTS.get(name)
-    if contract is not None:
-        from ..answer import Answer
+    if handler is None or contract is None:
+        return None
+    from ..answer import Answer
 
-        reason = contract.contract_decline_reason or f"{name} evidence contract not satisfied"
-        if contract.require_clean_store and (ctx.store.collisions or ctx.store.quarantined):
-            return Answer("decline", None, reason)
-        if contract.account_descriptions:
-            ctx = replace(ctx, store=ctx.store.accounting_view())
-        if contract.allowed_fact_kinds is not None and any(
-            not isinstance(fact, contract.allowed_fact_kinds)
-            for fact in ctx.store.facts
-        ):
-            return Answer("decline", None, reason)
-        if contract.require_no_assumptions and any(
-            fact.provenance.assumption for fact in ctx.store.facts
-        ):
-            return Answer("decline", None, reason)
-        if contract.require_full_coverage:
-            from ..source_coverage import uncovered_document_units
+    reason = contract.contract_decline_reason or f"{name} evidence contract not satisfied"
+    if contract.require_clean_store and (ctx.store.collisions or ctx.store.quarantined):
+        return Answer("decline", None, reason)
+    if contract.account_descriptions:
+        ctx = replace(ctx, store=ctx.store.accounting_view())
+    if contract.allowed_fact_kinds is not None and any(
+        not isinstance(fact, contract.allowed_fact_kinds)
+        for fact in ctx.store.facts
+    ):
+        return Answer("decline", None, reason)
+    if contract.require_no_assumptions and any(
+        fact.provenance.assumption for fact in ctx.store.facts
+    ):
+        return Answer("decline", None, reason)
+    if contract.require_full_coverage:
+        from ..source_coverage import uncovered_document_units
 
-            if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
-                return Answer("decline", None, reason)
+        if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+            return Answer("decline", None, reason)
     result = invoke(name, "direct", handler, contract.evidence, ctx)
     frame = ctx.question.question_frame if ctx.question is not None else None
     if frame and result is not None and result.committed:

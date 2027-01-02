@@ -12,10 +12,13 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..account_totals import has_resource_account, resolve_account
 from ..pricing import resolve_unit_quotes, consume_unit_quotes
+from ..totals import _purchase_total
 
 
-@consumer("capacity", time_scoped=True, batch_kinds=(), fact_kinds=("Price", "Quantity"))
+@consumer("capacity", time_scoped=True, batch_kinds=(), fact_kinds=("Price", "Quantity"),
+          selectors=(_purchase_total, has_resource_account, resolve_account))
 def capacity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate

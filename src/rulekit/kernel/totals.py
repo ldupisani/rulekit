@@ -21,6 +21,7 @@ from .reference_identity import ReferenceIdentity, scope_entity_store, scope_ref
 
 from ..data.registry import Registry
 from .evaluate import ArithmeticLog, evaluate
+from .evidence_contract import Evidence, evidence_selector
 from .facts import FactStore
 from .model import (
     Discount,
@@ -431,6 +432,10 @@ def _verb_total(
     )
 
 
+@evidence_selector(Evidence(
+    (),
+    ("Discount", "Expenditure", "Predication", "Price", "Quantity"),
+))
 def _purchase_total(
     store: FactStore,
     reg: Registry,
@@ -572,6 +577,7 @@ def _purchase_total(
     return total
 
 
+@evidence_selector(Evidence((), (), selectors=(_purchase_total,)))
 def _unit_price_from_total(
     store: FactStore, reg: Registry, item: str, log: ArithmeticLog
 ) -> tuple[str, float, float] | None:
@@ -717,6 +723,14 @@ def _qualified_relations_resolved(
     )
 
 
+@evidence_selector(Evidence(
+    (),
+    (
+        "Atom", "Existential", "PercentChange", "Predication", "Quantified",
+        "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
+    ),
+    guards=("intransitive-item-loss", "multiplicative-holding-scale"),
+))
 def _entity_total(
     store: FactStore, reg: Registry, entity: str, measure: str, log: ArithmeticLog,
     invert_events: bool = False,
@@ -1534,6 +1548,7 @@ def _conversion_factor(
     )
 
 
+@evidence_selector(Evidence((), (), selectors=(_entity_total,)))
 def _entity_total_convertible(
     store: FactStore, reg: Registry, entity: str, measure: str, log: ArithmeticLog
 ) -> float | None:
@@ -1597,6 +1612,11 @@ def _entity_total_convertible(
     return evaluate(" + ".join(parts), {}, log, source="dimension-fold")
 
 
+@evidence_selector(Evidence(
+    (),
+    ("QuantityEventContext",),
+    selectors=(_entity_total,),
+))
 def _superordinate_total(
     store: FactStore, reg: Registry, entity: str, measure: str, log: ArithmeticLog,
     verb: str | None = None,
@@ -1698,6 +1718,11 @@ def _superordinate_total(
     return evaluate(" + ".join(parts), {}, log, source="superordinate-total")
 
 
+@evidence_selector(Evidence(
+    (),
+    ("GroupTotal",),
+    selectors=(_entity_total,),
+))
 def _qualified_variant_total(
     store: FactStore, reg: Registry, entity: str, measure: str, log: ArithmeticLog
 ) -> float | None:
@@ -1754,6 +1779,11 @@ def _qualified_variant_total(
     return evaluate(" + ".join(parts), {}, log, source="qualified-variant-total")
 
 
+@evidence_selector(Evidence(
+    (),
+    ("QuantityEventContext",),
+    selectors=(_entity_total, _superordinate_total),
+))
 def _combined_holder_totals(
     store: FactStore, reg: Registry, query: dict, log: ArithmeticLog,
     *, exclude_entity: str | None = None, allow_group_subtotals: bool = False,

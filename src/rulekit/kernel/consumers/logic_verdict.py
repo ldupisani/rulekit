@@ -10,9 +10,11 @@ answer from unfiltered facts.
 
 from __future__ import annotations
 
+from ..membership import asserted_memberships
 from ..models.core import VerbalPredicate
 from ..models.logic import predicate_fields, predicate_key, predicate_supports, predicate_text
 from . import ConsumerContext, consumer
+from .class_measures import membership
 
 
 def _role_claim(ctx, atom, pred, requested):
@@ -60,6 +62,7 @@ def _role_claim(ctx, atom, pred, requested):
 @consumer("logic-verdict", time_scoped=True,
     batch_kinds=(),
     fact_kinds=("Atom", "GroupClaim", "Predication", "Quantified", "VerbalRelation"),
+    selectors=(asserted_memberships, membership),
 )
 def logic_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode

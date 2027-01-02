@@ -4,6 +4,7 @@ from collections import Counter
 import math
 
 from dataclasses import dataclass
+from .evidence_contract import Evidence, evidence_selector
 from .model import Expenditure, ResourceBalance
 
 
@@ -15,11 +16,16 @@ class AccountTotal:
     value: float
 
 
+@evidence_selector(Evidence((), ("ResourceAllocation", "ResourceBalance")))
 def has_resource_account(store):
     from .model import ResourceAllocation
     return bool(store.by_kind(ResourceBalance) or store.by_kind(ResourceAllocation))
 
 
+@evidence_selector(Evidence(
+    (),
+    ("Expenditure", "ResourceAccountingIssue", "ResourceAllocation", "ResourceBalance"),
+))
 def resolve_account(ctx, *, residual_item=None, extra_evidence=()):
     """One-account remainder, or one missing cost between explicit endpoints.
 

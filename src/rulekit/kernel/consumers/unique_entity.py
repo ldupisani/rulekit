@@ -13,16 +13,17 @@ from __future__ import annotations
 from . import ConsumerContext, consumer, project_from
 
 
+from ..totals import _entity_total
+
+
 @consumer("unique-entity", time_scoped=True,
     batch_kinds=(
         "subset-nested-attribute-share", "subset-nested-share",
         "subset-observed-attribute-count", "subset-observed-count", "subset-parent-share",
         "subset-population",
     ),
-    fact_kinds=(
-        "Atom", "Existential", "GroupTotal", "PercentChange", "Predication", "Quantified",
-        "Quantity", "Relation", "TotalityTransfer", "VerbalRelation",
-    ),
+    fact_kinds=("GroupTotal",),
+    selectors=(_entity_total,),
 )
 def unique_entity(ctx: ConsumerContext):
     from .. import deixis

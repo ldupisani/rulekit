@@ -9,9 +9,11 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..membership import asserted_memberships, class_claims
 
 
-@consumer("membership-verdict", time_scoped=True, batch_kinds=(), fact_kinds=("Atom", "Membership"))
+@consumer("membership-verdict", time_scoped=True, batch_kinds=(), fact_kinds=(),
+          selectors=(asserted_memberships, class_claims))
 def membership_verdict(ctx: ConsumerContext):
     from ..answer import Answer
     from ..membership import asserted_memberships, class_claims

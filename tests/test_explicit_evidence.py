@@ -274,3 +274,84 @@ assert "collection-result" not in inspect_handler(CONSUMERS["single-entity"]).ba
         ],
         check=True,
     )
+
+
+def test_curated_suite_has_zero_runtime_evidence_misses():
+    from pathlib import Path
+
+    from rulekit.data.project import load_project
+    from rulekit.harness.bench import run_suite
+    from rulekit.kernel.evidence_contract import trace_evidence
+
+    project = load_project(Path("projects/curated"))
+    items = project.suite_items()
+    with trace_evidence() as events:
+        report = run_suite(items, project.registry)
+    agg = report.aggregates()
+    assert agg["correct"] == len(items) and agg["wrong"] == 0
+    assert events
+    misses = [
+        (e.consumer, e.role, e.handler, sorted(e.missing()))
+        for e in events
+        if e.missing()
+    ]
+    assert not misses, misses
+
+
+def test_project_from_dispatch_delegate_falls_through_on_none(monkeypatch):
+    from types import SimpleNamespace
+
+    from rulekit.kernel.consumers import (
+        CONSUMER_CONTRACTS,
+        CONSUMERS,
+        ConsumerContract,
+        Projection,
+        project_from,
+    )
+    from rulekit.kernel.evaluate import ArithmeticLog
+
+    ctx = SimpleNamespace(
+        store=SimpleNamespace(collisions=(), quarantined=(), facts=()),
+        question=None,
+        log=ArithmeticLog(),
+        query={},
+    )
+    monkeypatch.setitem(CONSUMERS, "_test_delegate", lambda _ctx: None)
+    monkeypatch.setitem(
+        CONSUMER_CONTRACTS,
+        "_test_delegate",
+        ConsumerContract("_test_delegate", Evidence((), ())),
+    )
+    monkeypatch.setitem(
+        CONSUMER_CONTRACTS,
+        "_test_parent",
+        ConsumerContract(
+            "_test_parent",
+            Evidence((), ()),
+            projections=(
+                Projection(
+                    "demo",
+                    CONSUMERS["_test_delegate"],
+                    Evidence((), ()),
+                    dispatch_target="_test_delegate",
+                ),
+                Projection("demo", lambda _ctx: "fallback-hit", Evidence((), ())),
+            ),
+        ),
+    )
+    assert project_from("_test_parent", ctx, role="demo") == "fallback-hit"
+
+
+def test_consumer_audit_tracks_chained_and_annotated_local_bindings():
+    from rulekit.lint.consumer_audit import inspect_handler
+
+    def sample(store):
+        from rulekit.kernel.model import BatchEvidence
+
+        if True:
+            first = "alpha-kind"
+        kinds: tuple[str, ...] = (first, "beta-kind")
+        return [r for r in store.by_kind(BatchEvidence) if r.kind in kinds]
+
+    audit = inspect_handler(sample)
+    assert {"alpha-kind", "beta-kind"} <= set(audit.batch_kinds)

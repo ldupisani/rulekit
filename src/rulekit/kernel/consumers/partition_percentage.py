@@ -5,9 +5,13 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
+from ..totals import _entity_total
+
+
 @consumer("partition-percentage", time_scoped=True,
     batch_kinds=(),
-    fact_kinds=("PartitionQuantity", "Quantity"),
+    fact_kinds=("PartitionQuantity",),
+    selectors=(_entity_total,),
 )
 def partition_percentage(ctx: ConsumerContext):
     """Return ``100 * subset / total`` for one exact partition fact.

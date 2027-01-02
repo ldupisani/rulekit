@@ -1,6 +1,7 @@
 """A scoped purchase cost, or one unstated cost in a closed account."""
 
 from . import ConsumerContext, consumer
+from ..account_totals import has_resource_account, resolve_account
 
 
 def _explicit_payment(ctx, item):
@@ -141,11 +142,9 @@ def _account_for_other_items(ctx, items, answer):
 
 @consumer("budget-item-cost",
     batch_kinds=("flat-coupon",),
-    fact_kinds=(
-        "Discount", "Expenditure", "Predication", "Price", "Quantity",
-        "ResourceAccountingIssue", "ResourceAllocation", "ResourceBalance",
-    ),
+    fact_kinds=("Discount", "Expenditure", "Predication", "Price", "Quantity"),
     guard_kinds=("verbal-item-discount",),
+    selectors=(has_resource_account, resolve_account),
 )
 def budget_item_cost(ctx: ConsumerContext):
     from ..account_totals import AccountTotal, resolve_account

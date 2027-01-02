@@ -7,6 +7,7 @@ from ..answer import Answer
 from ..event_evidence import event_id, quantity_events
 from ..evidence_selection import choose_reference
 from ..learn import _clause_negated
+from ..membership import asserted_memberships
 from ..model import (
     Atom,
     BatchEvidence,
@@ -277,6 +278,7 @@ def _situated(ctx):
 @consumer("event-reference",
     batch_kinds=("capacity-attendance-plan",),
     fact_kinds=("Atom", "EventTime", "JourneySchedule", "Quantity", "VerbalRelation"),
+    selectors=(asserted_memberships,),
 )
 def consume(ctx):
     if ctx.store.quarantined or any(r.unknown_words() for r in (*ctx.premises, ctx.question)):
