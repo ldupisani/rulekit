@@ -218,9 +218,7 @@ def _account_for_other_items(ctx, items, answer):
     return replace(answer, proof=replace(answer.proof, steps=(*answer.proof.steps, step)))
 
 
-@consumer("budget-item-cost", batch_kinds=(
-    "basket-item-price", "basket-item-ratio", "basket-item-sum-fraction",
-))
+@consumer("budget-item-cost")
 def budget_item_cost(ctx: ConsumerContext):
     from ..account_totals import AccountTotal, resolve_account
     from ..answer import Answer
@@ -332,9 +330,9 @@ def budget_item_cost(ctx: ConsumerContext):
                     discounted,
                     f"discounted price of {item_s!r}: {price.value} * (1 - {discounts[0].value})",
                 )
-    from ..pricing_accounts import resolve_relative_basket_total
+    from . import project_from
 
-    basket_total = resolve_relative_basket_total(ctx, ctx.query["entity"], item)
+    basket_total = project_from("budget-item-cost", ctx, ctx.query["entity"], item)
     if basket_total is not None:
         return basket_total
 

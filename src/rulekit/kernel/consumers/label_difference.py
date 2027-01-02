@@ -3,42 +3,19 @@
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..quantity_account import directed_difference
 
 
-def directed_difference(ctx: ConsumerContext, a: tuple[str, float], b: tuple[str, float], *, source: str):
-    """Order two resolved (label, amount) pairs by the question's polarity."""
-    from ..answer import Answer
-    from ..evaluate import evaluate
-    from ..totals import _sign
-
-    # The result is still the distance between these two labels. Direction
-    # constrains which observed ordering can support that distance.
-    sign = _sign(ctx.query.get("evidence_direction", ""), ctx.reg, strict=True)
-    if not sign or a[0] == b[0]:
-        return Answer("decline", None, "a directed comparison needs two distinct labels and a direction")
-    (left, high), (right, low) = (a, b) if sign > 0 else (b, a)
-    if high < low:
-        return Answer("decline", None, "the measured totals contradict the comparative direction")
-    diff = evaluate(f"{high} - {low}", {}, ctx.log, source=source)
-    return Answer("number", diff, f"{left!r} ({high:g}) minus {right!r} ({low:g})")
-
-
-@consumer("label-difference", time_scoped=True, batch_kinds=(
-    "qualified-pack-lot", "cohort-fraction-share", "cohort-total-count",
-))
+@consumer("label-difference", time_scoped=True)
 def label_difference(ctx: ConsumerContext):
     from ..answer import Answer
     from ..model import Quantity
-    from ..ratio_and_class_partitions import resolve_partition_class_difference
-    from ..tiered_capacities_fleets import resolve_qualified_pack_difference
     from ..totals import _entity_total, _verb_total
+    from . import project_from
 
-    pack_diff = resolve_qualified_pack_difference(ctx)
-    if pack_diff is not None:
-        return pack_diff
-    part_diff = resolve_partition_class_difference(ctx)
-    if part_diff is not None:
-        return part_diff
+    account = project_from("label-difference", ctx)
+    if account is not None:
+        return account
 
     measure_a = ctx.reg.plural_to_singular.get(ctx.query["a"], ctx.query["a"])
     measure_b = ctx.reg.plural_to_singular.get(ctx.query["b"], ctx.query["b"])

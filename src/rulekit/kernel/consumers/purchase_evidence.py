@@ -73,7 +73,7 @@ def quoted_cost(ctx, item, subject=None):
 
 def purchase_count(ctx):
     """An actual purchased lot establishes a count even with an unknown price."""
-    from ..transfers_and_fills import select_container_lot
+    from . import project_from
 
     q = ctx.query
     verb = q.get("verb", "")
@@ -91,7 +91,7 @@ def purchase_count(ctx):
         heads = [u for u in reading.units if u.sense() == "verb" and u.features.get("lemma") == verb]
         if len(heads) != 1 or logic_perspective(heads[0].surface, ctx.reg) != PAST:
             return decline("the stated purchase must match the completed activity")
-    lot = select_container_lot(ctx, q["measure"], buyer=q["entity"])
+    lot = project_from("single-entity", ctx, q["measure"], buyer=q["entity"], role="purchased-lot")
     if lot is not None:
         if lot.failure:
             return lot.decline()

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 from ..execution import exhaustive
 from ..numeric import magnitude, subset_counts, whole_partition, whole_product
-from ..data.registry import Registry
+from ..data.registry import Registry, SLOT_PLACEHOLDER as _TEMPLATE
 from .temporal import TIMELESS, logic_perspective
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
@@ -2755,7 +2755,6 @@ def _consistent_sub_senses(
     }
 
 
-_TEMPLATE = re.compile(r"\{(\w+)(?:\.(\w+))?\}")
 _SIGN = re.compile(r"sign\((\w+)\)")
 _SCALAR_ATTRIBUTE = re.compile(r"attr\((\w+),\s*(\w+)\)")
 

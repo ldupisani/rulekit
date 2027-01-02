@@ -1217,6 +1217,11 @@ def _declared_guards() -> dict[str, set[str]]:
                 body += (consumers_dir / "settlement.py").read_text()
                 periods = (consumers_dir.parent / "event_scope.py").read_text()
                 body += periods[periods.index("def scaled_period_answer"):periods.index("def bounded_period_answer")]
+            if m.group(1) == "label-difference":
+                import inspect
+                from rulekit.kernel.quantity_account import directed_difference
+
+                body += inspect.getsource(directed_difference)
             if m.group(1) == "budget-item-cost":
                 # Shared guards stay counted after extraction.
                 body += (consumers_dir.parent / "account_totals.py").read_text()

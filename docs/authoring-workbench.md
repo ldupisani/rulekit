@@ -187,8 +187,11 @@ Start in **Explore → Patterns** or use the read-only MCP tools below.
 3. Page through `explore_consolidation_targets` by passing `next_offset`
    as `offset` until it is null. A rare emitter may support several asks.
    `declared_asks` links examples to the rule as a whole. `potential_asks`
-   reflects the batch kind listed in consumer contracts. Some consumers
-   read evidence without declaring its kind.
+   reflects the batch kind listed in consumer contracts. Inspect
+   `evidence_routes` here or on emitted facts in `author_triage_passage`
+   for the consumer, handler, projection role and time scope. Each route
+   is a possibility. Check the actual question to verify its guards.
+   Older kernel consumers can still read undeclared kinds.
 4. Run `explore_behavioral_overlap` on a premise rule or ask. This runs the
    reader with and without that target, using one to five generated documents
    and up to eight related examples from the project's `ask-coverage.yaml`.

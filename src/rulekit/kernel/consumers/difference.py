@@ -93,8 +93,8 @@ def difference(ctx: ConsumerContext):
     direct = direct_difference(ctx)
     if direct is not None:
         return direct
-    from ..denominated_cash_accounts import resolve_denominated_cash_difference
-    denom_diff = resolve_denominated_cash_difference(ctx, a, b, measure)
+    from . import project_from
+    denom_diff = project_from("difference", ctx, a, b, measure)
     if denom_diff is not None:
         return denom_diff
 

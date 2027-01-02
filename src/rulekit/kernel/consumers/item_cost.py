@@ -25,12 +25,10 @@ def _unit_request(ctx):
     )
 
 
-@consumer("item-cost", time_scoped=True, batch_kinds=(
-    "equal-spend-pair", "equal-spend-line-priced", "equal-spend-line-unpriced",
-))
+@consumer("item-cost", time_scoped=True)
 def item_cost(ctx: ConsumerContext):
     from ..answer import Answer
-    from ..denominated_cash_accounts import resolve_equal_spend_item_cost
+    from . import project_from
     from ..evaluate import evaluate
     from ..learn import _lemma
     from ..model import BatchEvidence, Quantity
@@ -41,7 +39,7 @@ def item_cost(ctx: ConsumerContext):
             return Answer("decline", None, "a measured order needs the explicit unit of pricing")
         return order_line(ctx, "cost")
 
-    equal_spend = resolve_equal_spend_item_cost(ctx)
+    equal_spend = project_from("item-cost", ctx)
     if equal_spend is not None:
         return equal_spend
 

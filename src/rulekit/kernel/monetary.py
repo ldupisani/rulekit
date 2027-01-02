@@ -88,3 +88,12 @@ def price_in_currency(price, target, reg, log):
 def price_terms(price, reg):
     """A quote's amount, denomination and unit basis, independent of source."""
     return price.value, price.measure or canonical_currency(reg), price.per
+
+
+def major_currency_for(unit, reg):
+    """A monetary subunit must have one direct, non-coin major currency target."""
+    targets = [dst for (src, dst), factor in reg.conversions.items()
+               if src == unit and 0 < factor < 1
+               and reg.word_in_category(dst, "currency_unit")
+               and not reg.word_in_category(dst, "coin")]
+    return targets[0] if len(targets) == 1 else None

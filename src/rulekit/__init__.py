@@ -11,6 +11,9 @@ from .data.registry import Registry
 from .kernel.answer import Answer
 from .kernel.engine import Result, analyze, solve
 
+# Assemble built-in domains here. Kernel code uses only the consumer registry.
+from .domains import arithmetic as _arithmetic  # noqa: F401
+
 __all__ = [
     "Answer",
     "Project",

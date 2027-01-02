@@ -85,3 +85,13 @@ def convert_duration(value, unit, target, reg, log, *, source, allow_cadence=Fal
 def activity_scope_matches(scope, rate, participant, activity):
     return (scope.participant == rate.entity == participant
             and scope.verb == rate.verb and scope.activity == activity)
+
+
+def duration_with_cadence(value: float, src_unit: str, dst_unit: str, reg, log, *, source: str) -> float | None:
+    """Convert durations via exact graph first, falling back to cadence conversions."""
+    if src_unit == dst_unit:
+        return value
+    res = convert_exact_duration(value, src_unit, dst_unit, reg, log, source=source)
+    if res is not None:
+        return res
+    return convert_duration(value, src_unit, dst_unit, reg, log, source=source, allow_cadence=True)

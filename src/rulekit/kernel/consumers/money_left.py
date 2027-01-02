@@ -16,14 +16,6 @@ from . import ConsumerContext, consumer
 @consumer(
     "money-left",
     time_scoped=True,
-    batch_kinds=(
-        "sequential-spend-fraction",
-        "sequential-remainder-fraction",
-        "cash-gift-received",
-        "itemized-cash-spend-line",
-        "debt-payment-relative",
-        "denominated-cash-component",
-    ),
 )
 def money_left(ctx: ConsumerContext):
     from ..answer import Answer
@@ -58,18 +50,10 @@ def money_left(ctx: ConsumerContext):
             "decline", None,
             f"asked unit {req_unit!r} does not match resolved measure {singular!r}",
         )
-    from ..collection_and_day_accounts import resolve_sequential_spend_remainder
-    seq_rem = resolve_sequential_spend_remainder(ctx, entity, singular)
-    if seq_rem is not None:
-        return seq_rem
-    from ..sequential_cash_accounts import resolve_phase2_cash_left
-    p2_left = resolve_phase2_cash_left(ctx, entity, singular)
-    if p2_left is not None:
-        return p2_left
-    from ..denominated_cash_accounts import resolve_denominated_cash_left
-    denom_left = resolve_denominated_cash_left(ctx, entity, singular)
-    if denom_left is not None:
-        return denom_left
+    from . import project_from
+    account = project_from("money-left", ctx, entity, singular)
+    if account is not None:
+        return account
     from ..settlement import funded_purchases, settlement_view, settlement_proof
     view = settlement_view(ctx)
     if isinstance(view, Answer):

@@ -9,7 +9,7 @@ from ..data.project import Project
 from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..kernel.engine import solve
 from ..kernel.source_coverage import uncovered_units
-from .evidence_usage import declared_asks, fact_reachability_index, same_expected
+from .evidence_usage import batch_routes, declared_asks, fact_reachability_index, same_expected
 from .similarity import align_reading_to_rules
 from .template_catalog import draft_variant_scaffold_from_template, suggest_shared_templates_for_reading
 from .word_assist import build_word_patch, suggest_word_placement
@@ -221,6 +221,7 @@ def triage_passage(
         for f in result.store.facts
     ]
     reach = fact_reachability_index(reg)
+    routes = batch_routes(reg)
     declared, coverage_error = declared_asks(project)
     fact_query_summary: list[dict[str, Any]] = []
     dead_emitted: list[str] = []
@@ -240,6 +241,7 @@ def triage_passage(
             "fact": label,
             "source": ef["source"],
             "querying_ask_count": len(asks_for),
+            "evidence_routes": routes.get(ef["kind"], []) if fname == "batch_evidence" else [],
             "declared_asks": examples,
             "sample_asks": asks_for[:4],
         })

@@ -15,6 +15,7 @@ from ..source_coverage import uncovered_document_units
 
 @consumer(
     "nested-content-share",
+    batch_kinds=("nested-population", "nested-total", "nested-subset"),
     applicable=lambda s: any(
         b.kind == "nested-total" for b in s.by_kind(BatchEvidence)
     ),

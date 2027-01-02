@@ -4,7 +4,8 @@ from ..evaluate import evaluate
 from ..learn import _bound, _clause_negated
 from ..model import Quantity
 from ..reference_identity import reference_from_unit
-from ..source_coverage import quantity_source_units, uncovered_units
+from ..source_coverage import uncovered_units
+from ..settlement import payment_recipient as _recipient, payment_scope as _payment_scope
 from ..temporal import PRESENT, factual_perspective, finite_source_agrees
 
 
@@ -27,40 +28,6 @@ def _unquantified_payment(ctx, charge, payments):
                 else:
                     return "unknown"
     return status
-
-
-def _recipient(ctx, units, anchors):
-    if len(units) != 2:
-        return None
-    prep, obj = units
-    if (ctx.reg.unit_in_category(prep, "recipient_receipt_preposition")
-            and _bound(prep, "anchor") in anchors and _bound(prep, "object") is obj):
-        ref = reference_from_unit(obj)
-        if ref.resolved:
-            return ref
-    return None
-
-
-def _payment_scope(ctx, payment):
-    """Distinguish a plain payment from a named recipient or an unsupported tail."""
-    attribution = payment.provenance.attribution
-    if attribution and attribution.recipient:
-        return attribution.recipient.resolved, attribution.recipient
-    reading = next((r for r in ctx.premises if r.sentence_index == payment.provenance.sentence), None)
-    if not reading:
-        return False, None
-    if quantity_source_units(reading, payment, ctx.reg):
-        return True, None
-    units = uncovered_units(reading)
-    if len(units) != 5:
-        return False, None
-    actor, verb, amount, *tail = units
-    if (reference_from_unit(actor) != payment.entity_ref
-            or _bound(verb, "subject") is not actor or _bound(verb, "dobj") is not amount
-            or amount.features.get("value") != payment.value):
-        return False, None
-    recipient = _recipient(ctx, tail, (verb, amount))
-    return recipient is not None, recipient
 
 
 def recipient_payment(ctx):

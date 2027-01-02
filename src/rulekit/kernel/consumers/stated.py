@@ -2,38 +2,15 @@
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
-from .. import deixis
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..dimensions import conversion_factor
+from ..evidence_selection import decline, select, stated, unscoped
 from ..evaluate import evaluate
 from ..model import (BatchEvidence, Goal, MeasuredComponent, MeasuredContentChange,
                      Quantity, RegionEvidence, ResourceAllocation, ResourceBalance)
 from ..reference_identity import constrains, reference_from_unit, resolve_reference
 from ..source_coverage import uncovered_units
 from ..temporal import supported_by_auxiliary
-
-
-def decline(reason):
-    return Answer("decline", None, reason)
-
-
-def unscoped(ctx):
-    """Extra question material might name a competing time, place or condition."""
-    return (not ctx.match or not ctx.question or ctx.store.collisions or ctx.store.quarantined
-            or any(p.assumption for p in ctx.premises)
-            or any(f.provenance.assumption for f in ctx.store.facts)
-            or uncovered_units(ctx.question, ctx.match.consumed))
-
-
-def select(ctx, candidates, role):
-    """Keep repeated occurrences distinct even when their values are equal."""
-    bound = deixis.resolve(
-        [deixis.Referent(deixis.DISCOURSE, row.key(), payload=row,
-                         sentence=row.provenance.sentence) for row in candidates],
-        deixis.Origo(sentence=ctx.question.sentence_index), deixis.constant,
-        dimension=deixis.DISCOURSE, journal=ctx.log.journal, source="ask/" + role,
-    )
-    return bound.payload if bound else None
 
 
 def scoped_measurements(ctx, kind, *, entity=None):
@@ -57,21 +34,6 @@ def scoped_measurements(ctx, kind, *, entity=None):
         else:
             rows.append(row)
     return rows
-
-
-def stated(ctx, row, value, role, *, unit="", factor=1, supporting=()):
-    detail = f"Explicit {role} in sentence {row.provenance.sentence + 1}"
-    kind = "text" if isinstance(value, str) else "number"
-    if kind == "number":
-        if factor == 1:
-            value = evaluate("value", {"value": value}, ctx.log, source=role)
-        else:
-            value = evaluate("value * factor", {"value": value, "factor": factor}, ctx.log, source=role)
-    result = SemanticNode("stated-value", (("value", value), ("unit", unit)))
-    proof = AnswerProof(SemanticNode("stated", (("role", role),)), (
-        ProofStep("inference/stated-value", result, (row, *supporting), detail),
-    ))
-    return Answer(kind, value, detail, proof)
 
 
 @consumer("stated-recipients", time_scoped=True)
@@ -312,7 +274,7 @@ def budget(ctx):
     return stated(ctx, row, row.value, "budget", unit=row.measure)
 
 
-@consumer("container-capacity", time_scoped=True)
+@consumer("container-capacity", time_scoped=True, batch_kinds=("container-capacity",))
 def container_capacity(ctx):
     """Read the maximum for the identified individual or whole population."""
     from ..model import GroupTotal
@@ -324,13 +286,13 @@ def container_capacity(ctx):
     if unscoped(ctx):
         return decline("capacity requires a complete, unambiguous scope")
     if "requested_count" not in q and not q.get("verb"):
-        from ..transfers_and_fills import capacity_answer, select_container_lot
-        lot = select_container_lot(ctx, q["entity"], q["measure"])
+        from . import project_from
+        lot = project_from("container-capacity", ctx, q["entity"], q["measure"], role="purchased-lot")
         if lot is not None:
             each = q.get("per_container") == "true"
             if not each and q["entity_number"] != "plural":
                 return decline("a purchased group does not identify one definite container")
-            return capacity_answer(ctx, lot, each=each)
+            return project_from("container-capacity", ctx, lot, each=each, role="capacity")
     row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence)
                        if r.kind == "container-capacity" and r.entity_ref == ctx.query_reference()
                        and r.measure == q["measure"]), "container-capacity")

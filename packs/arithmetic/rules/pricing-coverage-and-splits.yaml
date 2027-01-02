@@ -68,7 +68,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: service-charge
-        entity: "{service.owner.optional}"
+        entity: "{service.owner}"
+        marker: "{poss.optional}"
         measure: "{amt}"
         value: amt
         container: "{service}"
@@ -97,7 +98,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: service-coverage-percent
-        entity: "{provider.owner.optional}"
+        entity: "{provider.owner}"
         measure: ""
         value: pct
         container: "{provider}"
@@ -128,7 +129,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: service-coverage-flat
-        entity: "{provider.owner.optional}"
+        entity: "{provider.owner}"
         measure: "{amt}"
         value: amt
         container: "{provider}"

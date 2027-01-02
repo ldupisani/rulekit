@@ -1393,6 +1393,18 @@
           head.append(left, right);
           card.append(head);
 
+          if (t.evidence_routes?.length) {
+            const routes = mk("details", "pat-details");
+            routes.append(mk("summary", "", `Registered evidence routes (${t.evidence_routes.length})`));
+            for (const r of t.evidence_routes) {
+              const row = mk("div", "pat-row-wrap");
+              row.append(mk("span", "pat-pill mono", r.consumer),
+                         mk("span", "dim", `${r.role} · ${r.scope}`),
+                         mk("span", "mono", r.handler));
+              routes.append(row);
+            }
+            card.append(routes);
+          }
           for (const [label, asks] of [["Declared for this rule", t.declared_asks], ["Possible for this kind", t.potential_asks]]) {
             const uses = mk("details", "pat-details");
             uses.append(mk("summary", "", `${label} (${asks?.length ?? 0})`));

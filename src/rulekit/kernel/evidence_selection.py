@@ -6,7 +6,10 @@ from typing import Generic, TypeVar
 
 from .answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 from .composition_evidence import finish_batch_answer
-from .model import Fact
+from .model import BatchEvidence, Fact
+from . import deixis
+from .evaluate import evaluate
+from .source_coverage import uncovered_units
 
 T = TypeVar("T")
 
@@ -45,3 +48,69 @@ class Selection(Generic[T]):
             *steps, ProofStep("inference/" + role, result, facts, detail),
         ))
         return finish_batch_answer(ctx, facts, value, detail, proof=proof, assumptions=assumptions)
+
+
+def decline(reason):
+    return Answer("decline", None, reason)
+
+
+def unscoped(ctx):
+    """Extra question material might name a competing time, place or condition."""
+    return (not ctx.match or not ctx.question or ctx.store.collisions or ctx.store.quarantined
+            or any(p.assumption for p in ctx.premises)
+            or any(f.provenance.assumption for f in ctx.store.facts)
+            or uncovered_units(ctx.question, ctx.match.consumed))
+
+
+def select(ctx, candidates, role):
+    """Keep repeated occurrences distinct even when their values are equal."""
+    bound = deixis.resolve(
+        [deixis.Referent(deixis.DISCOURSE, row.key(), payload=row,
+                         sentence=row.provenance.sentence) for row in candidates],
+        deixis.Origo(sentence=ctx.question.sentence_index), deixis.constant,
+        dimension=deixis.DISCOURSE, journal=ctx.log.journal, source="ask/" + role,
+    )
+    return bound.payload if bound else None
+
+
+def stated(ctx, row, value, role, *, unit="", factor=1, supporting=()):
+    detail = f"Explicit {role} in sentence {row.provenance.sentence + 1}"
+    kind = "text" if isinstance(value, str) else "number"
+    if kind == "number":
+        if factor == 1:
+            value = evaluate("value", {"value": value}, ctx.log, source=role)
+        else:
+            value = evaluate("value * factor", {"value": value, "factor": factor}, ctx.log, source=role)
+    result = SemanticNode("stated-value", (("value", value), ("unit", unit)))
+    proof = AnswerProof(SemanticNode("stated", (("role", role),)), (
+        ProofStep("inference/stated-value", result, (row, *supporting), detail),
+    ))
+    return Answer(kind, value, detail, proof)
+
+
+def singular_form(reg, word: str) -> str:
+    return reg.plural_to_singular.get(word, word)
+
+
+def is_personal_pronoun(reg, word: str) -> bool:
+    return bool(word) and (
+        reg.word_in_category(word, "clause_subject_personal_pronoun")
+        or reg.word_in_category(word, "singular_animate_object_pronoun")
+    )
+
+
+def matching_participant(batches: list[BatchEvidence], ask_entity: str, reg) -> list[BatchEvidence]:
+    """Filter BatchEvidence to ask_entity, allowing an unresolved personal pronoun
+    only when at most one distinct named entity appears across these batches."""
+    named = {b.entity for b in batches if b.entity and not is_personal_pronoun(reg, b.entity)}
+    if ask_entity and not is_personal_pronoun(reg, ask_entity):
+        named.add(ask_entity)
+    if len(named) > 1:
+        # Multiple distinct named actors: require strict exact entity match.
+        return [b for b in batches if b.entity == ask_entity]
+    return [
+        b for b in batches
+        if b.entity == ask_entity
+        or is_personal_pronoun(reg, b.entity)
+        or is_personal_pronoun(reg, ask_entity)
+    ]

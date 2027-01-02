@@ -22,7 +22,7 @@ from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..generation.sample import GenerationError
 from ..kernel.engine import solve
 from ..kernel.temporal import PAST, PRESENT, factual_perspective, logic_perspective
-from .evidence_usage import declared_asks, fact_reachability_index
+from .evidence_usage import batch_routes, declared_asks, fact_reachability_index
 from .pattern_drafts import rule_body, template_preview, variant_fields
 from .pattern_probes import answer_change, coverage_checks, evidence_changes, generate_specimen
 
@@ -1845,9 +1845,11 @@ def find_consolidation_targets(
     targets.sort(key=lambda t: (-int(t["matches_canonical"]), t["kind_rule_count"], -t["top_match"]["similarity"], t["rule_id"]))
     page = targets[offset:offset + limit]
     reachable = fact_reachability_index(project.registry)
+    routes = batch_routes(project.registry)
     declared, error = declared_asks(project)
     for item in page:
         item["declared_asks"] = declared.get(item["rule_id"], [])
+        item["evidence_routes"] = routes.get(item["batch_evidence_kind"], [])
         item["potential_asks"] = reachable.get(f"batch:{item['batch_evidence_kind']}", [])
     return {
         "single_rule_batch_kinds": sum(1 for v in be_counts.values() if v == 1),

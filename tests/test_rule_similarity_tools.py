@@ -803,6 +803,7 @@ def test_consolidation_pages_and_declared_reach():
     target = next(t for t in dated["targets"] if t["rule_id"] == "arithmetic/dated-transfer-audience")
     assert "ask/stated-transfer-recipient-count" in target["declared_asks"]
     assert "potential_asks" in target
+    assert "evidence_routes" in target
 
 
 def test_triage_distinguishes_declared_examples_from_consumer_metadata():

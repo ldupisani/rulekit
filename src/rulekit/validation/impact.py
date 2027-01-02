@@ -143,10 +143,11 @@ def analyse(old, new):
     # are possible dependencies even without a positive match in the trace.
     runtime = set()
     for project in (old, new):
-        kernel = project.root.parents[1] / "src/rulekit/kernel"
-        for path in kernel.rglob("*.py"):
-            if (categories | consumers).intersection(re.findall(r"[a-zA-Z_][a-zA-Z0-9_]*", path.read_text())):
-                runtime.add(str(path.relative_to(kernel)))
+        runtime_root = project.root.parents[1] / "src/rulekit"
+        for area in ("kernel", "domains"):
+            for path in (runtime_root / area).rglob("*.py"):
+                if (categories | consumers).intersection(re.findall(r"[a-zA-Z_][a-zA-Z0-9_]*", path.read_text())):
+                    runtime.add(str(path.relative_to(runtime_root / "kernel" if area == "kernel" else runtime_root)))
     return dict(kernel=sorted(runtime), changed=sorted(changed), generation_only=sorted(generation),
                 categories=sorted(categories), words=sorted(words), consumers=sorted(consumers),
                 direct=sorted(direct), affected=sorted(affected))
@@ -182,7 +183,7 @@ def recommend(commit, previous=None, root=ROOT):
     relevant = set(report["categories"]) | affected | set(report["consumers"])
     # Surface forms and competing rules select both positive and negative tests.
     relevant.update(report["words"])
-    shared = any(f.startswith(("src/rulekit/kernel/", "src/rulekit/data/", "packs/core-english/"))
+    shared = any(f.startswith(("src/rulekit/kernel/", "src/rulekit/domains/", "src/rulekit/data/", "packs/core-english/"))
                  for f in files)
     if affected or shared or report.get("kernel"):
         selected.update({"test_premise_ask_coverage.py", "test_scoped_premise_reviews.py",

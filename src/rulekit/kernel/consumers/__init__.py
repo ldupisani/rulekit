@@ -1,25 +1,9 @@
-"""Extracted answer consumers, one module per consumer family.
+"""Dispatch, scope and evidence contracts for registered consumers.
 
-WHY. `answer.py` reached 3,479 lines against architecture.md's "each module
-≤ ~400", and every one of its 41 consumers lives in one if-chain. That matters
-beyond tidiness: the file is where every GUARD lives, and a guard is the
-failure the corpus gates cannot see — a broken happy path costs a `correct`,
-a broken guard produces a confident WRONG or nothing at all.
-
-THE MOVE IS MECHANICAL AND MUST STAY THAT WAY. Each extraction is one consumer,
-byte-for-byte, behind `ConsumerContext`, gated on the full eight slices AND the
-consumer golden master (tests/test_consumer_golden_master.py), which asserts
-both the routing and the behaviour of 102 probes. An extraction that changes an
-answer is a bug, not a cleanup.
-
-AN EXTRACTED CONSUMER IS ALSO DIRECTLY TESTABLE, and that turned out to be the
-main prize rather than a side effect. Roughly half of answer.py's 92 guards
-have no probe, and many are unreachable through ordinary input BY DESIGN —
-molar-mass re-checks a symbol the formula reader already validated, and its
-"needs a numeric rate" branch cannot fire because the ask's slot is
-`type: counted`. Those are defensive guards, and inside a 3,479-line if-chain
-there is no way to call them. Extraction is what makes them reachable, so the
-honest order is EXTRACT FIRST, then close the guard gaps.
+The kernel owns shared operations and the dispatch points on either side
+of the temporal filter. Built-in domains register dedicated handlers and
+ordered projections during package initialization. Every applicable handler
+must answer or decline explicitly. Only absence permits another projection.
 """
 
 from __future__ import annotations
@@ -35,19 +19,35 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle at runtime, types only
 
 
 @dataclass(frozen=True)
+class Projection:
+    """One ordered domain extension of a consumer's evidence contract."""
+
+    role: str
+    handler: Callable
+    batch_kinds: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class ConsumerContract:
     """Declarative dispatch & accounting metadata for a registered consumer."""
 
     name: str
     time_scoped: bool = False
     internal: bool = False
-    batch_kinds: tuple[str, ...] = ()
+    direct_batch_kinds: tuple[str, ...] = ()
     allowed_fact_kinds: tuple[type, ...] | None = None
     account_descriptions: bool = False
     require_clean_store: bool = False
     require_no_assumptions: bool = False
     require_full_coverage: bool = False
     contract_decline_reason: str | None = None
+    projections: tuple[Projection, ...] = ()
+
+    @property
+    def batch_kinds(self) -> tuple[str, ...]:
+        """Direct and delegated reads, preserving registration order."""
+        delegated = (k for p in self.projections for k in p.batch_kinds)
+        return tuple(dict.fromkeys((*self.direct_batch_kinds, *delegated)))
 
 
 @dataclass(frozen=True)
@@ -161,29 +161,11 @@ class ConsumerContext:
         return ReferenceIdentity(value) if isinstance(value, str) and value else None
 
 
-# name -> handler, dispatched BEFORE `answer()`'s if-chain so an extracted
-# consumer is unreachable from the chain and the two cannot silently diverge.
 CONSUMERS: dict[str, Callable[[ConsumerContext], Any]] = {}
 
-# ⚠ THE TEMPORAL ORIGO SPLITS `answer()` IN TWO, and this is the trap the rest
-# of the extraction has to respect.
-#
-# `answer()` resolves the question's reference time PART-WAY DOWN its body and
-# rebinds `store` to a time-filtered copy. Consumers written ABOVE that point
-# never see the filter; the 26 written BELOW it always do. So "dispatch the
-# registry before the chain" is behaviour-preserving for an above-origo
-# consumer and a SILENT REGRESSION for a below-origo one — it would drop the
-# time scoping, and no corpus item need phrase the difference.
-#
-# Moving the single dispatch below the origo is not the fix either: the origo
-# can itself DECLINE ("the question names more than one time"), so running it
-# first would let above-origo consumers newly decline on questions they answer
-# today.
-#
-# Hence two dispatch points and a flag. A consumer extracted from below the
-# origo registers with `time_scoped=True` and is dispatched AFTER it, with
-# `ctx.store` already filtered. All 15 extracted so far are above it — verified
-# against the pre-refactor file, not assumed.
+# Resolve the question's reference time only for time-scoped operations.
+# That step can itself decline or filter out earlier observations. Full-history
+# projections must run before it, even on an otherwise time-scoped consumer.
 TIME_SCOPED: set[str] = set()
 # Internal/delegated consumers invoked by other consumers rather than directly by YAML asks.
 INTERNAL_CONSUMERS: set[str] = set()
@@ -194,6 +176,50 @@ DECLARED_BATCH_KINDS: set[str] = set()
 # Optional typed-evidence prerequisites for overlapping question shapes.
 QueryApplicability = Callable[["FactStore", dict[str, Any], "Registry"], bool]
 APPLICABILITY: dict[str, QueryApplicability] = {}
+
+
+def register_projection(name: str, handler: Callable, *, batch_kinds: tuple[str, ...], role="account"):
+    """Register in explicit precedence order. Share this contract with authoring and lint."""
+    contract = CONSUMER_CONTRACTS[name]
+    if any(p.handler is handler and p.role == role for p in contract.projections):
+        raise RuntimeError(f"duplicate projection {name}/{role}/{handler.__name__}")
+    extension = Projection(role, handler, batch_kinds)
+    CONSUMER_CONTRACTS[name] = replace(
+        contract,
+        projections=(*contract.projections, extension),
+    )
+    DECLARED_BATCH_KINDS.update(batch_kinds)
+
+
+def project_from(name: str, ctx: ConsumerContext, *args, role="account", **kwargs):
+    """Only absence may fall through. Both declines and blocked selections are final."""
+    for projection in CONSUMER_CONTRACTS[name].projections:
+        if projection.role == role:
+            result = projection.handler(ctx, *args, **kwargs)
+            if result is not None:
+                return result
+    return None
+
+
+def chronological_projection(name, store):
+    """Only the registered evidence family can opt out of instant filtering."""
+    from ..model import BatchEvidence
+
+    contract = CONSUMER_CONTRACTS.get(name)
+    if contract:
+        for projection in contract.projections:
+            if projection.role == "chronological" and any(
+                row.kind in projection.batch_kinds for row in store.by_kind(BatchEvidence)
+            ):
+                return projection.handler
+    return None
+
+
+def when_any_batch(*kinds: str):
+    """Read-only eligibility check for an overlapping ask."""
+    from ..model import BatchEvidence
+
+    return lambda store: any(row.kind in kinds for row in store.by_kind(BatchEvidence))
 
 
 def consumer_applicable(query: dict[str, Any], store: FactStore, reg: Registry) -> bool:
@@ -287,7 +313,7 @@ def consumer(
             name=name,
             time_scoped=time_scoped,
             internal=internal,
-            batch_kinds=tuple(batch_kinds),
+            direct_batch_kinds=tuple(batch_kinds),
             allowed_fact_kinds=allowed_fact_kinds,
             account_descriptions=account_descriptions,
             require_clean_store=require_clean_store,
@@ -422,19 +448,6 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     deficit as _deficit,
     age_at_year as _age_at_year,
     age_projected as _age_projected,
-    reverse_partition as _reverse_partition,
-    cohort_dimension as _cohort_dimension,
-    periodic_depletion as _periodic_depletion,
-    container_fill as _container_fill,
-    phase8_accounts as _phase8_accounts,
-    denominated_cash as _denominated_cash,
-    sequential_balances as _sequential_balances,
-    ratio_partitions as _ratio_partitions,
-    tiered_capacities as _tiered_capacities,
-    recurrences as _recurrences,
-    schedule_rates as _schedule_rates,
-    paired_chains as _paired_chains,
-    coins_cuts_profit as _coins_cuts_profit,
     membership_verdict as _membership_verdict,
     measurement_reading as _measurement_reading,
     mixture_component as _mixture_component,

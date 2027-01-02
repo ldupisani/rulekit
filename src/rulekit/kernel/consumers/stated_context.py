@@ -104,9 +104,9 @@ def context(ctx):
           not q.get("role") or any(r.kind == "account-product" for r in s.by_kind(BatchEvidence)))
 def member_payment(ctx):
     from ..evaluate import evaluate
-    from ..transfers_and_fills import select_member_payment
+    from . import project_from
 
-    selected = select_member_payment(ctx)
+    selected = project_from("stated-member-payment", ctx, role="payment")
     if selected.failure:
         return selected.decline()
     row = selected.value
@@ -336,10 +336,9 @@ def members(ctx):
     ):
         grp_slot = ctx.match.slots.get("group")
         if grp_slot is not None:
-            from ..ratio_and_class_partitions import resolve_labeled_group_count
+            from . import project_from
 
-            return resolve_labeled_group_count(
-                ctx,
+            return project_from("stated-members", ctx,
                 measure_override=ctx.query.get("entity"),
                 group_override=grp_slot.features.get("lemma", grp_slot.surface.casefold()),
             )

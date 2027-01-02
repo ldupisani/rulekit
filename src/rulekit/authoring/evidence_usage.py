@@ -12,7 +12,7 @@ from ruamel.yaml.error import YAMLError
 from ..data.project import Project
 from ..data.registry import Registry
 from ..generation.ask_coverage import AskCoverage, Target
-from ..kernel.consumers import CONSUMER_CONTRACTS
+from ..kernel.consumers import CONSUMERS, CONSUMER_CONTRACTS
 from ..kernel.patterns import _FACT_CLASSES
 
 
@@ -22,19 +22,37 @@ def same_expected(actual: Any, expected: Any) -> bool:
     return actual == expected
 
 
+def _ask_consumers(ask) -> set[str]:
+    return {reading.resolves["consumer"] for reading in (ask, *ask.interpretations)
+            if reading.resolves and isinstance(reading.resolves.get("consumer"), str)}
+
+
+def batch_routes(reg: Registry) -> dict[str, list[dict[str, str]]]:
+    """Active declared paths. A route alone does not satisfy a handler's guards."""
+    routes = defaultdict(list)
+    for name in sorted({name for ask in reg.asks for name in _ask_consumers(ask)}):
+        contract = CONSUMER_CONTRACTS.get(name)
+        if contract is None:
+            continue
+        paths = [("direct", CONSUMERS[name], contract.direct_batch_kinds)]
+        paths.extend((p.role, p.handler, p.batch_kinds) for p in contract.projections)
+        for role, handler, kinds in paths:
+            scope = "filtered" if contract.time_scoped else "document"
+            if role == "chronological":
+                scope = "history"
+            for kind in kinds:
+                routes[kind].append(dict(consumer=name, role=role, scope=scope,
+                                         handler=f"{handler.__module__}.{handler.__name__}"))
+    return dict(routes)
+
+
 def fact_reachability_index(reg: Registry) -> dict[str, list[str]]:
     """Map fact types and batch kinds to possible asks from consumer declarations."""
     by_fact_type: dict[str, set[str]] = defaultdict(set)
     by_batch_kind: dict[str, set[str]] = defaultdict(set)
 
     for ask in reg.asks:
-        consumers: set[str] = set()
-        if ask.resolves and isinstance(ask.resolves.get("consumer"), str):
-            consumers.add(str(ask.resolves["consumer"]))
-        for interp in ask.interpretations:
-            if interp.resolves and isinstance(interp.resolves.get("consumer"), str):
-                consumers.add(str(interp.resolves["consumer"]))
-        for cname in consumers:
+        for cname in _ask_consumers(ask):
             contract = CONSUMER_CONTRACTS.get(cname)
             if contract is None:
                 continue

@@ -41,6 +41,7 @@ project.yaml + YAML packs
 | Data | Strict schemas, pack loading, compilation, source locations | `src/rulekit/data/` |
 | Kernel | Reading, identities, facts, inference, answering, guards | `src/rulekit/kernel/` |
 | [Consumers](glossary.md#consumer) | Named, reusable operations over queries and evidence | `src/rulekit/kernel/consumers/` |
+| Built-in domains | Evidence selection, account constraints and projections for related asks | `src/rulekit/domains/arithmetic/` |
 | Generation | Seeded realization, round trips, reviews and evidence replay | `src/rulekit/generation/` |
 | Harness | Dataset adapters, judges, snapshots and protected split controls | `src/rulekit/harness/` |
 | Designer | Local FastAPI service and vanilla JavaScript UI | `src/rulekit/server/` |
@@ -138,6 +139,22 @@ request [clarification](glossary.md#clarification) instead of choosing an interp
 Consumers use the query, facts, registry and reading evidence. They may return
 a [scalar](glossary.md#scalar), a labelled numeric series, [witness](glossary.md#witness) statuses, a logical [verdict](glossary.md#verdict), a
 proof, or a decline. They do not parse problem-specific prose.
+
+The [package entry point](../src/rulekit/__init__.py) loads the built-in
+[arithmetic registrations](../src/rulekit/domains/arithmetic/__init__.py).
+The kernel dispatches through consumer contracts. It has no dependency on
+domain implementations. Keep vocabulary and grammatical evidence in YAML,
+shared arithmetic and proof accounting in the kernel, and the interpretation
+of related evidence in a domain module.
+
+Register a dedicated operation with `@consumer`. For a new use of an existing
+ask, register a projection on that consumer in precedence order. Declare the
+batch kinds read by each handler, including its helpers. Ordinary projections
+inherit the consumer's time scope. A chronological projection can request the
+full history for its declared evidence before the question's time filter runs.
+[Boundary tests](../tests/test_domain_boundaries.py) check imports, declarations
+and guard discovery. The validation planner includes domain modules in impact
+analysis.
 
 When several questions depend on the same evidence, a domain selector can
 return a [`Selection[T]`](../src/rulekit/kernel/evidence_selection.py).

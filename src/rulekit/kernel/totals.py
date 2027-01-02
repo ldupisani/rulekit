@@ -40,7 +40,7 @@ from .measures import (
 )
 
 
-def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = None) -> int | None:
+def accumulation_sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = None) -> int | None:
     """The verb's accumulation direction from its polarity category. In
     strict mode an UNTAGGED verb returns None — defaulting 'put half in
     savings' to +1 is how a deposit inflates a balance. Sign facts are
@@ -97,6 +97,8 @@ def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = 
     return None if strict else 1
 
 
+# Keep the original internal spelling for existing kernel callers.
+_sign = accumulation_sign
 
 
 def _resolve_relation(store: FactStore, relation: Relation, log: ArithmeticLog) -> Relation | None:

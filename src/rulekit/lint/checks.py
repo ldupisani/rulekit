@@ -21,7 +21,8 @@ from .overlap import Finding
 
 @lru_cache(maxsize=1)
 def _known_kernel_batch_kinds() -> frozenset[str]:
-    """BatchEvidence kind strings recognized by kernel code or declared on consumers."""
+    """Require explicit contracts outside the legacy kernel read sites."""
+    from .consumer_audit import legacy_kind_reads
     from ..kernel.consumers import DECLARED_BATCH_KINDS
 
     known: set[str] = set(DECLARED_BATCH_KINDS)
@@ -31,11 +32,7 @@ def _known_kernel_batch_kinds() -> frozenset[str]:
             tree = ast.parse(py_file.read_text(encoding="utf-8"))
         except (OSError, SyntaxError):
             continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                value = node.value
-                if len(value) >= 3 and value[0].islower() and " " not in value:
-                    known.add(value)
+        known.update(legacy_kind_reads(tree))
     return frozenset(known)
 
 
@@ -71,6 +68,16 @@ def _consumer_and_batch_checks(reg: Registry) -> list[Finding]:
         _check_consumer(ask.id, ask.resolves.get("consumer"))
         for choice in ask.interpretations or ():
             _check_consumer(ask.id, choice.resolves.get("consumer"))
+
+    from .consumer_audit import domain_audits
+
+    for name, handler, declared, audit in domain_audits():
+        missing = audit.batch_kinds - declared
+        if missing:
+            findings.append(Finding(
+                "error", "undeclared-domain-evidence",
+                f"{name}/{handler.__name__} reads undeclared batch kinds {sorted(missing)!r}",
+            ))
 
     known_batch = _known_kernel_batch_kinds()
     batch_subkinds: Counter[str] = Counter()

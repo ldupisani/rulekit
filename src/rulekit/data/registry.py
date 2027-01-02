@@ -44,6 +44,18 @@ from .schemas import (
     SynthRule,
 )
 
+# One grammar for string slots in both compiled packs and the reader.
+SLOT_PLACEHOLDER = re.compile(r"\{(\w+)(?:\.(\w+))?\}")
+
+
+def _validate_placeholders(rule_id, values):
+    for raw in values:
+        if isinstance(raw, str) and ("{" in raw or "}" in raw):
+            literal = SLOT_PLACEHOLDER.sub("", raw)
+            if "{" in literal or "}" in literal:
+                raise CompileError(f"{rule_id!r}: malformed slot placeholder in {raw!r}")
+
+
 # A generic group-label slot may be narrowed by a lexical role contract.
 # The same structural permission applies to premise and ask slots.
 _SELECTIONAL_ROLE_SLOT_ROOTS = frozenset({
@@ -2633,6 +2645,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"rule {rule.id!r}: when_bound emission slot "
                     f"{emit.when_bound!r} is not declared"
                 )
+            _validate_placeholders(rule.id, emit.fields.values())
             for raw in emit.fields.values():
                 shared = re.fullmatch(r"\{(\w+)\.shared_unit\}", raw) if isinstance(raw, str) else None
                 if shared and (
@@ -3710,6 +3723,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             walk(flat)
         return out
 
+    for ask in ask_forms:
+        _validate_placeholders(ask.id, ask.resolves.values())
+        for choice in ask.interpretations:
+            _validate_placeholders(ask.id, choice.resolves.values())
     for rule in (*rules, *ask_forms):
         for tok in _every_token(rule):
             qualifier_cat = getattr(tok, "qualifier_cat", None)

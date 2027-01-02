@@ -6,7 +6,9 @@ from .answer import Answer, AnswerAssumption, AnswerProof, ClarificationRequest,
 from .model import Expenditure, Price, Quantity
 from .monetary import convert_money
 from .pricing import resolve_expenditure_prices
-from .source_coverage import uncovered_units
+from .source_coverage import uncovered_units, quantity_source_units
+from .reference_identity import reference_from_unit
+from .learn import _bound
 
 
 def unresolved(reason):
@@ -222,3 +224,37 @@ def settlement_proof(ctx, value, settled, reason):
                      and getattr(f, "entity", ctx.query["entity"]) == ctx.query["entity"])
     steps.append(ProofStep("cash-balance", target, evidence, reason))
     return AnswerProof(target, tuple(steps))
+
+
+def payment_recipient(ctx, units, anchors):
+    if len(units) != 2:
+        return None
+    prep, obj = units
+    if (ctx.reg.unit_in_category(prep, "recipient_receipt_preposition")
+            and _bound(prep, "anchor") in anchors and _bound(prep, "object") is obj):
+        ref = reference_from_unit(obj)
+        if ref.resolved:
+            return ref
+    return None
+
+
+def payment_scope(ctx, payment):
+    """Distinguish a plain payment from a named recipient or an unsupported tail."""
+    attribution = payment.provenance.attribution
+    if attribution and attribution.recipient:
+        return attribution.recipient.resolved, attribution.recipient
+    reading = next((r for r in ctx.premises if r.sentence_index == payment.provenance.sentence), None)
+    if not reading:
+        return False, None
+    if quantity_source_units(reading, payment, ctx.reg):
+        return True, None
+    units = uncovered_units(reading)
+    if len(units) != 5:
+        return False, None
+    actor, verb, amount, *tail = units
+    if (reference_from_unit(actor) != payment.entity_ref
+            or _bound(verb, "subject") is not actor or _bound(verb, "dobj") is not amount
+            or amount.features.get("value") != payment.value):
+        return False, None
+    recipient = payment_recipient(ctx, tail, (verb, amount))
+    return recipient is not None, recipient

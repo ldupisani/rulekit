@@ -83,7 +83,8 @@ def quantity_account(name, prerequisite):
 
     def register(function):
         @consumer(
-            name, account_descriptions=True, applicable=lambda store: any(r.kind in kinds for r in store.by_kind(BatchEvidence))
+            name, account_descriptions=True, batch_kinds=tuple(sorted(kinds)),
+            applicable=lambda store: any(r.kind in kinds for r in store.by_kind(BatchEvidence))
         )
         def solve_account(ctx):
             try:
@@ -94,3 +95,19 @@ def quantity_account(name, prerequisite):
         return solve_account
 
     return register
+
+
+def directed_difference(ctx, a: tuple[str, float], b: tuple[str, float], *, source: str):
+    """Order two resolved (label, amount) pairs by the question's polarity."""
+    from .totals import _sign
+
+    # The result is still the distance between these two labels. Direction
+    # constrains which observed ordering can support that distance.
+    sign = _sign(ctx.query.get("evidence_direction", ""), ctx.reg, strict=True)
+    if not sign or a[0] == b[0]:
+        return Answer("decline", None, "a directed comparison needs two distinct labels and a direction")
+    (left, high), (right, low) = (a, b) if sign > 0 else (b, a)
+    if high < low:
+        return Answer("decline", None, "the measured totals contradict the comparative direction")
+    diff = evaluate(f"{high} - {low}", {}, ctx.log, source=source)
+    return Answer("number", diff, f"{left!r} ({high:g}) minus {right!r} ({low:g})")
