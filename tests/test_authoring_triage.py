@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from rulekit.authoring.triage import triage_passage
 from rulekit.data.project import load_project
 
@@ -91,8 +93,32 @@ def test_triage_committed_passage(tmp_path: Path):
     report = triage_passage(project, "Maya has 4 apples. How many apples does Maya have?", expected_value=4)
     assert report["committed"] is True
     assert report["actual_value"] == 4
+    assert report["expected_match"] is True
     assert report["diagnosis_stage"] == "committed"
     assert len(report["stages"]) == 4
+
+
+def test_triage_compares_committed_answers_and_expected_declines(tmp_path: Path):
+    project = load_project(_build_triage_fixture(tmp_path))
+    text = "Maya has 4 apples. How many apples does Maya have?"
+    assert triage_passage(project, text)["expected_match"] is None
+    scoped = triage_passage(project, "Maya has 4 apples. How many apples does Maya have in the box?")
+    assert scoped["unmatched_question_units"] == ["in", "box"]
+    assert scoped["stages"][-1]["status"] == "warn"
+    for expected in ({"expected_value": 0}, {"expect_decline": True}):
+        result = triage_passage(project, text, **expected)
+        assert result["committed"] and result["actual_value"] == 4
+        assert result["expected_match"] is False
+        assert result["diagnosis_stage"] == "ask_or_consumer"
+        assert result["stages"][-1]["status"] == "fail"
+        assert not result["scaffold"]
+    with pytest.raises(ValueError, match="either"):
+        triage_passage(project, text, expected_value=4, expect_decline=True)
+    no_reader = "Maya has 4 apples. What is the total?"
+    assert triage_passage(project, no_reader, expected_value=4)["expected_match"] is False
+    control = triage_passage(project, no_reader, expect_decline=True)
+    assert control["expected_match"] is True
+    assert not control["scaffold"]
 
 
 def test_triage_stage1_unknown_word_lexicon_gap(tmp_path: Path):

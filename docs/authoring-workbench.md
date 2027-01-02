@@ -108,9 +108,11 @@ firewall-checked atomic save endpoints (`PUT /api/doc` or
 - **Passage Triage (“Why Did This Decline?”):** analyzes any passage across
   four ordered layers — **1. Lexicon**, **2. Categories & Frames**, **3. Premise
   Rules**, and **4. Ask & Consumer** — recommending category extensions before
-  new rules, ranking closest existing rules/templates, flagging dead facts with
-  zero querying [asks](glossary.md#premise-rule-and-ask-rule), and generating a
-  starter YAML scaffold plus `ask-coverage.yaml` stub. Declined verdicts in
+  new rules. It shows similar rules, potential readers and declared examples.
+  Enter an **Expected answer** or check **Expect a decline** to compare the
+  live outcome. Inspect words outside the selected ask match, since a consumer
+  may handle them separately. A missing reader can also produce a starter
+  YAML scaffold and an `ask-coverage.yaml` stub. Declined verdicts in
   **Analyze** link directly here via **Diagnose & Fix in Author →**.
 - **Dry-Run Ripple & Scoped Canary:** shadow-compiles staged patches or the
   active unsaved **YAML Editor** buffer (**Dry-Run Ripple** button) to report
@@ -139,6 +141,43 @@ Tests: [shadow & ripple](../tests/test_authoring_shadow_and_ripple.py),
 [passage triage](../tests/test_authoring_triage.py),
 [word card & overlays](../tests/test_authoring_card_and_overlay.py), and
 [API/MCP parity](../tests/test_authoring_mcp_and_api.py).
+
+## Explore patterns before changing a rule
+
+Start in **Explore → Patterns** or use the read-only MCP tools below.
+
+1. Find similar constructions with `explore_rule_clusters`,
+   `explore_similar_rules` or `explore_rule_motifs`. The score measures
+   grammar. The output label summarizes fact types and kinds or the ask
+   consumer. Use `explore_rule_alignment` to inspect the match, differences
+   outside the match and the extra forms a shared parent category would admit.
+2. Use `explore_symmetry_matrix` to find candidate gaps. A cell records a
+   structural cue, such as a tense-specific auxiliary. Check the actual
+   question and a negative control with `author_triage_passage`.
+3. Page through `explore_consolidation_targets` by passing `next_offset`
+   as `offset` until it is null. A rare emitter may support several asks.
+   `declared_asks` links examples to the rule as a whole. `potential_asks`
+   reflects the batch kind listed in consumer contracts. Some consumers
+   read evidence without declaring its kind.
+4. Run `explore_behavioral_overlap` on a premise rule or ask. This runs the
+   reader with and without that target, using one to five generated documents
+   and up to eight related examples from the project's `ask-coverage.yaml`.
+   Check `total_answer_checks` to see how many examples were available.
+   The probe compares facts including event roles and time, ignores producer
+   IDs and decision numbers, and checks answer values, scope and proof.
+   `changed` means a comparison found a difference. `inconclusive` means a
+   baseline or comparison was unavailable. `preserved` applies only to the
+   examples checked. Confirm downstream questions before retiring a rule.
+5. Preview two to eight rules of the same kind with
+   `author_draft_rule_template`. Check both `schema_valid` and
+   `expansion_matches`. The second check reloads the exported YAML and
+   compares each expanded variant with its original definition. Test
+   generation and answers again in the destination pack.
+
+For passage controls, pass either `expected_value` or `expect_decline: true`.
+Without an expectation, `expected_match` is null. A committed answer can
+still fail the expectation. Review `unmatched_question_units` alongside
+the selected ask and the proof.
 
 ## Edit YAML safely
 
@@ -432,7 +471,8 @@ uv run rulekit --project projects/curated mcp
 | `author_suggest_word_placement` | Recommend categories, [inflections](glossary.md#morphology-and-inflection), and quarantine/collision warnings for a word by analogy and example sentences. Read-only. |
 | `author_preview_word_addition` | Build a staged multi-file YAML patch for a word and evaluate it in an isolated shadow registry with delta lint, sanity specimens, and scoped canary. Read-only. |
 | `author_dry_run_ripple` | Shadow-compile arbitrary unsaved pack YAML overrides and report structural diffs, blast radius, conflicts, delta lint, 5-point rule readiness (including dead facts), and scoped canary results. Read-only. |
-| `author_triage_passage` | Run 4-stage passage triage across Lexicon, Categories & Frames, Premise Rules/Templates, and Ask & Consumer reachability with starter YAML scaffolds. Read-only. |
+| `author_triage_passage` | Compare an expected answer or decline, inspect question words outside the selected match and diagnose the four reading stages. Read-only. |
+| [Patterns tools](#explore-patterns-before-changing-a-rule) | Compare rules, inspect structural gaps, test removal and preview YAML templates. Read-only. |
 | `author_get_word_card` | Aggregate one word's cross-file lexicon entry, inflections, quarantine status, categories grouped by source file, selectional frames, compatibility tables, and rule exposure. Read-only. |
 | `author_list_palette` | Browse the curated Authoring Palette separating `entry` categories from `internal` disambiguation/plumbing categories. Read-only. |
 | `author_preview_overlay_pack` | Preview the files and `project.yaml` snippet for a project-local overlay pack without writing to disk. Read-only. |

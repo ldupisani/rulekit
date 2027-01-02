@@ -652,6 +652,7 @@ class _ExploreConsolidationInput(BaseModel):
     min_similarity: float = Field(default=0.75, ge=0.58, le=1.0)
     query: str = Field(default="", max_length=256)
     limit: int = Field(default=40, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
 
 
 class _AuthorDraftTemplateInput(BaseModel):
@@ -722,6 +723,7 @@ class _AuthorTriagePassageInput(BaseModel):
 
     text: str = Field(min_length=1, max_length=4000)
     expected_value: str | int | float | None = None
+    expect_decline: bool = False
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
@@ -1116,7 +1118,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
     _ToolSpec(
         name="author_triage_passage",
         description=(
-            "Run 4-stage passage triage ('Why Did This Decline?') across Lexicon, Categories & "
+            "Check expected_value or expect_decline and words outside the ask match. Triage Lexicon, Categories & "
             "Frames, Premise Rule/Template Recommender, and Ask & Consumer reachability, returning "
             "actionable starter YAML scaffolds. Read-only."
         ),
@@ -1125,6 +1127,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
             wb.project,
             b.text,
             expected_value=b.expected_value,
+            expect_decline=b.expect_decline,
             reference_year=b.reference_year,
         ),
         read_only=True,
@@ -1202,8 +1205,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
         name="explore_rule_alignment",
         description=(
             "Compute a token-by-token alignment diff between two premise rules or two asks, "
-            "annotating exact matches, category LCA bridges, antonym pairs, literal-to-category "
-            "upgrades, optional gaps, and an abstraction hint."
+            "showing normalized matches, optional gaps, antonym pairs, additional forms admitted "
+            "by a common ancestor and differences outside the match in contract_differences."
         ),
         input_model=_ExploreRuleAlignmentInput,
         handler=lambda wb, b: align_rules(wb.project, b.rule_a, b.rule_b),
@@ -1213,9 +1216,9 @@ TOOLS: tuple[_ToolSpec, ...] = (
     _ToolSpec(
         name="explore_behavioral_overlap",
         description=(
-            "On-demand behavioral cross-firing probe: generate 1..5 strict specimens for a rule "
-            "or ask, run the ordinary reader and control removal, and report co-firing rules "
-            "(including fold), redundancy warnings, and 1-slot near-miss absorption candidates."
+            "Compare 1..5 generated documents and up to eight authored examples with and without "
+            "a premise rule or ask. Review changed evidence, answers, co-firing and near misses. "
+            "Preserved applies only to tested samples. Inconclusive means some checks could not run."
         ),
         input_model=_ExploreBehavioralOverlapInput,
         handler=lambda wb, b: probe_behavioral_overlap(
@@ -1269,8 +1272,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
         name="explore_symmetry_matrix",
         description=(
             "Build a Construction x Capability/Symmetry matrix (axis='dimension', 'polarity', or "
-            "'ask_axes') highlighting empty gap cells that expose missing capabilities or "
-            "parent-category / polarity-generalization opportunities."
+            "'ask_axes'). Cells show structural cues. Verify possible gaps with passage triage."
         ),
         input_model=_ExploreSymmetryMatrixInput,
         handler=lambda wb, b: build_symmetry_matrix(
@@ -1285,12 +1287,13 @@ TOOLS: tuple[_ToolSpec, ...] = (
     _ToolSpec(
         name="explore_consolidation_targets",
         description=(
-            "Rank bespoke low-reuse batch_evidence rules whose grammar closely aligns with "
-            "canonical fact rules (Quantity/Relation/Price/Rate) or another domain's rules."
+            "Page through similar premise rules with few emitters for a batch evidence kind. "
+            "Distinguish declared ask examples from possible consumer reach. Follow next_offset."
         ),
         input_model=_ExploreConsolidationInput,
         handler=lambda wb, b: find_consolidation_targets(
             wb.project,
+            offset=b.offset,
             min_similarity=b.min_similarity,
             query=b.query,
             limit=b.limit,
@@ -1301,9 +1304,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
     _ToolSpec(
         name="author_draft_rule_template",
         description=(
-            "Synthesize a schema-validated rulekit/rules@1 templates:+variants: YAML preview "
-            "(or single-rule LCA/polarity unification note) for 2..8 structurally similar rules "
-            "or asks. Read-only."
+            "Draft a read-only YAML template for 2..8 distinct premise rules or asks. Check schema_valid "
+            "and expansion_matches, review variant fields, then test generation and answers separately."
         ),
         input_model=_AuthorDraftTemplateInput,
         handler=lambda wb, b: draft_template_abstraction(wb.project, b.rule_ids),

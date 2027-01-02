@@ -474,6 +474,9 @@ def test_find_rule_clusters_filters_and_pagination(tmp_path: Path):
     assert cl_hide["total_clusters"] >= 1
     all_members_hide = {m["id"] for c in cl_hide["clusters"] for m in c["members"]}
     assert "sim/inflow-change" in all_members_hide
+    assert 0 < cl_hide["pairs_in_clusters"] <= cl_hide["total_pairs_matched"]
+    empty = find_rule_clusters(proj, query="unrelated-rule-query")
+    assert empty["pairs_in_clusters"] == 0
 
     cl_cross = find_rule_clusters(proj, kind="premise", cross_file_only=True, min_similarity=0.75)
     assert cl_cross["total_clusters"] >= 1
@@ -571,6 +574,8 @@ def test_draft_template_abstraction_schema_valid_and_shadow_compiles(tmp_path: P
     assert draft_p["schema_valid"] is True
     assert draft_p["validation_error"] is None
     assert draft_p["strategy"] == "single_rule_unification"
+    with pytest.raises(ValueError, match="distinct"):
+        draft_template_abstraction(proj, ["sim/inflow-change"] * 2)
     parsed_p = YAML(typ="safe").load(draft_p["yaml"])
     RulesDoc.model_validate(parsed_p)
 
@@ -618,3 +623,135 @@ def test_curated_project_similarity_smoke():
 
     con = find_consolidation_targets(proj, min_similarity=0.80, limit=5)
     assert con["total_targets"] > 0
+
+
+@pytest.mark.parametrize(("ids", "fields"), [
+    (["arithmetic/dated-transfer-audience", "arithmetic/dated-transfer-counts"],
+     {"consumes", "emits", "match"}),
+    (["ask/total-payments", "ask/total-repayments"], {"generation", "match"}),
+    (["ask/scheduled-activity-duration-measured-period",
+      "ask/scheduled-activity-duration-measured-period-hyphenated"], {"generation", "match"}),
+    (["arithmetic/acquired-batch-classification", "arithmetic/reported-continuing-classification"],
+     {"where", "generation_where_examples"}),
+    (["arithmetic/transfer-prepositional", "arithmetic/transfer-ditransitive"], {"match"}),
+])
+def test_draft_expands_to_full_original_contracts(ids, fields):
+    project = load_project(_CURATED_ROOT)
+    draft = draft_template_abstraction(project, ids)
+    assert draft["schema_valid"], draft["validation_error"]
+    assert draft["expansion_matches"], draft["expansion_differences"]
+    assert fields <= set(draft["variant_fields"])
+    doc = RulesDoc.model_validate(YAML(typ="safe").load(draft["yaml"]))
+    expanded = [*doc.compiled_rules, *doc.compiled_asks]
+    assert [rule.id for rule in expanded] == ids
+    original = {r.id: r for r in (*project.registry.rules, *project.registry.asks) if r.id in ids}
+    for rule in expanded:
+        assert rule.model_dump(warnings=False) == original[rule.id].model_dump(warnings=False)
+
+
+def test_parent_expansion_and_differing_guards_are_visible_even_at_high_similarity():
+    project = load_project(_CURATED_ROOT)
+    ids = ["ask/total-payments", "ask/total-repayments"]
+    alignment = align_rules(project, *ids)
+    assert alignment["same_semantic"]
+    assert "generation" in alignment["contract_differences"]
+    assert alignment["lca_bridges"][0]["additional_member_count"] > 0
+    assert draft_template_abstraction(project, ids)["strategy"] == "yaml_template"
+    assert "where" in align_rules(
+        project, "arithmetic/acquired-batch-classification", "arithmetic/reported-continuing-classification",
+    )["contract_differences"]
+
+
+def test_probe_preserves_context_and_detects_loss_of_downstream_answers():
+    project = load_project(_CURATED_ROOT)
+    dated = probe_behavioral_overlap(project, "arithmetic/dated-transfer-counts", samples=1)
+    assert dated["status"] == "changed"
+    assert not dated["redundancy_warning"]
+    assert {"Quantity.time", "provenance.attribution"} <= set(dated["specimens"][0]["changes"])
+    assert "provenance.attribution.recipient_count" in dated["specimens"][0]["changes"]
+    checks = dated["answer_checks"]
+    assert any(c["before"] is not None and c["after"] is None and c["status"] == "changed" for c in checks)
+    assert any(c["before"] is None and c["after"] is None and c["status"] == "preserved" for c in checks)
+
+    for rid in ("ask/total-repayments", "arithmetic/acquired-batch-classification"):
+        probe = probe_behavioral_overlap(project, rid, samples=1)
+        assert probe["samples_compared"] == 1
+        specimen = probe["specimens"][0]
+        assert specimen["status"] == "changed"
+        assert ". " in specimen["text"]
+        if probe["kind"] == "ask":
+            assert specimen["before"] is not None and specimen["after"] is None
+
+
+def test_probe_inconclusive_when_generation_or_coverage_is_unavailable(tmp_path, monkeypatch):
+    from rulekit.generation.sample import GenerationError
+
+    project = _build_similarity_fixture(tmp_path)
+    (project.root / "ask-coverage.yaml").write_text("bad: [", encoding="utf-8")
+    error = probe_behavioral_overlap(project, "sim/inflow-duplicate", samples=1)
+    assert error["coverage_error"]
+    assert error["status"] == "inconclusive"
+    assert not error["redundancy_warning"]
+
+    (project.root / "ask-coverage.yaml").write_text(
+        "format: rulekit/ask-coverage@1\ntargets: {}\nunverified: {}\n", encoding="utf-8",
+    )
+
+    def unavailable(*args, **kwargs):
+        raise GenerationError("No clean specimens")
+
+    monkeypatch.setattr("rulekit.authoring.similarity.generate_specimen", unavailable)
+    failed = probe_behavioral_overlap(project, "sim/inflow-change", samples=2)
+    assert not failed["coverage_error"]
+    assert failed["samples_generated"] == failed["samples_compared"] == 0
+    assert failed["status"] == "inconclusive" and not failed["redundancy_warning"]
+    assert all(row["error"] == "No clean specimens" for row in failed["specimens"])
+
+
+def test_evidence_changes_compare_whole_facts_and_multiplicity():
+    from dataclasses import replace
+
+    from rulekit.authoring.pattern_probes import evidence_changes
+    from rulekit.kernel.model import Provenance, Quantity
+
+    first = Quantity(Provenance("one", 0), "actor", "unit", 1, time="earlier")
+    second = replace(first, time="later", value=2)
+    other_source = replace(first, provenance=Provenance("two", 0, decision_seq=7))
+    assert not evidence_changes([first, second], [second, other_source])
+    assert evidence_changes([first, first], [first])
+    assert evidence_changes([first], [first, second])
+    swapped = [replace(first, value=2), replace(second, value=1)]
+    assert evidence_changes([first, second], swapped) == ["fact associations"]
+
+
+def test_symmetry_includes_auxiliary_gates_and_polarity_query_by_ask_id():
+    project = load_project(_CURATED_ROOT)
+    rows = build_symmetry_matrix(project, axis="ask_axes", query="liability-remainder")["rows"]
+    cells = next(r["cells"] for r in rows if r["row_label"] == "liability-remainder")
+    for key, rid in [("past_tense", "ask/credit-used"), ("present_tense", "ask/credit-limit")]:
+        assert any(r["id"] == rid and r["signals"] for r in cells[key]["rules"])
+    assert build_symmetry_matrix(project, axis="polarity", query="partition-class-difference")["rows"]
+
+
+def test_consolidation_pages_and_declared_reach():
+    project = load_project(_CURATED_ROOT)
+    first = find_consolidation_targets(project, limit=1)
+    second = find_consolidation_targets(project, offset=first["next_offset"], limit=1)
+    assert first["targets"] + second["targets"] == find_consolidation_targets(project, limit=2)["targets"]
+    dated = find_consolidation_targets(project, query="dated-transfer-audience")
+    target = next(t for t in dated["targets"] if t["rule_id"] == "arithmetic/dated-transfer-audience")
+    assert "ask/stated-transfer-recipient-count" in target["declared_asks"]
+    assert "potential_asks" in target
+
+
+def test_triage_distinguishes_declared_examples_from_consumer_metadata():
+    from rulekit.authoring import triage_passage
+
+    result = triage_passage(
+        load_project(_CURATED_ROOT),
+        "Nora sold pens to 8 teachers in March. How many teachers did Nora sell pens to in March?",
+        expected_value=8,
+    )
+    assert result["expected_match"]
+    assert any(result["matched_ask"] in f["declared_asks"] for f in result["emitted_facts"])
+    assert not result["dead_facts"]

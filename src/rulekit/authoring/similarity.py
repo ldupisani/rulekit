@@ -10,17 +10,21 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal
 
 from ..data.project import Project
 from ..data.registry import Registry
-from ..data.schemas import AskRule, MatchToken, PatternRule, RulesDoc
+from ..data.schemas import AskRule, MatchToken, PatternRule
 from ..generation.analysis_diagnostics import diagnose_near_misses
-from ..generation.ask_generation import generate_ask_scenario
-from ..generation.sample import GenerationError, generate_candidate
+from ..generation.sample import GenerationError
 from ..kernel.engine import solve
+from ..kernel.temporal import PAST, PRESENT, factual_perspective, logic_perspective
+from .evidence_usage import declared_asks, fact_reachability_index
+from .pattern_drafts import rule_body, template_preview, variant_fields
+from .pattern_probes import answer_change, coverage_checks, evidence_changes, generate_specimen
 
 SimilarityBucket = Literal[
     "merge_template",
@@ -235,6 +239,11 @@ class _RuleEntry:
     source_line: int | None
     template_key: tuple[Path, str] | None
     description: str
+
+    @cached_property
+    def contract(self) -> dict:
+        return {key: value for key, value in rule_body(self.rule).items()
+                if key not in {"description", "match"}}
 
 
 def _semantic_info(rule: PatternRule | AskRule) -> tuple[tuple[Any, ...], str]:
@@ -719,13 +728,13 @@ def _build_abstraction_hint(
         lca = br.get("lca_category") or "shared parent"
         return (
             f"Antonym category pair '{br['cat_a']}' ↔ '{br['cat_b']}' "
-            f"(LCA '{lca}', {br['lca_hops']} hops) — candidate for polarity-driven unification."
+            f"(LCA '{lca}', {br['lca_hops']} hops) — check how each polarity changes the reading."
         )
     if lit_upgrades:
         u = lit_upgrades[0]
         return (
             f"Literal '{u['literal']}' aligns to category '{u['category']}' — "
-            "consider replacing the hardcoded literal with the category."
+            "check which additional forms the category would admit."
         )
     if len(lca_bridges) in (1, 2) and similarity >= 0.78:
         br = lca_bridges[0]
@@ -733,7 +742,7 @@ def _build_abstraction_hint(
         if same_sem:
             return (
                 f"Differs in {len(lca_bridges)} slot(s): '{br['cat_a']}' ↔ '{br['cat_b']}' "
-                f"(LCA '{lca}', {br['lca_hops']} hops) — candidate to unify or extract a template."
+                f"(LCA '{lca}', {br['lca_hops']} hops) — compare the two category gates before sharing."
             )
         return (
             f"Cross-domain twin differing at '{br['cat_a']}' ↔ '{br['cat_b']}' "
@@ -746,7 +755,7 @@ def _build_abstraction_hint(
             "check optional-group folding or shadowing."
         )
     if same_sem and similarity >= 0.78:
-        return "High structural overlap with identical semantic target — strong YAML template candidate."
+        return "Similar grammar and output type. Compare guards, bindings and generation before sharing."
     if not same_sem and similarity >= 0.78:
         return (
             f"Shared grammatical construction emitting different targets "
@@ -828,6 +837,7 @@ def find_similar_rules(
             "containment_b_in_a": aln["containment_b_in_a"],
             "same_semantic": same_sem,
             "semantic": other.semantic_label,
+            "contract_differences": variant_fields([entry.contract, other.contract]),
             "declared_template_sibling": aln["declared_template_sibling"],
             "template_name": aln["template_name"],
             "cross_file": aln["cross_file"],
@@ -870,6 +880,19 @@ def align_rules(project: Project, rule_id_a: str, rule_id_b: str) -> dict[str, A
         raise ValueError(f"Cannot align a {ea.kind} ({rule_id_a}) against a {eb.kind} ({rule_id_b}).")
     aln = idx.align_entries(ea, eb, include_cells=True)
     aln["bucket"] = _classify_pair(ea, eb, aln, threshold=0.72)
+    aln["contract_differences"] = variant_fields([ea.contract, eb.contract])
+    for bridge in aln["lca_bridges"]:
+        if parent := bridge.get("lca_category"):
+            extra = idx._members(parent) - idx._members(bridge["cat_a"]) - idx._members(bridge["cat_b"])
+            bridge["additional_member_count"] = len(extra)
+            bridge["additional_member_examples"] = sorted(extra)[:5]
+    if aln["contract_differences"]:
+        aln["abstraction_hint"] = (
+            "Compare the differing rule fields before sharing this construction: "
+            + ", ".join(aln["contract_differences"]) + "."
+        )
+    if any(b.get("additional_member_count") for b in aln["lca_bridges"]):
+        aln["abstraction_hint"] += " The parent includes additional forms. Retain the individual gates."
     aln["source_a"] = _source_json(project, ea.id, ea.kind)
     aln["source_b"] = _source_json(project, eb.id, eb.kind)
     aln["description_a"] = ea.description
@@ -916,6 +939,7 @@ def find_rule_clusters(
 
     assigned: set[str] = set()
     clusters: list[dict[str, Any]] = []
+    clustered_pairs = 0
 
     for seed_pair in filtered:
         ra, rb = seed_pair["rule_a"], seed_pair["rule_b"]
@@ -959,8 +983,7 @@ def find_rule_clusters(
         files = sorted({e.source_path for e in member_entries if e.source_path})
         sems = sorted({e.semantic_label for e in member_entries})
         dominant_bucket = Counter(e["bucket"] for e in internal_edges).most_common(1)[0][0] if internal_edges else seed_pair["bucket"]
-        # Pick medoid as representative skeleton
-        rep = member_entries[0]
+        rep = idx.entries[ra]
         if q:
             haystack = " ".join([
                 *(e.id for e in member_entries),
@@ -971,6 +994,7 @@ def find_rule_clusters(
             if q not in haystack:
                 continue
 
+        clustered_pairs += len(internal_edges)
         clusters.append({
             "cluster_id": f"{kind}-cl-{len(clusters) + 1}",
             "kind": kind,
@@ -980,6 +1004,7 @@ def find_rule_clusters(
             "cross_file": len(files) > 1,
             "files": files,
             "semantics": sems,
+            "contract_differences": variant_fields([e.contract for e in member_entries]),
             "shared_skeleton": " ".join(rep.coarse_req),
             "top_hint": seed_pair["abstraction_hint"],
             "members": [
@@ -1011,6 +1036,7 @@ def find_rule_clusters(
         "kind": kind,
         "total_clusters": total,
         "total_pairs_matched": len(filtered),
+        "pairs_in_clusters": clustered_pairs,
         "offset": offset,
         "limit": limit,
         "clusters": page,
@@ -1198,6 +1224,41 @@ def _token_dimension(nt: _NormToken, reg: Registry, dim_cats: frozenset[str]) ->
     return None
 
 
+def _tense_signals(entry: _RuleEntry, idx: _SimilarityIndex) -> dict[str, list[str]]:
+    """Identify structural cues, including category-bound auxiliaries and copulas."""
+    signals = {PAST: [], PRESENT: []}
+    for token in entry.tokens:
+        t = token.token
+        if t.simple_tense:
+            for tense in signals:
+                if t.simple_tense in (tense, "either"):
+                    signals[tense].append(f"simple_tense={t.simple_tense}")
+            continue
+        if t.bare_form or t.present_participle or t.past_participle:
+            continue
+        if t.lit is not None:
+            forms = t.lit_options
+        elif t.cat and (token.root_sense in {"verb", "auxiliary", "modal"} or t.finite_form):
+            forms = idx._members(t.cat)
+        else:
+            continue
+        found = set()
+        for form in forms:
+            tense = factual_perspective(form, idx.reg)
+            if tense is None and (t.finite_form or t.singular_finite):
+                tense = logic_perspective(form, idx.reg, singular=t.singular_finite)
+            if tense in signals and tense not in found:
+                signals[tense].append(t.cat or form)
+                found.add(tense)
+                if len(found) == 2:
+                    break
+    # An isolated participle is only a surface cue. A finite auxiliary
+    # takes precedence (for example, a present perfect construction).
+    if not any(signals.values()) and any(nt.token.past_participle for nt in entry.tokens):
+        signals[PAST].append("past_participle (form only)")
+    return signals
+
+
 def build_symmetry_matrix(
     project: Project,
     *,
@@ -1262,8 +1323,8 @@ def build_symmetry_matrix(
                     "hint": (
                         f"{len(items)} rule(s) cover {c}."
                         if items else
-                        f"Missing {c} analogue ({len(covered_dims)} sibling dimensions covered) — "
-                        "either add support or generalize to a shared measure category."
+                        f"No {c} cue in this group of {len(covered_dims)} dimensions. "
+                        "Test an analogous question before extending a category."
                     ),
                 }
             rows.append({
@@ -1336,7 +1397,10 @@ def build_symmetry_matrix(
         rows = []
         for row_key, pole_map in row_cells.items():
             pos_c, neg_c = row_meta[row_key]
-            if q and q not in row_key.casefold() and q not in pos_c.casefold() and q not in neg_c.casefold():
+            if q and q not in row_key.casefold() and not any(
+                q in item["id"].casefold() or q in item["semantic"].casefold()
+                for items in pole_map.values() for item in items
+            ):
                 continue
             has_pos = bool(pole_map.get("positive"))
             has_neg = bool(pole_map.get("negative"))
@@ -1349,7 +1413,7 @@ def build_symmetry_matrix(
                     "hint": (
                         f"Covers '{pos_c}'."
                         if has_pos else
-                        f"One-sided construction: '{neg_c}' exists without a '{pos_c}' counterpart (or unified parent + sign(verb))."
+                        f"No '{pos_c}' gate in this group. Check for a shared parent or an alternate form."
                     ),
                 },
                 "negative": {
@@ -1360,7 +1424,7 @@ def build_symmetry_matrix(
                     "hint": (
                         f"Covers '{neg_c}'."
                         if has_neg else
-                        f"One-sided construction: '{pos_c}' exists without a '{neg_c}' counterpart (or unified parent + sign(verb))."
+                        f"No '{neg_c}' gate in this group. Check for a shared parent or an alternate form."
                     ),
                 },
             }
@@ -1412,8 +1476,10 @@ def build_symmetry_matrix(
             }
             has_named = any(nt.root_sense in {"name", "entity"} for nt in e.tokens)
             has_pron = any(nt.root_sense == "pronoun" for nt in e.tokens)
-            has_past = any("tense:past" in nt.flags or "vform:pp" in nt.flags for nt in e.tokens)
-            has_pres = any("tense:present" in nt.flags or "vform:fin" in nt.flags for nt in e.tokens)
+            signals = _tense_signals(e, idx)
+            for tense, cues in signals.items():
+                if cues:
+                    axis_map[f"{tense}_tense"].append({**item, "signals": cues})
             has_unit = any(_token_dimension(nt, reg, dim_cats) is not None for nt in e.tokens)
             has_contracted = any(
                 nt.kind == "role" and (role_def := reg.grammatical_roles.get(nt.token.role or "")) is not None
@@ -1430,8 +1496,6 @@ def build_symmetry_matrix(
             for flag, col in (
                 (has_named, "named_actor"),
                 (has_pron, "pronoun_actor"),
-                (has_past, "past_tense"),
-                (has_pres, "present_tense"),
                 (has_unit, "explicit_unit"),
                 (has_contracted, "contracted"),
                 (has_cond, "conditional"),
@@ -1444,9 +1508,9 @@ def build_symmetry_matrix(
                 "count": len(axis_map[c]),
                 "rules": axis_map[c][:8],
                 "hint": (
-                    f"{len(axis_map[c])} ask(s) for '{consumer}' cover {c}."
+                    f"{len(axis_map[c])} ask(s) have a structural cue for {c}."
                     if axis_map[c] else
-                    f"No ask for '{consumer}' currently covers {c}."
+                    f"No structural cue for {c} was found. Verify with a question before adding a rule."
                 ),
             }
             for c in columns
@@ -1473,8 +1537,11 @@ def find_consolidation_targets(
     min_similarity: float = 0.75,
     query: str = "",
     limit: int = 40,
+    offset: int = 0,
 ) -> dict[str, Any]:
-    """Rank bespoke low-reuse batch_evidence rules whose grammar closely matches canonical or sibling rules."""
+    """Rank rare emitters and distinguish declared uses from possible consumer reach."""
+    if offset < 0 or limit < 1:
+        raise ValueError("Expected a nonnegative offset and positive limit.")
     idx = _get_index(project)
     q = query.strip().casefold()
 
@@ -1499,7 +1566,8 @@ def find_consolidation_targets(
         bes = [fk for fn, fk in e.semantic_target if fn == "batch_evidence" and fk]
         if not bes:
             continue
-        min_reuse = min(be_counts[fk] for fk in bes)
+        kind = min(bes, key=be_counts.__getitem__)
+        min_reuse = be_counts[kind]
         if min_reuse > 2:
             continue
         matches = best_by_rule.get(e.id, [])
@@ -1519,7 +1587,7 @@ def find_consolidation_targets(
             continue
         targets.append({
             "rule_id": e.id,
-            "batch_evidence_kind": bes[0],
+            "batch_evidence_kind": kind,
             "kind_rule_count": min_reuse,
             "file": e.source_path,
             "line": e.source_line,
@@ -1538,11 +1606,21 @@ def find_consolidation_targets(
         })
 
     targets.sort(key=lambda t: (-int(t["matches_canonical"]), t["kind_rule_count"], -t["top_match"]["similarity"], t["rule_id"]))
+    page = targets[offset:offset + limit]
+    reachable = fact_reachability_index(project.registry)
+    declared, error = declared_asks(project)
+    for item in page:
+        item["declared_asks"] = declared.get(item["rule_id"], [])
+        item["potential_asks"] = reachable.get(f"batch:{item['batch_evidence_kind']}", [])
     return {
         "single_rule_batch_kinds": sum(1 for v in be_counts.values() if v == 1),
         "total_batch_kinds": len(be_counts),
         "total_targets": len(targets),
-        "targets": targets[:limit],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if offset + limit < len(targets) else None,
+        "coverage_error": error,
+        "targets": page,
     }
 
 
@@ -1565,31 +1643,29 @@ def probe_behavioral_overlap(
     specimens: list[dict[str, Any]] = []
     redundant_count = 0
 
-    reduced_reg = reg.without_rule(rule_id) if entry.kind == "premise" else None
-
+    premise = entry.kind == "premise"
+    reduced_reg = reg.without_rule(rule_id) if premise else reg.without_ask(rule_id)
+    checks, total_checks, coverage_error = coverage_checks(project, entry, reduced_reg)
     for seed in range(bounded):
         try:
-            if entry.kind == "premise":
-                cand = generate_candidate(project, rule_id=rule_id, seed=seed, generation_mode="strict")
-                text = cand.sentence
-            else:
-                scen = generate_ask_scenario(project, ask_id=rule_id, seed=seed, scenario_mode="ask_only")
-                text = scen.question
+            text, sentence_index, options, clean = generate_specimen(project, entry, seed)
         except GenerationError as exc:
-            specimens.append({"seed": seed, "error": str(exc)})
+            specimens.append({"seed": seed, "error": str(exc), "status": "inconclusive"})
             continue
 
-        result = solve(text, reg)
+        result = solve(text, reg, retain_ask=True, **options)
+        control = solve(text, reduced_reg, retain_ask=True, **options)
+        if not premise and result.question:
+            sentence_index = result.question.sentence_index
         matched_rules = sorted({
             hit.match.rule.id
-            for hits in result.document.rule_results.values()
-            for hit in hits
+            for hit in result.document.rule_results.get(sentence_index, ())
             if hit.match.rule.id != rule_id
         })
         fact_sources = sorted({
             f.provenance.source
             for f in result.store.facts
-            if f.provenance.source and f.provenance.source != rule_id
+            if f.provenance.sentence == sentence_index and f.provenance.source != rule_id
         })
         for r in matched_rules:
             co_firing[r] += 1
@@ -1597,33 +1673,27 @@ def probe_behavioral_overlap(
             if src == "fold":
                 co_firing["fold"] += 1
 
-        # Redundancy check for premise rules: does removing rule_id lose ANY surviving fact?
-        # Comparing full surviving fact sets (ignoring provenance) catches both exact duplicates
-        # shadowed/deduplicated by an earlier rule AND facts already produced by fold or another rule.
-        redundant = False
-        if reduced_reg is not None:
-            def _fact_sig(f: Any) -> tuple[Any, ...]:
-                return (
-                    type(f).__name__,
-                    getattr(f, "kind", ""),
-                    getattr(f, "entity", ""),
-                    getattr(f, "measure", ""),
-                    getattr(f, "value", None),
-                    getattr(f, "verb", ""),
-                    getattr(f, "container", ""),
-                )
-
-            orig_all_sigs = [_fact_sig(f) for f in result.store.facts]
-            if orig_all_sigs:
-                ctrl = solve(text, reduced_reg)
-                ctrl_all_sigs = {_fact_sig(f) for f in ctrl.store.facts}
-                if all(sig in ctrl_all_sigs for sig in orig_all_sigs):
-                    redundant = True
-                    redundant_count += 1
+        changes = evidence_changes(result.store.facts, control.store.facts)
+        reason = None
+        if premise:
+            if not clean:
+                reason = "The target reading was incomplete."
+            elif not any(f.provenance.sentence == sentence_index for f in result.store.facts):
+                reason = "No evidence was emitted for the target sentence."
+        else:
+            chosen = result.matched_ask(reg)
+            if not chosen or chosen[0].id != rule_id:
+                reason = "The original reader chose a different ask or none."
+            elif not result.answer.committed:
+                reason = "The original question produced no answer to compare."
+            changes.extend(answer_change(result, control, reg, reduced_reg))
+        status = "inconclusive" if reason else ("changed" if changes else "preserved")
+        redundant = status == "preserved"
+        redundant_count += int(redundant)
 
         # 1-slot / guard near-misses via existing near-miss diagnostics
         try:
-            nm_list = diagnose_near_misses(project, text, sentence_index=0, limit=8)
+            nm_list = diagnose_near_misses(project, text, sentence_index=sentence_index, limit=8)
             for item in nm_list:
                 nm_id = item.get("rule_id")
                 if not nm_id or nm_id == rule_id or nm_id in matched_rules:
@@ -1648,17 +1718,32 @@ def probe_behavioral_overlap(
             "text": text,
             "co_firing_rules": matched_rules,
             "other_fact_sources": fact_sources,
+            "status": status,
+            "changes": changes,
+            "reason": reason,
+            "before": result.value,
+            "after": control.value,
             "redundant_without_rule": redundant,
         })
 
     successful = [s for s in specimens if "text" in s]
+    statuses = {s["status"] for s in specimens + checks}
+    if coverage_error:
+        statuses.add("inconclusive")
+    status = ("changed" if "changed" in statuses else
+              "inconclusive" if "inconclusive" in statuses else "preserved")
     return {
+        "status": status,
+        "answer_checks": checks,
+        "total_answer_checks": total_checks,
+        "coverage_error": coverage_error,
+        "samples_compared": sum(s["status"] != "inconclusive" for s in specimens),
         "rule_id": rule_id,
         "kind": entry.kind,
         "samples_requested": bounded,
         "samples_generated": len(successful),
         "redundant_samples": redundant_count,
-        "redundancy_warning": bool(successful and redundant_count == len(successful)),
+        "redundancy_warning": status == "preserved",
         "co_firing": [
             {
                 "rule_id": rid,
@@ -1672,187 +1757,58 @@ def probe_behavioral_overlap(
     }
 
 
-def _dump_token_yaml(tok: MatchToken) -> dict[str, Any]:
-    return tok.model_dump(exclude_defaults=True)
-
-
 def draft_template_abstraction(project: Project, rule_ids: list[str]) -> dict[str, Any]:
-    """Synthesize a validated YAML template + variants preview (or single-rule LCA unification) for 2..8 rules."""
-    if len(rule_ids) < 2 or len(rule_ids) > 8:
-        raise ValueError("Provide between 2 and 8 rule IDs to draft a template abstraction.")
+    """Preview variant-preserving YAML and check its expanded rules against the originals."""
+    if not 2 <= len(rule_ids) <= 8 or len(set(rule_ids)) != len(rule_ids):
+        raise ValueError("Provide between 2 and 8 distinct rule IDs to draft a template abstraction.")
     idx = _get_index(project)
-    entries: list[_RuleEntry] = []
+    entries = []
     for rid in rule_ids:
-        e = idx.entries.get(rid)
-        if e is None:
+        if rid not in idx.entries:
             raise KeyError(f"Unknown rule or ask: {rid}")
-        entries.append(e)
-    kinds = {e.kind for e in entries}
-    if len(kinds) != 1:
+        entries.append(idx.entries[rid])
+    if len({e.kind for e in entries}) != 1:
         raise ValueError("All selected rules must have the same kind (all premises or all asks).")
-    kind = entries[0].kind
 
-    # Align every member to the first rule (pivot)
-    pivot = entries[0]
-    alignments = [idx.align_entries(pivot, other, include_cells=True) for other in entries[1:]]
-
-    # Check if all pairs are single-slot close-LCA or lit->cat on equal-length rules with same semantic target
-    same_sem_all = len({e.semantic_target for e in entries}) == 1
-    can_single_unify = False
-    unify_notes: list[str] = []
-    if same_sem_all and len(entries) == 2:
-        aln0 = alignments[0]
-        diffs = [c for c in aln0["cells"] if c["kind"] != "exact"]
-        if len(diffs) == 1 and diffs[0]["kind"] in {"lca_bridge", "lit_to_cat"}:
-            c = diffs[0]
-            if c["kind"] == "lit_to_cat":
-                can_single_unify = True
-                unify_notes.append(
-                    f"Single-rule unification possible: replace literal '{c['literal']}' with category '{c['category']}'."
-                )
-            elif c.get("lca_category") and c.get("lca_hops", 99) <= 4:
-                can_single_unify = True
-                extra = " (antonym pair — use sign(slot) polarity)" if c.get("is_antonym_pair") else ""
-                unify_notes.append(
-                    f"Single-rule unification possible: generalize '{c['a']['cat']}' & '{c['b']['cat']}' "
-                    f"to shared category '{c['lca_category']}'{extra}."
-                )
-
-    # Build a clean rulekit/rules@1 templates: + variants: YAML preview
-    from io import StringIO
-    from ruamel.yaml import YAML
-
-    base_name = pivot.id.split("/", 1)[-1]
-    tmpl_name = f"{base_name}-template"
-    seq_key = "question" if kind == "ask" else "sentence"
-
-    # Identify per-pivot-token slots that vary across any alignment
-    varying_positions: set[int] = set()
-    has_insertions = False
-    for aln in alignments:
-        p_idx = 0
-        for cell in aln["cells"]:
-            if cell["a"] is None:
-                has_insertions = True
-                continue
-            if cell["kind"] != "exact":
-                varying_positions.add(p_idx)
-            p_idx += 1
-
-    params: dict[str, Any] = {"description": ""} if kind == "premise" else {}
-    template_seq: list[Any] = []
-    param_by_pos: dict[int, str] = {}
-
-    if has_insertions or len(varying_positions) > 4:
-        # Parameterize the full match sequence differences cleanly via prefix/body parameter
-        params["match_tokens"] = []
-        template_seq = [{"parameter": "match_tokens"}]
-        variants_list = []
-        for e in entries:
-            raw_seq = _primary_sequence(e.rule) or []
-            args_dict: dict[str, Any] = {
-                "match_tokens": [_dump_token_yaml(t) for t in raw_seq],
-            }
-            if kind == "premise":
-                args_dict["description"] = e.description or f"Variant {e.id}"
-            variants_list.append({
-                "id": e.id,
-                "template": tmpl_name,
-                "arguments": args_dict,
-            })
-    else:
-        raw_pivot = _primary_sequence(pivot.rule) or []
-        # Map flat non-punct pivot index -> MatchToken
-        for pos, nt in enumerate(pivot.tokens):
-            if pos in varying_positions:
-                pname = f"slot_{pos + 1}_token"
-                param_by_pos[pos] = pname
-                params[pname] = _dump_token_yaml(nt.token)
-                template_seq.append({"parameter": pname})
-            else:
-                template_seq.append(_dump_token_yaml(nt.token))
-        # Preserve trailing terminal punctuation if present on pivot
-        if raw_pivot and _is_punct_literal(raw_pivot[-1]):
-            template_seq.append(_dump_token_yaml(raw_pivot[-1]))
-
-        variants_list = []
-        for e_idx, e in enumerate(entries):
-            args: dict[str, Any] = (
-                {"description": e.description or f"Variant {e.id}"}
-                if kind == "premise"
-                else {}
-            )
-            if e_idx == 0:
-                for pos, pname in param_by_pos.items():
-                    args[pname] = _dump_token_yaml(pivot.tokens[pos].token)
-            else:
-                aln = alignments[e_idx - 1]
-                p_idx = 0
-                b_idx = 0
-                for cell in aln["cells"]:
-                    if cell["a"] is None:
-                        if cell["b"] is not None:
-                            b_idx += 1
-                        continue
-                    if p_idx in param_by_pos:
-                        pname = param_by_pos[p_idx]
-                        if cell["b"] is not None and b_idx < len(e.tokens):
-                            args[pname] = _dump_token_yaml(e.tokens[b_idx].token)
-                        else:
-                            args[pname] = []
-                    p_idx += 1
-                    if cell["b"] is not None:
-                        b_idx += 1
-            variants_list.append({
-                "id": e.id,
-                "template": tmpl_name,
-                "arguments": args,
-            })
-
-    # Base rule body from pivot
-    pivot_dump = pivot.rule.model_dump(exclude_defaults=True)
-    pivot_dump.pop("id", None)
-    if kind == "premise":
-        pivot_dump["description"] = {"parameter": "description"}
-    else:
-        pivot_dump.pop("description", None)
-    pivot_dump["match"] = {seq_key: template_seq}
-
-    doc_dict: dict[str, Any] = {
-        "format": "rulekit/rules@1",
-        "templates": {
-            tmpl_name: {
-                "parameters": params,
-                "rule": pivot_dump,
-            }
-        },
-        ("ask_variants" if kind == "ask" else "variants"): variants_list,
-    }
-
-    # Validate the drafted document cleanly via RulesDoc schema
-    validation_error: str | None = None
-    try:
-        RulesDoc.model_validate(doc_dict)
-    except Exception as exc:  # noqa: BLE001
-        validation_error = str(exc)
-
-    yml = YAML()
-    yml.default_flow_style = None
-    yml.width = 110
-    buf = StringIO()
-    yml.dump(doc_dict, buf)
+    name = rule_ids[0].split("/", 1)[-1] + "-template"
+    preview = template_preview([e.rule for e in entries], name)
+    notes = []
+    strategy = "yaml_template"
+    if not preview["expansion_matches"]:
+        notes.append("Do not apply this preview. Expanded rule definitions could not be verified.")
+    if len(entries) == 2:
+        alignment = align_rules(project, *rule_ids)
+        if not alignment["same_semantic"]:
+            notes.append("The outputs differ. Keep each variant’s evidence and consumer bindings.")
+        # A common ancestor alone is weak evidence. Even a one-cell bridge
+        # may admit thousands of additional words, or change a slot binding.
+        bridges = alignment["lca_bridges"]
+        if len(bridges) == 1 and bridges[0].get("lca_category"):
+            bridge = bridges[0]
+            if count := bridge["additional_member_count"]:
+                notes.append(f"Keep the narrower categories. {bridge['lca_category']} has {count} additional members.")
+            elif not alignment["contract_differences"] and preview["expansion_matches"]:
+                left, right = (rule_body(e.rule)["match"] for e in entries)
+                if _only_category_differs(left, right, bridge):
+                    strategy = "single_rule_unification"
+                    notes.append(f"Consider {bridge['lca_category']} after checking category and polarity behavior.")
+    notes.append("Expanded definitions are compared before installation. Check generation and downstream answers separately.")
     return {
-        "kind": kind,
-        "template_name": tmpl_name,
-        "rule_ids": [e.id for e in entries],
-        "strategy": "single_rule_unification" if can_single_unify else "yaml_template",
-        "notes": unify_notes or [
-            f"Parameterized {len(param_by_pos) or 1} varying position(s) across {len(entries)} rules."
-        ],
-        "schema_valid": validation_error is None,
-        "validation_error": validation_error,
-        "yaml": buf.getvalue(),
+        "kind": entries[0].kind, "template_name": name, "rule_ids": rule_ids,
+        "strategy": strategy, "notes": notes, **preview,
     }
+
+
+def _only_category_differs(left: dict, right: dict, bridge: dict) -> bool:
+    """Check the full match, including constraints omitted by normalized alignment."""
+    if left.keys() != right.keys() or len(left) != 1:
+        return False
+    a, b = next(iter(left.values())), next(iter(right.values()))
+    if len(a) != len(b):
+        return False
+    differing = [(x, y) for x, y in zip(a, b) if x != y]
+    return (len(differing) == 1 and differing[0][0].get("cat") == bridge["cat_a"]
+            and {**differing[0][0], "cat": bridge["cat_b"]} == differing[0][1])
 
 
 def align_reading_to_rules(

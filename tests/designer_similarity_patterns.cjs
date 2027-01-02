@@ -151,11 +151,12 @@ const mockRoutes = {
     kind: "premise",
     samples_requested: 3,
     samples_generated: 3,
-    redundant_samples: 3,
-    redundancy_warning: true,
+    samples_compared: 3,
+    status: "changed",
+    answer_checks: [{ ask: "ask/sim-hold-fruit-tmpl", text: "How many apples?", before: 4, after: null, status: "changed", changes: ["answer lost"] }],
     co_firing: [{ rule_id: "sim/inflow-duplicate", count: 3, source: { path: "/repo/core.yaml", line: 70 } }],
     one_slot_near_misses: [{ rule_id: "sim/outflow-change", stage: "slot", reason: "verb not in outflow_verb" }],
-    specimens: [{ seed: 0, text: "Maya gains 4 apples.", redundant_without_rule: true }],
+    specimens: [{ seed: 0, text: "Maya gains 4 apples.", status: "changed", changes: ["provenance.attribution"] }],
   },
   "POST /api/explore/patterns/draft-template": {
     kind: "premise",
@@ -164,6 +165,8 @@ const mockRoutes = {
     strategy: "single_rule_unification",
     notes: ["Single-rule unification possible: generalize to 'change_verb'."],
     schema_valid: true,
+    expansion_matches: true,
+    variant_fields: ["match"],
     validation_error: null,
     yaml: "format: rulekit/rules@1\ntemplates:\n  inflow-change-template: {}\n",
   },
@@ -219,12 +222,17 @@ const mockRoutes = {
   "GET /api/explore/patterns/consolidation": {
     single_rule_batch_kinds: 1,
     total_batch_kinds: 2,
-    total_targets: 1,
+    total_targets: 2,
+    next_offset: 1,
+    offset: 0,
+    limit: 1,
     targets: [
       {
         rule_id: "sim/bespoke-fruit-flow",
         batch_evidence_kind: "bespoke-solo-fruit",
         kind_rule_count: 1,
+        declared_asks: ["ask/example"],
+        potential_asks: ["ask/example", "ask/another"],
         matches_canonical: true,
         top_match: { id: "sim/inflow-change", semantic: "quantity", similarity: 0.89, file: "core.yaml", abstraction_hint: "Reuse canonical quantity." },
         other_match_count: 0,
@@ -307,7 +315,16 @@ async function main() {
   await behavBtn.onclick();
   await new Promise((r) => setImmediate(r));
   const textBehav = collectText(host);
-  assert.match(textBehav, /Redundant!/);
+  assert.match(textBehav, /Changed after removal/);
+  assert.match(textBehav, /4 → decline/);
+  assert.match(textBehav, /provenance.attribution/);
+  const probe = mockRoutes["POST /api/explore/rule/behavioral-overlap"];
+  Object.assign(probe, { status: "inconclusive", samples_generated: 0, samples_compared: 0,
+    answer_checks: [], specimens: [{ seed: 0, status: "inconclusive", error: "Generation unavailable" }] });
+  await behavBtn.onclick();
+  await new Promise((r) => setImmediate(r));
+  assert.match(collectText(host), /Inconclusive/);
+  assert.doesNotMatch(collectText(host), /redundant/i);
   assert.match(textBehav, /sim\/inflow-duplicate/);
   assert.match(textBehav, /verb not in outflow_verb/);
 
@@ -319,6 +336,12 @@ async function main() {
   assert.ok(exportedModal);
   assert.match(exportedModal.content, /Schema validation: PASS \(RulesDoc\)/);
   assert.match(exportedModal.content, /inflow-change-template/);
+  assert.match(exportedModal.content, /Expanded definitions: MATCH/);
+  mockRoutes["POST /api/explore/patterns/draft-template"].expansion_matches = false;
+  draftBtn.onclick();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(exportedModal.filename, "");
+  assert.doesNotMatch(exportedModal.content, /format: rulekit/);
 
   // 2. Mount Corpus-Wide Explore -> Patterns Workspace across all 4 tabs
   const wsHost = makeNode("div", "patterns-host");
@@ -350,7 +373,7 @@ async function main() {
   assert.ok(gapBtn);
   gapBtn.onclick();
   const symTxt = collectText(wsHost);
-  assert.match(symTxt, /Capability Gap/);
+  assert.match(symTxt, /Possible gap/);
   assert.match(symTxt, /One-sided construction missing 'outflow_verb'/);
   assert.match(symTxt, /sim\/one-sided-inflow/);
 
@@ -362,6 +385,11 @@ async function main() {
   const conTxt = collectText(wsHost);
   assert.match(conTxt, /bespoke-solo-fruit/);
   assert.match(conTxt, /canonical match/);
+  assert.match(conTxt, /ask\/another/);
+  const next = findAll(wsHost, (n) => n.tagName === "BUTTON" && n.textContent === "Next →")[0];
+  next.onclick();
+  await new Promise((r) => setImmediate(r));
+  assert.match(calls.at(-1).url, /offset=1/);
 
   // Verify clicking a rule link invokes onExploreRule
   const ruleLink = findAll(wsHost, (n) => n.tagName === "BUTTON" && n.textContent === "sim/bespoke-fruit-flow")[0];

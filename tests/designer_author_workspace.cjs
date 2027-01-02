@@ -66,7 +66,7 @@ const ids = [
   "author-sentence-input", "author-include-internal", "author-word-suggest-btn",
   "author-word-preview-btn", "author-word-apply-btn", "author-word-collision",
   "author-word-suggestions", "author-word-snippets",
-  "author-triage-form", "author-triage-text", "author-triage-expected",
+  "author-triage-form", "author-triage-text", "author-triage-expected", "author-triage-decline",
   "author-triage-from-analyze-btn", "author-triage-results",
   "author-ripple-from-editor-btn", "author-ripple-canary-limit", "author-ripple-apply-btn",
   "author-ripple-source", "author-ripple-results",
@@ -249,6 +249,19 @@ async function test() {
   const triageText = collectText(byId["author-triage-results"]);
   assert.ok(triageText.includes("Lexicon gap: feijoas"));
   assert.ok(triageText.includes("1. Lexicon"));
+  const control = byId["author-triage-decline"];
+  byId["author-triage-expected"].value = "4";
+  control.checked = true;
+  control.onchange();
+  assert.equal(byId["author-triage-expected"].disabled, true);
+  responses["POST /api/author/triage-passage"] = {
+    committed: true, expected_match: false, diagnosis_stage: "ask_or_consumer",
+    headline: "Expected a decline", unmatched_question_units: ["from", "Maya"],
+  };
+  await byId["author-triage-form"].onsubmit();
+  assert.equal(calls.at(-1).body.expect_decline, true);
+  assert.equal(calls.at(-1).body.expected_value, null);
+  assert.ok(collectText(byId["author-triage-results"]).includes("from Maya"));
 
   // 3. Word Card, Authoring Palette & Overlay Preview
   author.openWordCard("apple");

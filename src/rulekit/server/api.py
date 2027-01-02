@@ -344,6 +344,7 @@ class AuthorTriageBody(BaseModel):
 
     text: str = Field(min_length=1, max_length=4000)
     expected_value: str | int | float | None = None
+    expect_decline: bool = False
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
@@ -1749,9 +1750,11 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         min_similarity: float = Query(default=0.75, ge=0.58, le=1.0),
         q: str = Query(default="", max_length=256),
         limit: int = Query(default=40, ge=1, le=100),
+        offset: Annotated[int, Query(ge=0)] = 0,
     ):
         return find_consolidation_targets(
             state.project,
+            offset=offset,
             min_similarity=min_similarity,
             query=q,
             limit=limit,
@@ -2523,6 +2526,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 state.project,
                 body.text,
                 expected_value=body.expected_value,
+                expect_decline=body.expect_decline,
                 reference_year=body.reference_year,
             )
         except ValueError as exc:

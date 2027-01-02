@@ -28,7 +28,7 @@
     merge_template: {
       label: "Merge / Template",
       cls: "accent",
-      tip: "Same semantic target and matching syntax — candidate for YAML template or shared parent category.",
+      tip: "Similar grammar and the same output label. Compare guards, bindings and generation before sharing.",
     },
     cross_domain_twin: {
       label: "Cross-Domain Twin",
@@ -43,7 +43,7 @@
     paraphrase_sibling: {
       label: "Paraphrase Sibling",
       cls: "green",
-      tip: "Different wording targeting the same semantic fact or consumer.",
+      tip: "Different wording with the same fact label or consumer.",
     },
   };
 
@@ -130,10 +130,17 @@
       const headerLines = [
         `# Strategy: ${data.strategy} (${data.kind})`,
         `# Schema validation: ${data.schema_valid ? "PASS (RulesDoc)" : "FAIL — " + (data.validation_error || "invalid")}`,
+        `# Expanded definitions: ${data.expansion_matches ? "MATCH" : "UNVERIFIED"}`,
+        `# Variant fields: ${(data.variant_fields || []).join(", ") || "none"}`,
         ...(data.notes || []).map((n) => `# Note: ${n}`),
         `# Source rules: ${(data.rule_ids || unique).join(", ")}`,
         "",
       ];
+      if (!data.expansion_matches) {
+        const diff = Object.entries(data.expansion_differences || {}).map(([id, fields]) => `${id} differs in ${fields.join(", ")}`);
+        openExport(callbacks, "Draft failed verification", headerLines.concat(diff).join("\n"), "");
+        return;
+      }
       openExport(
         callbacks,
         `Draft YAML Template — ${data.template_name} (${unique.length} rules)`,
@@ -244,7 +251,7 @@
     // Legend
     const legend = mk("div", "pat-align-legend");
     for (const [cls, label] of [
-      ["kind-exact", "= exact"],
+      ["kind-exact", "= exact after normalization"],
       ["kind-flag_diff", "≈ flags"],
       ["kind-lca_bridge", "↑ LCA bridge"],
       ["kind-lit_to_cat", "→ lit-to-cat"],
@@ -298,10 +305,16 @@
     const foot = mk("div", "pat-align-foot");
     foot.append(
       mk("span", "dim mono", `A emits/consumer: ${aln.semantic_a || "—"} (${shortPath(aln.file_a)})`),
-      mk("span", `pat-pill ${aln.same_semantic ? "green" : "amber"}`, aln.same_semantic ? "Same semantic target" : "Different semantic targets"),
+      mk("span", `pat-pill ${aln.same_semantic ? "green" : "amber"}`, aln.same_semantic ? "Same output label" : "Different output labels"),
       mk("span", "dim mono", `B emits/consumer: ${aln.semantic_b || "—"} (${shortPath(aln.file_b)})`),
     );
     card.append(foot);
+    for (const bridge of aln.lca_bridges || []) {
+      if (bridge.additional_member_count) {
+        card.append(mk("div", "pat-hint-banner",
+          `${bridge.lca_category} would admit ${bridge.additional_member_count} additional forms, including ${bridge.additional_member_examples.join(", ")}.`));
+      }
+    }
     return card;
   }
 
@@ -353,24 +366,16 @@
       mk("span", "pane-title", "Behavioral Cross-Fire Probe"),
       mk("span", "dim mono", `${data.samples_generated}/${data.samples_requested} strict specimen(s)`),
     );
-    if (data.redundancy_warning) {
-      title.append(mk("span", "pat-pill red", `Redundant! (${data.redundant_samples}/${data.samples_generated} shadowed without rule)`));
-    } else if (data.redundant_samples > 0) {
-      title.append(mk("span", "pat-pill amber", `Partial redundancy (${data.redundant_samples}/${data.samples_generated})`));
-    } else {
-      title.append(mk("span", "pat-pill green", "Non-redundant"));
+    const labels = { changed: "Changed after removal", preserved: "Preserved on this sample", inconclusive: "Inconclusive" };
+    function statusPill(status) {
+      const color = status === "changed" ? "red" : status === "preserved" ? "green" : "amber";
+      return mk("span", `pat-pill ${color}`, labels[status] || labels.inconclusive);
     }
-    const closeBtn = btn("Hide", () => host.classList.add("hidden"), "pat-mini-btn");
-    head.append(title, closeBtn);
+    title.append(statusPill(data.status));
+    head.append(title, btn("Hide", () => host.classList.add("hidden"), "pat-mini-btn"));
     box.append(head);
-
-    if (data.redundancy_warning) {
-      box.append(mk(
-        "div",
-        "pat-alert red",
-        "Every strict specimen emitted identical facts even with this rule disabled (registry.without_rule). Inspect co-firing rules or fold before keeping it.",
-      ));
-    }
+    box.append(mk("div", "dim", `Compared ${data.samples_compared ?? 0} generated examples. Results apply only to the examples checked.`));
+    if (data.coverage_error) box.append(mk("div", "pat-alert red", data.coverage_error));
 
     const cols = mk("div", "pat-behav-grid");
 
@@ -414,29 +419,38 @@
     cols.append(coCol, nmCol);
     box.append(cols);
 
-    // Specimens list
-    if ((data.specimens || []).length) {
+    function showChecks(label, checks, expanded) {
+      if (!checks?.length) return;
       const det = mk("details", "pat-details");
-      det.append(mk("summary", "", `Generated strict specimens (${data.specimens.length})`));
+      det.open = expanded;
+      det.append(mk("summary", "", `${label} (${checks.length})`));
       const list = mk("div", "pat-stack-sm");
-      for (const sp of data.specimens) {
-        const row = mk("div", "pat-mini-row");
-        if (sp.error) {
-          row.append(mk("span", "dim mono", `seed ${sp.seed}: ${sp.error}`));
-        } else {
-          row.append(
-            mk("span", "serif", sp.text),
-            mk("span", `pat-pill ${sp.redundant_without_rule ? "red" : "green"}`, sp.redundant_without_rule ? "redundant" : "unique"),
-          );
-          if (window.RulekitAuthorHost?.openAnalyzeText) {
-            row.append(btn("Analyze", () => window.RulekitAuthorHost.openAnalyzeText(sp.text), "pat-mini-btn"));
-          }
+      for (const sp of checks) {
+        const row = mk("div", "pat-mini-row-stack");
+        const top = mk("div", "pat-row-wrap");
+        top.append(statusPill(sp.status));
+        if (sp.ask) top.append(btn(sp.ask, () => openRule(callbacks, sp.ask, "visual"), "pat-inline-link mono"));
+        if (sp.ask || (sp.text && data.kind === "ask")) {
+          top.append(mk("span", "mono", `${sp.before ?? "decline"} → ${sp.after ?? "decline"}`));
         }
+        if (sp.text && window.RulekitAuthorHost?.openAnalyzeText) {
+          top.append(btn("Analyze", () => window.RulekitAuthorHost.openAnalyzeText(sp.text), "pat-mini-btn"));
+        }
+        row.append(top, mk("span", "serif", sp.text || `seed ${sp.seed}: ${sp.error}`));
+        if (sp.reason) row.append(mk("span", "dim", sp.reason));
+        if (sp.changes?.length) row.append(mk("span", "dim mono", sp.changes.join(", ")));
         list.append(row);
       }
       det.append(list);
       box.append(det);
     }
+    if (data.total_answer_checks === 0 && !data.coverage_error) {
+      box.append(mk("div", "dim", "No downstream examples declared for this target."));
+    } else if (data.total_answer_checks > data.answer_checks?.length) {
+      box.append(mk("div", "dim", `Checked ${data.answer_checks.length} of ${data.total_answer_checks} declared examples.`));
+    }
+    showChecks("Downstream answer checks", data.answer_checks, true);
+    showChecks("Generated specimens", data.specimens, data.status !== "preserved");
 
     host.append(box);
   }
@@ -572,6 +586,7 @@
         if (n.declared_template_sibling) top.append(mk("span", "pat-pill", `template: ${n.template_name || "shared"}`));
         top.append(mk("span", "dim mono", n.semantic || ""));
         left.append(top);
+        if (n.contract_differences?.length) left.append(mk("span", "dim", `Differences in ${n.contract_differences.join(", ")}`));
 
         const sub = mk("div", "pat-neighbor-sub");
         if (n.abstraction_hint) sub.append(mk("span", "", n.abstraction_hint));
@@ -636,7 +651,7 @@
   const PATTERN_TABS = [
     { id: "clusters", label: "Clusters", desc: "Tight groups of structurally near-matching rules & asks" },
     { id: "motifs", label: "Motifs & Drift", desc: "Recurring sub-patterns, literal-vs-category drift & long conditional asks" },
-    { id: "symmetry", label: "Capability Matrix", desc: "Dimension, polarity/antonym & ask paraphrase coverage with gap detection" },
+    { id: "symmetry", label: "Capability Matrix", desc: "Structural cues for dimensions, polarity and ask forms. Test possible gaps with passage triage." },
     { id: "consolidation", label: "Fact Consolidation", desc: "Bespoke batch_evidence rules matching canonical or sibling grammars" },
   ];
 
@@ -669,6 +684,7 @@
       symAxis: "dimension",
       // Consolidation controls
       conMinSim: 0.75,
+      conOffset: 0,
       alignCache: new Map(),
       reqId: 0,
     };
@@ -797,10 +813,11 @@
 
         // KPI + Pager bar
         const summary = mk("div", "pat-summary-bar");
+        const pairs = data.pairs_in_clusters ?? data.total_pairs_matched;
         const start = data.total_clusters ? wsState.clOffset + 1 : 0;
         const end = wsState.clOffset + (data.clusters || []).length;
         summary.append(
-          mk("span", "mono", `${data.total_clusters} cluster${data.total_clusters === 1 ? "" : "s"} · ${data.total_pairs_matched} similar pair${data.total_pairs_matched === 1 ? "" : "s"}`),
+          mk("span", "mono", `${data.total_clusters} cluster${data.total_clusters === 1 ? "" : "s"} · ${pairs} similar pair${pairs === 1 ? "" : "s"} within clusters`),
           mk("span", "dim mono", data.total_clusters ? `Showing ${start}–${end}` : ""),
         );
         const pager = mk("div", "pat-row-wrap");
@@ -830,6 +847,7 @@
           );
           if (cl.cross_file) meta.append(mk("span", "pat-pill amber", `${(cl.files || []).length} files`));
           meta.append(mk("span", "dim mono", (cl.semantics || []).slice(0, 3).join(" · ")));
+          if (cl.contract_differences?.length) meta.append(mk("span", "dim", `Differences in ${cl.contract_differences.join(", ")}`));
 
           const diffHost = mk("div", "pat-inline-diff hidden");
           const acts = mk("div", "pat-row-wrap");
@@ -1125,7 +1143,7 @@
           const dHead = mk("div", "pat-card-head");
           const title = mk("div", "pat-row-wrap");
           title.append(
-            mk("span", `pat-pill ${cellObj.status === "covered" ? "green" : "amber"}`, cellObj.status === "covered" ? `Covered (${cellObj.count})` : "Capability Gap"),
+            mk("span", `pat-pill ${cellObj.status === "covered" ? "green" : "amber"}`, cellObj.status === "covered" ? `Structural matches (${cellObj.count})` : "Possible gap"),
             mk("b", "mono", colName.replaceAll("_", " ")),
           );
           if (cellObj.category) title.append(btn(cellObj.category, () => openCategory(callbacks, cellObj.category), "pat-cat-chip mono"));
@@ -1144,6 +1162,7 @@
                 btn(r.id, () => openRule(callbacks, r.id, "visual"), "pat-inline-link mono"),
                 mk("span", "dim mono", r.semantic || ""),
                 mk("span", "dim mono", shortPath(r.file)),
+                mk("span", "dim mono", (r.signals || []).join(" · ")),
               );
               const rt = mk("div", "pat-row-wrap");
               if (r.source) rt.append(btn("YAML", () => openSource(callbacks, r.source), "pat-mini-btn"));
@@ -1233,16 +1252,17 @@
         if (Math.abs(wsState.conMinSim - Number(v)) < 0.001) o.selected = true;
         simSel.append(o);
       }
-      simSel.onchange = () => { wsState.conMinSim = Number(simSel.value); loadActiveTab(); };
+      simSel.onchange = () => { wsState.conMinSim = Number(simSel.value); wsState.conOffset = 0; loadActiveTab(); };
       toolbar.append(simSel);
 
       const body = mk("div", "pat-stack");
-      body.append(mk("div", "dim pat-loading", "Scanning single-rule batch_evidence kinds…"));
+      body.append(mk("div", "dim pat-loading", "Scanning batch evidence with few emitters…"));
       panelHost.append(toolbar, body);
 
       try {
         const params = new URLSearchParams({
           min_similarity: String(wsState.conMinSim),
+          offset: String(wsState.conOffset),
           q: wsState.query,
           limit: "40",
         });
@@ -1255,7 +1275,15 @@
           mk("span", "mono", `Single-rule batch_evidence kinds: ${data.single_rule_batch_kinds} / ${data.total_batch_kinds}`),
           mk("span", "pat-pill accent mono", `${data.total_targets} consolidation target${data.total_targets === 1 ? "" : "s"}`),
         );
+        if (data.offset > 0) {
+          kpi.append(btn("← Previous", () => { wsState.conOffset = Math.max(0, data.offset - data.limit); loadActiveTab(); }, "pat-mini-btn"));
+        }
+        if (data.next_offset != null) {
+          kpi.append(btn("Next →", () => { wsState.conOffset = data.next_offset; loadActiveTab(); }, "pat-mini-btn"));
+        }
         body.append(kpi);
+        body.append(mk("div", "dim", "Some consumers read evidence without listing its kind. Compare declared examples and possible asks, then test removal."));
+        if (data.coverage_error) body.append(mk("div", "pat-alert red", data.coverage_error));
 
         if (!(data.targets || []).length) {
           body.append(mk("div", "dim pat-empty", "No consolidation targets match the current filter."));
@@ -1293,6 +1321,14 @@
           head.append(left, right);
           card.append(head);
 
+          for (const [label, asks] of [["Declared for this rule", t.declared_asks], ["Possible for this kind", t.potential_asks]]) {
+            const uses = mk("details", "pat-details");
+            uses.append(mk("summary", "", `${label} (${asks?.length ?? 0})`));
+            const links = mk("div", "pat-row-wrap");
+            for (const id of asks || []) links.append(btn(id, () => openRule(callbacks, id, "visual"), "pat-inline-link mono"));
+            uses.append(links);
+            card.append(uses);
+          }
           if (t.top_match) {
             const matchRow = mk("div", "pat-member-row");
             const mL = mk("div", "pat-row-wrap");

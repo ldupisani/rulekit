@@ -20,6 +20,7 @@ from ..kernel.patterns import _FACT_CLASSES, match_ask
 from ..lint.blast_radius import blast_radius
 from ..lint.checks import _literal_checks, lint_checks
 from ..lint.overlap import Finding, _sentence_seq, _specificity_key, rules_overlap
+from .evidence_usage import fact_reachability_index, same_expected
 from .shadow import compile_shadow_project
 from .similarity import find_similar_rules
 
@@ -243,43 +244,6 @@ def _check_word_conflicts(shadow: Registry, words: list[str]) -> list[dict[str, 
     return conflicts
 
 
-def fact_reachability_index(reg: Registry) -> dict[str, list[str]]:
-    """Map emitted fact type names & batch kinds to ask IDs whose consumers read them."""
-    by_fact_type: dict[str, set[str]] = defaultdict(set)
-    by_batch_kind: dict[str, set[str]] = defaultdict(set)
-    all_asks: list[str] = []
-
-    for ask in reg.asks:
-        all_asks.append(ask.id)
-        consumers: set[str] = set()
-        if ask.resolves and isinstance(ask.resolves.get("consumer"), str):
-            consumers.add(str(ask.resolves["consumer"]))
-        for interp in ask.interpretations:
-            if interp.resolves and isinstance(interp.resolves.get("consumer"), str):
-                consumers.add(str(interp.resolves["consumer"]))
-        for cname in consumers:
-            contract = CONSUMER_CONTRACTS.get(cname)
-            if contract is None:
-                continue
-            for bk in contract.batch_kinds:
-                by_batch_kind[bk].add(ask.id)
-            if contract.allowed_fact_kinds is None:
-                # General consumer (e.g. single-entity / fold / combined) reads standard fact types
-                for fk in ("quantity", "relation", "rate", "group_total", "fraction_quantity",
-                           "ratio_quantity", "percent_change", "container_content",
-                           "event_time", "event_location", "unit_price", "transfer"):
-                    by_fact_type[fk].add(ask.id)
-            else:
-                for cls in contract.allowed_fact_kinds:
-                    for fname, fcls in _FACT_CLASSES.items():
-                        if fcls is cls:
-                            by_fact_type[fname].add(ask.id)
-    out: dict[str, list[str]] = {k: sorted(v) for k, v in by_fact_type.items()}
-    for bk, asks in by_batch_kind.items():
-        out[f"batch:{bk}"] = sorted(asks)
-    return out
-
-
 def _rule_readiness_checks(
     shadow: Registry,
     rule_ids: list[str],
@@ -444,14 +408,14 @@ def _rule_readiness_checks(
                 "id": "reachability",
                 "status": "fail",
                 "label": "Fact → Ask → Consumer reachability",
-                "message": f"Dead fact(s) with 0 querying asks/consumers: {', '.join(dead_facts)}.",
+                "message": f"No consumer contract lists a path for {', '.join(dead_facts)}.",
             })
         elif rule.emits:
             checks.append({
                 "id": "reachability",
                 "status": "pass",
                 "label": "Fact → Ask → Consumer reachability",
-                "message": f"Emitted facts are queried by {len(queried_asks)} ask rule(s).",
+                "message": f"Consumer contracts suggest {len(queried_asks)} possible ask rule(s).",
                 "sample_asks": sorted(queried_asks)[:5],
             })
         else:
@@ -498,12 +462,6 @@ def _rule_readiness_checks(
     return reports
 
 
-def _same_expected(actual: Any, expected: Any) -> bool:
-    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
-        return abs(float(actual) - float(expected)) <= 1e-9 * max(1.0, abs(float(expected)))
-    return actual == expected
-
-
 def _run_scoped_canary(
     base: Project,
     shadow: Project,
@@ -540,7 +498,7 @@ def _run_scoped_canary(
                     ok = (
                         (not res.answer.committed)
                         if expected is None
-                        else (res.answer.committed and _same_expected(res.value, expected))
+                        else (res.answer.committed and same_expected(res.value, expected))
                     )
                     if ok and expected is not None:
                         chosen = match_ask(res.question, shadow.registry, store=res.store)

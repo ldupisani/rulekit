@@ -343,15 +343,18 @@
     // Primary diagnosis banner
     const diag = mk("div", "author-card");
     const head = mk("div", "author-card-head");
-    const stageCls = data.committed ? "ok" : "fail";
+    const stageCls = (data.expected_match ?? data.committed) ? "ok" : "fail";
     head.append(
       mk("b", "", data.headline || "Diagnosis"),
       mk("span", `author-badge ${stageCls}`, data.diagnosis_stage || "unknown"),
     );
     diag.append(head, mk("p", "", data.recommendation || ""));
+    if (data.unmatched_question_units?.length) {
+      diag.append(mk("p", "dim", `Outside the ask match · ${data.unmatched_question_units.join(" ")}`));
+    }
 
     const actions = mk("div", "author-btn-row");
-    if (data.unknown_tokens?.length) {
+    if (data.unknown_tokens?.length && data.diagnosis_stage !== "expected_decline") {
       const tok = data.unknown_tokens[0];
       actions.append(btn(`Add “${tok.word}” in Word Wizard →`, () => {
         openWordWizard({ word: tok.word, sentence: tok.sentence || data.text });
@@ -362,6 +365,7 @@
     }));
     diag.append(actions);
     host.append(diag);
+    if (data.diagnosis_stage === "expected_decline") return;
 
     // Category / compatibility near-miss fixes
     if (data.category_fix_candidates?.length) {
@@ -425,16 +429,17 @@
     if (data.emitted_facts?.length || data.dead_facts?.length) {
       const card = mk("div", "author-card");
       card.append(mk("div", "pane-title", "Fact → Ask → Consumer reachability"));
+      if (data.coverage_error) card.append(mk("div", "dim", data.coverage_error));
       if (data.dead_facts?.length) {
-        card.append(mk("div", "author-badge fail", `Dead fact(s): ${data.dead_facts.join(", ")}`));
+        card.append(mk("div", "dim", `No declared path found for ${data.dead_facts.join(", ")}`));
       }
       for (const f of data.emitted_facts || []) {
         const row = mk("div", "author-palette-row");
         row.append(
           mk("span", "mono", `${f.fact} ← ${f.source}`),
-          mk("span", `author-badge ${f.querying_ask_count ? "ok" : "fail"}`,
-            `${f.querying_ask_count} querying ask(s)`),
+          mk("span", "dim", `${f.querying_ask_count} possible asks from consumer contracts`),
         );
+        if (f.declared_asks?.length) row.append(mk("span", "dim", `Examples for this rule · ${f.declared_asks.join(", ")}`));
         card.append(row);
       }
       host.append(card);
@@ -464,17 +469,19 @@
       setAuthorStatus("Enter a passage to diagnose.", "err");
       return;
     }
-    const rawExp = getEl("author-triage-expected")?.value?.trim();
+    const expectDecline = !!getEl("author-triage-decline")?.checked;
+    const rawExp = !expectDecline && getEl("author-triage-expected")?.value?.trim();
     const expectedValue = rawExp ? (Number.isFinite(Number(rawExp)) ? Number(rawExp) : rawExp) : null;
     setAuthorStatus("Running 4-stage passage triage…");
     try {
       const data = await req("POST", "/api/author/triage-passage", {
         text,
         expected_value: expectedValue,
+        expect_decline: expectDecline,
         reference_year: new Date().getFullYear(),
       });
       renderTriageResults(data);
-      setAuthorStatus(data.headline || "Triage complete.", data.committed ? "ok" : "");
+      setAuthorStatus(data.headline || "Triage complete.", data.expected_match === false ? "err" : (data.committed || data.expected_match ? "ok" : ""));
     } catch (err) {
       setAuthorStatus(err.message, "err");
     }
@@ -1071,6 +1078,9 @@
 
     const tf = getEl("author-triage-form");
     if (tf) tf.onsubmit = runTriage;
+    const decline = getEl("author-triage-decline");
+    const expected = getEl("author-triage-expected");
+    if (decline && expected) decline.onchange = () => { expected.disabled = decline.checked; };
     const fromAnalyze = getEl("author-triage-from-analyze-btn");
     if (fromAnalyze) {
       fromAnalyze.onclick = () => {

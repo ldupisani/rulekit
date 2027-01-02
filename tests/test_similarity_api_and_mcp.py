@@ -71,6 +71,7 @@ def test_similarity_rest_endpoints_happy_and_error_paths(tmp_path: Path):
         BehavioralOverlapBody(rule_id="sim/inflow-duplicate", samples=2)
     )
     assert beh["redundancy_warning"] is True
+    assert beh["status"] == "preserved"
 
     # 4. Clusters
     cl = endpoints["/api/explore/patterns/clusters"](
@@ -98,6 +99,11 @@ def test_similarity_rest_endpoints_happy_and_error_paths(tmp_path: Path):
     # 7. Consolidation targets
     con = endpoints["/api/explore/patterns/consolidation"](min_similarity=0.75, q="", limit=10)
     assert any(t["rule_id"] == "sim/bespoke-fruit-flow" for t in con["targets"])
+
+    end = endpoints["/api/explore/patterns/consolidation"](
+        min_similarity=0.75, q="", limit=10, offset=con["total_targets"],
+    )
+    assert end["targets"] == []
 
     # 8. Draft template
     draft = endpoints["/api/explore/patterns/draft-template"](
@@ -144,9 +150,14 @@ def test_similarity_mcp_tools_readonly_parity(tmp_path: Path):
     assert call("explore_rule_clusters", {"kind": "premise", "min_similarity": 0.75})["total_clusters"] >= 1
     assert call("explore_rule_motifs", {"min_rules": 2})["literal_drift"]
     assert call("explore_symmetry_matrix", {"axis": "polarity"})["rows"]
-    assert call("explore_consolidation_targets", {"min_similarity": 0.75})["total_targets"] >= 1
+    page = call("explore_consolidation_targets", {"min_similarity": 0.75, "limit": 1})
+    assert len(page["targets"]) == 1
+    assert not call("explore_consolidation_targets", {"offset": page["total_targets"]})["targets"]
     draft = call("author_draft_rule_template", {"rule_ids": ["sim/inflow-change", "sim/outflow-change"]})
     assert draft["schema_valid"] is True
+    assert draft["expansion_matches"] is True
+    triage = call("author_triage_passage", {"text": "Maya gains 4 apples.", "expect_decline": True})
+    assert triage["expected_match"] is True
 
 
 def test_dry_run_ripple_flags_similar_existing_rules_before_saving(tmp_path: Path):

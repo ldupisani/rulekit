@@ -8,8 +8,8 @@ from typing import Any
 from ..data.project import Project
 from ..generation.analysis_diagnostics import diagnose_near_misses
 from ..kernel.engine import solve
-from ..kernel.patterns import match_ask
-from .ripple import fact_reachability_index
+from ..kernel.source_coverage import uncovered_units
+from .evidence_usage import declared_asks, fact_reachability_index, same_expected
 from .similarity import align_reading_to_rules
 from .word_assist import build_word_patch, suggest_word_placement
 
@@ -98,15 +98,18 @@ def triage_passage(
     text: str,
     *,
     expected_value: Any = None,
+    expect_decline: bool = False,
     reference_year: int | None = None,
 ) -> dict[str, Any]:
-    """Diagnose why a passage declined across the 4-stage RuleKit pipeline."""
+    """Diagnose a passage and, optionally, compare its outcome to a control."""
+    if expect_decline and expected_value is not None:
+        raise ValueError("Supply either expected_value or expect_decline.")
     reg = project.registry
     clean_text = text.strip()
     if not clean_text:
         raise ValueError("text must be non-empty")
 
-    result = solve(clean_text, reg, reference_year=reference_year)
+    result = solve(clean_text, reg, reference_year=reference_year, retain_ask=True)
     readings = result.premises + ([result.question] if result.question else [])
     answer = result.answer
 
@@ -146,7 +149,14 @@ def triage_passage(
         for hits in result.document.rule_results.values()
         for m in hits
     })
-    ask_hit = match_ask(result.question, reg, store=result.store) if result.question else None
+    ask_hit = result.matched_ask(reg)
+    unmatched_units = ([u.surface for u in uncovered_units(result.question, ask_hit[2].consumed)]
+                       if ask_hit else [])
+    expected_match = None
+    if expect_decline:
+        expected_match = not answer.committed
+    elif expected_value is not None:
+        expected_match = answer.committed and same_expected(answer.value, expected_value)
     matched_ask_id = ask_hit[0].id if ask_hit else None
 
     # Gather near-misses on first unmatched premise (or on the question if all premises matched)
@@ -210,6 +220,7 @@ def triage_passage(
         for f in result.store.facts
     ]
     reach = fact_reachability_index(reg)
+    declared, coverage_error = declared_asks(project)
     fact_query_summary: list[dict[str, Any]] = []
     dead_emitted: list[str] = []
     for ef in emitted_facts:
@@ -221,23 +232,39 @@ def triage_passage(
         else:
             asks_for = reach.get(fname, [])
             label = fname
-        if not asks_for:
+        examples = declared.get(ef["source"], [])
+        if not asks_for and not examples and not coverage_error:
             dead_emitted.append(label)
         fact_query_summary.append({
             "fact": label,
             "source": ef["source"],
             "querying_ask_count": len(asks_for),
+            "declared_asks": examples,
             "sample_asks": asks_for[:4],
         })
 
     # --- Determine primary diagnosis & build guided scaffold ---
-    if answer.committed:
-        diagnosis_stage = "committed"
-        headline = f"Passage already commits answer: {answer.value}"
-        recommendation = (
-            "No pack edit needed for recognition. Compare the committed value against your "
-            "expected answer or inspect proof/assumptions in Analyze."
-        )
+    if expect_decline and expected_match:
+        diagnosis_stage = "expected_decline"
+        headline = "The reader declined as expected."
+        recommendation = "Inspect the decline reason to verify the intended boundary."
+        scaffold = ""
+        closest_templates = []
+    elif answer.committed:
+        if expected_match is False:
+            diagnosis_stage = "ask_or_consumer"
+            expected = "a decline" if expect_decline else expected_value
+            headline = f"Expected {expected}, but {matched_ask_id or 'the reader'} returned {answer.value}."
+            recommendation = (
+                "Compare the question bindings with the selected facts and check the expected value. "
+                "Inspect the proof before extending the premise rules."
+            )
+        else:
+            diagnosis_stage = "committed"
+            headline = f"Passage already commits answer: {answer.value}"
+            recommendation = "Inspect the proof and assumptions in Analyze."
+        if unmatched_units:
+            recommendation += " Check how the consumer handles words outside the ask match."
         scaffold = ""
         closest_templates: list[dict[str, Any]] = []
     elif not lex_ok:
@@ -299,9 +326,8 @@ def triage_passage(
         )
         if not matched_ask_id and q_reading is not None:
             headline = (
-                "Dead-fact / Ask rule gap: premises emitted facts, but no ask rule matched the question"
-                if emitted_facts
-                else "Ask rule gap: no ask rule matched the question"
+                "The premises emitted facts. No ask rule matched the question."
+                if emitted_facts else "No ask rule matched the question."
             )
             recommendation = (
                 "Premises succeeded. Add an ask variant or alternate_form matching the question "
@@ -358,6 +384,9 @@ def triage_passage(
             "stage": "ask_or_consumer",
             "label": "4. Ask & Consumer",
             "status": (
+                "ok" if expect_decline and expected_match else
+                "fail" if answer.committed and expected_match is False else
+                "warn" if answer.committed and unmatched_units else
                 "ok" if answer.committed
                 else ("fail" if diagnosis_stage == "ask_or_consumer" else ("ok" if matched_ask_id else "warn"))
             ),
@@ -372,6 +401,9 @@ def triage_passage(
     return {
         "text": clean_text,
         "expected_value": expected_value,
+        "expect_decline": expect_decline,
+        "expected_match": expected_match,
+        "unmatched_question_units": unmatched_units,
         "committed": answer.committed,
         "actual_value": answer.value if answer.committed else None,
         "decline_reason": None if answer.committed else answer.reason,
@@ -385,6 +417,7 @@ def triage_passage(
         "matched_ask": matched_ask_id,
         "emitted_facts": fact_query_summary,
         "dead_facts": dead_emitted,
+        "coverage_error": coverage_error,
         "category_fix_candidates": category_fix_candidates[:5],
         "near_misses": near_misses[:5],
         "closest_templates": closest_templates,
